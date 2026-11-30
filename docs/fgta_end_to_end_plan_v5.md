@@ -1,10 +1,10 @@
-# Fractal Gauge Trend Attribution (FGTA): Final Research & Implementation Plan (v5.1 — v5 Locked Specification + Pre-Benchmark Amendments A1–A5)
+# Fractal Gauge Trend Attribution (FGTA): Research & Implementation Plan (v5.2 — v5 Locked Specification + Amendments A1–A8)
 
 **Programme Status:**
 * **GO (Execute Immediately):** Stage 0 numerical proof verification (`test_stage0_proofs.py`) and Stage 1 standalone univariate fractional inference core (`fgta_stage1`).
 * **HOLD (Gated Behind Stage 1):** Stage 2 Hydrologic Interferometer (dedicated Design Note required before coding), Stage 3 censoring and environmental realism, Stage 4 prospective monitoring design, and any universal claims of detection-time reduction.
 
-> **v5.1 provenance.** This document is the v5 plan *verbatim* (source SHA-256 `6f23cf93fec00934456dd21f72dc50fc2d1c18adeb759fd01823a65ffaaeddc5`) with amendments applied as tracked edits: A1–A5 (pre-benchmark review) and A6–A8 (flow and single-site multi-variable extensions, 2026-11-30). Deleted v5 text is shown as ~~strikethrough~~; inserted text is marked **[A1]**–**[A8]**. No other v5 text has been changed. Recorded limitations L1–L4 and code-review implementation requirements are appended as Appendices A and B.
+> **v5.2 provenance.** This document is the v5 plan *verbatim* (source SHA-256 `6f23cf93fec00934456dd21f72dc50fc2d1c18adeb759fd01823a65ffaaeddc5`) with amendments applied as tracked edits: A1–A5 (pre-benchmark review) and A6–A8 (flow and single-site multi-variable extensions, 2026-11-30). Deleted v5 text is shown as ~~strikethrough~~; inserted text is marked **[A1]**–**[A8]**. No other v5 text has been changed. Recorded limitations L1–L4 and code-review implementation requirements are appended as Appendices A and B.
 >
 > | ID | Section amended | Change |
 > | :--- | :--- | :--- |
