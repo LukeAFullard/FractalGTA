@@ -1,41 +1,123 @@
-# FGTA Stage 1 Prototype (v5.2 — A1–A8; v5.1.1 corrections + flow covariate)
+# FGTA Stage 1: Trend and Step Detection for Irregular, Persistent Water-Quality Records
 
-This archive contains the reconciled **v5.1 end-to-end research & implementation plan** (incorporating Pre-Benchmark Amendments **A1–A5** and Recorded Limitations **L1–L4**) and the patched **Stage 0 / Stage 1 Python core** addressing every item from the Stage 1 code review.
+`fgta_stage1` is the Stage 1 core of **Fractal Gauge Trend Attribution (FGTA)**. It provides trend and step-change inference for irregularly sampled environmental time series with persistent 1/f^β ("fractal") noise, such as river and groundwater chemistry.
 
-## Key Fixes in This Revision
+Standard tools like Mann–Kendall assume weak or short-range correlation and report too many "significant" trends on persistent data. FGTA instead fits a long-memory covariance model directly on the irregular sample times. It carries the uncertainty in the memory parameters into every trend estimate and gives calibrated Bayesian and frequentist answers.
 
-- **Conditioning (`dpocon`) & Jitter:** Replaced lower-bound `cond_est` with exact LAPACK `dpocon` 1-norm condition estimation; scaled fallback jitter to $\min(\rho, \min_i V_{ii})$ rather than trace; counted and flagged every jittered or ill-conditioned ($\kappa > 10^{10}$) node; wrapped all Cholesky factor extractions in `np.tril(...)`.
-- **Time-Uniform Candidate Date Prior (A1):** Case B Bayesian mode now weights candidate dates by clipped 1D Voronoi time intervals so high-frequency bursts carry prior mass proportional to elapsed time (~11%) rather than observation count (~92.5%).
-- **Inner $\alpha_f$ Gauss–Legendre Integration (v5 §2.2.4 & L2):** Both Case A and Case B Mode A now integrate $\alpha_f \in [\alpha_{\text{lo}}(\beta), 2.0]$ via 7-node (nested 13-node check, plus optional mode-centered split GL) Gauss–Legendre quadrature instead of profiling $\alpha_f$. Set $\varepsilon_\alpha = 0.05$ with a forced Simpson panel break at the $\beta = 1.20$ corner.
-- **Hardened Quadrature (Case A & B):** Aligned $\zeta \in [-11.5, 11.5]$; added coarse global multimodality scan, multi-start MAP, Hessian-sized $\pm 5\text{ SD}$ non-overlapping panels, smooth trapezoid marginal $\beta$ CDF quantiles, automatic one-step refinement + convergence warnings, and unified adaptive panels + nested convergence checks in Case B Mode A.
-- **Fast & Safe Mode B Inference (A4):** Added `fit_case_a_frequentist` (common-$\mathbf{z}_0$ profile LR + parametric bootstrap + warp-speed helper) and restructured `fit_case_b_sup_lr_statistic` / `fit_case_b_frequentist` to use joint $(\beta, \zeta, \eta)$ optimization, single-Cholesky fixed-$\hat{\psi}_0$ scanning, top-$k$ refinement with stability tracking, and explicit nesting checks (no silent clipping of negative LR).
+> **Status: research prototype (alpha).** The Stage 0 numerical checks and the Stage 1 core are implemented. The Stage 1 benchmark study has not been run yet, so the method is not yet validated for operational use. See the [plan](docs/fgta_end_to_end_plan_v5.md) for the roadmap and exit gates.
 
-## v5.1.1 Corrections (applied on top of v5.1)
+## What it does
 
-- **Blocking fix:** `reml.py` now calls `linalg.lapack.dpocon(L, anorm, uplo="L")`. SciPy's wrapper has no `lower` keyword, so v5.1 raised `TypeError` on every factorization.
-- **Test tolerance:** the Beta–logit normalization test now uses 160 central Simpson subintervals (error 2.6e-7), so the `rtol=1e-6` assertion holds. At h = 0.125 the error was 1.3e-6.
-- **A1 exact rule:** candidate $t_{0,k}$ is weighted by $t_{0,k} - \max(t_{\text{prev}}(k), t_{\text{lo}})$, the interval of true change dates it represents. This replaces the Voronoi approximation used in v5.1 (pass `times=`; Voronoi remains the fallback).
-- **Case B Mode A speed:** all candidates are evaluated per grid node with one batched triangular solve. Per-candidate evidence is accumulated exactly. Negligible mixture components (below $e^{-40}$ of the running maximum) are pruned for the amplitude summary only. Results are numerically identical to the v5.1 loop.
-- **Convergence criteria (v5 §2.2.4):** Case A and Case B now check the θ median **and** 95% CrI bounds (≤ 1% posterior SD) plus $P_{\text{tail}}$ / $P(M_1 \mid \mathbf{z}_0)$ (≤ 1e-3 absolute). The full set is returned as `quad_diffs` (Case B).
-- **Plan:** `docs/fgta_end_to_end_plan_v5.md` is rebuilt as the v5 plan verbatim plus A1–A5 as tracked edits (strikethrough for deleted text; [A1]–[A5] markers for inserted text). L1–L4 and the code-review implementation requirements are in appendices.
+- **Linear trends and known-date steps** (Case A), plus **unknown-date steps** (Case B) with date localization.
+- **Irregular sampling** with no interpolation or gap filling, including cadence changes and high-frequency bursts.
+- **One covariance model across β from 0.02 to 2.9**, stationary and non-stationary alike, with a separate short-scale roughness parameter and a measurement-noise (nugget) term.
+- **Two inference modes:**
+  - *Bayesian:* posterior median, 95% credible interval, tail probability, and Bayes factors with step-date probabilities.
+  - *Frequentist:* profile likelihood-ratio tests with parametric-bootstrap p-values and confidence intervals.
+- **Optional flow adjustment:** log-discharge (optionally season-dependent) can be included as a covariate.
 
-## v5.2 Additions: Flow Adjustment (A6) and Stage 2 Extensions (A7–A8)
+## Installation
 
-- **A6, implemented: flow as a known covariate.** `build_nuisance_design(..., covariates=...)` and a new `covariates=` argument on every Case A/B routine, including the bootstrap refits. New helper `flow_covariates(discharge, times=None, seasonal_interaction=False, ...)` returns standardized log-discharge, optionally interacted with season. θ then becomes a **flow-adjusted** effect; report adjusted and unadjusted results together. A `RuntimeWarning` fires when the covariates absorb more than 95% of a fixed signal's variation (for example, a trending flow covariate against a ramp).
-- **A7, plan: Stage 2 entry go/no-go.** A band-by-band coherence pilot (flow history and conservative tracers against flow-adjusted residuals) must pass before any Stage 2 modelling.
-- **A8, plan: flow as a jointly modelled fractal reference** (Models 1A-F / 1B-F, state-space implementation), only if A7 justifies it.
-- **Bug fix (CR8):** the mode-centred split Gauss–Legendre α_f rule could place nodes below α_lo(β) on the auto-refine path, raising `ValueError: Outside provably CND domain`. The window is now clipped, and a regression test covers it.
-
-```python
-import fgta_stage1 as fg
-cov = fg.flow_covariates(Q_at_sample_times, times=t, seasonal_interaction=True)
-res = fg.fit_case_b_frequentist(t, log_no3, covariates=cov, n_boot=1000)
-```
-
-## Setup & Verification
+Requires Python ≥ 3.10, NumPy and SciPy.
 
 ```bash
+git clone <your-repo-url>
+cd <repo>
 pip install -e ".[dev]"
-pytest -v -m "not slow"   # Fast Stage 0 suite
-pytest -v -m slow         # Full N=1500 burst quadrature gate
 ```
+
+## Quick start
+
+Times are in **days**. Concentrations should be on a log scale (for example `np.log(no3)`).
+
+```python
+import numpy as np
+import fgta_stage1 as fg
+
+t = ...         # sample times in days, shape (N,)
+y = ...         # log concentration, shape (N,)
+
+# Case A: linear trend (signal in units per year)
+ramp = (t - t.mean()) / 365.25
+
+bayes = fg.fit_case_a_bayesian(t, y, ramp)
+print(bayes.theta_median, bayes.cri_95, bayes.p_tail)
+
+freq = fg.fit_case_a_frequentist(t, y, ramp, n_boot=1000)
+print(freq.theta_hat, freq.p_value_boot, freq.ci_95_boot)
+
+# Case B: step change at an unknown date
+step_b = fg.fit_case_b_gprior_bayesian(t, y)
+print(step_b["p_m1"], step_b["t0_map"], step_b["theta_cond_m1"]["median"])
+
+step_f = fg.fit_case_b_frequentist(t, y, n_boot=1000)
+print(step_f["p_value_boot"], step_f["t0_hat"], step_f["ci_95_post_selection"])
+```
+
+### Flow adjustment
+
+Pass discharge at the sample times, for example interpolated from a continuous gauge record:
+
+```python
+cov = fg.flow_covariates(q_at_sample_times, times=t, seasonal_interaction=True)
+res = fg.fit_case_a_frequentist(t, y, ramp, covariates=cov, n_boot=1000)
+```
+
+With a flow covariate, θ is a **flow-adjusted** trend or step. If discharge itself trends, that part of the concentration change is attributed to flow. Report adjusted and unadjusted results together. The package warns if the covariate absorbs almost all of the signal being tested.
+
+## Main functions
+
+| Function | Purpose |
+| :--- | :--- |
+| `fit_case_a_bayesian(t, y, signal)` | Bayesian estimate of a fixed signal (ramp, known-date step) |
+| `fit_case_a_frequentist(t, y, signal, n_boot)` | Profile LR test and bootstrap CI for a fixed signal |
+| `fit_case_b_gprior_bayesian(t, y)` | Unknown-date step: Bayes factor, step probability, date posterior, amplitude |
+| `fit_case_b_frequentist(t, y, n_boot)` | Unknown-date step: sup-LR test with bootstrap p-value and post-selection CI |
+| `flow_covariates(q, times, ...)` | Standardized log-discharge covariate columns |
+
+Common options: `harmonics` (seasonal terms, default 2), `tau0` (short-scale crossover, default 1 day), `delta_ref` (nugget reference lag, default 30 days), and `covariates`.
+
+**Reading the results.** The Bayesian outputs (`p_tail`, credible intervals, Bayes factors) are not p-values. The frequentist outputs (`p_value_boot`, confidence intervals) are not posterior probabilities. For unknown-date steps, the frequentist interval at the selected date is conditional on that date; `ci_95_post_selection` accounts for the date search.
+
+## Performance
+
+The Bayesian routines evaluate tens of thousands of covariance factorizations. Expect seconds to minutes for N ≈ 100, and an hour or more for N ≈ 1,400 (for example, records with high-frequency bursts). The frequentist routines without bootstrap are fast. Each bootstrap draw repeats the full fit.
+
+## Tests
+
+```bash
+pytest -m "not slow"   # fast suite, about 1.5 minutes
+pytest -m slow         # N ≈ 1,400 burst-mask quadrature check, about 75 minutes
+```
+
+## Repository layout
+
+```text
+src/fgta_stage1/
+  variograms.py       covariance model (decoupled-roughness intrinsic variogram)
+  reml.py             contrast projections, Cholesky solves, likelihoods, optimizers
+  matched_filter.py   Case A / Case B inference (Bayesian and frequentist)
+  covariates.py       flow covariates
+tests/
+  test_stage0_proofs.py     Stage 0 numerical verification
+  test_flow_covariate.py    flow-adjustment tests
+docs/
+  fgta_end_to_end_plan_v5.md   full research and implementation plan (v5.2)
+```
+
+## Documentation
+
+The full methodology, benchmark design, exit gates, and later stages (cross-site "interferometer", censoring, monitoring design) are in [`docs/fgta_end_to_end_plan_v5.md`](docs/fgta_end_to_end_plan_v5.md).
+
+## Changelog
+
+- **0.1.0-alpha.2 (plan v5.2)**
+  - Added flow adjustment (A6).
+  - Added the Stage 2 coherence go/no-go test and the flow-reference model (A7–A8) to the plan.
+  - Fixed the SciPy `dpocon` call.
+  - Made the step-date prior exactly uniform in time.
+  - Vectorized the unknown-date Bayesian routine (same results, faster).
+  - Made quadrature convergence checks follow the plan.
+  - Fixed α_f quadrature nodes that could fall outside the valid parameter range.
+- **0.1.0-alpha.1 (plan v5.1)**
+  - Initial Stage 0 / Stage 1 implementation.
