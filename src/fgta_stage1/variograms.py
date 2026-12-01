@@ -297,6 +297,33 @@ def warn_if_delta_ref_extrapolated(
     return delta_min
 
 
+def default_tau0(
+    times: np.ndarray,
+    max_tau0: float = 1.0,
+    min_lag_fraction: float = 0.25,
+    quantile: float = 0.05,
+    min_floor: float = 1e-6,
+) -> float:
+    """Geometry-aware default short-scale crossover tau0 (Amendment A18).
+
+    Returns ``min(max_tau0, min_lag_fraction * delta_q05)`` where ``delta_q05`` is the
+    5th percentile of strictly positive consecutive inter-sample lags. Using the 5th
+    percentile rather than the raw minimum makes ``tau0`` immune to isolated replicate
+    grab-sample pairs or burst-boundary intersections, while keeping ``tau0 = 1.0`` day
+    on monthly/weekly records and moving the rollover 4x below the burst cadence on
+    daily or sub-daily bursts.
+    """
+    uniq = np.unique(np.asarray(times, dtype=np.float64))
+    if uniq.size < 2:
+        return float(max_tau0)
+    diffs = np.diff(uniq)
+    pos = diffs[diffs > 0.0]
+    if pos.size == 0:
+        return float(max_tau0)
+    delta_q = float(np.quantile(pos, quantile, method="lower"))
+    return float(max(min(float(max_tau0), float(min_lag_fraction) * delta_q), float(min_floor)))
+
+
 def log_prior_zeta_beta(
     zeta: float,
     a_f: float = DEFAULT_A_F,

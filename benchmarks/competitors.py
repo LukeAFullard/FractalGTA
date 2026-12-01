@@ -92,7 +92,7 @@ def fit_reml_regime_selection(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
 ) -> dict[str, object]:
     """REML Regime-Selection Baseline (Amendment A2).
@@ -102,7 +102,10 @@ def fit_reml_regime_selection(
     selects the regime with highest REML log-likelihood, and performs conditional Student-t
     inference ignoring cross-regime parameter uncertainty.
     """
+    from fgta_stage1.variograms import default_tau0
+
     t = np.asarray(times, dtype=np.float64)
+    tau0_eff = default_tau0(t) if tau0 is None else float(tau0)
     y_arr = np.asarray(y, dtype=np.float64)
     s_arr = np.asarray(signal, dtype=np.float64)
     lag = build_lag_cache(t)
@@ -116,17 +119,17 @@ def fit_reml_regime_selection(
 
     # 1. Stationary regime: beta in [0.02, 0.98]
     fit_stat = fit_joint_z0_mle(
-        lag, cs0, z0, s0, objective="reml_m1", tau0=tau0, delta_ref=delta_ref,
+        lag, cs0, z0, s0, objective="reml_m1", tau0=tau0_eff, delta_ref=delta_ref,
         beta_bounds=(0.02, 0.98), audit_cond=False,
     )
     # 2. Boundary regime: beta = 1.0 (optimize zeta and eta at fixed beta = 1.0)
     fit_b1 = fit_joint_z0_mle(
-        lag, cs0, z0, s0, objective="reml_m1", tau0=tau0, delta_ref=delta_ref,
+        lag, cs0, z0, s0, objective="reml_m1", tau0=tau0_eff, delta_ref=delta_ref,
         beta_bounds=(1.0 - 1e-6, 1.0 + 1e-6), audit_cond=False,
     )
     # 3. Non-stationary regime: beta in [1.02, 2.90]
     fit_nonstat = fit_joint_z0_mle(
-        lag, cs0, z0, s0, objective="reml_m1", tau0=tau0, delta_ref=delta_ref,
+        lag, cs0, z0, s0, objective="reml_m1", tau0=tau0_eff, delta_ref=delta_ref,
         beta_bounds=(1.02, 2.90), audit_cond=False,
     )
 

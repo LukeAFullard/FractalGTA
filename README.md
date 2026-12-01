@@ -84,18 +84,18 @@ With a flow covariate, θ is a **flow-adjusted** trend or step. If discharge its
 | `fit_case_b_frequentist(t, y, n_boot)` | Unknown-date step: burst-safe sup-LR test with bootstrap p-value, conditional CI, and simultaneous post-selection CI |
 | `flow_covariates(q, times, ...)` | Standardized log-discharge covariate columns (linear, nonlinear, seasonal, causal antecedent EWMA, rising limb) |
 
-Common options: `harmonics` (seasonal terms, default 2), `seasonality` (`"none"`, `"stationary"`, `"modulated"`), `tau0` (short-scale crossover, default 1 day), `delta_ref` (nugget reference lag, default 30 days), `integrator` (`"rotated_is"` default, `"simpson_gl"` reference), and `covariates`.
+Common options: `harmonics` (seasonal terms, default 2), `seasonality` (`"none"`, `"stationary"`, `"modulated"`), `tau0` (short-scale crossover, default geometry-aware $\min(1.0\text{ d}, 0.25\,\Delta_{q05})$ per Amendment A18), `delta_ref` (nugget reference lag, default 30 days), `integrator` (`"rotated_is"` default, `"simpson_gl"` reference), and `covariates`.
 
 **Reading the results.** The Bayesian outputs (`p_tail`, credible intervals, Bayes factors) are not p-values. The frequentist outputs (`p_value_boot`, confidence intervals) are not posterior probabilities. For unknown-date steps, `ci_95_cond_t0_hat` is conditional on the selected date $\hat{t}_0$, while `ci_95_simultaneous_t0_hat` inverts the null `sup-LR` critical value (guaranteeing exact coherence $0 \in \text{CI} \iff p_{\text{boot}} > 0.05$).
 
 ## Performance
 
-With the v5.3 `LagCache` variogram precomputation, compact Householder WY projection ($O(p_0 N^2)$), and 2-stage bijective 3D Rosenblatt Sobol importance integrator (`rotated_is`), Mode A runs in **~0.6–1.0 seconds** at $N = 120$ and **~2–4 minutes** at $N = 1{,}403$ on 2 CPU cores (down from ~75 minutes under dense `simpson_gl`, ~20–30× faster), audited by Pareto-$\hat{k} \le 0.5$, $\text{ESS} \ge 200$, and 4-replicate jackknife tolerances with automatic fallback to `simpson_gl`. For large Monte Carlo sweeps and SBC, see the FP64 Google Colab GPU notebook in `notebooks/stage1_pilot_and_sbc_colab.ipynb`.
+With the v5.4 `LagCache` variogram precomputation, compact Householder WY projection ($O(p_0 N^2)$), and 2-stage bijective 3D Rosenblatt Sobol importance integrator (`rotated_is`), Mode A runs in **~0.6–1.0 seconds** at $N = 120$ and **~2–4 minutes** at $N = 1{,}403$ on 2 CPU cores (down from ~75 minutes under dense `simpson_gl`, ~20–30× faster), audited by Pareto-$\hat{k} \le 0.5$, $\text{ESS} \ge 200$, and 4-replicate jackknife tolerances with automatic fallback to `simpson_gl`. For large Monte Carlo sweeps and SBC, see the FP64 Google Colab GPU notebooks in `notebooks/stage1_pilot_and_sbc_colab.ipynb` and `notebooks/stage1_full_benchmark_colab.ipynb`.
 
 ## Tests
 
 ```bash
-pytest -m "not slow"   # 26 Stage 0, generator, competitor, and flow tests (~4 minutes; includes reference simpson_gl cross-checks)
+pytest -m "not slow"   # 27 Stage 0, generator, competitor, and flow tests (~4 minutes; includes reference simpson_gl cross-checks)
 pytest -m slow         # N = 1,403 7-hourly burst convergence check (~3.8 minutes on 2 CPU cores)
 ```
 
@@ -103,7 +103,7 @@ pytest -m slow         # N = 1,403 7-hourly burst convergence check (~3.8 minute
 
 ```text
 src/fgta_stage1/
-  variograms.py       covariance model (decoupled-roughness intrinsic variogram, LagCache, physical scale)
+  variograms.py       covariance model (decoupled-roughness intrinsic variogram, LagCache, physical scale, default_tau0)
   reml.py             compact Householder WY contrast projections, Cholesky solves, optimizers
   quadrature.py       3D Rosenblatt nested Sobol Student-t integrator, PSIS-khat, composite Simpson
   matched_filter.py   Case A / Case A-g / Case B inference (Bayesian and frequentist)
@@ -114,9 +114,10 @@ benchmarks/
   competitors.py      Oracle GLS, A2 REML regime-selection, MK/Hamed-Rao, DFA2, fGn-GLS, SN-Wilcoxon
   run_stage1_mc.py    resumable Stage 1 pilot and 96-cell Monte Carlo harness + §3.4 gate checker
 notebooks/
-  stage1_pilot_and_sbc_colab.ipynb   FP64 Colab GPU pilot, SBC (Gate 2a), and Case B warp-speed check
+  stage1_pilot_and_sbc_colab.ipynb   FP64 Colab GPU pilot, SBC (Gate 2a), and auto-tau0 check
+  stage1_full_benchmark_colab.ipynb  FP64 Colab GPU full 96-cell Stage 1 benchmark (Mode A, Mode B conditional boot, competitors, Gate 1/2b)
 tests/
-  test_stage0_proofs.py     Stage 0 numerical verification (v5.3)
+  test_stage0_proofs.py     Stage 0 numerical verification (v5.4)
   test_flow_covariate.py    flow-adjustment & modulated seasonality tests
   test_generators.py        neutral DGP and mask verification
   test_competitors.py       competitor domain and MC runner smoke tests

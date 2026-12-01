@@ -42,11 +42,20 @@ from .variograms import (
     DEFAULT_MIN_ALPHA,
     alpha_f_lower_bound,
     build_lag_cache,
+    default_tau0,
     gl_alpha_f_rule,
     log_physical_ref_scale_sq,
     log_prior_zeta_beta,
     warn_if_delta_ref_extrapolated,
 )
+
+
+def _resolve_tau0(times: np.ndarray, tau0: float | None) -> float:
+    """Resolve optional tau0 via Amendment A18 geometry-aware default min(1.0, 0.25 * dt_min)."""
+    val = default_tau0(times) if tau0 is None else float(tau0)
+    if not np.isfinite(val) or val <= 0.0:
+        raise ValueError(f"tau0 must be a positive finite float, got {tau0!r}")
+    return val
 
 
 def _warn_if_signal_weakly_identified(
@@ -465,7 +474,7 @@ def fit_case_a_bayesian(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
     beta_bounds: tuple[float, float] = (0.02, 2.90),
     zeta_bounds: tuple[float, float] = (-11.5, 11.5),
@@ -480,7 +489,7 @@ def fit_case_a_bayesian(
     is_seed: int = 2026053,
     audit_cond: bool | None = None,
 ) -> CaseAResult:
-    """Signal-consistent Case A Bayesian matched filter (v5.3: A10, A13, A14, A16).
+    """Signal-consistent Case A Bayesian matched filter (v5.4: A10, A13, A14, A16, A18).
 
     Parameters
     ----------
@@ -494,6 +503,8 @@ def fit_case_a_bayesian(
         raise ValueError(f"integrator must be 'rotated_is' or 'simpson_gl', got {integrator!r}")
 
     t = np.asarray(times, dtype=np.float64)
+    tau0_eff = _resolve_tau0(t, tau0)
+    tau0 = tau0_eff
     y_arr = np.asarray(y, dtype=np.float64)
     s_arr = np.asarray(signal, dtype=np.float64)
     warn_if_delta_ref_extrapolated(t, delta_ref)
@@ -985,7 +996,7 @@ def fit_case_a_gprior_bayesian(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
     c_theta: float = 2.0,
     prior_type: str = "normal",
@@ -1007,6 +1018,7 @@ def fit_case_a_gprior_bayesian(
     if prior_type not in ("normal", "cauchy_jzs"):
         raise ValueError(f"prior_type must be 'normal' or 'cauchy_jzs', got {prior_type!r}")
     t = np.asarray(times, dtype=np.float64)
+    tau0 = _resolve_tau0(t, tau0)
     y_arr = np.asarray(y, dtype=np.float64)
     s_arr = np.asarray(signal, dtype=np.float64)
     warn_if_delta_ref_extrapolated(t, delta_ref)
@@ -1268,7 +1280,7 @@ def fit_case_a_frequentist(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
     beta_bounds: tuple[float, float] = (0.02, 2.90),
     zeta_bounds: tuple[float, float] = (-11.5, 11.5),
@@ -1285,6 +1297,7 @@ def fit_case_a_frequentist(
       critical value c* under V0(psi_reml_1) and inverting T_LR(theta_0) <= c*.
     """
     t = np.asarray(times, dtype=np.float64)
+    tau0 = _resolve_tau0(t, tau0)
     y_arr = np.asarray(y, dtype=np.float64)
     s_arr = np.asarray(signal, dtype=np.float64)
     warn_if_delta_ref_extrapolated(t, delta_ref)
@@ -1442,7 +1455,7 @@ def fit_case_b_sup_lr_statistic(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
     trim_frac: float = 0.12,
     top_k: int = 10,
@@ -1463,6 +1476,7 @@ def fit_case_b_sup_lr_statistic(
       4. Explicit nesting check (warns/raises on lr < -1e-6; never hides optimizer failure).
     """
     t = np.asarray(times, dtype=np.float64)
+    tau0 = _resolve_tau0(t, tau0)
     y_arr = np.asarray(y, dtype=np.float64)
     warn_if_delta_ref_extrapolated(t, delta_ref)
     lag = build_lag_cache(t)
@@ -1606,7 +1620,7 @@ def fit_case_b_frequentist(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
     trim_frac: float = 0.12,
     top_k: int = 10,
@@ -1629,8 +1643,10 @@ def fit_case_b_frequentist(
       - `ci_95_cond_t0_hat`: Case A REML-calibrated profile-LR CI conditional on t0_hat (when
         `compute_cond_ci=True`; explicitly conditional on date selection).
     """
+    t = np.asarray(times, dtype=np.float64)
+    tau0 = _resolve_tau0(t, tau0)
     obs = fit_case_b_sup_lr_statistic(
-        times,
+        t,
         y,
         harmonics=harmonics,
         period=period,
@@ -1654,7 +1670,6 @@ def fit_case_b_frequentist(
     if n_boot <= 0:
         return obs
 
-    t = np.asarray(times, dtype=np.float64)
     y_arr = np.asarray(y, dtype=np.float64)
     lag = build_lag_cache(t)
     X0 = build_nuisance_design(
@@ -1759,7 +1774,7 @@ def fit_case_b_gprior_bayesian(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float = 1.0,
+    tau0: float | None = None,
     delta_ref: float = 30.0,
     trim_frac: float = 0.12,
     prior_m1: float = 0.5,
@@ -1780,7 +1795,7 @@ def fit_case_b_gprior_bayesian(
     min_peak_sep_frac: float = 0.03,
     audit_cond: bool | None = None,
 ) -> dict[str, object]:
-    """Bayesian Mode A unknown-date step inference via physically anchored scale-invariant prior (v5.3).
+    """Bayesian Mode A unknown-date step inference via physically anchored scale-invariant prior (v5.4).
 
     Implements:
       - Physically anchored step prior theta | sigma^2, psi ~ N(0, c_theta^2 sigma^2 s_ref^2(psi)),
@@ -1798,6 +1813,7 @@ def fit_case_b_gprior_bayesian(
         raise ValueError(f"integrator must be 'rotated_is' or 'simpson_gl', got {integrator!r}")
 
     t = np.asarray(times, dtype=np.float64)
+    tau0 = _resolve_tau0(t, tau0)
     y_arr = np.asarray(y, dtype=np.float64)
     warn_if_delta_ref_extrapolated(t, delta_ref)
     lag = build_lag_cache(t)
