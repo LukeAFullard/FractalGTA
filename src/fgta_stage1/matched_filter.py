@@ -43,6 +43,7 @@ from .variograms import (
     alpha_f_lower_bound,
     build_lag_cache,
     default_tau0,
+    default_tau0_grid,
     gl_alpha_f_rule,
     log_physical_ref_scale_sq,
     log_prior_zeta_beta,
@@ -51,11 +52,26 @@ from .variograms import (
 
 
 def _resolve_tau0(times: np.ndarray, tau0: float | None) -> float:
-    """Resolve optional tau0 via Amendment A18 geometry-aware default min(1.0, 0.25 * dt_min)."""
+    """Resolve optional tau0 via Amendment A18 geometry-aware default min(1.0, 0.25 * delta_q05)."""
     val = default_tau0(times) if tau0 is None else float(tau0)
     if not np.isfinite(val) or val <= 0.0:
         raise ValueError(f"tau0 must be a positive finite float, got {tau0!r}")
     return val
+
+
+def _resolve_tau0_grid(times: np.ndarray, tau0: float | tuple[float, ...] | None) -> tuple[float, ...]:
+    """Resolve optional tau0 to a single float or log-uniform burst marginalization grid (A18)."""
+    if tau0 is None:
+        return default_tau0_grid(times)
+    if isinstance(tau0, (tuple, list, np.ndarray)):
+        vals = tuple(float(v) for v in tau0)
+        if not vals or any((not np.isfinite(v)) or v <= 0.0 for v in vals):
+            raise ValueError(f"tau0 grid entries must be positive finite floats, got {tau0!r}")
+        return tuple(sorted(vals))
+    val = float(tau0)
+    if not np.isfinite(val) or val <= 0.0:
+        raise ValueError(f"tau0 must be a positive finite float, got {tau0!r}")
+    return (val,)
 
 
 def _warn_if_signal_weakly_identified(
@@ -474,7 +490,7 @@ def fit_case_a_bayesian(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     seasonality: str = "stationary",
-    tau0: float | None = None,
+    tau0: float | tuple[float, ...] | None = None,
     delta_ref: float = 30.0,
     beta_bounds: tuple[float, float] = (0.02, 2.90),
     zeta_bounds: tuple[float, float] = (-11.5, 11.5),
@@ -493,6 +509,11 @@ def fit_case_a_bayesian(
 
     Parameters
     ----------
+    tau0 : float | tuple[float, ...] | None
+        Short-scale crossover (days). When None (default, Amendment A18), uses
+        `default_tau0_grid(times)`: single fixed `1.0` day on monthly/weekly records
+        (delta_q05 >= 4d), and log-uniform marginalization over `[min(0.05, 0.25*delta_q05), 2.0]` d
+        on daily/sub-daily bursts where the burst resolves tau0 directly.
     integrator : {"rotated_is", "simpson_gl"}
         - "rotated_is" (default, Amendment A13): Hessian-aligned defensive multivariate Student-t
           Sobol QMC importance integrator (~256-512 factorizations), gated by PSIS-khat <= 0.5,
@@ -503,8 +524,9 @@ def fit_case_a_bayesian(
         raise ValueError(f"integrator must be 'rotated_is' or 'simpson_gl', got {integrator!r}")
 
     t = np.asarray(times, dtype=np.float64)
-    tau0_eff = _resolve_tau0(t, tau0)
-    tau0 = tau0_eff
+    tau0_grid = _resolve_tau0_grid(t, tau0)
+    marg_tau0 = len(tau0_grid) > 1
+    tau0_mid = float(np.sqrt(tau0_grid[0] * tau0_grid[-1])) if marg_tau0 else float(tau0_grid[0])
     y_arr = np.asarray(y, dtype=np.float64)
     s_arr = np.asarray(signal, dtype=np.float64)
     warn_if_delta_ref_extrapolated(t, delta_ref)
@@ -534,33 +556,44 @@ def fit_case_a_bayesian(
         do_audit_nodes = False if audit_cond is None else bool(audit_cond)
         b_lo, b_hi = beta_bounds
         z_lo, z_hi = zeta_bounds
-        d_sobol = 2 if fixed_alpha_f is not None else 3
-        if d_sobol == 3:
-            bounds_lo = np.array([b_lo, z_lo, 0.0], dtype=np.float64)
-            bounds_hi = np.array([b_hi, z_hi, 1.0], dtype=np.float64)
-        else:
-            bounds_lo = np.array([b_lo, z_lo], dtype=np.float64)
-            bounds_hi = np.array([b_hi, z_hi], dtype=np.float64)
+        lo_list = [b_lo, z_lo]
+        hi_list = [b_hi, z_hi]
+        has_eta = fixed_alpha_f is None
+        if has_eta:
+            lo_list.append(0.0)
+            hi_list.append(1.0)
+        if marg_tau0:
+            lo_list.append(float(np.log(tau0_grid[0])))
+            hi_list.append(float(np.log(tau0_grid[-1])))
+        bounds_lo = np.array(lo_list, dtype=np.float64)
+        bounds_hi = np.array(hi_list, dtype=np.float64)
+        d_sobol = bounds_lo.size
         spans = bounds_hi - bounds_lo
 
         def _alpha_from_row(row: np.ndarray) -> float:
             b_val = float(row[0])
             lo_af = alpha_f_lower_bound(b_val)
-            if fixed_alpha_f is not None:
-                return float(np.clip(fixed_alpha_f, lo_af, 2.0))
+            if not has_eta:
+                return float(np.clip(fixed_alpha_f, lo_af, 2.0))  # type: ignore[arg-type]
             return float(lo_af + float(row[2]) * (2.0 - lo_af))
+
+        def _tau0_from_row(row: np.ndarray) -> float:
+            if not marg_tau0:
+                return tau0_mid
+            return float(np.exp(float(row[-1])))
 
         def _log_post_x(row: np.ndarray) -> float:
             b_val = float(row[0])
             zt_val = float(row[1])
             af_val = _alpha_from_row(row)
+            t0_val = _tau0_from_row(row)
             st_v = eval_common_z0_stats(
-                lag, cs0, z0, s0, b_val, af_val, zt_val, tau0=tau0, delta_ref=delta_ref, audit_cond=False
+                lag, cs0, z0, s0, b_val, af_val, zt_val, tau0=t0_val, delta_ref=delta_ref, audit_cond=False
             )
             return float(st_v["loglik_reml_m1"]) + log_prior_zeta_beta(zt_val, a_f=a_f, b_f=b_f)
 
-        # Stage-1a: 32-pt global pure Sobol scan + bounded L-BFGS-B polish + 3D Hessian (~70 evals)
-        # Locks onto arbitrarily sharp (beta, zeta, alpha_f) ridges (including N~1,400 burst masks).
+        # Stage-1a: 32-pt global pure Sobol scan + bounded L-BFGS-B polish + Hessian (~70 evals)
+        # Locks onto arbitrarily sharp (beta, zeta, alpha_f[, log_tau0]) ridges (including N~1,400 bursts).
         v_scan = qmc.Sobol(d=d_sobol, scramble=True, seed=is_seed + 197).random_base2(m=5)
         x_scan = bounds_lo[None, :] + v_scan * spans[None, :]
         lp_scan = np.array([_log_post_x(x_scan[i]) for i in range(x_scan.shape[0])], dtype=np.float64)
@@ -588,7 +621,7 @@ def fit_case_a_bayesian(
             float(x_map[0]),
             _alpha_from_row(x_map),
             float(x_map[1]),
-            tau0=tau0,
+            tau0=_tau0_from_row(x_map),
             delta_ref=delta_ref,
             audit_cond=True,
         )
@@ -596,7 +629,7 @@ def fit_case_a_bayesian(
         n_ill = int(st_best["ill_conditioned"] > 0.5)
         max_c = float(st_best["cond_pocon"]) if np.isfinite(st_best["cond_pocon"]) else 0.0
 
-        # 3D finite-difference Hessian in normalized unit box coordinates (stays strictly inside [0,1]^d)
+        # Finite-difference Hessian in normalized unit box coordinates (stays strictly inside [0,1]^d)
         w_fd = np.clip(w_map, 0.01, 0.99)
         neg_H_w = finite_diff_neg_hessian(lambda wv: -_neg_lp_unit(wv), w_fd, step=0.005)
         cov_w = regularized_cov_from_neg_hessian(neg_H_w, inflate=1.35, min_eig=4.0, max_eig=1e5)
@@ -614,8 +647,9 @@ def fit_case_a_bayesian(
             b_i = float(x_p[i, 0])
             zt_i = float(x_p[i, 1])
             af_i = _alpha_from_row(x_p[i])
+            t0_i = _tau0_from_row(x_p[i])
             st_i = eval_common_z0_stats(
-                lag, cs0, z0, s0, b_i, af_i, zt_i, tau0=tau0, delta_ref=delta_ref, audit_cond=False
+                lag, cs0, z0, s0, b_i, af_i, zt_i, tau0=t0_i, delta_ref=delta_ref, audit_cond=False
             )
             if st_i["jitter_flagged"] > 0.5:
                 n_jit += 1
@@ -623,7 +657,7 @@ def fit_case_a_bayesian(
             lw_p[i] = lp_i - float(lq_p[i])
             se_p[i] = max(float(st_i["se_cond"]), 1e-12)
 
-        # Stage-2 bijective 3D Rosenblatt rotated truncated Student-t + Uniform box mixture
+        # Stage-2 bijective Rosenblatt rotated truncated Student-t + Uniform box mixture
         proposal = fit_rosenblatt_t_mixture(
             x_p,
             [lw_p, lw_p + 2.5 * np.log(se_p)],
@@ -659,6 +693,7 @@ def fit_case_a_bayesian(
                 b = float(x_pts[idx, 0])
                 zt = float(x_pts[idx, 1])
                 af = _alpha_from_row(x_pts[idx])
+                t0_v = _tau0_from_row(x_pts[idx])
                 st = eval_common_z0_stats(
                     lag,
                     cs0,
@@ -667,7 +702,7 @@ def fit_case_a_bayesian(
                     b,
                     af,
                     zt,
-                    tau0=tau0,
+                    tau0=t0_v,
                     delta_ref=delta_ref,
                     audit_cond=do_audit_nodes,
                 )
@@ -813,7 +848,7 @@ def fit_case_a_bayesian(
         z0,
         s0,
         objective="reml_m1",
-        tau0=tau0,
+        tau0=tau0_mid,
         delta_ref=delta_ref,
         beta_bounds=beta_bounds,
         zeta_bounds=zeta_bounds,
@@ -858,6 +893,7 @@ def fit_case_a_bayesian(
         scales_all: list[float] = []
         fs_all: list[float] = []
         log_dens_bz = np.empty((b_nodes.size, z_nodes.size), dtype=np.float64)
+        log_tau0_w = -float(np.log(len(tau0_grid)))
 
         n_jittered = 0
         n_ill_cond = 0
@@ -881,34 +917,37 @@ def fit_case_a_bayesian(
                 zt_fval = float(zt)
                 lp_z = log_prior_zeta_beta(zt_fval, a_f=a_f, b_f=b_f)
                 log_quad_bz = float(np.log(b_w[ib] * z_w[iz]))
-                node_log_terms = np.empty(af_nodes.size, dtype=np.float64)
+                node_log_terms = np.empty(af_nodes.size * len(tau0_grid), dtype=np.float64)
+                nt_idx = 0
 
-                for ia, (af, waf) in enumerate(zip(af_nodes, af_weights)):
-                    st = eval_common_z0_stats(
-                        lag,
-                        cs0,
-                        z0,
-                        s0,
-                        b_fval,
-                        float(af),
-                        zt_fval,
-                        tau0=tau0,
-                        delta_ref=delta_ref,
-                        audit_cond=do_audit_simpson,
-                    )
-                    if st["jitter_flagged"] > 0.5:
-                        n_jittered += 1
-                    if st["ill_conditioned"] > 0.5:
-                        n_ill_cond += 1
-                    if np.isfinite(st["cond_pocon"]):
-                        max_cond = max(max_cond, float(st["cond_pocon"]))
+                for t0_val in tau0_grid:
+                    for af, waf in zip(af_nodes, af_weights):
+                        st = eval_common_z0_stats(
+                            lag,
+                            cs0,
+                            z0,
+                            s0,
+                            b_fval,
+                            float(af),
+                            zt_fval,
+                            tau0=t0_val,
+                            delta_ref=delta_ref,
+                            audit_cond=do_audit_simpson,
+                        )
+                        if st["jitter_flagged"] > 0.5:
+                            n_jittered += 1
+                        if st["ill_conditioned"] > 0.5:
+                            n_ill_cond += 1
+                        if np.isfinite(st["cond_pocon"]):
+                            max_cond = max(max_cond, float(st["cond_pocon"]))
 
-                    lp_node = float(st["loglik_reml_m1"]) + lp_z + float(np.log(waf))
-                    node_log_terms[ia] = lp_node
-                    log_w_all.append(lp_node + log_quad_bz)
-                    locs_all.append(float(st["theta_hat"]))
-                    scales_all.append(float(st["se_cond"]))
-                    fs_all.append(float(special.expit(zt_fval)))
+                        lp_node = float(st["loglik_reml_m1"]) + lp_z + float(np.log(waf)) + log_tau0_w
+                        node_log_terms[nt_idx] = lp_node
+                        nt_idx += 1
+                        log_w_all.append(lp_node + log_quad_bz)
+                        locs_all.append(float(st["theta_hat"]))
+                        scales_all.append(float(st["se_cond"]))
+                        fs_all.append(float(special.expit(zt_fval)))
 
                 log_dens_bz[ib, iz] = float(special.logsumexp(node_log_terms))
 

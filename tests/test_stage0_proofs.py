@@ -290,25 +290,31 @@ def test_profile_alpha_f_api_validation_and_delta_ref_guard() -> None:
 
 
 def test_a18_default_tau0_geometry_rule() -> None:
-    """Stage 0 gate (A18): geometry-aware default_tau0 = min(1.0, 0.25 * delta_min)."""
-    from fgta_stage1 import default_tau0
+    """Stage 0 gate (A18): geometry-aware default_tau0 and conditional burst default_tau0_grid."""
+    from fgta_stage1 import default_tau0, default_tau0_grid
 
     t_mon = np.arange(120, dtype=np.float64) * 30.0
     assert np.isclose(default_tau0(t_mon), 1.0)
+    assert default_tau0_grid(t_mon) == (1.0,)
 
     t_burst24 = make_burst_mask(step_hours=24.0)
     assert np.isclose(default_tau0(t_burst24), 0.25)
+    g24 = default_tau0_grid(t_burst24)
+    assert len(g24) == 5 and np.isclose(g24[0], 0.05) and np.isclose(g24[-1], 2.0)
 
     t_burst7 = make_burst_mask(step_hours=7.0)
     assert np.isclose(default_tau0(t_burst7), 0.25 * (7.0 / 24.0), rtol=1e-6)
+    g7 = default_tau0_grid(t_burst7)
+    assert len(g7) == 5 and np.isclose(g7[0], 0.05) and np.isclose(g7[-1], 2.0)
 
     # Duplicate timestamps are ignored (uses shortest strictly positive lag)
     t_dup = np.array([0.0, 0.0, 1.0, 2.0, 2.0, 10.0], dtype=np.float64)
     assert np.isclose(default_tau0(t_dup), 0.25)
 
-    # Single stray 15-minute replicate grab pair in a monthly record must NOT collapse tau0
+    # Single stray 15-minute replicate grab pair in a monthly record must NOT collapse tau0 or trigger burst grid
     t_grab = np.sort(np.concatenate([t_mon, [t_mon[50] + 15.0 / (24.0 * 60.0)]]))
     assert np.isclose(default_tau0(t_grab), 1.0)
+    assert default_tau0_grid(t_grab) == (1.0,)
 
 
 def test_a9_physical_step_prior_white_noise_limit_and_burst_invariance() -> None:

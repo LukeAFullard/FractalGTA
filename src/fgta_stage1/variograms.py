@@ -324,6 +324,41 @@ def default_tau0(
     return float(max(min(float(max_tau0), float(min_lag_fraction) * delta_q), float(min_floor)))
 
 
+def default_tau0_grid(
+    times: np.ndarray,
+    trigger_lag: float = 4.0,
+    min_tau0: float = 0.05,
+    max_tau0: float = 2.0,
+    n_points: int = 5,
+    quantile: float = 0.05,
+    min_floor: float = 1e-6,
+) -> tuple[float, ...]:
+    """Conditional log-uniform prior support for tau0 on high-frequency records (Amendment A18).
+
+    - When the 5th percentile of strictly positive inter-sample lags ``delta_q05 >= trigger_lag``
+      (monthly, irregular-monthly, weekly records), ``tau0`` is unresolved below the sampling
+      cadence and returns the single fixed point ``(1.0,)`` (zero extra compute).
+    - When ``delta_q05 < trigger_lag`` (daily or sub-daily bursts), the burst resolves ``tau0``
+      directly; returns ``n_points`` log-uniformly spaced knots over
+      ``[max(min_floor, min(min_tau0, 0.25 * delta_q05)), max_tau0]`` so Bayesian inference
+      marginalizes over the short-scale physical crossover instead of suffering fixed-tau0 bias.
+    """
+    uniq = np.unique(np.asarray(times, dtype=np.float64))
+    if uniq.size < 2:
+        return (1.0,)
+    diffs = np.diff(uniq)
+    pos = diffs[diffs > 0.0]
+    if pos.size == 0:
+        return (1.0,)
+    delta_q = float(np.quantile(pos, quantile, method="lower"))
+    if delta_q >= float(trigger_lag):
+        return (1.0,)
+    lo = max(float(min_floor), min(float(min_tau0), 0.25 * delta_q))
+    hi = max(float(max_tau0), lo * 4.0)
+    n_pts = max(2, int(n_points))
+    return tuple(float(x) for x in np.geomspace(lo, hi, n_pts))
+
+
 def log_prior_zeta_beta(
     zeta: float,
     a_f: float = DEFAULT_A_F,
