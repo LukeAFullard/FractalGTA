@@ -149,3 +149,61 @@ def test_covariates_pass_through_case_b_and_bootstrap() -> None:
         t, y, harmonics=1, covariates=lq, top_k=4, n_boot=1, rng=rng, strict_nesting=True
     )
     assert res_b["p_value_boot"] is not None
+    assert res_b["ci_95_simultaneous_t0_hat"] is not None
+
+
+def test_a16_nonlinear_antecedent_flow_and_modulated_seasonality() -> None:
+    """Verify A16 nonlinear C-Q terms, causal antecedent EWMA filters, rising limb, and modulated seasonality."""
+    rng = np.random.default_rng(16)
+    # Daily continuous discharge over 5 years + monthly chemistry samples
+    t_daily = np.arange(0.0, 1825.0, 1.0)
+    log_q_daily = np.cumsum(rng.normal(0.0, 0.15, size=t_daily.size))
+    q_daily = np.exp(log_q_daily - log_q_daily.mean())
+
+    t_samp = np.arange(30.0, 1800.0, 30.0)
+    q_samp = np.interp(t_samp, t_daily, q_daily)
+
+    cov = flow_covariates(
+        q_samp,
+        times=t_samp,
+        seasonal_interaction=True,
+        harmonics=1,
+        nonlinear_degree=2,
+        antecedent_taus=(7.0, 30.0, 180.0),
+        continuous_times=t_daily,
+        continuous_discharge=q_daily,
+        include_rising_limb=True,
+    )
+    # Columns: lq (1) + lq^2_orth (1) + seasonal (2) + 3 EWMA + rising_limb (1) = 8
+    assert cov.shape == (t_samp.size, 8)
+    assert np.all(np.isfinite(cov))
+    # Quadratic column must be orthogonal to [1, lq]
+    assert abs(float(cov[:, 0] @ cov[:, 1])) < 1e-10
+    assert abs(float(np.mean(cov[:, 1]))) < 1e-10
+
+    # Strict causality check: perturbing future discharge after t=900 must NOT affect antecedent EWMA at t<=900
+    q_daily_fut = q_daily.copy()
+    q_daily_fut[t_daily > 900.0] *= 5.0
+    cov_base = flow_covariates(
+        q_samp,
+        times=t_samp,
+        antecedent_taus=(30.0,),
+        continuous_times=t_daily,
+        continuous_discharge=q_daily,
+    )
+    # Compare raw causal EWMA directly via private helper to avoid global re-standardization shift
+    from fgta_stage1.covariates import _causal_ewma_irregular
+
+    ewma_a = _causal_ewma_irregular(t_daily, np.log(q_daily), t_samp, tau=30.0)
+    ewma_b = _causal_ewma_irregular(t_daily, np.log(q_daily_fut), t_samp, tau=30.0)
+    past = t_samp <= 900.0
+    assert np.allclose(ewma_a[past], ewma_b[past], atol=1e-14)
+    assert not np.allclose(ewma_a[~past], ewma_b[~past])
+    assert cov_base.shape == (t_samp.size, 2)
+
+    # Modulated seasonality design (A16): 1 + 2*H stationary + 2*H modulated = 1 + 4*H
+    X_mod = build_nuisance_design(t_samp, harmonics=2, seasonality="modulated", covariates=cov)
+    assert X_mod.shape == (t_samp.size, 1 + 8 + 8)
+    cs_mod = build_contrast_space(X_mod)
+    assert cs_mod.rank == X_mod.shape[1]
+    assert np.max(np.abs(cs_mod.Q.T @ X_mod)) < 1e-10
