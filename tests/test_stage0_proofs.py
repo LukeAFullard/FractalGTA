@@ -48,8 +48,10 @@ from fgta_stage1.variograms import (
 def make_burst_mask(step_hours: float = 7.0) -> np.ndarray:
     """Monthly 12.4-year record + 1-year high-frequency burst around year 5.5."""
     monthly = np.arange(0.0, 4530.0, 30.0)
-    burst = np.arange(2000.0, 2365.0, step_hours / 24.0)
-    return np.unique(np.concatenate([monthly, burst]))
+    n_b = int(np.ceil(365.0 * 24.0 / step_hours))
+    burst = 2000.0 + np.arange(n_b, dtype=np.float64) * (step_hours / 24.0)
+    burst = burst[burst < 2365.0 - 1e-9]
+    return np.unique(np.round(np.concatenate([monthly, burst]), 9))
 
 
 def test_decoupled_cnd_and_beta1_continuity() -> None:

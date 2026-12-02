@@ -54,8 +54,11 @@ def make_core_masks(burst_step_hours: float = 7.0, seed: int = 2026) -> dict[str
 
     # 4. Monthly + 1-year high-frequency burst around year 5.5
     t_mon = np.arange(0.0, 4530.0, 30.0)
-    t_b = np.arange(2000.0, 2365.0, burst_step_hours / 24.0)
-    t_burst = np.unique(np.concatenate([t_mon, t_b]))
+    n_b = int(np.ceil(365.0 * 24.0 / burst_step_hours))
+    t_b = 2000.0 + np.arange(n_b, dtype=np.float64) * (burst_step_hours / 24.0)
+    t_b = t_b[t_b < 2365.0 - 1e-9]
+    # Round to 1e-9 day (~86 microseconds) so exact overlaps like 2070.0 / 2280.0 deduplicate cleanly
+    t_burst = np.unique(np.round(np.concatenate([t_mon, t_b]), 9))
 
     return {
         "regular_monthly": t_regular,
@@ -229,12 +232,20 @@ def generate_exact_fgn_fbm_ou(
     C, meta = exact_fgn_fbm_ou_cov(
         times, beta=beta, delta_cut=delta_cut, ou_lambda_max=ou_lambda_max, ou_n_modes=ou_n_modes
     )
-    # Tiny numerical safety jitter only if needed (e.g. near beta=2.9)
-    try:
-        L = linalg.cholesky(C, lower=True, check_finite=False)
-    except linalg.LinAlgError:
-        eps = 1e-12 * float(np.mean(np.diag(C)))
-        L = linalg.cholesky(C + eps * np.eye(C.shape[0]), lower=True, check_finite=False)
+    # Tiny numerical safety jitter ladder only if needed (e.g. near-duplicate lags or beta -> 2.9)
+    L = None
+    diag_scale = max(float(np.mean(np.diag(C))), 1e-12)
+    for mult in (0.0, 1e-12, 1e-10, 1e-8):
+        try:
+            C_try = C if mult == 0.0 else (C + (mult * diag_scale) * np.eye(C.shape[0]))
+            L = linalg.cholesky(C_try, lower=True, check_finite=False)
+            break
+        except linalg.LinAlgError:
+            continue
+    if L is None:
+        eigvals, eigvecs = linalg.eigh(0.5 * (C + C.T), check_finite=False)
+        eigvals = np.maximum(eigvals, 1e-12 * diag_scale)
+        L = eigvecs * np.sqrt(eigvals)[None, :]
     Z = gen.normal(size=(C.shape[0], n_reps))
     Y = (L @ Z).T
     return Y, meta

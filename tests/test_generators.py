@@ -20,7 +20,7 @@ def test_core_masks_geometry() -> None:
     assert masks["regular_monthly"].size == 150
     assert masks["burst"].size > 1200
     for name, t in masks.items():
-        assert np.all(np.diff(t) > 0.0), f"Non-increasing timestamps in mask {name}"
+        assert np.all(np.diff(t) > 1e-6), f"Duplicate or near-duplicate timestamps in mask {name}"
 
 
 def test_calibration_dgps_mask_invariant_cutoff_and_finite() -> None:
