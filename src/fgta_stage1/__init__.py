@@ -54,7 +54,10 @@ from .variograms import (
     warn_if_delta_ref_extrapolated,
 )
 
+__version__ = "0.1.0-alpha.5"
+
 __all__ = [
+    "__version__",
     "ALPHA_F_CORNER_BETA",
     "DEFAULT_A_F",
     "DEFAULT_B_F",
