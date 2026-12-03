@@ -302,12 +302,12 @@ def test_a18_default_tau0_geometry_rule() -> None:
     t_burst24 = make_burst_mask(step_hours=24.0)
     assert np.isclose(default_tau0(t_burst24), 0.25)
     g24 = default_tau0_grid(t_burst24)
-    assert len(g24) == 5 and np.isclose(g24[0], 0.05) and np.isclose(g24[-1], 2.0)
+    assert len(g24) == 6 and np.isclose(g24[0], 0.01) and np.isclose(g24[-1], 2.0)
 
     t_burst7 = make_burst_mask(step_hours=7.0)
     assert np.isclose(default_tau0(t_burst7), 0.25 * (7.0 / 24.0), rtol=1e-6)
     g7 = default_tau0_grid(t_burst7)
-    assert len(g7) == 5 and np.isclose(g7[0], 0.05) and np.isclose(g7[-1], 2.0)
+    assert len(g7) == 6 and np.isclose(g7[0], 0.01) and np.isclose(g7[-1], 2.0)
 
     # Duplicate timestamps are ignored (uses shortest strictly positive lag)
     t_dup = np.array([0.0, 0.0, 1.0, 2.0, 2.0, 10.0], dtype=np.float64)

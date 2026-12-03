@@ -1,12 +1,13 @@
-"""Neutral Stage 1 calibration DGPs and sampling masks (FGTA v5.3 §3.3, Amendments A3 & A15).
+"""Neutral Stage 1 calibration DGPs and sampling masks (FGTA v5.5 §3.3, Amendments A3, A15, A19).
 
 Calibration DGPs (strictly shared physical high-frequency cutoffs across all masks):
   1. `generate_spectral_fft`: 10x-extended-domain continuous 1/f^beta FFT synthesis
-     with fixed physical cutoff delta_cut = 0.25 d.
+     with fixed physical cutoff delta_cut = 0.0625 d (1.5 h) and Catmull-Rom cubic
+     interpolation onto arbitrary sample times (A19: eliminates 7-hour burst Nyquist attenuation).
   2. `generate_exact_fgn_fbm_ou`:
-     - beta < 1: exact continuous-time fBm increments over fixed physical lag delta = 0.25 d.
+     - beta < 1: exact continuous-time fBm increments over fixed physical lag delta = 0.0625 d.
      - beta = 1: exact dense log-uniform multi-decade OU superposition (lambda_min <= 1e-3/T,
-       physical lambda_max = 4.0 d^-1).
+       physical lambda_max = 16.0 d^-1).
      - beta > 1: exact continuous-time fractional Brownian motion (H = (beta - 1) / 2).
   3. `generate_fgta_variogram`: exact draws from the decoupled FGTA intrinsic variogram.
 """
@@ -24,8 +25,8 @@ from fgta_stage1.reml import (
 )
 from fgta_stage1.variograms import pairwise_lags
 
-DEFAULT_PHYSICAL_CUTOFF_DAYS = 0.25  # A15: 6-hour physical cutoff shared across all masks
-DEFAULT_OU_LAMBDA_MAX = 4.0  # 1 / 0.25 d^-1
+DEFAULT_PHYSICAL_CUTOFF_DAYS = 0.0625  # A15/A19: 1.5-hour physical cutoff shared across all masks
+DEFAULT_OU_LAMBDA_MAX = 16.0  # 1 / 0.0625 d^-1
 
 
 # ---------------------------------------------------------------------------
@@ -69,7 +70,7 @@ def make_core_masks(burst_step_hours: float = 7.0, seed: int = 2026) -> dict[str
 
 
 # ---------------------------------------------------------------------------
-# DGP 1: Extended-Domain 10xT Spectral Synthesis (A3 & A15)
+# DGP 1: Extended-Domain 10xT Spectral Synthesis (A3, A15, A19)
 # ---------------------------------------------------------------------------
 
 
@@ -83,8 +84,8 @@ def generate_spectral_fft(
 ) -> tuple[np.ndarray, dict[str, float]]:
     """Generate `n_reps` realizations from a >=10xT extended-domain 1/f^beta spectrum.
 
-    Uses a mask-invariant physical sub-grid spacing `delta_cut` (default 0.25 d) and linearly
-    interpolates onto `times` inside the middle interior window.
+    Uses a mask-invariant physical sub-grid spacing `delta_cut` (default 0.0625 d = 1.5 h)
+    and 4-point Catmull-Rom cubic interpolation onto `times` inside the middle interior window.
     Returns `(Y, meta)` where `Y` has shape `(n_reps, N)`.
     """
     gen = np.random.default_rng() if rng is None else rng
@@ -99,14 +100,20 @@ def generate_spectral_fft(
     amp = np.zeros_like(freqs)
     amp[1:] = np.power(freqs[1:], -0.5 * beta)
 
-    # Interior slice starting at 1/4 of extended domain
+    # Interior slice starting at 1/4 of extended domain (safe margin for [i0-1, i0+2] cubic stencil)
     t_offset = 0.25 * t_ext
     sample_idx = (t_offset + t_rel) / delta_cut
     idx_lo = np.floor(sample_idx).astype(int)
-    frac = sample_idx - idx_lo
+    u = sample_idx - idx_lo
+    u2 = u * u
+    u3 = u2 * u
+    # 4-point Catmull-Rom cubic interpolation weights (eliminates linear triangular low-pass attenuation)
+    w_m1 = -0.5 * u + u2 - 0.5 * u3
+    w_0 = 1.0 - 2.5 * u2 + 1.5 * u3
+    w_p1 = 0.5 * u + 2.0 * u2 - 1.5 * u3
+    w_p2 = -0.5 * u2 + 0.5 * u3
 
     # Normalize amplitude so 30-day increment variance is ~2 (unit semivariogram at 30 d)
-    # Compute theoretical lag-30d semivariogram of the synthesized discrete process via Wiener-Khinchin
     psd = amp * amp
     lag_30_steps = int(round(30.0 / delta_cut))
     acf = np.fft.irfft(psd, n=n_fft)
@@ -116,15 +123,26 @@ def generate_spectral_fft(
 
     Y = np.empty((n_reps, t.size), dtype=np.float64)
     n_freq = freqs.size
-    for r in range(n_reps):
-        z = np.empty(n_freq, dtype=np.complex128)
-        z[0] = 0.0
-        re = gen.normal(size=n_freq - 2)
-        im = gen.normal(size=n_freq - 2)
-        z[1:-1] = (re + 1j * im) / np.sqrt(2.0)
-        z[-1] = gen.normal()
-        series = np.fft.irfft(amp * z, n=n_fft) * np.sqrt(n_fft) * scale
-        Y[r] = (1.0 - frac) * series[idx_lo] + frac * series[idx_lo + 1]
+    inv_sqrt2 = 1.0 / np.sqrt(2.0)
+    norm_factor = np.sqrt(n_fft) * scale
+    # Small batch FFT for memory efficiency (~16 * 8 MB = 128 MB peak at n_fft = 2^20)
+    fft_batch = 16 if n_fft <= (1 << 20) else 8
+    for r0 in range(0, n_reps, fft_batch):
+        bsz = min(fft_batch, n_reps - r0)
+        z = np.empty((bsz, n_freq), dtype=np.complex128)
+        z[:, 0] = 0.0
+        z[:, 1:-1] = (
+            gen.normal(size=(bsz, n_freq - 2)) + 1j * gen.normal(size=(bsz, n_freq - 2))
+        ) * inv_sqrt2
+        z[:, -1] = gen.normal(size=bsz)
+        z *= amp[None, :]
+        series = np.fft.irfft(z, n=n_fft, axis=1) * norm_factor
+        Y[r0 : r0 + bsz] = (
+            w_m1[None, :] * series[:, idx_lo - 1]
+            + w_0[None, :] * series[:, idx_lo]
+            + w_p1[None, :] * series[:, idx_lo + 1]
+            + w_p2[None, :] * series[:, idx_lo + 2]
+        )
 
     meta = {
         "dgp": 1.0,

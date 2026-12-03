@@ -69,3 +69,20 @@ def test_layer1_contrast_diagnostic_monthly_and_burst() -> None:
     # Persistent beta=1.5 should show larger fluctuations at multi-year vs short scales
     assert float(diag["s_hat"][-1]) > float(diag["s_hat"][0])
 
+
+def test_dgp1_fft_burst_7h_variogram_fidelity() -> None:
+    """Amendment A19: DGP 1 cubic 1.5h FFT preserves 7h-to-14h Brownian variogram scaling."""
+    masks = make_core_masks(burst_step_hours=7.0)
+    t_b = masks["burst"]
+    rng = np.random.default_rng(202619)
+    Y, meta = generate_spectral_fft(t_b, beta=2.0, n_reps=16, rng=rng)
+    assert meta["delta_cut_days"] == DEFAULT_PHYSICAL_CUTOFF_DAYS <= 0.0625
+    bi = np.where((t_b >= 2005.0) & (t_b <= 2360.0))[0]
+    g1 = 0.5 * float(np.mean((Y[:, bi[1:]] - Y[:, bi[:-1]]) ** 2))
+    g2 = 0.5 * float(np.mean((Y[:, bi[2:]] - Y[:, bi[:-2]]) ** 2))
+    beta_eff = 1.0 + float(np.log(g2 / g1) / np.log(2.0))
+    # Old 0.25d linear interpolation gave g1=0.0059 and beta_eff=2.38; A19 gives g1~0.0091, beta_eff~2.04
+    assert g1 > 0.0078, f"7h variance overly attenuated: g1={g1:.5f}"
+    assert 1.85 <= beta_eff <= 2.15, f"7h-to-14h slope distorted: beta_eff={beta_eff:.3f}"
+
+
