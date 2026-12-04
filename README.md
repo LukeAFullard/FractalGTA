@@ -51,15 +51,23 @@ step_b = fg.fit_case_b_gprior_bayesian(t, y)
 print(step_b["p_m1"], step_b["t0_map"], step_b["theta_cond_m1"]["median"])
 
 step_f = fg.fit_case_b_frequentist(t, y, n_boot=1000)
-print(step_f["p_value_boot"], step_f["t0_hat"], step_f["ci_95_post_selection"])
+print(step_f["p_value_boot"], step_f["t0_hat"], step_f["ci_95_simultaneous_t0_hat"])
 ```
 
 ### Flow adjustment
 
-Pass discharge at the sample times, for example interpolated from a continuous gauge record:
+Pass discharge at the sample times (optionally with nonlinear $C$–$Q$ terms, seasonal interactions, and causal antecedent filters from a continuous gauge record):
 
 ```python
-cov = fg.flow_covariates(q_at_sample_times, times=t, seasonal_interaction=True)
+cov = fg.flow_covariates(
+    q_at_sample_times,
+    times=t,
+    seasonal_interaction=True,
+    nonlinear_degree=2,
+    antecedent_taus=(7.0, 30.0, 90.0),
+    continuous_times=t_daily,
+    continuous_discharge=q_daily,
+)
 res = fg.fit_case_a_frequentist(t, y, ramp, covariates=cov, n_boot=1000)
 ```
 
@@ -69,40 +77,52 @@ With a flow covariate, θ is a **flow-adjusted** trend or step. If discharge its
 
 | Function | Purpose |
 | :--- | :--- |
-| `fit_case_a_bayesian(t, y, signal)` | Bayesian estimate of a fixed signal (ramp, known-date step) |
-| `fit_case_a_frequentist(t, y, signal, n_boot)` | Profile LR test and bootstrap CI for a fixed signal |
-| `fit_case_b_gprior_bayesian(t, y)` | Unknown-date step: Bayes factor, step probability, date posterior, amplitude |
-| `fit_case_b_frequentist(t, y, n_boot)` | Unknown-date step: sup-LR test with bootstrap p-value and post-selection CI |
-| `flow_covariates(q, times, ...)` | Standardized log-discharge covariate columns |
+| `fit_case_a_bayesian(t, y, signal)` | Bayesian estimate of a fixed signal (ramp, known-date step) via 2-stage AMIS `rotated_is` (or reference `simpson_gl`) |
+| `fit_case_a_gprior_bayesian(t, y, signal)` | Fixed-signal Bayes factor with unit-invariant physically anchored prior (optional Cauchy-JZS) |
+| `fit_case_a_frequentist(t, y, signal, n_boot)` | Profile LR test and REML-calibrated LR-inverted bootstrap CI for a fixed signal |
+| `fit_case_b_gprior_bayesian(t, y)` | Unknown-date step: Bayes factor (physically anchored prior), step probability, date posterior, amplitude |
+| `fit_case_b_frequentist(t, y, n_boot)` | Unknown-date step: burst-safe sup-LR test with bootstrap p-value, conditional CI, and simultaneous post-selection CI |
+| `flow_covariates(q, times, ...)` | Standardized log-discharge covariate columns (linear, nonlinear, seasonal, causal antecedent EWMA, rising limb) |
 
-Common options: `harmonics` (seasonal terms, default 2), `tau0` (short-scale crossover, default 1 day), `delta_ref` (nugget reference lag, default 30 days), and `covariates`.
+Common options: `harmonics` (seasonal terms, default 2), `seasonality` (`"none"`, `"stationary"`, `"modulated"`), `tau0` (short-scale crossover, default geometry-aware $\min(1.0\text{ d}, 0.25\,\Delta_{q05})$ per Amendment A18), `delta_ref` (nugget reference lag, default 30 days), `integrator` (`"rotated_is"` default, `"simpson_gl"` reference), and `covariates`.
 
-**Reading the results.** The Bayesian outputs (`p_tail`, credible intervals, Bayes factors) are not p-values. The frequentist outputs (`p_value_boot`, confidence intervals) are not posterior probabilities. For unknown-date steps, the frequentist interval at the selected date is conditional on that date; `ci_95_post_selection` accounts for the date search.
+**Reading the results.** The Bayesian outputs (`p_tail`, credible intervals, Bayes factors) are not p-values. The frequentist outputs (`p_value_boot`, confidence intervals) are not posterior probabilities. For unknown-date steps, `ci_95_cond_t0_hat` is conditional on the selected date $\hat{t}_0$, while `ci_95_simultaneous_t0_hat` inverts the null `sup-LR` critical value (guaranteeing exact coherence $0 \in \text{CI} \iff p_{\text{boot}} > 0.05$).
 
 ## Performance
 
-The Bayesian routines evaluate tens of thousands of covariance factorizations. Expect seconds to minutes for N ≈ 100, and an hour or more for N ≈ 1,400 (for example, records with high-frequency bursts). The frequentist routines without bootstrap are fast. Each bootstrap draw repeats the full fit.
+With the v5.4 `LagCache` variogram precomputation, compact Householder WY projection ($O(p_0 N^2)$), and 2-stage bijective 3D Rosenblatt Sobol importance integrator (`rotated_is`), Mode A runs in **~0.6–1.0 seconds** at $N = 120$ and **~2–4 minutes** at $N = 1{,}403$ on 2 CPU cores (down from ~75 minutes under dense `simpson_gl`, ~20–30× faster), audited by Pareto-$\hat{k} \le 0.5$, $\text{ESS} \ge 200$, and 4-replicate jackknife tolerances with automatic fallback to `simpson_gl`. For large Monte Carlo sweeps and SBC, see the FP64 Google Colab GPU notebooks in `notebooks/stage1_pilot_and_sbc_colab.ipynb` and `notebooks/stage1_full_benchmark_colab.ipynb`.
 
 ## Tests
 
 ```bash
-pytest -m "not slow"   # fast suite, about 1.5 minutes
-pytest -m slow         # N ≈ 1,400 burst-mask quadrature check, about 75 minutes
+pytest -m "not slow"   # 27 Stage 0, generator, competitor, and flow tests (~4 minutes; includes reference simpson_gl cross-checks)
+pytest -m slow         # N = 1,403 7-hourly burst convergence check (~3.8 minutes on 2 CPU cores)
 ```
 
 ## Repository layout
 
 ```text
 src/fgta_stage1/
-  variograms.py       covariance model (decoupled-roughness intrinsic variogram)
-  reml.py             contrast projections, Cholesky solves, likelihoods, optimizers
-  matched_filter.py   Case A / Case B inference (Bayesian and frequentist)
-  covariates.py       flow covariates
+  variograms.py       covariance model (decoupled-roughness intrinsic variogram, LagCache, physical scale, default_tau0)
+  reml.py             compact Householder WY contrast projections, Cholesky solves, optimizers
+  quadrature.py       3D Rosenblatt nested Sobol Student-t integrator, PSIS-khat, composite Simpson
+  matched_filter.py   Case A / Case A-g / Case B inference (Bayesian and frequentist)
+  covariates.py       linear, nonlinear, seasonal, and causal antecedent flow covariates
+  diagnostics.py      Layer 1 geometry-normalized Mexican-hat contrast diagnostic (§3.2)
+benchmarks/
+  generators.py       neutral Stage 1 calibration DGPs (10x-FFT, exact fGn/fBm/OU, FGTA) & 4 masks
+  competitors.py      Oracle GLS, A2 REML regime-selection, MK/Hamed-Rao, DFA2, fGn-GLS, SN-Wilcoxon
+  run_stage1_mc.py    resumable Stage 1 pilot and 96-cell Monte Carlo harness + §3.4 gate checker
+notebooks/
+  stage1_pilot_and_sbc_colab.ipynb   FP64 Colab GPU pilot, SBC (Gate 2a), and auto-tau0 check
+  stage1_full_benchmark_colab.ipynb  FP64 Colab GPU full 96-cell Stage 1 benchmark (Mode A, Mode B conditional boot, competitors, Gate 1/2b)
 tests/
-  test_stage0_proofs.py     Stage 0 numerical verification
-  test_flow_covariate.py    flow-adjustment tests
+  test_stage0_proofs.py     Stage 0 numerical verification (v5.4)
+  test_flow_covariate.py    flow-adjustment & modulated seasonality tests
+  test_generators.py        neutral DGP and mask verification
+  test_competitors.py       competitor domain and MC runner smoke tests
 docs/
-  fgta_end_to_end_plan_v5.md   full research and implementation plan (v5.2)
+  fgta_end_to_end_plan_v5.md   full research and implementation plan (v5.3, Amendments A1–A17)
 ```
 
 ## Documentation
@@ -111,6 +131,14 @@ The full methodology, benchmark design, exit gates, and later stages (cross-site
 
 ## Changelog
 
+- **0.1.0-alpha.3 (plan v5.3, Amendments A9–A17)**
+  - Replaced hardcoded $g = m_0$ with the physically anchored scale-invariant step prior $g_{\text{eff}}(t_0, \boldsymbol{\psi}) = c_\theta^2 s_{\text{ref}}^2(\boldsymbol{\psi}) D_{t_0}(\boldsymbol{\psi})$ + optional zero-Cholesky Cauchy-JZS mixture and unit-invariant Case A-$g$ (A9).
+  - Raised $\alpha_{\min}$ to $0.75$ (corner $\beta = 1.70$) and defaulted the nugget prior to $\operatorname{Beta}(0.5, 1.5)$ (A10, A14).
+  - Upgraded Case A Mode B CI to REML-calibrated profile-LR inversion (A11).
+  - Replaced invalid percentile Case B post-selection CI with `ci_95_cond_t0_hat` + `ci_95_simultaneous_t0_hat` and added burst-safe time-separated peak selection (A12).
+  - Added exact $O(p_0 N^2)$ compact Householder WY projection and 2-stage AMIS Sobol `rotated_is` integrator with PSIS-$\hat{k}$ / ESS diagnostics and `simpson_gl` fallback (A13).
+  - Added nonlinear & causal antecedent flow covariates, modulated seasonality, and $\Delta_{\text{ref}} < 0.5\Delta_{\min}$ warning (A16).
+  - Added neutral Stage 1 DGP generators (`benchmarks/generators.py`) and FP64 Google Colab GPU pilot/SBC notebook (`notebooks/stage1_pilot_and_sbc_colab.ipynb`) (A15, A17).
 - **0.1.0-alpha.2 (plan v5.2)**
   - Added flow adjustment (A6).
   - Added the Stage 2 coherence go/no-go test and the flow-reference model (A7–A8) to the plan.

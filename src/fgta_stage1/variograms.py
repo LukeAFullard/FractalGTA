@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+import warnings
 import numpy as np
 from scipy import special
 
-DEFAULT_MIN_ALPHA = 0.25
+# Amendment A10: alpha_min = 0.75 keeps the 30-day crossover residual <= 7% at tau0 = 1 d,
+# eliminating multi-year slope distortion and (beta, alpha_f, f) confounding on monthly records.
+DEFAULT_MIN_ALPHA = 0.75
 DEFAULT_EPS_ALPHA = 0.05
-# Exact corner of max(0.25, beta - 1 + 0.05) = max(0.25, beta - 0.95)
-ALPHA_F_CORNER_BETA = 1.0 + DEFAULT_MIN_ALPHA - DEFAULT_EPS_ALPHA  # 1.20
+# Exact corner of max(0.75, beta - 1 + 0.05) = max(0.75, beta - 0.95)
+ALPHA_F_CORNER_BETA = 1.0 + DEFAULT_MIN_ALPHA - DEFAULT_EPS_ALPHA  # 1.70
+# Amendment A14: default nugget prior f ~ Beta(0.5, 1.5) (prior mean 0.25)
+DEFAULT_A_F = 0.5
+DEFAULT_B_F = 1.5
 
 
 def alpha_f_lower_bound(
@@ -18,8 +25,8 @@ def alpha_f_lower_bound(
 ) -> float:
     """Provably strict CND lower bound on short-scale roughness alpha_f for a given beta.
 
-    With defaults (min_alpha=0.25, eps=0.05), alpha_lo(beta) = max(0.25, beta - 0.95),
-    which has an exact piecewise-linear corner at beta = 1.20.
+    With v5.3 defaults (min_alpha=0.75, eps=0.05), alpha_lo(beta) = max(0.75, beta - 0.95),
+    which has an exact piecewise-linear corner at beta = 1.70.
     """
     lo = max(min_alpha, (beta - 1.0) + eps)
     if lo > 2.0 + 1e-12:
@@ -117,8 +124,56 @@ def gl_alpha_f_rule(
     return nodes_arr, weights_arr
 
 
+@dataclass(frozen=True)
+class LagCache:
+    """Precomputed upper-triangle log-lags (and optional unique-lag index) for fast variograms.
+
+    Avoids repeating O(N^2) `np.power` calls across hundreds/thousands of quadrature nodes
+    while matching `boxcox_variogram(pairwise_lags(times), ...)` to machine precision (~1e-14).
+    """
+
+    n: int
+    tri_i: np.ndarray
+    tri_j: np.ndarray
+    pos_mask: np.ndarray
+    log_vals: np.ndarray  # log(lag) for unique positive lags if compressed, else all positive upper-tri lags
+    inv_idx: np.ndarray | None  # if not None, maps unique positive values back to positive upper-tri entries
+
+
+def build_lag_cache(times: np.ndarray) -> LagCache:
+    """Build a `LagCache` for repeated exact `boxcox_variogram` evaluations on fixed `times`."""
+    t = np.asarray(times, dtype=np.float64)
+    if t.ndim != 1:
+        raise ValueError("times must be 1D")
+    n = int(t.size)
+    tri_i, tri_j = np.triu_indices(n, k=1)
+    lags_tri = np.abs(t[tri_i] - t[tri_j])
+    pos_mask = lags_tri > 0.0
+    pos_lags = lags_tri[pos_mask]
+    # Use unique-lag compression when lags have substantial regularity (e.g. monthly/burst masks)
+    if pos_lags.size >= 4000:
+        u_vals, inv_idx = np.unique(pos_lags, return_inverse=True)
+        if u_vals.size <= int(0.45 * pos_lags.size):
+            return LagCache(
+                n=n,
+                tri_i=tri_i,
+                tri_j=tri_j,
+                pos_mask=pos_mask,
+                log_vals=np.log(u_vals),
+                inv_idx=inv_idx,
+            )
+    return LagCache(
+        n=n,
+        tri_i=tri_i,
+        tri_j=tri_j,
+        pos_mask=pos_mask,
+        log_vals=np.log(pos_lags),
+        inv_idx=None,
+    )
+
+
 def boxcox_variogram(
-    delta: np.ndarray | float,
+    delta: np.ndarray | float | LagCache,
     beta: float,
     alpha_f: float,
     tau0: float = 1.0,
@@ -130,6 +185,7 @@ def boxcox_variogram(
     with smooth limit (1 / alpha_f) * ln(1 + (Delta / tau0)^alpha_f) at beta = 1.
 
     Provably strictly CND on R for beta in (0, 3) and alpha_f in (max(0, beta - 1), 2.0].
+    Accepts a `LagCache` for 7x-25x faster repeated evaluations on fixed sampling times.
     """
     if not (0.0 < beta < 3.0):
         raise ValueError(f"beta must lie in (0, 3), got {beta}")
@@ -142,9 +198,29 @@ def boxcox_variogram(
     if tau0 <= 0.0:
         raise ValueError(f"tau0 must be positive, got {tau0}")
 
+    d = beta - 1.0
+    if isinstance(delta, LagCache):
+        log_scaled = delta.log_vals if tau0 == 1.0 else (delta.log_vals - np.log(tau0))
+        u_vals = np.log1p(np.exp(alpha_f * log_scaled)) / alpha_f
+        if abs(d) < 1e-8:
+            du = d * u_vals
+            g_vals = u_vals * (1.0 + 0.5 * du + (du * du) / 6.0)
+        else:
+            g_vals = np.expm1(d * u_vals) / d
+        pos_g = g_vals if delta.inv_idx is None else g_vals[delta.inv_idx]
+        G = np.zeros((delta.n, delta.n), dtype=np.float64)
+        if np.all(delta.pos_mask):
+            G[delta.tri_i, delta.tri_j] = pos_g
+            G[delta.tri_j, delta.tri_i] = pos_g
+        else:
+            ti = delta.tri_i[delta.pos_mask]
+            tj = delta.tri_j[delta.pos_mask]
+            G[ti, tj] = pos_g
+            G[tj, ti] = pos_g
+        return G
+
     scaled = np.abs(np.asarray(delta, dtype=np.float64)) / tau0
     u = np.log1p(np.power(scaled, alpha_f)) / alpha_f
-    d = beta - 1.0
     if abs(d) < 1e-8:
         du = d * u
         return u * (1.0 + 0.5 * du + (du * du) / 6.0)
@@ -171,10 +247,128 @@ def nugget_rho_from_zeta(
     return float(np.exp(zeta) * gamma_ref)
 
 
-def log_prior_zeta_beta(zeta: float, a_f: float = 1.0, b_f: float = 1.0) -> float:
+def log_physical_ref_scale_sq(
+    zeta: float,
+    beta: float,
+    alpha_f: float,
+    tau0: float = 1.0,
+    delta_ref: float = 30.0,
+) -> float:
+    """Log physical semivariogram scale s_ref^2(psi) = gamma(delta_ref) + rho = gamma(delta_ref)/(1-f).
+
+    Overflow-safe for arbitrary zeta via logaddexp(0, zeta) (Amendment A9).
+    """
+    gamma_ref = float(boxcox_variogram(delta_ref, beta=beta, alpha_f=alpha_f, tau0=tau0))
+    return float(np.log(gamma_ref) + np.logaddexp(0.0, zeta))
+
+
+def physical_ref_scale_sq(
+    zeta: float,
+    beta: float,
+    alpha_f: float,
+    tau0: float = 1.0,
+    delta_ref: float = 30.0,
+) -> float:
+    """Physical 30-day semivariogram scale s_ref^2(psi) = gamma(delta_ref) + rho (Amendment A9)."""
+    return float(np.exp(log_physical_ref_scale_sq(zeta, beta, alpha_f, tau0=tau0, delta_ref=delta_ref)))
+
+
+def warn_if_delta_ref_extrapolated(
+    times: np.ndarray,
+    delta_ref: float,
+    min_ratio: float = 0.5,
+) -> float:
+    """Warn if delta_ref < 0.5 * delta_min (extrapolating nugget anchor below shortest lag, A16).
+
+    Returns the shortest positive lag delta_min (or inf if fewer than 2 distinct timestamps).
+    """
+    uniq = np.unique(np.asarray(times, dtype=np.float64))
+    if uniq.size < 2:
+        return float(np.inf)
+    delta_min = float(np.min(np.diff(uniq)))
+    if delta_ref < min_ratio * delta_min:
+        warnings.warn(
+            f"delta_ref={delta_ref:.3g} is smaller than {min_ratio:.2g} * delta_min "
+            f"(delta_min={delta_min:.3g}); the nugget anchor extrapolates below the record's "
+            "shortest observed lag. Consider setting delta_ref near a resolved physical lag.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    return delta_min
+
+
+def default_tau0(
+    times: np.ndarray,
+    max_tau0: float = 1.0,
+    min_lag_fraction: float = 0.25,
+    quantile: float = 0.05,
+    min_floor: float = 1e-6,
+) -> float:
+    """Geometry-aware default short-scale crossover tau0 (Amendment A18).
+
+    Returns ``min(max_tau0, min_lag_fraction * delta_q05)`` where ``delta_q05`` is the
+    5th percentile of strictly positive consecutive inter-sample lags. Using the 5th
+    percentile rather than the raw minimum makes ``tau0`` immune to isolated replicate
+    grab-sample pairs or burst-boundary intersections, while keeping ``tau0 = 1.0`` day
+    on monthly/weekly records and moving the rollover 4x below the burst cadence on
+    daily or sub-daily bursts.
+    """
+    uniq = np.unique(np.asarray(times, dtype=np.float64))
+    if uniq.size < 2:
+        return float(max_tau0)
+    diffs = np.diff(uniq)
+    pos = diffs[diffs > 0.0]
+    if pos.size == 0:
+        return float(max_tau0)
+    delta_q = float(np.quantile(pos, quantile, method="lower"))
+    return float(max(min(float(max_tau0), float(min_lag_fraction) * delta_q), float(min_floor)))
+
+
+def default_tau0_grid(
+    times: np.ndarray,
+    trigger_lag: float = 4.0,
+    min_tau0: float = 0.01,
+    max_tau0: float = 2.0,
+    n_points: int = 6,
+    quantile: float = 0.05,
+    min_floor: float = 1e-6,
+) -> tuple[float, ...]:
+    """Conditional log-uniform prior support for tau0 on high-frequency records (Amendments A18–A19).
+
+    - When the 5th percentile of strictly positive inter-sample lags ``delta_q05 >= trigger_lag``
+      (monthly, irregular-monthly, weekly records), ``tau0`` is unresolved below the sampling
+      cadence and returns the single fixed point ``(1.0,)`` (zero extra compute).
+    - When ``delta_q05 < trigger_lag`` (daily or sub-daily bursts), the burst resolves ``tau0``
+      directly; returns ``n_points`` log-uniformly spaced knots over
+      ``[max(min_floor, min(min_tau0, 0.05 * delta_q05)), max_tau0]`` so Bayesian inference
+      covers both smooth rollover processes (tau0 ~ 1 d) and near-pure power-law fBm (tau0 -> 0)
+      without truncating the short-scale crossover.
+    """
+    uniq = np.unique(np.asarray(times, dtype=np.float64))
+    if uniq.size < 2:
+        return (1.0,)
+    diffs = np.diff(uniq)
+    pos = diffs[diffs > 0.0]
+    if pos.size == 0:
+        return (1.0,)
+    delta_q = float(np.quantile(pos, quantile, method="lower"))
+    if delta_q >= float(trigger_lag):
+        return (1.0,)
+    lo = max(float(min_floor), min(float(min_tau0), 0.05 * delta_q))
+    hi = max(float(max_tau0), lo * 4.0)
+    n_pts = max(2, int(n_points))
+    return tuple(float(x) for x in np.geomspace(lo, hi, n_pts))
+
+
+def log_prior_zeta_beta(
+    zeta: float,
+    a_f: float = DEFAULT_A_F,
+    b_f: float = DEFAULT_B_F,
+) -> float:
     """Log prior density on zeta = logit(f) induced by f ~ Beta(a_f, b_f) including Jacobian f(1-f).
 
     pi_zeta(zeta) proportional to f^(a_f) * (1 - f)^(b_f), avoiding boundary singularities.
+    Default (Amendment A14): Beta(0.5, 1.5), prior mean 0.25.
     """
     log_f = -np.logaddexp(0.0, -zeta)
     log_1mf = -np.logaddexp(0.0, zeta)
