@@ -5,7 +5,11 @@ from __future__ import annotations
 import numpy as np
 
 import fgta_stage1 as fg
-from benchmarks.a7_coherence import run_a7_coherence_pilot_pair
+from benchmarks.a7_coherence import (
+    compute_irregular_band_coherence,
+    run_a7_coherence_pilot_pair,
+    run_a7_mimo_coherence_pilot,
+)
 from benchmarks.generators import generate_fgta_variogram
 
 
@@ -88,3 +92,52 @@ def test_a7_rejects_independent_1f_pair_despite_shared_seasonality_and_flow() ->
         n_surrogates=60, run_ref_trend_check=False, rng=rng,
     )
     assert res["a7_decision"] == "NO_GO_STAY_STAGE1", f"False GO on independent pair: {res}"
+
+
+def test_a7_lag_invariant_coherence_and_group_delay() -> None:
+    """Lag-invariant coherence recovers r~1 and group delay ~150d when zero-phase band sum cancels."""
+    rng = np.random.default_rng(20260703)
+    t_grid = np.arange(0.0, 25.0 * 365.25, 10.0)
+    Z, _ = generate_fgta_variogram(t_grid, beta=1.4, alpha_f=1.0, zeta=-4.0, n_reps=1, rng=rng)
+    idx = np.arange(20, t_grid.size, 3)  # ~monthly (30d)
+    t = t_grid[idx]
+    ref = Z[0, idx]
+    tgt = Z[0, idx - 15]  # Target lags Reference by exact 150 days
+
+    coh = compute_irregular_band_coherence(t, tgt, t, ref)
+    # Zero-phase band sum suffers strong phase-wrapping cancellation at 150d lag,
+    # whereas lag-invariant per-frequency r2_mag stays high (bounded only by wavelet overlap ~exp(-lag^2/4*sigma_t^2))
+    assert coh["sub_annual_60_240d"]["r2"] < 0.15
+    assert coh["sub_annual_60_240d"]["r2_mag"] > 0.45
+    assert coh["annual_240_550d"]["r2"] < 0.60
+    assert coh["annual_240_550d"]["r2_mag"] > 0.85
+    assert coh["interannual_1.5_4yr"]["r2_mag"] > 0.95
+    assert 125.0 <= coh["sub_annual_60_240d"]["group_delay_days"] <= 175.0
+    assert 125.0 <= coh["annual_240_550d"]["group_delay_days"] <= 175.0
+
+
+def test_a7_mimo_detects_split_references_and_rejects_null() -> None:
+    """MIMO multiple coherence detects target split across 2 orthogonal refs and rejects null."""
+    rng = np.random.default_rng(20260704)
+    t_grid = np.arange(0.0, 22.0 * 365.25, 15.0)
+    R1, _ = generate_fgta_variogram(t_grid, beta=1.4, alpha_f=1.0, zeta=-3.5, n_reps=1, rng=rng)
+    R2, _ = generate_fgta_variogram(t_grid, beta=1.4, alpha_f=1.0, zeta=-3.5, n_reps=1, rng=rng)
+    E_null, _ = generate_fgta_variogram(t_grid, beta=1.4, alpha_f=1.0, zeta=-3.5, n_reps=1, rng=rng)
+
+    idx = np.arange(12, t_grid.size, 2)  # ~monthly (30d)
+    t = t_grid[idx]
+    r1 = R1[0, idx] / np.std(R1[0, idx])
+    r2 = R2[0, idx] / np.std(R2[0, idx])
+    r1_lag = R1[0, idx - 6] / np.std(R1[0, idx])  # 90d lagged
+    e_n = E_null[0, idx] / np.std(E_null[0, idx])
+
+    y_split = 0.68 * r1_lag + 0.68 * r2 + 0.25 * e_n
+    refs = [{"name": "R1", "t": t, "y": r1}, {"name": "R2", "t": t, "y": r2}]
+
+    res_sig = run_a7_mimo_coherence_pilot(t, y_split, refs, n_surrogates=80, rng=rng)
+    assert res_sig["max_long_band_R_excess"] >= 0.70, f"Expected MIMO GO, got {res_sig}"
+    assert res_sig["a7_decision"] == "GO_MIMO_INTERFEROMETER"
+
+    # Pure independent target must return NO_GO
+    res_null = run_a7_mimo_coherence_pilot(t, e_n, refs, n_surrogates=80, rng=rng)
+    assert res_null["a7_decision"] == "NO_GO_STAY_STAGE1", f"False MIMO GO on null: {res_null}"
