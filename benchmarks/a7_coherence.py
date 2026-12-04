@@ -328,24 +328,31 @@ def compute_irregular_band_coherence(
     }
 
 
-def _fit_null_cholesky_for_surrogates(
+def fit_null_cholesky_for_surrogates(
     t: np.ndarray,
     resid: np.ndarray,
     harmonics: int = 2,
     period: float = 365.25,
+    tau0: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
     """Fit null FGTA intrinsic covariance on residuals to draw matched 1/f^{beta_hat} surrogates."""
-    cs0 = fg.build_contrast_space(fg.build_nuisance_design(t, harmonics=harmonics, period=period))
-    z0 = cs0.Q.T @ resid
-    lag = fg.build_lag_cache(t)
-    tau0 = fg.default_tau0(t)
+    t_arr = np.asarray(t, dtype=np.float64).ravel()
+    cs0 = fg.build_contrast_space(fg.build_nuisance_design(t_arr, harmonics=harmonics, period=period))
+    z0 = cs0.Q.T @ np.asarray(resid, dtype=np.float64).ravel()
+    lag = fg.build_lag_cache(t_arr)
+    if tau0 is None:
+        dts = np.diff(np.sort(t_arr))
+        tau0_eff = 1.0 if (dts.size > 0 and float(np.min(dts)) >= 0.99) else fg.default_tau0(t_arr)
+    else:
+        tau0_eff = float(tau0)
     mle = fg.fit_joint_z0_mle(
         lag,
         cs0,
         z0,
         None,
         objective="z0_m0",
-        tau0=tau0,
+        tau0=tau0_eff,
+        starts=[(0.7, -2.5, 0.0), (1.4, -2.5, 0.0)],
         audit_cond=False,
     )
     b_hat = float(mle["beta"])
@@ -358,11 +365,15 @@ def _fit_null_cholesky_for_surrogates(
         beta=b_hat,
         alpha_f=af_hat,
         zeta=zt_hat,
-        tau0=tau0,
+        tau0=tau0_eff,
         audit_cond=False,
     )
     L0 = fg.extract_cholesky_lower(chol.cho_factor)
     return cs0.Q, L0, b_hat, f_hat
+
+
+# Backward-compatible internal alias
+_fit_null_cholesky_for_surrogates = fit_null_cholesky_for_surrogates
 
 
 def _design_with_trend_qr(
@@ -396,6 +407,8 @@ def run_a7_coherence_pilot_pair(
     n_surrogates: int = 150,
     run_ref_trend_check: bool = True,
     precomputed_ref_trend: dict[str, Any] | None = None,
+    precomputed_target_null: tuple[np.ndarray, np.ndarray, float, float] | None = None,
+    precomputed_ref_null: tuple[np.ndarray, np.ndarray, float, float] | None = None,
     rng: np.random.Generator | None = None,
 ) -> dict[str, Any]:
     """Execute the full §4.0 Amendment A7 coherence pilot on one (target, reference) pair.
@@ -428,8 +441,14 @@ def run_a7_coherence_pilot_pair(
     ops = _precompute_band_operators(ty, tr, bands=bands)
 
     # 3. Matched irregular-grid 1/f^{beta_hat} independent surrogates (batched matrix multiply)
-    Qy, Ly, beta_y, f_y = _fit_null_cholesky_for_surrogates(ty, ry, harmonics=harmonics, period=period)
-    Qr, Lr, beta_r, f_r = _fit_null_cholesky_for_surrogates(tr, rr, harmonics=harmonics, period=period)
+    if precomputed_target_null is not None:
+        Qy, Ly, beta_y, f_y = precomputed_target_null
+    else:
+        Qy, Ly, beta_y, f_y = fit_null_cholesky_for_surrogates(ty, ry, harmonics=harmonics, period=period)
+    if precomputed_ref_null is not None:
+        Qr, Lr, beta_r, f_r = precomputed_ref_null
+    else:
+        Qr, Lr, beta_r, f_r = fit_null_cholesky_for_surrogates(tr, rr, harmonics=harmonics, period=period)
 
     n_s = int(n_surrogates)
     if n_s > 0:
