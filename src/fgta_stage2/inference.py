@@ -230,25 +230,29 @@ def _warm_start_pairwise(
         mle_y = fit_joint_z0_mle(
             data.target.lag_cache, data.target.cs, data.target.z0, s0_y,
             tau0=cfg.tau0, delta_ref=cfg.delta_ref, beta_bounds=cfg.beta_bounds,
-            with_signal=True, audit_cond=False,
+            audit_cond=False,
         )
         b_y = float(np.clip(mle_y["beta"], cfg.beta_bounds[0] + 0.05, cfg.beta_bounds[1] - 0.05))
         a_y = float(mle_y["alpha_f"])
         z_y = float(np.clip(mle_y["zeta"], -6.0, 2.0))
-        var_y = max(float(mle_y["rss"]) / max(data.m_y, 1), 1e-8)
+        st_y = mle_y["stats"]
+        rss_y = float(st_y.get("rss1", st_y["rss0"]))
+        var_y = max(rss_y / max(data.m_y, 1), 1e-8)
     except Exception:
         b_y, a_y, z_y, var_y = 0.8, 1.2, -1.5, float(np.var(data.target.z0) + 1e-8)
 
     try:
         mle_r = fit_joint_z0_mle(
-            rs.lag_cache, rs.cs, rs.z0, s0_r,
+            rs.lag_cache, rs.cs, rs.z0, (s0_r if rs.role != "unforced" else None),
             tau0=cfg.tau0, delta_ref=cfg.delta_ref, beta_bounds=cfg.beta_bounds,
-            with_signal=(rs.role != "unforced"), audit_cond=False,
+            audit_cond=False,
         )
         b_r = float(np.clip(mle_r["beta"], cfg.beta_bounds[0] + 0.05, cfg.beta_bounds[1] - 0.05))
         a_r = float(mle_r["alpha_f"])
         z_r = float(np.clip(mle_r["zeta"], -6.0, 2.0))
-        var_r = max(float(mle_r["rss"]) / max(rs.cs.m, 1), 1e-8)
+        st_r = mle_r["stats"]
+        rss_r = float(st_r.get("rss1", st_r["rss0"]))
+        var_r = max(rss_r / max(rs.cs.m, 1), 1e-8)
     except Exception:
         b_r, a_r, z_r, var_r = 0.8, 1.2, -1.5, float(np.var(rs.z0) + 1e-8)
 
@@ -597,14 +601,15 @@ def _sample_defensive_mvt_qmc(
     u_map: np.ndarray,
     neg_H: np.ndarray,
     n_draws: int = 256,
-    nu_q: float = 4.0,
-    inflate: float = 1.6,
+    nu_q: float = 3.0,
+    inflate: float = 2.0,
+    base_scale: float = 1.15,
     seed: int = 42,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Generate Sobol QMC draws and exact log-densities from a 2-component defensive Student-t mixture."""
     d = u_map.size
     evals, evecs = linalg.eigh(neg_H)
-    evals_safe = np.clip(evals, 0.15, 1e4)
+    evals_safe = np.clip(evals, 0.08, 1e4) / (base_scale * base_scale)
     # Proposal covariance Sigma_q = V diag(1 / evals_safe) V^T
     inv_sqrt = 1.0 / np.sqrt(evals_safe)
     L_prop = evecs * inv_sqrt[None, :]  # Sigma_q = L_prop @ L_prop.T

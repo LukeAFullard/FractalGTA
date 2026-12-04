@@ -165,3 +165,44 @@ def profile_likelihood_slice(
         "nll": vals2,
         "delta_nll": vals2 - float(np.min(vals2)),
     }
+
+
+def universal_kriging_predict(
+    G_oo: np.ndarray,
+    G_ot: np.ndarray,
+    G_tt: np.ndarray,
+    X_obs: np.ndarray,
+    X_te: np.ndarray,
+    y_obs: np.ndarray,
+    sigma2: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Exact IRF-0 Universal Kriging predictive mean and marginal variances (zero C_0 tuning).
+
+    Solves the exact Matheron/Kitanidis saddle-point system:
+        [[G_oo, X_obs], [X_obs^T, 0]] [W; Lambda] = [G_ot; X_te^T],
+    giving exact unbiased prediction y_hat = W^T y_obs and exact predictive covariance
+        V_{te|obs} = sigma^2 * (G_tt - G_ot^T W - X_te Lambda),
+    which is strictly invariant to adding any constant C_0 * 11^T to each latent IRF-0 variogram
+    and valid across the entire Stage 1/2 domain beta in (0, 3).
+    """
+    n_obs = G_oo.shape[0]
+    p = X_obs.shape[1]
+    K_sys = np.zeros((n_obs + p, n_obs + p), dtype=np.float64)
+    K_sys[:n_obs, :n_obs] = 0.5 * (G_oo + G_oo.T)
+    K_sys[:n_obs, n_obs:] = X_obs
+    K_sys[n_obs:, :n_obs] = X_obs.T
+
+    rhs = np.vstack([G_ot, X_te.T])
+    try:
+        sol = linalg.solve(K_sys, rhs, assume_a="sym", check_finite=False)
+    except linalg.LinAlgError:
+        sol = linalg.lstsq(K_sys, rhs)[0]
+
+    W = sol[:n_obs, :]
+    Lam = sol[n_obs:, :]
+    y_pred = W.T @ y_obs
+    V_pred = float(sigma2) * (G_tt - G_ot.T @ W - X_te @ Lam)
+    V_pred = 0.5 * (V_pred + V_pred.T)
+    var_pred = np.maximum(np.diag(V_pred), 1e-15)
+    return y_pred, var_pred
+

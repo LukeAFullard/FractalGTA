@@ -18,6 +18,7 @@ from .diagnostics import (
     gaussian_crps,
     joint_gls_variance_ratio,
     profile_likelihood_slice,
+    universal_kriging_predict,
 )
 from .inference import (
     InterferometerAttributionReport,
@@ -99,6 +100,7 @@ __all__ = [
     "pack_pairwise_params",
     "profile_likelihood_slice",
     "project_cross_matrix",
+    "universal_kriging_predict",
     "unpack_mimo_params",
     "unpack_pairwise_params",
 ]
