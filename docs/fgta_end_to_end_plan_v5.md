@@ -1,10 +1,13 @@
-# Fractal Gauge Trend Attribution (FGTA): Research & Implementation Plan (v5.2 — v5 Locked Specification + Amendments A1–A8)
+# Fractal Gauge Trend Attribution (FGTA): Research & Implementation Plan (v5.3 — v5 Locked Specification + Amendments A1–A15)
 
 **Programme Status:**
 * **GO (Execute Immediately):** Stage 0 numerical proof verification (`test_stage0_proofs.py`) and Stage 1 standalone univariate fractional inference core (`fgta_stage1`).
+* **[A10–A15] GO NEXT (audit 2026-12-05):** calibration pilot, β-recovery study and scaling-break study (Colab notebooks `notebooks/01`–`04`) **before** the full 96-cell grid. No calibration claim is made anywhere until the §3.4 gates pass.
 * **HOLD (Gated Behind Stage 1):** Stage 2 Hydrologic Interferometer (dedicated Design Note required before coding), Stage 3 censoring and environmental realism, Stage 4 prospective monitoring design, and any universal claims of detection-time reduction.
 
 > **v5.2 provenance.** This document is the v5 plan *verbatim* (source SHA-256 `6f23cf93fec00934456dd21f72dc50fc2d1c18adeb759fd01823a65ffaaeddc5`) with amendments applied as tracked edits: A1–A5 (pre-benchmark review) and A6–A8 (flow and single-site multi-variable extensions, 2026-11-30). Deleted v5 text is shown as ~~strikethrough~~; inserted text is marked **[A1]**–**[A8]**. No other v5 text has been changed. Recorded limitations L1–L4 and code-review implementation requirements are appended as Appendices A and B.
+>
+> **v5.3 provenance.** Amendments A9–A15 (independent audit, 2026-12-05) are applied with the same convention (inserted text marked **[A9]**–**[A15]**, deletions struck through). The audit findings and the evidence behind each amendment are recorded in Appendix C.
 >
 > | ID | Section amended | Change |
 > | :--- | :--- | :--- |
@@ -16,6 +19,13 @@
 > | A6 | §2.3 model; §3.3 benchmark | Flow (log-discharge) as an optional known covariate in $\mathbf{X}_0$ (Stage 1, implemented) |
 > | A7 | §4 (new 4.0) | Band-by-band coherence pilot (flow and conservative tracers) as the Stage 2 entry go/no-go |
 > | A8 | §4 (new 4.5) | Flow as a jointly modelled fractal reference (Model 1A-F / 1B-F), state-space, broken-power-law flow covariance |
+> | A9 | §1 prior art; §2.1; App. A L1 | Variogram family is Schlather (2014); cite it; domain extension to α_f ∈ [0.25, 2] for all β, conditional on verifying the proof |
+> | A10 | §2.4; README | Evidence policy (no calibration claims before gates); independent reference check for Mode A quadrature |
+> | A11 | §2.3 Case B Mode B; §3.4 gate 3 | Post-selection interval is selection-biased; percentile and basic intervals reported as provisional; coverage gated |
+> | A12 | §3.3 (new cells); §5.2 | β as a reported estimand: synthetic β-recovery study and literature reproduction (Plynlimon, NZ NRWQN) |
+> | A13 | §3.3 (new cells); §4.5 | Scale-dependent β (scaling breaks): consequences, diagnostics, experimental OU-mixture broken power law |
+> | A14 | §3.3 competitors | OU/CAR(1)-GLS and Mann–Kendall/Seasonal Kendall across the full β range |
+> | A15 | §3.1; §3.3 budget; App. A L4 | Compute plan: single-threaded BLAS, Householder projection, α_f collapse, pilot-before-grid, daily-burst mask |
 
 **Objective:** Build, mathematically verify, and benchmark an open-source continuous-time statistical framework for trend detection, step-change localization, and attribution in irregularly sampled, persistent ($1/f^\beta$) environmental time series.
 
@@ -56,6 +66,8 @@ Intrinsic random functions with generalized covariances estimated by REML on irr
 2. Signal-consistent adaptive Bayesian quadrature and common-$\mathbf{z}_0$ frequentist `sup-LR` bootstrap calibration propagating full $(\beta, \alpha_f, f)$ uncertainty; and
 3. Time-trimmed unknown-date step detection and burst-aware inference on realistic irregular monitoring masks (later extended to exact interval censoring).
 
+**[A9] Prior art for the variogram family.** The decoupled-roughness variogram of §2.1 is, up to normalization, the "bridging" variogram of Schlather (2014), $\gamma_{\alpha,b}(h) = \big((1+\|h\|^{\alpha})^{b/\alpha} - 1\big)/(2^{b/\alpha} - 1)$ with $b = \beta - 1$, including the logarithmic (modified de Wijs) limit at $b = 0$. For $b < 0$ it is the generalized Cauchy model of Gneiting & Schlather (2004). Proposition 1 restates the Bernstein-function argument behind that result and must cite it. Persistence-aware trend testing in hydrology also has direct prior art that must be cited and discussed: Cohn & Lins (2005) and Koutsoyiannis & Montanari (2007).
+
 **[A2]** Because a $\tau_0$-regularized switching baseline built from the same $(1 + (\Delta/\tau_0)^{\alpha_f})$ regularization spans the same family as FGTA (in contrast space the regimes differ only by a constant and a scale absorbed by $\mathbf{Q}$ and $\sigma^2$), the variogram family itself is **not** claimed as the contribution. The contribution is the **inference package**: physically anchored nugget handling, decoupled roughness, full $(\beta, \alpha_f, f)$ uncertainty propagation (marginalization across $\beta = 1$ rather than regime selection), and burst-safe unknown-date step detection.
 
 **Honest Physical Limit on Ramps Near $\beta \to 3$:** Under both stationary ($\beta \lt 1$) and intrinsic ($\beta \gt 1$) power-law noise, the variance of a linear ramp estimator scales as $\sim T^{\beta - 3}$ (standard error $\sim T^{(\beta - 3)/2}$), so **precision (inverse variance) improves only as $\sim T^{3 - \beta}$**. As $\beta \to 3$, deterministic linear ramps become nearly confounded with the stochastic low-frequency field (a random linear slope at $\beta = 3$). Wide credible and confidence intervals for ramps at $\beta \gt 2$ are honest uncertainty quantification, not method failure.
@@ -90,7 +102,7 @@ $$\mathcal{D}_{\text{CND}} = \left\{(\beta, \alpha_f) : \beta \in [0.02, 2.90], 
 
 **Implementation & Variant Policy:**
 * **Exact numerical evaluation:** Let $u = \alpha_f^{-1}\ln(1 + (\Delta/\tau_0)^{\alpha_f})$ and $\delta = \beta - 1$. Compute $\gamma = \operatorname{expm1}(\delta u)/\delta$ for $\delta \neq 0$ and $\gamma = u$ for $\delta = 0$.
-* **Decoupled primary model vs. ablations:** Primary Stage 1 treats $\alpha_f$ as a free parameter on $\mathcal{D}_{\text{CND}}$ (integrated out in Mode A; maximized in Mode B). Stage 1 benchmarks compare it against two ablations: (a) fixed $\alpha_f \equiv 1$ (valid on $\beta \le 1.95$), and (b) coupled $\alpha_f(\beta) = (1+\beta)/2$, explicitly reporting the burst-mask $\hat{\beta}$ bias of the coupled variant. (Validity outside $\beta \le 1 + \alpha_f$ is an open mathematical question and is never assumed.)
+* **Decoupled primary model vs. ablations:** Primary Stage 1 treats $\alpha_f$ as a free parameter on $\mathcal{D}_{\text{CND}}$ (integrated out in Mode A; maximized in Mode B). Stage 1 benchmarks compare it against two ablations: (a) fixed $\alpha_f \equiv 1$ (valid on $\beta \le 1.95$), and (b) coupled $\alpha_f(\beta) = (1+\beta)/2$, explicitly reporting the burst-mask $\hat{\beta}$ bias of the coupled variant. ~~(Validity outside $\beta \le 1 + \alpha_f$ is an open mathematical question and is never assumed.)~~ **[A9]** Schlather (2014, Proposition 1) claims validity in every dimension for all $0 < \alpha \le 2$ and $b = \beta - 1 \le 2$, which includes $\beta - 1 > \alpha_f$. The audit checked 1,800 random irregular configurations up to $\kappa = (\beta - 1)/\alpha_f = 7.6$; every contrast covariance was positive definite (Appendix C). **Action:** (i) verify Schlather's proof for the case $\alpha < b$, and that it gives *strict* CND at distinct timestamps; (ii) if it holds, replace $\mathcal{D}_{\text{CND}}$ by the rectangle $\beta \in [0.02, 2.90]$, $\alpha_f \in [0.25, 2.0]$. This removes limitation L1, the $\beta = 1.20$ corner of $\alpha_{\text{lo}}(\beta)$ and its forced panel break, and makes the $\alpha_f$ prior independent of $\beta$. (iii) Until the proof is verified, $\mathcal{D}_{\text{CND}}$ as stated stays in force.
 * **Short-scale cutoff $\tau_0$:** Treated as a consequential modeling parameter (default $\tau_0 = 1\text{ day}$ for daily/monthly water quality), evaluated via a dedicated $\tau_0$ sensitivity sweep across grab, replicate, and burst masks.
 
 ---
@@ -159,6 +171,7 @@ Let $\mathbf{X}_1 = [\mathbf{X}_0, \mathbf{s}]$, $\mathbf{Q}_1 \in \mathbb{R}^{N
   $$T_{\text{sup-LR}} = 2 \max_{t_0 \in \mathcal{T}_{\text{trim}}} \left[\sup_{\boldsymbol{\psi} \in \mathcal{D}_{\text{CND}}} \ell_{\mathbf{z}_0}(\boldsymbol{\psi} \mid M_{t_0}) - \sup_{\boldsymbol{\psi} \in \mathcal{D}_{\text{CND}}} \ell_{\mathbf{z}_0}(\boldsymbol{\psi} \mid M_0)\right]$$
   Calibrate $p$-values via mask-exact parametric bootstrap from $\tilde{\mathbf{V}}_0(\hat{\boldsymbol{\psi}}_0)$, repeating the full parameter fit and trimmed date scan on every draw ($N_{\text{boot}} \ge 1{,}000$ for real-data runs; **warp-speed bootstrap** of Giacomini, Politis & White 2013 inside large Monte Carlo sweeps).
   **Post-Selection Interval Policy:** For an unknown-date step, either construct unconditional post-selection intervals by bootstrapping the full select-then-estimate pipeline, or explicitly label the profile interval as `ci_95_cond_t0_hat` (conditional on the selected date $\hat{t}_0$).
+  **[A11] Selection bias in the bootstrap interval.** The implemented pipeline simulates from $\hat{\theta}(\hat{t}_0)$, which the date search inflates (winner's curse). In the audit probe (monthly $N = 120$, $\beta = 1.2$, true $\theta = 0$, 40 replicates), the selected-date estimate averaged $|\hat{\theta}(\hat{t}_0)| = 2.3$, about one noise SD. A percentile interval re-applies this bias. The software now returns both the percentile interval (`ci_95_post_selection`) and the basic, reflected interval (`ci_95_post_selection_basic`) from the same draws, together with the raw draws, and labels both as provisional. The calibration pilot (notebook 03) measures their coverage at $\theta = 0$ and at $\theta \ne 0$. If neither meets gate 3, evaluate in order: (a) inverting the sup-LR test over $\theta$; (b) a bias-corrected (iterated) bootstrap; (c) reporting only `ci_95_cond_t0_hat`, explicitly labelled as conditional.
 
 #### Strict Terminology Rules
 * **Mode A (Bayesian):** Posterior median, 95% credible interval (CrI), posterior tail probability $P_{\text{tail}}$ (or $P_{\text{tail} \mid M_1}$), Bayes factor $\text{BF}_{10}$ (Case B / Case A-$g$ only), $P(M_1 \mid \mathbf{z}_0)$. Never call $P_{\text{tail}}$ a $p$-value.
@@ -171,6 +184,8 @@ Before coding Stage 1 benchmarks, run `test_stage0_proofs.py` verifying:
 1. **Strict CND & Conditioning:** Minimum eigenvalues and condition numbers $\kappa(\tilde{\mathbf{V}})$ across $\mathcal{D}_{\text{CND}}$ on irregular and 7-hourly burst masks, confirming decoupled $\alpha_f$ achieves condition numbers $\le 10^{10}$ on realistic hydrological $(\beta, \alpha_f)$ pairs (with documented jitter fallback above $10^{10}$).
 2. **Condition-Scaled Algebraic Identities:** Agreement between $\mathbf{Q}_1$ $\operatorname{RSS}_1$ and $\mathbf{Q}_0$ GLS residuals within relative tolerance $10^2 \cdot \kappa(\tilde{\mathbf{V}}) \cdot \epsilon_{\text{mach}}$; smooth continuity across $\beta = 1$; verification that common-$\mathbf{z}_0$ `LR` has null mean $\approx 1$ across all trimmed dates (unlike REML-difference tilt).
 3. **Prior Integrability & Composite Quadrature Convergence:** Stability of Mode A posterior as $|\zeta_{\max}|$ increases from $10$ to $16$; nested panel-halving convergence ($\le 1\%$ posterior SD on $\theta$/CrI, $\le 10^{-3}$ on probabilities) at both $N = 120$ and $N = 1{,}500$; verification of time-span trimming on 7-hourly and daily burst masks.
+4. **[A10] Independent quadrature reference.** The convergence check in item 3 compares two grids built on the *same* panel layout, so it cannot detect a mode that both grids miss. On at least three small-$N$ cases (one bimodal in $(\beta, f)$, one with $\beta$ near a bound, one burst mask), compare Mode A summaries against an independent reference, either a brute-force dense tensor grid or long MCMC runs, to the same tolerances.
+5. **[A10] Evidence policy.** Until the §3.4 gates pass, no document, README or output may describe FGTA results as "calibrated". Passing tests demonstrate internal consistency, not statistical validity.
 
 ---
 
@@ -256,7 +271,31 @@ res_b = fgta.analyze_univariate(
   * **Regular-Grid Sub-Benchmark ($\beta \in (0, 2.4] \setminus \{1\}$):** (5) **Chang, Perron & Xu (2022)** robust fractional trend test and (6) **Hartl (2026)** fractional unobserved-components model.
   * **$\beta \lt 1$ Stationary Sub-Benchmark:** (7) **CARFIMA / stationary fGn-GLS** (Tsai & Chan 2005), (8) **Self-Normalized Wilcoxon** (Betken 2016), (9) **Hamed–Rao (1998) / Hamed (2008) MK4**, and (10) **Seasonal Mann–Kendall**.
 * **[A6] Flow-Adjustment Cells (Reported, Not Hard-Gated):** (i) DGPs with $\log C = b\,\ell q + \theta s + \varepsilon$ ($b \in \{0, 0.5, 1.5\}$) on the monthly and burst masks, fitted with and without the flow covariate, reporting step/ramp RMSE, SE inflation versus the no-flow oracle, Type I error, and the change in $\hat\beta$; (ii) a trending-flow cell (flow ramp correlated with the trend signal) documenting estimand change and the identifiability warning. Real-data demonstration: flow-adjusted versus unadjusted trends on Plynlimon and a New Zealand monitoring site.
+* **[A12] β-Recovery Study (Reported, Not Hard-Gated).** β is estimated jointly in both modes (Mode B maximum likelihood, Mode A marginal posterior) and is of scientific interest in its own right. For example, Kirchner & Neal (2013) report spectral slopes of $1.05 \pm 0.15$ (mean ± SD) for 45 stream solutes at Plynlimon. The study has three parts:
+  1. **Synthetic, known β:** the three neutral generators × masks × $\beta \in \{0.3, 0.6, 0.9, 1.0, 1.2, 1.5, 1.8, 2.2\}$ × nugget levels. Estimators: FGTA ML with an asymptotic profile-likelihood 95% interval (`fgta_stage1.fit_scaling`); Mode A posterior mean, median and CrI; and two non-FGTA comparators, the Lomb–Scargle log-log slope (expected to be biased low on irregular red noise; Kirchner 2005) and the Haar fluctuation slope (Lovejoy & Schertzer 2012). Metrics: bias, RMSE and interval coverage of β by cell. The audit probe already found an upward pull at monthly $N = 120$ with true $\beta = 1.2$: posterior mean 1.45 and ML estimate 1.29. The uniform prior on $[0.02, 2.90]$ dominates when contrasts carry little low-frequency information, so posterior-mean β must not be reported without its CrI and its prior-to-posterior contraction.
+  2. **Literature reproduction:** reanalyse the public Plynlimon 7-hourly data (Neal, Kirchner & Reynolds 2013, EIDC doi:10.5285/551a10ae-b8ed-4ebd-ab38-033dd597a374) and weekly data (doi:10.5285/44095e17-43b0-45d4-a781-aab4f72da025) per solute, and compare with Kirchner & Neal (2013). Their estimates came from a spectral method, not likelihood, so agreement is expected within their reported spread, not exactly. Repeat on New Zealand NRWQN monthly records.
+  3. **Reporting rule:** every reported β carries its interval, the band of time scales the data actually inform (shortest lag to record span) and the contraction statistic.
+* **[A13] Scale-Dependent β (Scaling Breaks; Reported, Not Hard-Gated).** In natural systems the spectral slope often changes at a characteristic frequency: loss of 1/f scaling below about 1/yr for some Kervidy-Naizin solutes (§4.0), discharge spectra breaking at days to weeks (§4.5), and the weather/macroweather/climate regimes of atmospheric series. Consequences for a single-β model:
+  * The single-β Gaussian likelihood converges to the pseudo-true β that minimizes Kullback–Leibler divergence. Most Fourier frequencies, and hence most of the information, lie at short time scales, especially with high-frequency bursts, so $\hat{\beta}$ tracks the high-frequency slope. The standard error of a ramp or step, however, is governed by spectral density near $1/T$.
+  * **Spectrum flattens at low frequency** ($\beta_{\text{lo}} < \beta_{\text{hi}}$): the single-β model overstates long-scale variance, so intervals are conservative and power is lost (detection times are overestimated).
+  * **Spectrum steepens at low frequency** ($\beta_{\text{lo}} > \beta_{\text{hi}}$): it understates long-scale variance, so intervals are anti-conservative and trends are falsely detected. Burst sampling makes this worse.
+  * The parametric bootstrap does not repair either case, because it simulates from the misspecified fitted model.
+  * **Actions:**
+    * (a) **Diagnostics:** a band-by-band local-slope plot (Haar fluctuations). Naive periodogram slopes in the lowest decade of a record are biased low (audit: 0.41–0.45 for true 0.5, all generators), so an apparent low-frequency flattening in a periodogram is not by itself evidence of a break.
+    * (b) **Model (experimental):** an OU-mixture broken power law, $\gamma(\Delta) = \sum_k v_k (1 - e^{-\lambda_k \Delta})$ with log-spaced rates and $v(\lambda) \propto \lambda^{1-\beta}$ piecewise about $\lambda_c = 2\pi/\tau_c$ (`fgta_stage1.fit_broken_scaling`). It is a valid variogram by construction (a Bernstein function of the lag) for both break directions, with local slopes in $(0, 2)$. The break LR has no $\chi^2$ reference because $\tau_c$ is unidentified under the null (the Davies problem), so it is calibrated by parametric bootstrap. For flattening breaks with $\beta_{\text{hi}} > 1$ only, a composition $g_{\kappa_2} \circ g_{\kappa_1}$ of Box-Cox Bernstein functions stays inside the FGTA family (low-frequency exponent $b_{\text{lo}} = \kappa_2\, b_{\text{hi}}$, $\kappa_2 < 1$).
+    * (c) **Benchmark cells:** break scenarios $(\beta_{\text{hi}}, \beta_{\text{lo}}, \tau_c) \in \{(1,1,\cdot), (1.5,0.5,1\text{ yr}), (0.5,1.5,1\text{ yr}), (1.5,0.5,30\text{ d}), (0.5,1.5,30\text{ d})\}$ × monthly and daily-burst masks. Use the OU-mixture generator, whose covariance is known, as the oracle. Report the size of the single-β FGTA test, SE calibration against the oracle, $\hat{\beta}$, and the same metrics for OU-GLS, Mann–Kendall, Seasonal Kendall and the broken fit.
+    * (d) **Estimand language:** FGTA's β is the *effective* β over the informed band. When a break is detected, report β by band and treat the single-β trend inference as conditional on the stated model.
+    * β varying in *time* (a covariance structural break) is out of scope for Stage 1 and is added to the Stage 3 robustness suite.
+* **[A14] Practitioner Baselines Across the Full β Range.** Add (11) **OU/CAR(1)-GLS** (REML, exponential covariance plus nugget, plug-in t-test), the standard short-memory model for irregular data, and run (9)–(10) Mann–Kendall and Seasonal Kendall across **all** β cells, not only β < 1, because their size inflation under persistence is the motivating claim of §1. Implemented in `benchmarks/competitors.py`.
 * **Monte Carlo Budget:** $N_{\text{MC}} = 3{,}000$ realizations per cell ($\text{SE} \approx 0.40\%$ at $\alpha = 0.05$). Use the **warp-speed bootstrap** (Giacomini, Politis & White 2013) inside large Mode B MC sweeps, with full $N_{\text{boot}} \ge 1{,}000$ rescanning on targeted confirmation cells and real data.
+* **[A15] Compute Plan and Pilot-Before-Grid.**
+  1. **Threads:** set BLAS to one thread for $N \lesssim 500$ and parallelize over replicates. At $N = 150$ the audit measured 11.6 ms per likelihood evaluation with multithreaded BLAS against 1.1 ms single-threaded, and an ML fit of β fell from 14 s to 1 s.
+  2. **Householder projection:** at $N = 1{,}403$ the dense $\mathbf{Q}^T\mathbf{\Gamma}\mathbf{Q}$ product is about 70% of the per-node cost (0.15 of 0.22 s). Applying the $p$ reflectors of the existing pivoted QR gives the identical basis at $O(N^2 p)$, an expected speedup of about 3×.
+  3. **$\alpha_f$ collapse:** on grab-sample masks, where the minimum lag is much larger than $\tau_0$, $\alpha_f$ is nearly unidentified (audit, monthly $N = 150$: log-likelihood range 0.2–1.2 nats across $\alpha_f$, less than the 1–2 nat spread between replicates). There, use 3 inner nodes or integrate analytically to the prior; keep 7/13 nodes for burst masks, where the range is about 14 nats.
+  4. **Pilot first:** run 6–12 cells at $N_{\text{MC}} \approx 200$–300 (notebook 03) to catch gross miscalibration before committing compute to the full grid.
+  5. **Burst cells:** use the daily-burst mask ($N \approx 504$) for Mode B Monte Carlo. Keep the 7-hourly mask ($N \approx 1{,}400$) for targeted confirmation cells and for Mode A at reduced $N_{\text{MC}}$, stating the standard error.
+  6. **Warp-speed coverage for Case B:** pool roots with sign alignment, $\operatorname{sign}(\hat{\theta})(\theta^* - \hat{\theta})$, because the selection bias follows the sign of $\hat{\theta}$. Confirm with full per-replicate bootstraps on a few cells.
+  7. **Actual code layout** (supersedes the §3.1 blueprint): `src/fgta_stage1/{variograms, reml, matched_filter, covariates, scaling}.py`, `benchmarks/{generators, beta_estimators, competitors, experiments}.py`, `notebooks/00`–`04`.
 
 ### 3.4 Harmonized Stage 1 Exit Gates (Explicit Calibration Set)
 Applied to the **96-cell Core Calibration Grid** (with $\pm 3.8\,\text{SE}$ per-cell bounds providing family-wise pass probability $\approx 95\%$ even if extended up to 384 cells):
@@ -266,6 +305,7 @@ Applied to the **96-cell Core Calibration Grid** (with $\pm 3.8\,\text{SE}$ per-
    * ~~Harmonized pooled MAD from $95.0\% \le 0.40\text{ pp}$;~~ **[A5]** Pooled MAD from $95.0\% \le 0.60\text{ pp}$ **and** mean signed deviation $|\overline{\text{err}}| \le 0.35\text{ pp}$; every calibration cell within $[93.5\%, 96.5\%]$.
 3. **Unknown-Date Step Calibration (Mode A, Case B):**
    * Since $\theta = 0$ has no true date, gate Case B on null $\text{BF}_{10}$ / $P(M_1 \mid \mathbf{z}_0)$ empirical false-alarm calibration, alternative-model ($\theta \neq 0$) date localization accuracy, and conditional-on-$M_1$ coverage when the true step is localized.
+   * **[A11]** Frequentist Case B: sup-LR bootstrap size within the gate 1 bounds, and post-selection interval coverage within $[93.5\%, 96.5\%]$ at $\theta = 0$ and at two non-zero step sizes.
 4. **Efficiency & Value Over Baselines:**
    * Quantify SE calibration ratio, 95% interval-width inflation, and misspecified RMSE relative to Oracle GLS.
    * Demonstrate competitive or superior stability/power relative to the Regularized Switching Baseline near $\beta = 1$, unbiased $\hat{\beta}$ on burst masks with mismatched roughness, and clear power gains on burst-sampled steps over rank/DFA2 baselines without compromising size.
@@ -336,7 +376,7 @@ If A7 shows coherence between the flow history and flow-adjusted residuals beyon
 | Stage | Status | Core Deliverables | Mandatory Exit Gate |
 | :--- | :--- | :--- | :--- |
 | **Stage 0: Numerical Proof Closure** | **GO** | `test_stage0_proofs.py` checking strict CND & conditioning across $\mathcal{D}_{\text{CND}}$, condition-scaled identities, common-$\mathbf{z}_0$ LR null mean, composite quadrature convergence, and time-span burst trimming. | Condition numbers $\le 10^{10}$ on realistic $(\beta, \alpha_f)$ pairs; identities within $10^2 \kappa \epsilon_{\text{mach}}$; quadrature error $\le 1\%$ SD / $10^{-3}$ prob. |
-| **Stage 1: Univariate Fractional Core** | **GO** | `fgta_stage1` package + $N_{\text{MC}} = 3{,}000$ warp-speed benchmark across 96-cell neutral calibration grid, $\tau_0$/roughness ablations, and domain-split competitors. | Harmonized $\pm 3.8\,\text{SE}$ Type I & CrI coverage gates pass; Case B BF/localization calibrated; quantified efficiency vs. Oracle & Regularized Switching. |
+| **Stage 1: Univariate Fractional Core** | **GO** | **[A10–A15]** calibration pilot, β-recovery and scaling-break studies first, then the `fgta_stage1` package + $N_{\text{MC}} = 3{,}000$ warp-speed benchmark across 96-cell neutral calibration grid, $\tau_0$/roughness ablations, and domain-split competitors. | Harmonized $\pm 3.8\,\text{SE}$ Type I & CrI coverage gates pass; Case B BF/localization calibrated; quantified efficiency vs. Oracle & Regularized Switching. |
 | **Stage 2: Interferometer Design & Feasibility** | **HOLD** | Stage 2 Design Note (bounded causal $\mathcal{H}_\psi$, full joint information, covariance unification, step-safe innovations) $\to$ synthetic, paired-catchment, and Plynlimon/Kervidy-Naizin studies. | Common-mode dilution $|\text{bias}| \lt 0.1\,\text{SE}$; quantified covariance & $\hat{\theta}$ accuracy; empirical map of transfer validity vs. breakdown. |
 | **Stage 3: Censoring & Realism** | **HOLD** | Tobit MCEM (Mode B) + GHK/DA (Mode A), heavy-tail/modulated-season stress suite, FGTA-matched Kalman surrogate. | Calibrated Type I & coverage up to $35\%\text{ to }50\%$ censoring with shifting limits. |
 | **Stage 4 & 5: Prospective Design & Release** | **HOLD** | Leakage-free CRPS evidence, dual-mode prospective $T_{\text{detect}}$, PyPI release, Paper 1 (Univariate Core + Censoring) & Paper 2 (Interferometer Feasibility). | Prospective simulation confirms analytical $T_{\text{detect}}$; reproducible open-source release. |
@@ -366,14 +406,26 @@ If A7 shows coherence between the flow history and flow-adjusted residuals beyon
 * Stein, M. L. (1999). *Interpolation of Spatial Data: Some Theory for Kriging*. Springer.
 * Tsai, H., & Chan, K. S. (2005). Maximum likelihood estimation of linear continuous-time long-memory processes with discrete-time data. *Journal of the Royal Statistical Society: Series B*, 67(5), 703–716.
 
+**[A9–A14] References added in v5.3.** Entries marked † were confirmed online during the 2026-12-05 audit. The others must be checked before publication.
+* Cohn, T. A., & Lins, H. F. (2005). Nature's style: Naturally trendy. *Geophysical Research Letters*, 32, L23402.
+* Davies, R. B., & Harte, D. S. (1987). Tests for Hurst effect. *Biometrika*, 74(1), 95–101.
+* Hirsch, R. M., Slack, J. R., & Smith, R. A. (1982). Techniques of trend analysis for monthly water quality data. *Water Resources Research*, 18(1), 107–121.
+* Kirchner, J. W. (2005). Aliasing in $1/f^\alpha$ noise spectra: Origins, consequences, and remedies. *Physical Review E*, 71, 066110.
+* Koutsoyiannis, D., & Montanari, A. (2007). Statistical analysis of hydroclimatic time series: Uncertainty and insights. *Water Resources Research*, 43, W05429.
+* Lovejoy, S., & Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: Convenient choices for geophysics. *Nonlinear Processes in Geophysics*, 19, 513–527.
+* † Neal, C., Kirchner, J. W., & Reynolds, B. (2013). Plynlimon research catchment high-frequency hydrochemistry data. NERC Environmental Information Data Centre. doi:10.5285/551a10ae-b8ed-4ebd-ab38-033dd597a374 (data paper: *Hydrological Processes*, 27(17), 2531–2539).
+* † Schlather, M. (2014). A parametric variogram model bridging between stationary and intrinsically stationary processes. arXiv:1412.1914.
+* Welham, S. J., & Thompson, R. (1997). Likelihood ratio tests for fixed model terms using residual maximum likelihood. *Journal of the Royal Statistical Society: Series B*, 59(3), 701–714.
+* († Confirmed: Hartl 2026, JBES 44(1), 242–254, online August 2025; Chang, Perron & Xu 2022, JSCS 92(17), 3561–3582; Kirchner & Neal 2013, PNAS 110(30), 12213–12218, whose 45 Plynlimon solutes give spectral slope $1.05 \pm 0.15$.)
+
 ---
 
 ## Appendix A — Recorded Limitations (Not Blockers)
 
-* **L1 — Partial decoupling at high β (§2.1).** $\mathcal{D}_{\text{CND}}$ forces $\alpha_f \ge \beta - 0.95$, so roughness must be at least 1.45 for $\beta \gt 2.4$. A series that is rough at short scales with $\beta \approx 2.4$ lies outside the proven family, and burst bias may return there. Expect the Stage 0 limit $\kappa \le 10^{10}$ to fail without a nugget at $\beta \gtrsim 2.5$ on burst masks (measured $\approx 9 \times 10^{12}$ at $(2.9, 1.95)$).
+* **L1 — Partial decoupling at high β (§2.1).** $\mathcal{D}_{\text{CND}}$ forces $\alpha_f \ge \beta - 0.95$, so roughness must be at least 1.45 for $\beta \gt 2.4$. A series that is rough at short scales with $\beta \approx 2.4$ lies outside the proven family, and burst bias may return there. Expect the Stage 0 limit $\kappa \le 10^{10}$ to fail without a nugget at $\beta \gtrsim 2.5$ on burst masks (measured $\approx 9 \times 10^{12}$ at $(2.9, 1.95)$). **[A9]** Likely removable: see the §2.1 domain extension (Schlather 2014).
 * **L2 — Quadrature details (§2.2.4).** Panel break at $\beta = 1.20$ (corner of $\alpha_{\text{lo}}(\beta)$); centre the inner $\alpha_f$ nodes on the mode when the $\alpha_f$ posterior is narrow (large $N$ with bursts).
 * **L3 — Layer 1 normalization (§3.2).** Dividing by $\sqrt{v_{\text{corr}}/v_{\text{unif}}}$ equalizes the correlated component but makes the nugget component depend on sampling geometry; acceptable as a diagnostic.
-* **L4 — Compute budget (§3.3).** Mode A needs $\approx 3{,}700$ (coarse) to $\approx 26{,}000$ (nested check) factorizations per analysis; $\approx 10^9$ across 96 cells × 3,000 runs. Measured $\approx 75$ min per Case A analysis at $N \approx 1{,}400$. Plan for a cluster or a cheaper Monte Carlo path.
+* **L4 — Compute budget (§3.3).** Mode A needs $\approx 3{,}700$ (coarse) to $\approx 26{,}000$ (nested check) factorizations per analysis; $\approx 10^9$ across 96 cells × 3,000 runs. Measured $\approx 75$ min per Case A analysis at $N \approx 1{,}400$. Plan for a cluster or a cheaper Monte Carlo path. **[A15]** See the §3.3 compute plan (threads, Householder projection, $\alpha_f$ collapse, daily-burst mask).
 
 ## Appendix B — Implementation Requirements Adopted from Code Reviews (Non-Amending)
 
@@ -388,3 +440,48 @@ These record implementation decisions; they do not change any v5 requirement.
 * **CR7** Lower Cholesky factors are always extracted with `np.tril` before use as $\mathbf{L}$.
 * **CR8** The mode-centred split Gauss–Legendre rule for $\alpha_f$ clips its window into $[\alpha_{\text{lo}}(\beta), 2]$ (falling back to the plain rule if the window is empty), so no node is ever placed outside $\mathcal{D}_{\text{CND}}$.
 * **CR9** (A6) Covariates enter through `build_nuisance_design(..., covariates=...)` and the `covariates=` argument of every Case A/Case B routine, including all bootstrap refits; `flow_covariates()` builds standardized log-discharge (optionally season-interacted) columns.
+
+## Appendix C — Independent Audit (2026-12-05) [A9–A15]
+
+**Verified as correct.**
+* The Bernstein-function CND proof.
+* The determinant identity $\log|\tilde{\mathbf{V}}_1| = \log|\tilde{\mathbf{V}}_0| + \log D - \log\|\tilde{\mathbf{s}}_0\|^2$.
+* The Case A flat-prior Student-t posterior.
+* The Zellner $g$-prior Bayes factor $(1+g)^{-1/2}(1 - \tfrac{g}{1+g}R^2)^{-m_0/2}$ and its shrunken $t_{m_0}$ posterior.
+* The logit-Beta Jacobian.
+* The time-uniform date prior.
+* The plan's Monte Carlo arithmetic: SE 0.40 pp; expected pooled MAD 0.32 pp; ±3.8 SE keeps family-wise pass probability ≈ 94% at 384 cells; $r = 0.7$ gives −29% detection time at $\beta = 1$.
+* Fast test suite: 16/16 passing.
+
+**Probe results** (small Monte Carlo runs; read for gross failures only):
+
+| Probe | Setting | Result |
+| :--- | :--- | :--- |
+| Case A coverage, model correct | monthly $N=120$, $\beta=1.2$, ramp, $\theta=0$, 60 reps | Mode A 95% CrI coverage 96.7% (SE 2.8 pp); $P_{\text{tail}}<0.05$ in 3.3%; LR vs $\chi^2_1$ rejects 5.0% (mean LR 0.99); quadrature converged 60/60 |
+| β estimate in the same runs | true $\beta = 1.2$ | posterior mean 1.45, ML estimate 1.29 (upward pull of the prior; A12) |
+| Case B winner's curse | monthly $N=120$, $\beta=1.2$, $\theta=0$, 40 reps | mean $|\hat\theta(\hat t_0)| = 2.3$ (≈ 1 noise SD); mean sup-LR 7.1 (a χ²₁ reference would be badly anti-conservative; the bootstrap is required) |
+| $\alpha_f$ identifiability | monthly $N=150$ vs 2-day-burst $N=322$ | log-likelihood range across $\alpha_f$: 0.2–1.2 nats (replicate SD 1–2) vs ≈ 14 nats |
+| CND outside $\mathcal{D}_{\text{CND}}$ | 1,800 random irregular designs, $\kappa$ up to 7.6 | every contrast covariance positive definite (supports A9) |
+| Cost per node | $N = 1{,}403$, one thread | variogram 0.03 s, $\mathbf{Q}^T\mathbf{\Gamma}\mathbf{Q}$ 0.15 s, Cholesky 0.04 s |
+| Threading | $N = 150$ | 11.6 ms per evaluation multithreaded vs 1.1 ms single-threaded |
+| Generators (v5.3 `benchmarks/`) | regular grid, 20 reps | periodogram slopes within 0.03 of nominal for β ≤ 1.9 (spectral, fGn/fBm), OU within 0.07; fGn variance and lag-1 correlation match theory |
+
+**Dry-run indications from the v5.3 tooling** (12–80 replicates per cell; these motivate the notebook studies and are not results):
+* **Case A size** (monthly, spectral synthesis, θ = 0, 40 reps): Mann–Kendall rejected 5/52/90/85% at β = 0.5/1.0/1.5/2.0; Seasonal Kendall 0/52/90/82%; OU-GLS 2.5/27/32/35%; FGTA warp-speed 0/15/2.5/12.5% (too few reps to judge).
+* **Plug-in SE versus empirical spread** (80 reps, no break): SD(θ̂)/SE = 0.99–1.16, and the χ² LR rejected 6–7%, consistent with using the bootstrap.
+* **Trend–persistence confounding:** in 15% of null replicates (monthly, β = 1), β under M1 fell more than 0.5 below β under M0, as the fitted ramp absorbed low-frequency noise. Report β under both models (A12).
+* **β recovery** (12 reps): FGTA bias was within about 0.1 for β ≥ 1.5, but its SD at β ≤ 1 was 0.5–0.9 at N = 150. Lomb–Scargle was biased low by 0.3–0.8 and Haar by up to 0.5.
+* **Scaling breaks** (12 reps, monthly): a break flattening at 1 yr (1.5 → 0.5) gave an FGTA SE of about 1.5× the oracle's (conservative). Steepening at 1 yr (0.5 → 1.5) gave about 0.75× (anti-conservative). Both directions match the A13 prediction.
+* **Case B intervals** (30 reps, fGn β = 1.2): at θ = 0, warp-speed coverage was 100% for the percentile interval and 0% for the basic interval. At θ = 1.5 it was 87% and 77%. The bootstrap root distribution is skewed (draws are mostly slightly larger than |θ̂|, with occasional sign flips from date switching), which supports A11.
+
+**Weaknesses recorded.**
+* No calibration evidence exists yet (the README claim was withdrawn, A10).
+* The tests check internal consistency only (A10).
+* The Case B post-selection interval is likely miscalibrated (A11).
+* $\alpha_f$ is identifiable only with burst sampling (A15).
+* The Mode A burst-mask budget is infeasible as specified (A15).
+* Per-cell Bayesian coverage gates on misspecified data generators are ambitious and should have pre-declared fallbacks.
+* Censoring (Stage 3) limits real-data use to well-measured analytes.
+
+**Novelty assessment.** The variogram family (Schlather 2014), intrinsic REML (Kitanidis), $g$-prior change points and bootstrap sup-LR are all individually established. The contribution is the integrated, calibrated inference package for irregular, persistent records. That contribution rests entirely on the §3.4 evidence, together with the A12–A14 studies.
+

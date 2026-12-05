@@ -680,6 +680,9 @@ class CaseAFrequentistResult:
     n_boot: int
     n_jittered: int
     n_ill_conditioned: int
+    ci_method: str = "percentile"
+    lr_boot_draws: np.ndarray | None = None
+    theta_boot_draws: np.ndarray | None = None
 
 
 def fit_case_a_frequentist(
@@ -702,6 +705,8 @@ def fit_case_a_frequentist(
 
     Set `n_boot >= 1000` for calibrated real-data p-values and CIs, or `n_boot = 1` inside a
     Monte Carlo study to collect warp-speed bootstrap draws (Giacomini, Politis & White 2013).
+    The raw draws are returned in `lr_boot_draws` (null) and `theta_boot_draws` (under M1_hat);
+    `ci_95_boot` is a percentile interval (`ci_method`).
     """
     t = np.asarray(times, dtype=np.float64)
     y_arr = np.asarray(y, dtype=np.float64)
@@ -746,6 +751,8 @@ def fit_case_a_frequentist(
 
     p_val: float | None = None
     ci_95: tuple[float, float] | None = None
+    lr_boot: np.ndarray | None = None
+    theta_boot: np.ndarray | None = None
 
     if n_boot > 0:
         gen = np.random.default_rng() if rng is None else rng
@@ -799,6 +806,8 @@ def fit_case_a_frequentist(
         n_boot=n_boot,
         n_jittered=int(fit0["n_jittered"]) + int(fit1["n_jittered"]),
         n_ill_conditioned=int(fit0["n_ill_conditioned"]) + int(fit1["n_ill_conditioned"]),
+        lr_boot_draws=lr_boot,
+        theta_boot_draws=theta_boot,
     )
 
 
@@ -950,7 +959,14 @@ def fit_case_b_frequentist(
     """Full-rescan parametric bootstrap calibration for Case B common-z0 sup-LR.
 
     Set `n_boot = 1` inside Monte Carlo studies to generate warp-speed bootstrap draws.
-    When `n_boot > 0`, returns both `p_value_boot` and post-selection `ci_95_post_selection`.
+    When `n_boot > 0`, returns `p_value_boot` and two post-selection intervals from the same draws:
+    `ci_95_post_selection` (percentile) and `ci_95_post_selection_basic` (basic / reflected).
+
+    CAUTION (audit 2026-12, plan A11): the bootstrap simulates from theta_hat at the selected date,
+    which is inflated by the date search (winner's curse). The percentile interval then compounds
+    that bias, and neither interval's coverage has been validated. Treat both as provisional until
+    the Case B coverage pilot (notebook 03) is done. Raw draws: `theta_boot_draws`,
+    `sup_lr_boot_draws`.
     """
     obs = fit_case_b_sup_lr_statistic(
         times, y, harmonics=harmonics, period=period, covariates=covariates, tau0=tau0, delta_ref=delta_ref,
@@ -959,6 +975,7 @@ def fit_case_b_frequentist(
     )
     obs["p_value_boot"] = None
     obs["ci_95_post_selection"] = None
+    obs["ci_95_post_selection_basic"] = None
     obs["n_boot"] = n_boot
 
     if n_boot <= 0:
@@ -1021,11 +1038,11 @@ def fit_case_b_frequentist(
         theta_boot[b_idx] = float(res_alt["theta_hat_cond_t0"])
 
     obs["p_value_boot"] = float((1 + np.sum(lr_boot >= float(obs["sup_lr"]))) / (1 + n_boot))
-    obs["ci_95_post_selection"] = (
-        float(np.quantile(theta_boot, 0.025)),
-        float(np.quantile(theta_boot, 0.975)),
-    )
+    q_lo, q_hi = float(np.quantile(theta_boot, 0.025)), float(np.quantile(theta_boot, 0.975))
+    obs["ci_95_post_selection"] = (q_lo, q_hi)
+    obs["ci_95_post_selection_basic"] = (2.0 * theta_hat - q_hi, 2.0 * theta_hat - q_lo)
     obs["sup_lr_boot_draws"] = lr_boot
+    obs["theta_boot_draws"] = theta_boot
     return obs
 
 

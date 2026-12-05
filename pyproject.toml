@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fgta-stage1"
-version = "0.1.0-alpha.2"
-description = "Stage 1 univariate core for Fractal Gauge Trend Attribution (FGTA v5.1)"
+version = "0.1.0-alpha.3"
+description = "Stage 1 univariate core for Fractal Gauge Trend Attribution (FGTA plan v5.3)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -23,6 +23,7 @@ packages = ["src/fgta_stage1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = [
     "slow: long-running Stage 0 tests (e.g., N=1500 burst quadrature convergence)",
 ]

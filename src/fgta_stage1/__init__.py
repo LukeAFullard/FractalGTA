@@ -1,4 +1,4 @@
-"""FGTA Stage 1 univariate core (v5.1 reconciled specification)."""
+"""FGTA Stage 1 univariate core (plan v5.3)."""
 
 from .covariates import flow_covariates
 from .matched_filter import (
@@ -26,6 +26,16 @@ from .reml import (
     fit_joint_z0_mle,
     profile_alpha_f,
 )
+from .scaling import (
+    OUMixtureBasis,
+    fit_broken_scaling,
+    fit_scaling,
+    gls_theta_se,
+    ou_mixture_rates,
+    ou_mixture_variogram,
+    ou_mixture_weights,
+    projected_cov_boxcox,
+)
 from .variograms import (
     ALPHA_F_CORNER_BETA,
     DEFAULT_EPS_ALPHA,
@@ -40,6 +50,14 @@ from .variograms import (
 )
 
 __all__ = [
+    "OUMixtureBasis",
+    "fit_broken_scaling",
+    "fit_scaling",
+    "gls_theta_se",
+    "ou_mixture_rates",
+    "ou_mixture_variogram",
+    "ou_mixture_weights",
+    "projected_cov_boxcox",
     "ALPHA_F_CORNER_BETA",
     "DEFAULT_EPS_ALPHA",
     "CaseAFrequentistResult",

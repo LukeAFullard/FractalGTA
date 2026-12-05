@@ -2,9 +2,9 @@
 
 `fgta_stage1` is the Stage 1 core of **Fractal Gauge Trend Attribution (FGTA)**. It provides trend and step-change inference for irregularly sampled environmental time series with persistent 1/f^β ("fractal") noise, such as river and groundwater chemistry.
 
-Standard tools like Mann–Kendall assume weak or short-range correlation and report too many "significant" trends on persistent data. FGTA instead fits a long-memory covariance model directly on the irregular sample times. It carries the uncertainty in the memory parameters into every trend estimate and gives calibrated Bayesian and frequentist answers.
+Standard tools like Mann–Kendall assume weak or short-range correlation and report too many "significant" trends on persistent data. FGTA instead fits a long-memory covariance model directly on the irregular sample times and carries the uncertainty in the memory parameters into every trend estimate. It is designed to give calibrated Bayesian and frequentist answers. Whether it does is what the Stage 1 benchmark will test.
 
-> **Status: research prototype (alpha).** The Stage 0 numerical checks and the Stage 1 core are implemented. The Stage 1 benchmark study has not been run yet, so the method is not yet validated for operational use. See the [plan](docs/fgta_end_to_end_plan_v5.md) for the roadmap and exit gates.
+> **Status: research prototype (alpha).** The Stage 0 numerical checks and the Stage 1 core are implemented. The calibration benchmark has **not** been run, so no result from this package should yet be treated as calibrated. In particular, the Case B post-selection interval is provisional (plan A11). The next step is the calibration pilot and the β studies in [`notebooks/`](notebooks/README.md). See the [plan](docs/fgta_end_to_end_plan_v5.md) (v5.3, with audit Appendix C) for the roadmap and exit gates.
 
 ## What it does
 
@@ -15,6 +15,7 @@ Standard tools like Mann–Kendall assume weak or short-range correlation and re
   - *Bayesian:* posterior median, 95% credible interval, tail probability, and Bayes factors with step-date probabilities.
   - *Frequentist:* profile likelihood-ratio tests with parametric-bootstrap p-values and confidence intervals.
 - **Optional flow adjustment:** log-discharge (optionally season-dependent) can be included as a covariate.
+- **Scaling exponent β:** `fit_scaling` returns the maximum-likelihood β with a profile-likelihood interval. An experimental broken-power-law model (`fit_broken_scaling`) checks whether β changes at a characteristic time scale.
 
 ## Installation
 
@@ -51,7 +52,11 @@ step_b = fg.fit_case_b_gprior_bayesian(t, y)
 print(step_b["p_m1"], step_b["t0_map"], step_b["theta_cond_m1"]["median"])
 
 step_f = fg.fit_case_b_frequentist(t, y, n_boot=1000)
-print(step_f["p_value_boot"], step_f["t0_hat"], step_f["ci_95_post_selection"])
+print(step_f["p_value_boot"], step_f["t0_hat"], step_f["ci_95_post_selection"])  # interval: provisional (A11)
+
+# Scaling exponent beta, with an asymptotic 95% profile-likelihood interval
+sc = fg.fit_scaling(t, y)
+print(sc["beta_hat"], sc["beta_ci_95"], sc["ci_hits_bound"])
 ```
 
 ### Flow adjustment
@@ -77,9 +82,17 @@ With a flow covariate, θ is a **flow-adjusted** trend or step. If discharge its
 
 Common options: `harmonics` (seasonal terms, default 2), `tau0` (short-scale crossover, default 1 day), `delta_ref` (nugget reference lag, default 30 days), and `covariates`.
 
-**Reading the results.** The Bayesian outputs (`p_tail`, credible intervals, Bayes factors) are not p-values. The frequentist outputs (`p_value_boot`, confidence intervals) are not posterior probabilities. For unknown-date steps, the frequentist interval at the selected date is conditional on that date; `ci_95_post_selection` accounts for the date search.
+**Reading the results.** The Bayesian outputs (`p_tail`, credible intervals, Bayes factors) are not p-values. The frequentist outputs (`p_value_boot`, confidence intervals) are not posterior probabilities. For unknown-date steps, the estimate at the selected date is inflated by the date search (winner's curse). `ci_95_post_selection` (percentile) and `ci_95_post_selection_basic` both bootstrap the full search, but neither has validated coverage yet.
+
+**β is an effective exponent.** FGTA fits one β over the time scales the data inform. Most of the information comes from short time scales, especially with high-frequency bursts, while trend uncertainty depends on long time scales. If the true spectrum changes slope at some frequency, the single-β intervals can be too wide (spectrum flattening at low frequency) or too narrow (steepening). See plan A13 and notebook 02.
 
 ## Performance
+
+**Use one BLAS thread for typical record sizes.** At N ≈ 150, multithreaded BLAS made each likelihood evaluation about 10× slower (11.6 ms vs 1.1 ms). Set this before importing NumPy, and parallelize over series or replicates instead:
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+```
 
 The Bayesian routines evaluate tens of thousands of covariance factorizations. Expect seconds to minutes for N ≈ 100, and an hour or more for N ≈ 1,400 (for example, records with high-frequency bursts). The frequentist routines without bootstrap are fast. Each bootstrap draw repeats the full fit.
 
@@ -98,11 +111,19 @@ src/fgta_stage1/
   reml.py             contrast projections, Cholesky solves, likelihoods, optimizers
   matched_filter.py   Case A / Case B inference (Bayesian and frequentist)
   covariates.py       flow covariates
+  scaling.py          beta MLE + profile interval; experimental broken power law (OU mixture)
+benchmarks/
+  generators.py       neutral DGPs (spectral synthesis, exact fGn/fBm, OU superposition) and masks
+  beta_estimators.py  Lomb-Scargle and Haar-fluctuation slope estimators (comparators)
+  competitors.py      Mann-Kendall, Seasonal Kendall, OU/CAR(1)-GLS
+  experiments.py      resumable Monte Carlo runners used by the notebooks
+notebooks/            Colab notebooks 00-04 (see notebooks/README.md)
 tests/
   test_stage0_proofs.py     Stage 0 numerical verification
   test_flow_covariate.py    flow-adjustment tests
+  test_scaling_and_generators.py  generators, beta estimation, broken model, bootstrap draws
 docs/
-  fgta_end_to_end_plan_v5.md   full research and implementation plan (v5.2)
+  fgta_end_to_end_plan_v5.md   full research and implementation plan (v5.3)
 ```
 
 ## Documentation
@@ -110,6 +131,13 @@ docs/
 The full methodology, benchmark design, exit gates, and later stages (cross-site "interferometer", censoring, monitoring design) are in [`docs/fgta_end_to_end_plan_v5.md`](docs/fgta_end_to_end_plan_v5.md).
 
 ## Changelog
+
+- **0.1.0-alpha.3 (plan v5.3, audit 2026-12-05)**
+  - Added `fit_scaling` (β MLE with profile-likelihood interval) and the experimental `fit_broken_scaling`.
+  - Added `benchmarks/` (neutral generators, β estimators, competitors, resumable experiments) and Colab notebooks 00–04.
+  - Frequentist routines now return bootstrap draws. Case B also returns a basic post-selection interval; both Case B intervals are marked provisional.
+  - README no longer claims calibration. Added the single-thread BLAS performance note.
+  - Plan amendments A9–A15: Schlather (2014) prior art, evidence policy, Case B interval, β recovery, scaling breaks, practitioner competitors, compute plan.
 
 - **0.1.0-alpha.2 (plan v5.2)**
   - Added flow adjustment (A6).
