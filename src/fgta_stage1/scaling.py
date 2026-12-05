@@ -55,7 +55,9 @@ def fit_scaling(
         sampling interval). The upper bound keeps tau0 below the sampling interval: there it only
         sets the correlation amplitude, whereas a larger tau0 turns alpha_f into a second exponent
         and beta into the exponent of the longest lags only. The profile interval is computed at
-        the estimated tau0 (conditional on it, so slightly narrow).
+        the estimated tau0 (conditional on it, so slightly narrow). Tested 2026-12-05 (plan A16,
+        Appendix C): it does NOT remove the beta < 1 bias (it flips sign, to about -0.2 to -0.35,
+        and the SD rises 2-4x) and it degrades beta >= 1.2. Use it only as a sensitivity check.
 
     Parameters
     ----------
