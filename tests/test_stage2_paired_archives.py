@@ -317,3 +317,72 @@ def test_stage2_1c_end_to_end_synthetic_hf_vs_lf():
     comp = s2p.compare_highfreq_vs_lowfreq_transfer([res_hf], [res_lf])
     assert len(comp) == 1
     assert comp[0]["transfer_regime"] == "SCALE_CONSISTENT"
+
+
+def test_short_lag_fit_lag_no_saddle_trap_and_long_plynlimon_parsers():
+    """Regression: fit_lag=True on 7-hourly data with ~0.1d lag must NOT stall at (gamma=0, mu_tau=15d)."""
+    import fgta_stage2 as fg2
+
+    rng = np.random.default_rng(999)
+    n = 110
+    t = np.arange(n, dtype=np.float64) * (7.0 / 24.0)
+    # Generate strongly coupled 7-hourly pair with true mu_tau = 0.10 d (~2.4 h), gamma = 0.90
+    p_true = fg2.PairwiseCovParams(
+        beta_c=1.2, alpha_f_c=1.1, rho_r=0.05,
+        beta_vy=0.8, alpha_f_vy=1.1, rho_y=0.05,
+        lambda_r=1.5, gamma=0.90, mu_tau=0.10, shape_k=2.0,
+        tau0=0.073,
+    )
+    d0 = fg2.build_joint_data(
+        t, np.zeros(n), [{"times": t, "values": np.zeros(n), "name": "UHF", "role": "shared_forced", "harmonics": 1}],
+        y_harmonics=1,
+    )
+    Sig0 = fg2.build_pairwise_cov(
+        t, t, d0.refs[0].cs, d0.target.cs, p_true,
+        coinc_ry=d0.coinc_ry_list[0], lag_cache_r=d0.refs[0].lag_cache, lag_cache_y=d0.target.lag_cache,
+    )
+    cho = fg2.factorize_joint_cov(Sig0, audit_cond=False)
+    z0 = 0.3 * (cho.L @ rng.standard_normal(d0.m_tot))
+    r = d0.refs[0].cs.Q @ z0[: d0.m_r_tot]
+    y = d0.target.cs.Q @ z0[d0.m_r_tot :]
+
+    d_fit = fg2.build_joint_data(
+        t, y, [{"times": t, "values": r, "name": "UHF", "role": "shared_forced", "harmonics": 1}],
+        y_harmonics=1,
+    )
+    cfg = fg2.PairwiseParamConfig(tau0=0.073, fit_lag=True, fit_same_bottle_nugget=False, n_quad=12)
+    res = fg2.fit_pairwise_frequentist(d_fit, cfg=cfg, maxiter=80)
+    assert res.cov_params_h1.gamma > 0.65, f"Stuck at gamma={res.cov_params_h1.gamma}"
+    assert res.cov_params_h1.mu_tau < 1.5, f"Stuck at mu_tau={res.cov_params_h1.mu_tau}"
+    assert res.attribution.r_eff_squared > 0.50
+
+    # Long-format Plynlimon CSV + ion-charge / unit headers
+    long_rows = [
+        {"Site_ID": "UHF", "Sample Date": "01/05/1998", "Determinand": "Cl- (mg/l)", "Value": "3.4"},
+        {"Site_ID": "UHF", "Sample Date": "01/05/1998", "Determinand": "Ca2+ mg/l", "Value": "1.2"},
+        {"Site_ID": "LHF", "Sample Date": "01/05/1998", "Determinand": "Mg_mg_l-1", "Value": "0.8"},
+    ]
+    parsed = s2p.parse_plynlimon_table(long_rows, archive_kind="weekly")
+    assert "CL" in parsed["Upper Hafren"]["analytes"]
+    assert "CA" in parsed["Upper Hafren"]["analytes"]
+    assert "MG" in parsed["Lower Hafren"]["analytes"]
+
+    # Hilltop WQSample Parameter format
+    wq_xml = b"""<?xml version="1.0"?>
+    <Hilltop><Measurement SiteName="Selwyn">
+      <Data>
+        <E><T>2021-01-10T09:00:00</T><Parameter Name="Value" Value="&lt;0.005"/></E>
+        <E><T>2021-02-10T09:00:00</T><Parameter Name="Value" Value="0.42"/></E>
+      </Data>
+    </Measurement></Hilltop>"""
+    ts = s2p.parse_hilltop_getdata_xml(wq_xml)
+    assert ts["n_total"] == 2
+    assert bool(ts["censored_left"][0]) is True
+    assert ts["values"][1] == pytest.approx(0.42)
+
+    # LAWA JSON-embedded Google Sheet URL extraction
+    js_html = '{"title":"River WQ North Island 1","url":"https:\\/\\/docs.google.com\\/spreadsheets\\/d\\/9ZzYyXxWwVvUuTtSsRrQqPp\\/edit"}'
+    lk = s2p.scrape_lawa_download_links(js_html)
+    assert len(lk) == 1
+    assert lk[0]["export_url"] == "https://docs.google.com/spreadsheets/d/9ZzYyXxWwVvUuTtSsRrQqPp/export?format=xlsx"
+

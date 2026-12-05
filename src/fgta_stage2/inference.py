@@ -473,25 +473,46 @@ def fit_pairwise_frequentist(
         return ll, params, cho, stats_gls, S0
 
     u0 = _warm_start_pairwise(data, c, target_signal=target_signal, t0=t0)
-    # Quick gamma sign/magnitude seed search to prevent local-minima traps
-    best_u = u0.copy()
-    best_ll = -np.inf
-    for g_try in (-0.8, 0.0, 0.4, 0.8):
-        u_try = u0.copy()
-        u_try[7] = g_try
-        try:
-            ll_try, _, _, _, _ = _eval_u(u_try, h0=False)
-            if ll_try > best_ll:
-                best_ll = ll_try
-                best_u = u_try
-        except Exception:
-            continue
 
     bounds = [(-8.0, 8.0)] * c.dim
     bounds[6] = (-12.0, 12.0)  # log_lambda_r
     bounds[7] = (-15.0, 15.0)  # gamma
+    if c.fit_lag:
+        bounds[8] = (-12.0, 8.0)  # u_lag: allows mu_tau down to ~0.002 d (sub-hourly / zero lag)
     if c.fit_same_bottle_nugget:
         bounds[-1] = (-3.0, 3.0)
+
+    # Joint (gamma, mu_tau) seed search to prevent (gamma=0, mu_tau=15d) saddle traps on high-freq data
+    dt_y = np.diff(np.unique(data.target.times))
+    dt_med = float(np.median(dt_y)) if dt_y.size > 0 else 30.0
+    if c.fit_lag:
+        raw_lags = (
+            min(0.05, 0.25 * dt_med),
+            min(0.5, max(dt_med, 0.2)),
+            5.0,
+            25.0,
+        )
+        lag_seeds = sorted({float(np.clip(x, 1e-3, 0.8 * c.mu_tau_max)) for x in raw_lags})
+        u_lag_seeds = [float(special.logit(np.clip(m / c.mu_tau_max, 1e-6, 1.0 - 1e-6))) for m in lag_seeds]
+    else:
+        u_lag_seeds = [None]
+
+    seed_results: list[tuple[float, np.ndarray]] = []
+    for u_l in u_lag_seeds:
+        for g_try in (-0.8, 0.0, 0.5, 0.9):
+            u_try = u0.copy()
+            u_try[7] = g_try
+            if u_l is not None:
+                u_try[8] = u_l
+            try:
+                ll_try, _, _, _, _ = _eval_u(u_try, h0=False)
+                if np.isfinite(ll_try):
+                    seed_results.append((float(ll_try), u_try))
+            except Exception:
+                continue
+
+    seed_results.sort(key=lambda pair: pair[0], reverse=True)
+    best_u = seed_results[0][1] if seed_results else u0.copy()
 
     def _neg_ll_h1(u: np.ndarray) -> float:
         try:
@@ -505,6 +526,22 @@ def fit_pairwise_frequentist(
     )
     u1 = res1.x.astype(np.float64)
     ll1, p1, _, gls1, S0_1 = _eval_u(u1, h0=False)
+
+    # Guard against lag local-minima: if fit_lag=True and optimizer stopped near gamma=0 or long lag,
+    # try a second polish from the best short-lag non-zero-gamma seed.
+    if c.fit_lag and (abs(p1.gamma) < 0.15 or p1.mu_tau > 5.0):
+        short_cands = [
+            (ll_s, us) for (ll_s, us) in seed_results
+            if abs(us[7]) >= 0.4 and us[8] <= u_lag_seeds[0] + 0.5
+        ]
+        if short_cands:
+            res_alt = optimize.minimize(
+                _neg_ll_h1, short_cands[0][1], method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter}
+            )
+            u_alt = res_alt.x.astype(np.float64)
+            ll_alt, p_alt, _, gls_alt, S0_alt = _eval_u(u_alt, h0=False)
+            if np.isfinite(ll_alt) and ll_alt > ll1:
+                u1, ll1, p1, gls1, S0_1 = u_alt, ll_alt, p_alt, gls_alt, S0_alt
 
     Sigma0_1 = build_pairwise_cov(
         rs.times, data.target.times, rs.cs, data.target.cs, p1,
@@ -769,17 +806,34 @@ def fit_pairwise_bayesian(
             return -1e12
 
     u0 = _warm_start_pairwise(data, c, target_signal=target_signal, t0=t0)
-    best_u, best_lp = u0.copy(), -np.inf
-    for g_try in (-0.8, 0.0, 0.4, 0.8):
-        u_try = u0.copy()
-        u_try[7] = g_try
-        lp_try = _logpost(u_try)
-        if lp_try > best_lp:
-            best_lp, best_u = lp_try, u_try
-
     bounds = [(-8.0, 8.0)] * c.dim
     bounds[6] = (-12.0, 12.0)
     bounds[7] = (-15.0, 15.0)
+    if c.fit_lag:
+        bounds[8] = (-12.0, 8.0)
+    if c.fit_same_bottle_nugget:
+        bounds[-1] = (-3.0, 3.0)
+
+    dt_y = np.diff(np.unique(data.target.times))
+    dt_med = float(np.median(dt_y)) if dt_y.size > 0 else 30.0
+    if c.fit_lag:
+        raw_lags = (min(0.05, 0.25 * dt_med), min(0.5, max(dt_med, 0.2)), 5.0, 25.0)
+        lag_seeds = sorted({float(np.clip(x, 1e-3, 0.8 * c.mu_tau_max)) for x in raw_lags})
+        u_lag_seeds = [float(special.logit(np.clip(m / c.mu_tau_max, 1e-6, 1.0 - 1e-6))) for m in lag_seeds]
+    else:
+        u_lag_seeds = [None]
+
+    best_u, best_lp = u0.copy(), -np.inf
+    for u_l in u_lag_seeds:
+        for g_try in (-0.8, 0.0, 0.5, 0.9):
+            u_try = u0.copy()
+            u_try[7] = g_try
+            if u_l is not None:
+                u_try[8] = u_l
+            lp_try = _logpost(u_try)
+            if lp_try > best_lp:
+                best_lp, best_u = lp_try, u_try
+
     res = optimize.minimize(
         lambda u: -_logpost(u), best_u, method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter}
     )

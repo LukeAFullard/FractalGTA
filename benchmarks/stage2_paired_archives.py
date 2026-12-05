@@ -43,6 +43,7 @@ import io
 import json
 import math
 import re
+import ssl
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -205,6 +206,7 @@ NZ_HILLTOP_SERVERS: dict[str, dict[str, Any]] = {
     "orc": {
         "name": "Otago Regional Council",
         "urls": [
+            "http://gisdata.orc.govt.nz/hilltop/WaterQuality.hts",
             "http://gisdata.orc.govt.nz/hilltop/Global.hts",
             "https://gisdata.orc.govt.nz/hilltop/Global.hts",
         ],
@@ -212,9 +214,75 @@ NZ_HILLTOP_SERVERS: dict[str, dict[str, Any]] = {
             {
                 "pair_id": "orc_taieri_stonehenge_vs_outram",
                 "river": "Taieri River",
-                "control_keywords": ["Taieri at Stonehenge", "Taieri at Linnburn", "Taieri at Canadian Flat"],
+                "control_keywords": ["Taieri at Stonehenge", "Taieri at Linnburn", "Taieri at Canadian Flat", "Taieri at Waipiata"],
                 "impact_keywords": ["Taieri at Outram", "Taieri at Allanton", "Taieri at Sutton"],
                 "flow_keywords": ["Taieri at Outram", "Taieri at Sutton", "Taieri at Tiroiti"],
+            },
+        ],
+    },
+    "ecan": {
+        "name": "Environment Canterbury (ECan)",
+        "urls": [
+            "https://data.ecan.govt.nz/WQAll.hts",
+            "http://data.ecan.govt.nz/WQAll.hts",
+        ],
+        "flow_urls": [
+            "https://data.ecan.govt.nz/FlowAll.hts",
+            "http://data.ecan.govt.nz/FlowAll.hts",
+        ],
+        "curated_pairs": [
+            {
+                "pair_id": "ecan_selwyn_whitecliffs_vs_coesford",
+                "river": "Selwyn River",
+                "control_keywords": ["Selwyn River at Whitecliffs", "Whitecliffs"],
+                "impact_keywords": ["Selwyn River at Coes Ford", "Coes Ford"],
+                "flow_keywords": ["Selwyn River at Whitecliffs", "Selwyn River at Coes Ford"],
+            },
+            {
+                "pair_id": "ecan_ashburton_gorge_vs_sh1",
+                "river": "Ashburton River",
+                "control_keywords": ["Ashburton River at Mt Somers", "Ashburton River South Branch", "Mt Somers"],
+                "impact_keywords": ["Ashburton River at SH1", "Ashburton River at State Highway 1"],
+                "flow_keywords": ["Ashburton River at SH1", "Ashburton River at Mt Somers"],
+            },
+            {
+                "pair_id": "ecan_hurunui_mandamus_vs_sh1",
+                "river": "Hurunui River",
+                "control_keywords": ["Hurunui River at Mandamus", "Mandamus"],
+                "impact_keywords": ["Hurunui River at SH1", "Hurunui River at State Highway 1"],
+                "flow_keywords": ["Hurunui River at Mandamus", "Hurunui River at SH1"],
+            },
+        ],
+    },
+    "hbrc": {
+        "name": "Hawke's Bay Regional Council",
+        "urls": [
+            "https://data.hbrc.govt.nz/Envirodata/EMAR.hts",
+            "http://data.hbrc.govt.nz/Envirodata/EMAR.hts",
+        ],
+        "curated_pairs": [
+            {
+                "pair_id": "hbrc_tukituki_sh50_vs_redbridge",
+                "river": "Tukituki River",
+                "control_keywords": ["Tukituki River at SH50", "Tukituki River at Shag Rock", "SH50"],
+                "impact_keywords": ["Tukituki River at Red Bridge", "Red Bridge"],
+                "flow_keywords": ["Tukituki River at Red Bridge", "Tukituki River at Tapairu"],
+            },
+        ],
+    },
+    "horizons": {
+        "name": "Horizons Regional Council",
+        "urls": [
+            "https://hilltopserver.horizons.govt.nz/data.hts",
+            "http://hilltopserver.horizons.govt.nz/data.hts",
+        ],
+        "curated_pairs": [
+            {
+                "pair_id": "hrc_manawatu_weber_vs_teachers",
+                "river": "Manawatu River",
+                "control_keywords": ["Manawatu at Weber", "Manawatu at Upper Gorge", "Pohangina at Mais"],
+                "impact_keywords": ["Manawatu at Teachers College", "Manawatu at Hopelands", "Teachers College"],
+                "flow_keywords": ["Manawatu at Teachers College", "Manawatu at Upper Gorge"],
             },
         ],
     },
@@ -553,16 +621,14 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def scrape_lawa_download_links(html_text: str) -> list[dict[str, str]]:
-    """Extract downloadable dataset links (CSV/XLSX/ZIP/Google Sheets) from LAWA download HTML."""
+    """Extract downloadable dataset links (CSV/XLSX/ZIP/Google Sheets) from LAWA download HTML/JSON."""
     links: list[dict[str, str]] = []
     seen: set[str] = set()
-    for m in re.finditer(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html_text, flags=re.I | re.S):
-        href = m.group(1).strip()
-        label = re.sub(r"<[^>]+>", " ", m.group(2))
-        label = re.sub(r"\s+", " ", label).strip()
-        if not href or href in seen:
-            continue
 
+    def _add_candidate(href: str, label: str) -> None:
+        href = href.replace("\\/", "/").strip()
+        if not href or href in seen:
+            return
         gs_match = re.search(r"docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]+)", href)
         gd_match = re.search(r"drive\.google\.com/file/d/([A-Za-z0-9_-]+)", href)
         if gs_match:
@@ -577,7 +643,7 @@ def scrape_lawa_download_links(html_text: str) -> list[dict[str, str]]:
             export_url = urllib.parse.urljoin("https://www.lawa.org.nz/", href)
             kind = "direct_file"
         else:
-            continue
+            return
 
         seen.add(href)
         comb = f"{label} {href}".lower()
@@ -589,7 +655,6 @@ def scrape_lawa_download_links(html_text: str) -> list[dict[str, str]]:
             category = "groundwater_wq"
         else:
             category = "other"
-
         links.append(
             {
                 "label": label or Path(urllib.parse.urlparse(href).path).name,
@@ -599,6 +664,23 @@ def scrape_lawa_download_links(html_text: str) -> list[dict[str, str]]:
                 "category": category,
             }
         )
+
+    for m in re.finditer(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html_text, flags=re.I | re.S):
+        lbl = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(2))).strip()
+        _add_candidate(m.group(1), lbl)
+
+    # Also scan inline JS/JSON/data-attributes for Google Sheets & media files
+    html_norm = html_text.replace("\\/", "/")
+    for m in re.finditer(
+        r'(https?://(?:docs\.google\.com/spreadsheets/d/[A-Za-z0-9_-]+[^\s"\'<>]*|drive\.google\.com/file/d/[A-Za-z0-9_-]+[^\s"\'<>]*|[^\s"\'<>]+?\.(?:csv|xlsx|xls|zip)))',
+        html_norm,
+        flags=re.I,
+    ):
+        url_raw = m.group(1)
+        ctx = html_norm[max(0, m.start() - 180) : min(len(html_norm), m.end() + 80)]
+        ctx_clean = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", ctx)).strip()
+        _add_candidate(url_raw, ctx_clean[:90])
+
     return links
 
 
@@ -978,7 +1060,7 @@ def parse_hilltop_measurement_list(xml_bytes: bytes) -> list[dict[str, Any]]:
 
 
 def parse_hilltop_getdata_xml(xml_bytes: bytes) -> dict[str, Any]:
-    """Parse a Hilltop `Request=GetData` XML time series, auditing `<` left-censored values."""
+    """Parse a Hilltop `Request=GetData` XML time series (Standard & WQSample), auditing `<` censoring."""
     root = ET.fromstring(xml_bytes)
     t_list: list[float] = []
     v_list: list[float] = []
@@ -993,6 +1075,12 @@ def parse_hilltop_getdata_xml(xml_bytes: bytes) -> dict[str, Any]:
             v_txt = e.findtext("Value")
         if v_txt is None:
             v_txt = e.findtext("V")
+        if v_txt is None:
+            # Hilltop WQSample format stores values in <Parameter Name="Value" Value="..."/>
+            for p_el in e.findall("Parameter"):
+                if str(p_el.attrib.get("Name", "")).lower() in ("value", "result", "i1"):
+                    v_txt = p_el.attrib.get("Value")
+                    break
         if not t_txt or v_txt is None:
             continue
         t_d = parse_timestamp_to_days(t_txt)
@@ -1002,7 +1090,7 @@ def parse_hilltop_getdata_xml(xml_bytes: bytes) -> dict[str, Any]:
             v_list.append(v)
             cl_list.append(cl)
             cr_list.append(cr)
-            raw_list.append(v_txt.strip())
+            raw_list.append(str(v_txt).strip())
 
     if not t_list:
         return {
@@ -1035,13 +1123,20 @@ def parse_hilltop_getdata_xml(xml_bytes: bytes) -> dict[str, Any]:
 
 
 def fetch_hilltop_xml(base_url: str, params: dict[str, str], timeout: int = 35) -> bytes:
-    """Execute a Hilltop HTTP GET request with safe URL encoding."""
+    """Execute a Hilltop HTTP GET request with safe URL encoding and SSL fallback for NZ councils."""
     full_params = {"Service": "Hilltop", **params}
     qs = urllib.parse.urlencode(full_params, quote_via=urllib.parse.quote)
     url = f"{base_url}?{qs}"
     req = urllib.request.Request(url, headers={"User-Agent": "FractalGTA-Stage2/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+    except Exception as exc:
+        if "CERTIFICATE_VERIFY_FAILED" in str(exc) or isinstance(exc, ssl.SSLError):
+            ctx = ssl._create_unverified_context()
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                return resp.read()
+        raise
 
 
 def fetch_hilltop_site_measurement(
@@ -1050,25 +1145,41 @@ def fetch_hilltop_site_measurement(
     measurement: str,
     *,
     from_date: str = "2004-01-01",
-    to_date: str = "2026-12-31",
+    to_date: str | None = None,
     method: str | None = None,
     interval: str | None = None,
     timeout: int = 45,
 ) -> dict[str, Any]:
     """Fetch and parse a single Hilltop `(site, measurement)` time series."""
+    to_str = to_date or dt_mod.date.today().isoformat()
     params: dict[str, str] = {
         "Request": "GetData",
         "Site": site,
         "Measurement": measurement,
         "From": from_date,
-        "To": to_date,
+        "To": to_str,
     }
     if method:
         params["Method"] = method
     if interval:
         params["Interval"] = interval
     xml_bytes = fetch_hilltop_xml(base_url, params, timeout=timeout)
-    return parse_hilltop_getdata_xml(xml_bytes)
+    out = parse_hilltop_getdata_xml(xml_bytes)
+    if out["n_total"] == 0 and method is None:
+        # Fallback for Hilltop builds that prefer TimeInterval=P25Y over explicit From/To
+        params_ti = {
+            "Request": "GetData",
+            "Site": site,
+            "Measurement": measurement,
+            "TimeInterval": "P25Y",
+        }
+        try:
+            out_ti = parse_hilltop_getdata_xml(fetch_hilltop_xml(base_url, params_ti, timeout=timeout))
+            if out_ti["n_total"] > 0:
+                return out_ti
+        except Exception:
+            pass
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1167,12 +1278,20 @@ def _normalize_plynlimon_site(name: str) -> str:
 
 def _normalize_plynlimon_analyte_col(col_name: str) -> str | None:
     s = str(col_name).strip()
+    # Strip parenthesized/bracketed units and trailing slash/dot/space units & ionic charges
     su = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", s).strip().upper()
-    su = re.sub(r"[_.\s]+(MG_?L|UG_?L|MG_?N_?L|US_?CM|UEQ_?L|MMOL_?L|MM_?D|M3_?S|PPM|PPB)$", "", su).strip()
+    su = re.sub(
+        r"[_.\s/]+(MG[_/\s-]*L(-?1)?|UG[_/\s-]*L(-?1)?|MG[_/\s-]*N[_/\s-]*L(-?1)?|US[_/\s-]*CM(-?1)?|UEQ[_/\s-]*L(-?1)?|MMOL[_/\s-]*L(-?1)?|MM[_/\s-]*D(-?1)?|M3[_/\s-]*S(-?1)?|PPM|PPB|DEG[_.\s]*C)$",
+        "",
+        su,
+    ).strip()
+    su_nocharge = re.sub(r"(2\+|2-|\+|-)$", "", su).strip()
     mapping = {
         "CL": "CL",
         "CHLORIDE": "CL",
         "SO4": "SO4",
+        "SO4-S": "SO4",
+        "SO4S": "SO4",
         "SULPHATE": "SO4",
         "SULFATE": "SO4",
         "NO3": "NO3",
@@ -1190,9 +1309,11 @@ def _normalize_plynlimon_analyte_col(col_name: str) -> str | None:
         "POTASSIUM": "K",
         "SI": "SI",
         "SILICA": "SI",
+        "SILICON": "SI",
         "ALK": "ALK",
         "ALKALINITY": "ALK",
         "GRAN ALK": "ALK",
+        "GRAN ALKALINITY": "ALK",
         "COND": "SC",
         "CONDUCTIVITY": "SC",
         "SC": "SC",
@@ -1204,18 +1325,28 @@ def _normalize_plynlimon_analyte_col(col_name: str) -> str | None:
         "DISCHARGE": "FLOW",
         "Q": "FLOW",
     }
-    if su in mapping:
-        return mapping[su]
+    for cand in (su, su_nocharge):
+        if cand in mapping:
+            return mapping[cand]
+    # Clean token-prefix matching (handles Cl_mg_l, Ca_mg_l, Mg_mg_l, Na_mg_l, GranAlk, etc.)
+    tok = re.split(r"[\s_./:-]+", su_nocharge)[0] if su_nocharge else ""
+    if tok in mapping:
+        return mapping[tok]
     for prefix, code in (
         ("NO3", "NO3"),
         ("SO4", "SO4"),
-        ("CL_", "CL"),
         ("DOC", "DOC"),
         ("COND", "SC"),
         ("ALK", "ALK"),
+        ("GRAN", "ALK"),
         ("TEMP", "TEMP"),
+        ("CHLORID", "CL"),
+        ("CALCIUM", "CA"),
+        ("MAGNES", "MG"),
+        ("SODIUM", "NA"),
+        ("SILIC", "SI"),
     ):
-        if su.startswith(prefix):
+        if su_nocharge.startswith(prefix):
             return code
     return None
 
@@ -1224,6 +1355,14 @@ def _read_delimited_records(text: str, delimiter: str | None = None) -> tuple[li
     lines = [ln for ln in text.splitlines() if ln.strip()]
     if not lines:
         return [], []
+    # Skip leading metadata/comment lines until a header containing date/time/site/determinand appears
+    header_idx = 0
+    for idx, ln in enumerate(lines[:15]):
+        low = ln.lower()
+        if any(k in low for k in ("date", "time", "site", "determinand", "sample")):
+            header_idx = idx
+            break
+    lines = lines[header_idx:]
     if delimiter is None:
         header = lines[0]
         if "\t" in header:
@@ -1244,7 +1383,7 @@ def parse_plynlimon_table(
     archive_kind: str,
     default_site: str | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Parse a Plynlimon wide CSV table into per-site dicts with exact fractional `t_days`.
+    """Parse a Plynlimon wide OR long CSV table into per-site dicts with exact fractional `t_days`.
 
     `archive_kind` MUST be `'weekly'` or `'7hourly'` to enforce strict separation (Plan §4 item 4).
     """
@@ -1253,57 +1392,80 @@ def parse_plynlimon_table(
 
     columns, rows = _records_from_table(table)
     col_dt = _find_col_name(columns, ("Date_Time", "DateTime", "DATE_TIME", "Timestamp", "SampleDateTime"))
-    col_date = _find_col_name(columns, ("Date", "DATE", "Sample_Date", "SampleDate"))
-    col_time = _find_col_name(columns, ("Time", "TIME", "Hour", "Sample_Time"))
-    col_site = _find_col_name(columns, ("Site", "SITE", "Site_Code", "SiteName", "Location", "Catchment"))
+    col_date = _find_col_name(columns, ("Date", "DATE", "Sample_Date", "SampleDate", "Sample Date"))
+    col_time = _find_col_name(columns, ("Time", "TIME", "Hour", "Sample_Time", "Sample Time"))
+    col_site = _find_col_name(columns, ("Site", "SITE", "Site_Code", "Site_ID", "SiteName", "Location", "Catchment"))
 
     if col_dt is None and col_date is None:
         raise ValueError(f"Could not locate Date/DateTime column in Plynlimon table: {columns}")
 
+    # Detect long format (Determinand / Variable / Parameter + Value / Result)
+    col_det = _find_col_name(columns, ("Determinand", "Variable", "Parameter", "Analyte", "Measurement"))
+    col_val = _find_col_name(columns, ("Value", "Result", "Concentration", "NumericValue", "Reading"))
+
     col_map: dict[str, str] = {}
     for c in columns:
-        if c in (col_dt, col_date, col_time, col_site):
+        if c in (col_dt, col_date, col_time, col_site, col_det, col_val):
             continue
         code = _normalize_plynlimon_analyte_col(c)
         if code is not None and code not in col_map:
             col_map[code] = c
 
-    per_site_rows: dict[str, list[tuple[float, dict[str, float]]]] = {}
-    for row in rows:
-        if col_dt is not None:
-            t_d = parse_timestamp_to_days(row.get(col_dt), dayfirst=True)
-        elif col_time is not None:
-            t_d = parse_timestamp_to_days(f"{row.get(col_date, '')} {row.get(col_time, '')}", dayfirst=True)
-        else:
-            t_d = parse_timestamp_to_days(row.get(col_date), dayfirst=True)
-        if not math.isfinite(t_d):
-            continue
-        sname = _normalize_plynlimon_site(row.get(col_site) if col_site else (default_site or "Unknown"))
-        vals_row: dict[str, float] = {}
-        for code, orig_c in col_map.items():
-            v, cl, _ = _parse_value_and_censor_scalar(row.get(orig_c))
+    per_site_by_t: dict[str, dict[float, dict[str, float]]] = {}
+    all_codes_by_site: dict[str, set[str]] = {}
+
+    if not col_map and col_det is not None and col_val is not None:
+        # Long format table
+        for row in rows:
+            if col_dt is not None:
+                t_d = parse_timestamp_to_days(row.get(col_dt), dayfirst=True)
+            elif col_time is not None:
+                t_d = parse_timestamp_to_days(f"{row.get(col_date, '')} {row.get(col_time, '')}", dayfirst=True)
+            else:
+                t_d = parse_timestamp_to_days(row.get(col_date), dayfirst=True)
+            if not math.isfinite(t_d):
+                continue
+            code = _normalize_plynlimon_analyte_col(str(row.get(col_det, "")))
+            if code is None:
+                continue
+            sname = _normalize_plynlimon_site(row.get(col_site) if col_site else (default_site or "Unknown"))
+            v, cl, _ = _parse_value_and_censor_scalar(row.get(col_val))
             if cl or not math.isfinite(v) or v <= -900.0:
                 v = float("nan")
             elif code not in LINEAR_ANALYTES and v <= 0.0:
                 v = float("nan")
-            vals_row[code] = v
-        per_site_rows.setdefault(sname, []).append((t_d, vals_row))
+            per_site_by_t.setdefault(sname, {}).setdefault(t_d, {})[code] = v
+            all_codes_by_site.setdefault(sname, set()).add(code)
+    else:
+        # Wide format table
+        for row in rows:
+            if col_dt is not None:
+                t_d = parse_timestamp_to_days(row.get(col_dt), dayfirst=True)
+            elif col_time is not None:
+                t_d = parse_timestamp_to_days(f"{row.get(col_date, '')} {row.get(col_time, '')}", dayfirst=True)
+            else:
+                t_d = parse_timestamp_to_days(row.get(col_date), dayfirst=True)
+            if not math.isfinite(t_d):
+                continue
+            sname = _normalize_plynlimon_site(row.get(col_site) if col_site else (default_site or "Unknown"))
+            slot = per_site_by_t.setdefault(sname, {}).setdefault(t_d, {})
+            for code, orig_c in col_map.items():
+                v, cl, _ = _parse_value_and_censor_scalar(row.get(orig_c))
+                if cl or not math.isfinite(v) or v <= -900.0:
+                    v = float("nan")
+                elif code not in LINEAR_ANALYTES and v <= 0.0:
+                    v = float("nan")
+                slot[code] = v
+                all_codes_by_site.setdefault(sname, set()).add(code)
 
     result: dict[str, dict[str, Any]] = {}
-    for sname, items in per_site_rows.items():
-        items.sort(key=lambda x: x[0])
-        # Deduplicate exact timestamps
-        dedup: list[tuple[float, dict[str, float]]] = []
-        last_t = None
-        for t_d, vr in items:
-            if last_t is not None and abs(t_d - last_t) < 1e-9:
-                continue
-            dedup.append((t_d, vr))
-            last_t = t_d
-        t_arr = np.asarray([x[0] for x in dedup], dtype=np.float64)
+    for sname, t_map in per_site_by_t.items():
+        sorted_ts = sorted(t_map.keys())
+        t_arr = np.asarray(sorted_ts, dtype=np.float64)
+        codes = sorted(all_codes_by_site.get(sname, set()))
         analytes = {
-            code: np.asarray([x[1].get(code, float("nan")) for x in dedup], dtype=np.float64)
-            for code in col_map
+            code: np.asarray([t_map[t_d].get(code, float("nan")) for t_d in sorted_ts], dtype=np.float64)
+            for code in codes
         }
         result[sname] = {
             "site_name": sname,
@@ -1313,6 +1475,22 @@ def parse_plynlimon_table(
             "n_rows": int(t_arr.size),
         }
     return result
+
+
+def inspect_archive_headers(source_path: Path) -> list[dict[str, Any]]:
+    """Return file names & detected column headers inside a ZIP/CSV/dir for transparent diagnostics."""
+    src = Path(source_path)
+    out: list[dict[str, Any]] = []
+    if src.is_file() and src.suffix.lower() == ".zip":
+        with zipfile.ZipFile(src, "r") as zf:
+            for name in zf.namelist():
+                if "__MACOSX" in name or name.endswith("/"):
+                    continue
+                if name.lower().endswith((".csv", ".tsv", ".txt")):
+                    txt = zf.read(name).decode("utf-8", errors="ignore")[:4000]
+                    cols, _ = _read_delimited_records(txt)
+                    out.append({"file": name, "columns": cols[:25], "n_cols": len(cols)})
+    return out
 
 
 def load_plynlimon_archive(source_path: Path, *, archive_kind: str) -> dict[str, dict[str, Any]]:
@@ -1327,7 +1505,9 @@ def load_plynlimon_archive(source_path: Path, *, archive_kind: str) -> dict[str,
     if src.is_file() and src.suffix.lower() == ".zip":
         with zipfile.ZipFile(src, "r") as zf:
             for name in zf.namelist():
-                if not name.lower().endswith(".csv") or "__MACOSX" in name:
+                if not name.lower().endswith((".csv", ".tsv", ".txt")) or "__MACOSX" in name:
+                    continue
+                if any(skip in name.lower() for skip in ("readme", "metadata", "licence", "license", "manifest")):
                     continue
                 try:
                     txt = zf.read(name).decode("utf-8", errors="ignore")
@@ -1341,7 +1521,9 @@ def load_plynlimon_archive(source_path: Path, *, archive_kind: str) -> dict[str,
         if recs:
             raw_tables.append((src.stem, recs))
     elif src.is_dir():
-        for csv_p in sorted(src.rglob("*.csv")):
+        for csv_p in sorted(src.rglob("*")):
+            if not csv_p.is_file() or csv_p.suffix.lower() not in (".csv", ".tsv", ".txt"):
+                continue
             try:
                 _, recs = _read_delimited_records(csv_p.read_text(encoding="utf-8", errors="ignore"))
                 if recs:
@@ -1356,10 +1538,11 @@ def load_plynlimon_archive(source_path: Path, *, archive_kind: str) -> dict[str,
         except ValueError:
             continue
         for sname, sdict in parsed.items():
+            if not sdict["analytes"]:
+                continue
             if sname not in merged:
                 merged[sname] = sdict
             else:
-                # Merge cleanly by timestamp
                 prev = merged[sname]
                 all_codes = sorted(set(prev["analytes"]) | set(sdict["analytes"]))
                 t_comb = np.concatenate([prev["t_days"], sdict["t_days"]])
@@ -1390,50 +1573,89 @@ def load_plynlimon_archive(source_path: Path, *, archive_kind: str) -> dict[str,
 
 
 def fetch_swiss_prealps_figshare(cache_dir: Path, timeout: int = 60) -> Path | None:
-    """Locate & download Knapp et al. (2024) Swiss Pre-Alps daily dataset via public Figshare API."""
+    """Locate & download Knapp et al. (2024) Swiss Pre-Alps daily dataset via Figshare API (articles + collections)."""
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     cached = sorted(cache_dir.glob("swiss_prealps_daily*.txt")) + sorted(cache_dir.glob("swiss_prealps_daily*.csv"))
     if cached and cached[0].stat().st_size > 10_000:
         return cached[0]
 
-    payload = json.dumps(
-        {
-            "search_for": "Multi-year time series of daily solute and isotope measurements from three Swiss pre-Alpine catchments",
-            "page_size": 5,
-        }
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        "https://api.figshare.com/v2/articles/search",
-        data=payload,
-        headers={"Content-Type": "application/json", "User-Agent": "FractalGTA-Stage2/1.0"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            hits = json.loads(resp.read().decode("utf-8"))
-        for hit in hits:
-            art_id = hit.get("id")
-            if not art_id:
+    def _try_article_id(art_id: int) -> Path | None:
+        detail_req = urllib.request.Request(
+            f"https://api.figshare.com/v2/articles/{art_id}",
+            headers={"User-Agent": "FractalGTA-Stage2/1.0"},
+        )
+        with urllib.request.urlopen(detail_req, timeout=timeout) as dresp:
+            detail = json.loads(dresp.read().decode("utf-8"))
+        for fmeta in detail.get("files", []):
+            fname = str(fmeta.get("name", ""))
+            dl_url = fmeta.get("download_url")
+            if not dl_url:
                 continue
-            detail_req = urllib.request.Request(
-                f"https://api.figshare.com/v2/articles/{art_id}",
-                headers={"User-Agent": "FractalGTA-Stage2/1.0"},
-            )
-            with urllib.request.urlopen(detail_req, timeout=timeout) as dresp:
-                detail = json.loads(dresp.read().decode("utf-8"))
-            for fmeta in detail.get("files", []):
-                fname = str(fmeta.get("name", ""))
-                dl_url = fmeta.get("download_url")
-                if dl_url and fname.lower().endswith((".txt", ".csv", ".tsv")):
-                    ext = Path(fname).suffix.lower()
-                    dest = cache_dir / f"swiss_prealps_daily{ext}"
-                    dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "FractalGTA-Stage2/1.0"})
-                    with urllib.request.urlopen(dl_req, timeout=timeout) as fresp:
-                        dest.write_bytes(fresp.read())
-                    return dest
-    except Exception:
+            fl = fname.lower()
+            if fl.endswith((".txt", ".csv", ".tsv")):
+                dest = cache_dir / f"swiss_prealps_daily{Path(fname).suffix.lower()}"
+                dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "FractalGTA-Stage2/1.0"})
+                with urllib.request.urlopen(dl_req, timeout=timeout) as fresp:
+                    dest.write_bytes(fresp.read())
+                return dest
+            if fl.endswith(".zip"):
+                dl_req = urllib.request.Request(dl_url, headers={"User-Agent": "FractalGTA-Stage2/1.0"})
+                with urllib.request.urlopen(dl_req, timeout=timeout) as fresp:
+                    zbytes = fresp.read()
+                with zipfile.ZipFile(io.BytesIO(zbytes), "r") as zf:
+                    for zname in zf.namelist():
+                        if zname.lower().endswith((".txt", ".csv", ".tsv")) and "__MACOSX" not in zname:
+                            dest = cache_dir / f"swiss_prealps_daily{Path(zname).suffix.lower()}"
+                            dest.write_bytes(zf.read(zname))
+                            return dest
         return None
+
+    queries = [
+        ("collections", "Multi-year time series of daily solute and isotope measurements"),
+        ("articles", "Multi-year time series of daily solute and isotope measurements"),
+        ("articles", "Erlenbach Vogelbach daily solute"),
+        ("collections", "Erlenbach Vogelbach"),
+    ]
+    for endpoint, q in queries:
+        try:
+            payload = json.dumps({"search_for": q, "page_size": 8}).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://api.figshare.com/v2/{endpoint}/search",
+                data=payload,
+                headers={"Content-Type": "application/json", "User-Agent": "FractalGTA-Stage2/1.0"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                hits = json.loads(resp.read().decode("utf-8"))
+            for hit in hits:
+                title = str(hit.get("title", "")).lower()
+                if not any(k in title for k in ("swiss", "pre-alpine", "erlenbach", "solute")):
+                    continue
+                if endpoint == "collections":
+                    cid = hit.get("id")
+                    if not cid:
+                        continue
+                    creq = urllib.request.Request(
+                        f"https://api.figshare.com/v2/collections/{cid}/articles",
+                        headers={"User-Agent": "FractalGTA-Stage2/1.0"},
+                    )
+                    with urllib.request.urlopen(creq, timeout=timeout) as cresp:
+                        arts = json.loads(cresp.read().decode("utf-8"))
+                    for art in arts:
+                        aid = art.get("id")
+                        if aid:
+                            got = _try_article_id(int(aid))
+                            if got is not None:
+                                return got
+                else:
+                    aid = hit.get("id")
+                    if aid:
+                        got = _try_article_id(int(aid))
+                        if got is not None:
+                            return got
+        except Exception:
+            continue
     return None
 
 
