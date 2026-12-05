@@ -414,7 +414,7 @@ If A7 shows coherence between the flow history and flow-adjusted residuals beyon
 * Stein, M. L. (1999). *Interpolation of Spatial Data: Some Theory for Kriging*. Springer.
 * Tsai, H., & Chan, K. S. (2005). Maximum likelihood estimation of linear continuous-time long-memory processes with discrete-time data. *Journal of the Royal Statistical Society: Series B*, 67(5), 703–716.
 
-**[A9–A14] References added in v5.3.** Entries marked † were confirmed online during the 2026-12-05 audit. The others must be checked before publication.
+**[A9–A16] References added in v5.3.** Entries marked † were confirmed online during the 2026-12-05 audit. The others must be checked before publication.
 * Cohn, T. A., & Lins, H. F. (2005). Nature's style: Naturally trendy. *Geophysical Research Letters*, 32, L23402.
 * Davies, R. B., & Harte, D. S. (1987). Tests for Hurst effect. *Biometrika*, 74(1), 95–101.
 * Hirsch, R. M., Slack, J. R., & Smith, R. A. (1982). Techniques of trend analysis for monthly water quality data. *Water Resources Research*, 18(1), 107–121.
@@ -423,7 +423,9 @@ If A7 shows coherence between the flow history and flow-adjusted residuals beyon
 * Lovejoy, S., & Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: Convenient choices for geophysics. *Nonlinear Processes in Geophysics*, 19, 513–527.
 * † Neal, C., Kirchner, J. W., & Reynolds, B. (2013). Plynlimon research catchment high-frequency hydrochemistry data. NERC Environmental Information Data Centre. doi:10.5285/551a10ae-b8ed-4ebd-ab38-033dd597a374 (data paper: *Hydrological Processes*, 27(17), 2531–2539).
 * † Schlather, M. (2014). A parametric variogram model bridging between stationary and intrinsically stationary processes. arXiv:1412.1914.
+* Kirchner, J. W., Feng, X., & Neal, C. (2000). Fractal stream chemistry and its implications for contaminant transport in catchments. *Nature*, 403, 524–527. [A16]
 * Welham, S. J., & Thompson, R. (1997). Likelihood ratio tests for fixed model terms using residual maximum likelihood. *Journal of the Royal Statistical Society: Series B*, 59(3), 701–714.
+* Yajima, Y. (1988). On estimation of a regression model with long-memory stationary errors. *Annals of Statistics*, 16(2), 791–807. [A16]
 * († Confirmed: Hartl 2026, JBES 44(1), 242–254, online August 2025; Chang, Perron & Xu 2022, JSCS 92(17), 3561–3582; Kirchner & Neal 2013, PNAS 110(30), 12213–12218, whose 45 Plynlimon solutes give spectral slope $1.05 \pm 0.15$.)
 
 ---
@@ -547,10 +549,31 @@ OU-mixture single-slope fit, β = 0.4 / 0.8, no aliasing, N = 150, 8 series each
 
 With τ0 fixed, pooling shrinks the interval around the biased value, so coverage collapses to 0–15%: pooled β < 1 estimates with a fixed τ0 are confidently wrong. With τ0 free, pooling halves the interval width (≈ 1.2–1.4 → ≈ 0.65) at 70–100% coverage, but a bias of −0.2 to −0.4 remains, and correlated solutes gain less. Simultaneous solutes therefore give at best a coarse β < 1 band, not an estimate. Flow (continuously gauged; plan A8) and high-frequency sensors (specific conductance, turbidity, nitrate) are the routes that add sub-monthly information.
 
+**Colab notebooks 02 and 03, QUICK runs (2026-12-05; monthly N = 150, zero failed fits).**
+
+*Case A size* (200 replicates per cell, MC SE 1.5 pp; warp-speed bootstrap): FGTA rejected 1.5–5.5% in 10 of 12 null cells, including the step signal at 8.0% and fBm β = 2.0 at **10.0%**. Both are inside the ±3.8 SE gate band (0–10.9%) but above 5%, and are flagged for re-runs with more replicates. At β = 0.5 FGTA was conservative (1.5–2.5%) because aliasing drives β̂ to the lower bound (median β̂_M0 = 0.02, A16). Competitors at β ≥ 1: Mann–Kendall 47–89%, Seasonal Kendall 45–87%, OU-GLS 15–33%. At β = 0.5 all were 2.5–6.5%.
+
+*Case A power* (spectral β = 1, ramp, θ = total change in noise SDs): FGTA as run rejected 17/18/31% at θ = 1/2/3. Its bootstrap critical value rose with θ (3.6 → 5.3 → 6.8) because the null is simulated from the M0 fit, and M0 absorbs the trend as persistence (median β̂_M0 1.16 → 1.56 → 1.81). Size-adjusted power (critical values from the θ = 0 cell, available only in simulation): FGTA LR 10/32/62%, OU-GLS 14/38/67%, MK 18/52/89%. So FGTA's advantage is **calibration, not power**. Under long memory GLS gains little efficiency for a linear trend over OLS-type statistics (Yajima 1988), and estimating the covariance costs some. The M0-based bootstrap roughly halves power at θ ≥ 2; simulating the null from M1 nuisance estimates is the obvious candidate fix (to be tested for size).
+
+*Case B* (200 replicates, warp speed): size 4.5% (fGn β = 1.2) and 2.5% (spectral β = 0.8). Interval coverage at θ ∈ {1.5, 3}: percentile 90.5–95%, basic 91.5–95%. **Conditional on detection** (the case where an interval would be reported): percentile 94–97%, basic 90–95%. At θ = 0 the interval is meaningless (percentile 100%, basic 0–9%), and the root distribution is strongly skewed at small θ (2.5/97.5% roots −2.9/+1.0). Date within ±183 d of the truth: 64% / 98% at θ = 1.5 / 3 (fGn); 89% / 100% (spectral β = 0.8).
+
+*Scaling breaks* (100 replicates per scenario, MC SE 2.2 pp):
+
+| β above → below the break | τ_c | FGTA size (warp) | FGTA SD(θ̂)/SE | FGTA SE / oracle SE | Oracle size | OU-GLS | MK | Mean break LR |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1.0 → 1.0 (control) | — | 8% | 1.16 | 0.84 | 4% | 20% | 48% | 0.9 |
+| 0.5 → 1.5 (steepening) | 1 yr | **10%** | **1.50** | 0.72 | 8% | 22% | 45% | 0.4 |
+| 0.5 → 1.5 | 30 d | 4% | 1.10 | 0.82 | 3% | 26% | 69% | 0.7 |
+| 1.5 → 0.5 (flattening) | 1 yr | 5% | 0.83 | 1.34 | 7% | 18% | 50% | 2.2 |
+| 1.5 → 0.5 | 30 d | 2% | 0.97 | 1.01 | 3% | 10% | 24% | 0.7 |
+
+These match the A13 prediction (steepening below 1/yr is anti-conservative, flattening is conservative). Breaks are **not detectable** at monthly N = 150 (mean LR 0.4–2.2), and the broken fit's own SE was worse calibrated (SD/SE 1.08–1.64). Detecting breaks needs denser data (the burst mask, A15).
+
 **Weaknesses recorded.**
 * No calibration evidence exists yet (the README claim was withdrawn, A10).
 * The tests check internal consistency only (A10).
-* The Case B post-selection interval is likely miscalibrated (A11).
+* The Case B post-selection interval is meaningless when there is no step, and its calibration rests on warp-speed pooling (A11). In the pilot, the percentile interval conditional on detection covered 94–97%. Report it only when a step is detected, and confirm with per-replicate bootstraps.
+* FGTA's Mode B test loses about half its power at θ ≥ 2 because the null is simulated from the M0 fit (trend absorbed as persistence). FGTA is better calibrated than its competitors but not more powerful after size adjustment.
 * $\alpha_f$ is identifiable only with burst sampling (A15).
 * The Mode A burst-mask budget is infeasible as specified (A15).
 * Per-cell Bayesian coverage gates on misspecified data generators are ambitious and should have pre-declared fallbacks.
