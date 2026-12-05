@@ -683,7 +683,7 @@ class CaseAFrequentistResult:
     ci_method: str = "percentile"
     lr_boot_draws: np.ndarray | None = None
     theta_boot_draws: np.ndarray | None = None
-    null_params: str = "m0"
+    null_params: str = "m1"
     lr_boot_draws_m1: np.ndarray | None = None
     p_value_boot_m1: float | None = None
 
@@ -703,16 +703,17 @@ def fit_case_a_frequentist(
     n_boot: int = 0,
     rng: np.random.Generator | None = None,
     strict_nesting: bool = False,
-    null_params: str = "m0",
+    null_params: str = "m1",
 ) -> CaseAFrequentistResult:
     """Case A frequentist profile-LR test on common z0 with parametric bootstrap (Amendment A4).
 
     null_params : covariance parameters used to simulate the null (theta = 0) for the p-value.
-        "m0" (default): the restricted fit, the textbook choice. Under an alternative it absorbs the
-        trend as extra persistence (beta_M0 inflated), which raises the bootstrap critical value and
-        roughly halved power at theta >= 2 in the pilot (plan Appendix C). "m1": the unrestricted
-        fit (signal in the mean), consistent under both hypotheses (EXPERIMENTAL; its size is being
-        calibrated). "both": draws from both nulls; `p_value_boot` uses M0 and `p_value_boot_m1` M1
+        "m1" (default): the unrestricted fit (signal in the mean), consistent under both hypotheses.
+        "m0": the restricted fit. Under an alternative it absorbs the trend as extra persistence
+        (beta_M0 inflated), which inflates the bootstrap critical value: at beta = 1, monthly,
+        theta = 1/2/3 the M0 null rejected 13/10/26% vs 21/31/78% for M1, with null size averaged
+        over 7 cells of 3.4% (M0) and 5.4% (M1), 200 reps each (plan Appendix C, A17).
+        "both": draws from both nulls; `p_value_boot` uses M0 and `p_value_boot_m1` M1
         (for calibration studies).
 
     Set `n_boot >= 1000` for calibrated real-data p-values and CIs, or `n_boot = 1` inside a

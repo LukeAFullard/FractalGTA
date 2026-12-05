@@ -221,7 +221,8 @@ def break_rep(cell: dict, rep: int) -> dict:
     oracle = gls_theta_se(0.5 * (V_or + V_or.T), z0, s0)
 
     # FGTA single-beta: frequentist Case A (LR vs chi2_1; one warp-speed bootstrap draw).
-    fa = fit_case_a_frequentist(t, y, ramp, n_boot=1, rng=rng)
+    # pinned to the M0 null so notebook 02 results stay reproducible (plan A17)
+    fa = fit_case_a_frequentist(t, y, ramp, n_boot=1, rng=rng, null_params="m0")
     V_fg = projected_cov_boxcox(lag, cs0.Q, fa.beta_hat_m1, fa.alpha_f_hat_m1, fa.zeta_hat_m1)
     fg_plug = gls_theta_se(V_fg, z0, s0)
 
