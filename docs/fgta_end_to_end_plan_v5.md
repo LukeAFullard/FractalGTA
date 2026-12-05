@@ -292,7 +292,8 @@ res_b = fgta.analyze_univariate(
 * **[A16] β < 1 on Grab Samples: Aliasing, the τ0 Bias, and What It Means for Trend Tests.**
   * **Two separate effects.** (i) *Aliasing:* if $1/f^\beta$ variability continues below the sampling interval, power above the sampling Nyquist frequency folds back as near-white noise (Kirchner 2005). For monthly sampling of a spectrum that continues to 1 h, the aliased share of variance is about 98/79/50/21/2% at β = 0.4/0.8/1.0/1.2/1.6. No estimator can recover β from that share; it shows up as a large nugget fraction and a wide β interval. (ii) *τ0 bias:* a model limitation (§2.1 [A16]). When the series is strongly correlated between samples, β is biased by an amount that depends on the arbitrary τ0, and the bias does not shrink with record length.
   * **Evidence so far** (Appendix C): oracle exact ML on 150 monthly values has SD(β̂) 0.07–0.13, so record length alone is not the bottleneck. FGTA with τ0 = 1 d is unbiased (≤ 0.1) for β ≥ 1.2. For β < 1 without aliasing, its bias is about +0.3 at τ0 = 1 d and −0.24 to −0.40 at τ0 = 30 d, at both N = 150 and 360. With aliasing the bias is near zero, but the SD is 0.3–0.85 and does not improve from N = 150 to 360.
-  * **Trend tests.** Mann–Kendall's validity depends on the correlation *between samples*, not on β. "β < 1, so MK is fine" is valid only when the samples are nearly uncorrelated, which aliasing can produce but a genuinely smooth series does not. Because β is weakly identified exactly where it is < 1, trend inference must not depend on a plug-in β there. Mode A marginalises over β; for Mode B, report `trend_se_across_beta` (trend SE at every β in the 95% profile interval) and use the least favourable SE when the ratio is large.
+  * **Trend tests.** "β < 1, so Mann–Kendall is fine" is **false**. What inflates a trend test's size is low-frequency power at the scale of the record relative to the noise, not the lag-1 correlation and not β < 1 as such. In the size study (Appendix C), MK was valid only at β = 0.4 with aliasing (6%). At β = 0.8 with aliasing, the lag-1 autocorrelation was just 0.08, yet MK rejected 29%. A short-lag diagnostic cannot clear MK. Because β is weakly identified exactly in this regime, trend inference must not rest on a plug-in β. The plug-in t-test at the M1 estimate rejected 15–17% for aliased β ≥ 0.8 and for β = 1.2, because the fitted ramp absorbs low-frequency noise and β̂ falls (A12). Mode A marginalises over β; Mode B uses the bootstrap. Report `trend_se_across_beta` (trend SE at every β in the 95% profile interval). The least favourable SE across the interval held size at 0–5% in every cell except aliased β = 0.8 (10%).
+  * **The hard regime.** Aliased $1/f$ noise with β ≈ 0.8–1.0 in monthly data is where every method in the study struggled. β is not identified (interval width 1.8–2.45), the monthly series looks nearly white at short lags, and there is still enough low-frequency power to produce false trends. The remedies are information, not estimators: a burst of denser sampling (the burst mask, A15), a β prior pooled across solutes or sites (e.g. Kirchner & Neal's 1.05 ± 0.15) in Mode A, or the conservative worst case over the β interval.
   * **Actions.** (a) Notebook 01 §5–6: τ0 × sampling × N study with oracle, and false-positive rates of MK, SK, OU-GLS and FGTA (plug-in and worst case over the β interval) at β ∈ {0.4, 0.8, 1.0, 1.2}, with and without aliasing. (b) Model fix candidates, decided on (a): estimate τ0 when the β interval lies below 1 (it is identifiable only through the sill); use the OU-mixture (A13), which has free rates; or a stationary generalised-Cauchy branch with a free correlation length (Gneiting & Schlather 2004). (c) Until (b), FGTA does not report a site-level β < 1 from grab samples. β < 1 is reported as "below 1 or not identified", with the interval, the nugget fraction and the aliasing caveat. (d) For the literature reproduction (A12, notebook 04), estimate β from the densest available record (weekly or sub-daily), not from monthly subsamples.
 * **Monte Carlo Budget:** $N_{\text{MC}} = 3{,}000$ realizations per cell ($\text{SE} \approx 0.40\%$ at $\alpha = 0.05$). Use the **warp-speed bootstrap** (Giacomini, Politis & White 2013) inside large Mode B MC sweeps, with full $N_{\text{boot}} \ge 1{,}000$ rescanning on targeted confirmation cells and real data.
 * **[A15] Compute Plan and Pilot-Before-Grid.**
@@ -432,8 +433,8 @@ If A7 shows coherence between the flow history and flow-adjusted residuals beyon
 * **L1 — Partial decoupling at high β (§2.1).** $\mathcal{D}_{\text{CND}}$ forces $\alpha_f \ge \beta - 0.95$, so roughness must be at least 1.45 for $\beta \gt 2.4$. A series that is rough at short scales with $\beta \approx 2.4$ lies outside the proven family, and burst bias may return there. Expect the Stage 0 limit $\kappa \le 10^{10}$ to fail without a nugget at $\beta \gtrsim 2.5$ on burst masks (measured $\approx 9 \times 10^{12}$ at $(2.9, 1.95)$). **[A9]** Likely removable: see the §2.1 domain extension (Schlather 2014).
 * **L2 — Quadrature details (§2.2.4).** Panel break at $\beta = 1.20$ (corner of $\alpha_{\text{lo}}(\beta)$); centre the inner $\alpha_f$ nodes on the mode when the $\alpha_f$ posterior is narrow (large $N$ with bursts).
 * **L3 — Layer 1 normalization (§3.2).** Dividing by $\sqrt{v_{\text{corr}}/v_{\text{unif}}}$ equalizes the correlated component but makes the nugget component depend on sampling geometry; acceptable as a diagnostic.
-* **L5 — β < 1 from grab samples (§2.1, §3.3) [A16].** With τ0 fixed, β < 1 is biased when samples are strongly correlated, and aliasing removes most information about β < 1 when variability continues below the sampling interval. Site-level β < 1 from monthly data is not reported until the model fix in §3.3 [A16](b) is validated.
 * **L4 — Compute budget (§3.3).** Mode A needs $\approx 3{,}700$ (coarse) to $\approx 26{,}000$ (nested check) factorizations per analysis; $\approx 10^9$ across 96 cells × 3,000 runs. Measured $\approx 75$ min per Case A analysis at $N \approx 1{,}400$. Plan for a cluster or a cheaper Monte Carlo path. **[A15]** See the §3.3 compute plan (threads, Householder projection, $\alpha_f$ collapse, daily-burst mask).
+* **L5 — β < 1 from grab samples (§2.1, §3.3) [A16].** With τ0 fixed, β < 1 is biased when samples are strongly correlated, and aliasing removes most information about β < 1 when variability continues below the sampling interval. Site-level β < 1 from monthly data is not reported until the model fix in §3.3 [A16](b) is validated.
 
 ## Appendix B — Implementation Requirements Adopted from Code Reviews (Non-Amending)
 
@@ -449,7 +450,7 @@ These record implementation decisions; they do not change any v5 requirement.
 * **CR8** The mode-centred split Gauss–Legendre rule for $\alpha_f$ clips its window into $[\alpha_{\text{lo}}(\beta), 2]$ (falling back to the plain rule if the window is empty), so no node is ever placed outside $\mathcal{D}_{\text{CND}}$.
 * **CR9** (A6) Covariates enter through `build_nuisance_design(..., covariates=...)` and the `covariates=` argument of every Case A/Case B routine, including all bootstrap refits; `flow_covariates()` builds standardized log-discharge (optionally season-interacted) columns.
 
-## Appendix C — Independent Audit (2026-12-05) [A9–A15]
+## Appendix C — Independent Audit (2026-12-05) [A9–A16]
 
 **Verified as correct.**
 * The Bernstein-function CND proof.
@@ -482,6 +483,36 @@ These record implementation decisions; they do not change any v5 requirement.
 * **Scaling breaks** (12 reps, monthly): a break flattening at 1 yr (1.5 → 0.5) gave an FGTA SE of about 1.5× the oracle's (conservative). Steepening at 1 yr (0.5 → 1.5) gave about 0.75× (anti-conservative). Both directions match the A13 prediction.
 * **Case B intervals** (30 reps, fGn β = 1.2): at θ = 0, warp-speed coverage was 100% for the percentile interval and 0% for the basic interval. At θ = 1.5 it was 87% and 77%. The bootstrap root distribution is skewed (draws are mostly slightly larger than |θ̂|, with occasional sign flips from date switching), which supports A11.
 
+**A16 follow-up experiments** (exact fGn/fBm on a regular monthly grid; "aliased" = $1/f^\beta$ continues to 1 h, "no aliasing" = no variability faster than one month):
+
+*β recovery* (60 replicates at N = 150; 30 at N = 360):
+
+| True β | Sampling | Oracle exact ML, N = 150 (bias / SD) | FGTA τ0 = 1 d, N = 150 | FGTA τ0 = 1 d, N = 360 | FGTA τ0 = 30 d, N = 360 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 0.4 | no aliasing | −0.07 / 0.13 | +0.32 / 0.30 | +0.31 / 0.11 | −0.24 / 0.23 |
+| 0.4 | aliased | — | −0.02 / 0.69 | −0.06 / 0.65 | +0.04 / 0.80 |
+| 0.8 | no aliasing | −0.08 / 0.10 | +0.35 / 0.20 | +0.34 / 0.08 | −0.40 / 0.25 |
+| 0.8 | aliased | — | +0.18 / 0.85 | 0.00 to +0.07 / 0.31–0.59 | −0.15 / 0.41 |
+| 1.2 | either | −0.03 / 0.07 | 0.0 / 0.30–0.34 | −0.02 / 0.20–0.21 | — |
+| 1.6 | either | −0.01 / 0.10 | +0.07 to +0.09 / 0.18–0.20 | +0.02 to +0.06 / 0.11–0.13 | −0.05 to −0.07 / 0.20 |
+
+Measurement noise of 0.5 SD at N = 150 raised the SD at β = 1.6 from 0.18 to 0.34. Choosing τ0 ∈ {1, 30, 365} d by likelihood did not remove the bias.
+
+*False-positive rates with no trend* (N = 150, 150 replicates, nominal 5%, MC SE 1.8 pp):
+
+| True β | Sampling | Median lag-1 acf | Median β interval width | MK | SK | OU-GLS | FGTA plug-in (M1 β̂) | FGTA worst case over β interval |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 0.4 | aliased | 0.00 | 2.45 | 6.0 | 4.7 | 5.3 | 5.3 | 2.7 |
+| 0.4 | no aliasing | 0.26 | 1.41 | 33.3 | 31.3 | 11.3 | 6.0 | 0.7 |
+| 0.8 | aliased | 0.08 | 2.45 | 28.7 | 25.3 | 16.0 | 16.0 | 10.0 |
+| 0.8 | no aliasing | 0.58 | 0.68 | 64.7 | 62.0 | 22.7 | 2.0 | 0.0 |
+| 1.0 | aliased | 0.27 | 1.80 | 57.3 | 51.3 | 23.3 | 16.7 | 5.3 |
+| 1.0 | no aliasing | 0.63 | 0.72 | 64.0 | 60.0 | 27.3 | 2.7 | 0.7 |
+| 1.2 | aliased | 0.48 | 1.27 | 68.7 | 66.7 | 29.3 | 15.3 | 2.0 |
+| 1.2 | no aliasing | 0.50 | 1.26 | 71.3 | 69.3 | 30.0 | 17.3 | 1.3 |
+
+The FGTA plug-in column is *not* FGTA's inference procedure (Mode B uses the bootstrap; Mode A marginalises). It is shown to quantify the cost of fixing β at its M1 estimate. FGTA's actual tests are calibrated in notebook 03.
+
 **Weaknesses recorded.**
 * No calibration evidence exists yet (the README claim was withdrawn, A10).
 * The tests check internal consistency only (A10).
@@ -490,6 +521,7 @@ These record implementation decisions; they do not change any v5 requirement.
 * The Mode A burst-mask budget is infeasible as specified (A15).
 * Per-cell Bayesian coverage gates on misspecified data generators are ambitious and should have pre-declared fallbacks.
 * Censoring (Stage 3) limits real-data use to well-measured analytes.
+* For β < 1, a fixed τ0 biases β, and aliasing limits what grab samples can identify (A16). Aliased β ≈ 0.8–1.0 in monthly data is a hard regime for every trend method tested.
 
 **Novelty assessment.** The variogram family (Schlather 2014), intrinsic REML (Kitanidis), $g$-prior change points and bootstrap sup-LR are all individually established. The contribution is the integrated, calibrated inference package for irregular, persistent records. That contribution rests entirely on the §3.4 evidence, together with the A12–A14 studies.
 
