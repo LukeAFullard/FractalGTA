@@ -396,6 +396,11 @@ def beta_tau0_rep(cell: dict, rep: int) -> dict:
     out: dict = {}
     best = (-np.inf, np.nan)
     for tau0 in cell["tau0s"]:
+        if tau0 == "free":  # A16 prototype: tau0 estimated below the sampling interval
+            f = fit_scaling(t, y, tau0="free", profile_grid=np.array([]))
+            out["beta_tau0_free"], out["f_tau0_free"] = f["beta_hat"], f["f_hat"]
+            out["tau0_hat_free"], out["tau0_free_at_bound"] = f["tau0_hat"], f["tau0_at_bound"]
+            continue
         f = fit_scaling(t, y, tau0=float(tau0), profile_grid=np.array([]))
         out[f"beta_tau0_{tau0:g}"] = f["beta_hat"]
         out[f"f_tau0_{tau0:g}"] = f["f_hat"]
@@ -416,7 +421,7 @@ def beta_tau0_cells(betas=(0.4, 0.8, 1.6), ns=(150, 360), samplings=("monthly", 
 def summarize_beta_tau0(df):
     """Bias and SD of beta for each tau0 (and the oracle), by cell."""
     df = df[df["error"].fillna("") == ""]
-    cols = [c for c in df.columns if c.startswith("beta_tau0_") or c == "beta_oracle"]
+    cols = [c for c in df.columns if (c.startswith("beta_tau0_") or c == "beta_oracle") and df[c].notna().any()]
     g = df.groupby(["beta", "n", "sampling"])
     bias = g[cols].mean().sub(g[cols].mean().index.get_level_values("beta"), axis=0)
     sd = g[cols].std()

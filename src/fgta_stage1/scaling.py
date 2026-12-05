@@ -40,13 +40,22 @@ def fit_scaling(
     period: float = 365.25,
     covariates: np.ndarray | None = None,
     signal: np.ndarray | None = None,
-    tau0: float = 1.0,
+    tau0: float | str = 1.0,
     delta_ref: float = 30.0,
     beta_bounds: tuple[float, float] = (0.02, 2.90),
     profile_grid: np.ndarray | None = None,
     fixed_alpha_f: float | None = None,
+    tau0_bounds: tuple[float, float] | None = None,
 ) -> dict[str, object]:
     """Estimate the scaling exponent beta (with alpha_f and nugget fraction f) by ML on z0.
+
+    tau0 : the variogram's crossover time scale (days), or "free" (EXPERIMENTAL, plan A16).
+        For beta < 1 a fixed tau0 ties the correlation between samples to beta and biases beta.
+        With "free", tau0 is estimated by ML within `tau0_bounds` (default: 0.01 day to the median
+        sampling interval). The upper bound keeps tau0 below the sampling interval: there it only
+        sets the correlation amplitude, whereas a larger tau0 turns alpha_f into a second exponent
+        and beta into the exponent of the longest lags only. The profile interval is computed at
+        the estimated tau0 (conditional on it, so slightly narrow).
 
     Parameters
     ----------
@@ -63,6 +72,14 @@ def fit_scaling(
     maximum, linearly interpolated). `ci_hits_bound` flags an interval that reaches a bound of
     beta_bounds, where the asymptotic interval is not reliable.
     """
+    if isinstance(tau0, str):
+        if tau0 != "free":
+            raise ValueError("tau0 must be a positive number or 'free'")
+        return _fit_scaling_free_tau0(
+            times, y, harmonics=harmonics, period=period, covariates=covariates, signal=signal,
+            delta_ref=delta_ref, beta_bounds=beta_bounds, profile_grid=profile_grid,
+            fixed_alpha_f=fixed_alpha_f, tau0_bounds=tau0_bounds,
+        )
     t = np.asarray(times, dtype=np.float64)
     y_arr = np.asarray(y, dtype=np.float64)
     lag = pairwise_lags(t)
@@ -124,6 +141,48 @@ def fit_scaling(
         beta_ci_95=(lo, hi),
         ci_hits_bound=bool(lo <= grid[0] + 1e-12 or hi >= grid[-1] - 1e-12),
     )
+    return out
+
+
+def _fit_scaling_free_tau0(
+    times: np.ndarray,
+    y: np.ndarray,
+    tau0_bounds: tuple[float, float] | None = None,
+    profile_grid: np.ndarray | None = None,
+    n_grid: int = 6,
+    **kw,
+) -> dict[str, object]:
+    """ML over log tau0 within bounds: coarse log grid, then bounded Brent around the best node."""
+    t = np.asarray(times, dtype=np.float64)
+    dt = np.diff(np.sort(t))
+    med = float(np.median(dt[dt > 0]))
+    lo, hi = (0.01, med) if tau0_bounds is None else (float(tau0_bounds[0]), float(tau0_bounds[1]))
+    if not (0.0 < lo < hi):
+        raise ValueError(f"invalid tau0_bounds ({lo}, {hi})")
+    none = np.array([])
+    cache: dict[float, dict] = {}
+
+    def fit_at(log_tau: float) -> dict:
+        key = round(float(log_tau), 6)
+        if key not in cache:
+            cache[key] = fit_scaling(t, y, tau0=float(np.exp(log_tau)), profile_grid=none, **kw)
+        return cache[key]
+
+    grid = np.linspace(np.log(lo), np.log(hi), n_grid)
+    lls = np.array([float(fit_at(g)["loglik"]) for g in grid])
+    i = int(np.argmax(lls))
+    a, b = grid[max(i - 1, 0)], grid[min(i + 1, grid.size - 1)]
+    if b > a:
+        optimize.minimize_scalar(lambda g: -float(fit_at(g)["loglik"]), bounds=(a, b),
+                                 method="bounded", options={"xatol": 0.05})
+    best = max(cache, key=lambda k: float(cache[k]["loglik"]))
+    tau_hat = float(np.exp(best))
+    out = fit_scaling(t, y, tau0=tau_hat, profile_grid=profile_grid, **kw)
+    out["tau0_hat"] = tau_hat
+    out["tau0_bounds"] = (lo, hi)
+    out["tau0_at_bound"] = bool(best <= np.log(lo) + 0.05 or best >= np.log(hi) - 0.05)
+    keys = sorted(cache)
+    out["tau0_profile"] = (np.exp(np.array(keys)), np.array([float(cache[k]["loglik"]) for k in keys]))
     return out
 
 

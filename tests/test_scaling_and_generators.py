@@ -160,3 +160,15 @@ def test_trend_se_across_beta_and_oracle() -> None:
     assert d["se"].shape == (7,) and np.all(d["se"] > 0) and d["in_ci"].any()
     assert d["se_ratio_in_ci"] >= 1.0
     assert abs(fgn_exact_ml_beta(y, beta_above_one=True) - 1.5) < 0.4
+
+
+def test_fit_scaling_free_tau0_respects_bounds() -> None:
+    rng = np.random.default_rng(11)
+    t = G.mask_regular_monthly(80)
+    y = G.fractional_gaussian(t, 1.5, dt=365.25 / 12, rng=rng)
+    res = fit_scaling(t, y, tau0="free", profile_grid=np.array([]))
+    lo, hi = res["tau0_bounds"]
+    assert np.isclose(hi, 365.25 / 12) and lo <= res["tau0_hat"] <= hi
+    assert np.isfinite(res["beta_hat"]) and len(res["tau0_profile"][0]) >= 6
+    with pytest.raises(ValueError):
+        fit_scaling(t, y, tau0="auto")
