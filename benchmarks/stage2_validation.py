@@ -465,6 +465,9 @@ def evaluate_real_pairwise_target(
     n_is: int = 256,
     holdout_frac: float = 0.30,
     pair_name: str = "pair",
+    harmonics: int = 2,
+    maxiter: int = 200,
+    run_ref_step_guard: bool = True,
 ) -> dict[str, Any]:
     """Run complete Stage 1 A16 vs Stage 2 Pairwise evaluation + leakage-free 70/30 holdout CRPS."""
     t0_wall = time.perf_counter()
@@ -477,7 +480,7 @@ def evaluate_real_pairwise_target(
     s_y_full = (ty - t_origin) / span
 
     # 1. Stage 1 A16 baseline on target Y (Mode B + Mode A)
-    X0_y = fg1.build_nuisance_design(ty, harmonics=2, covariates=cov_y)
+    X0_y = fg1.build_nuisance_design(ty, harmonics=harmonics, covariates=cov_y)
     cs_y = fg1.build_contrast_space(X0_y)
     z0_y = cs_y.Q.T @ yv
     s0_y = cs_y.Q.T @ s_y_full
@@ -485,38 +488,40 @@ def evaluate_real_pairwise_target(
     s1_mle = fg1.fit_joint_z0_mle(lc_y, cs_y, z0_y, s0_y, tau0=tau0, audit_cond=False)
     s1_st = s1_mle["stats"]
     s1_bayes = fg1.fit_case_a_bayesian(
-        ty, yv, signal=s_y_full, covariates=cov_y, tau0=tau0, integrator="rotated_is", n_is_samples=256
+        ty, yv, signal=s_y_full, harmonics=harmonics, covariates=cov_y, tau0=tau0, integrator="rotated_is", n_is_samples=256
     )
 
     # 2. Pre-flight Stage 1 reference trend & step guard on R
     s_r_full = (tr - t_origin) / span
     s1_ref_bayes = fg1.fit_case_a_bayesian(
-        tr, rv, signal=s_r_full, covariates=cov_r, tau0=tau0, integrator="rotated_is", n_is_samples=192
+        tr, rv, signal=s_r_full, harmonics=harmonics, covariates=cov_r, tau0=tau0, integrator="rotated_is", n_is_samples=192
     )
-    try:
-        s1_ref_cb = fg1.fit_case_b_gprior_bayesian(
-            tr, rv, covariates=cov_r, tau0=tau0, integrator="rotated_is", n_is_samples=128
-        )
-        ref_step_prob = float(s1_ref_cb["p_m1"])
-    except Exception:
-        ref_step_prob = None
+    ref_step_prob = None
+    if run_ref_step_guard:
+        try:
+            s1_ref_cb = fg1.fit_case_b_gprior_bayesian(
+                tr, rv, harmonics=harmonics, covariates=cov_r, tau0=tau0, integrator="rotated_is", n_is_samples=128
+            )
+            ref_step_prob = float(s1_ref_cb["p_m1"])
+        except Exception:
+            ref_step_prob = None
 
     # 3. Stage 2 Pairwise full-record fit (Mode B + optional Mode A)
     data_full = fg2.build_joint_data(
         ty, yv,
-        [{"times": tr, "values": rv, "name": "ref", "role": role, "covariates": cov_r}],
-        y_covariates=cov_y, t_origin=t_origin, span=span,
+        [{"times": tr, "values": rv, "name": "ref", "role": role, "covariates": cov_r, "harmonics": harmonics}],
+        y_covariates=cov_y, y_harmonics=harmonics, t_origin=t_origin, span=span,
     )
     cfg = fg2.PairwiseParamConfig(
         tau0=tau0, fit_lag=fit_lag, fit_same_bottle_nugget=fit_same_bottle_nugget, n_quad=12,
     )
     s2_freq = fg2.fit_pairwise_frequentist(
-        data_full, cfg=cfg, maxiter=200,
+        data_full, cfg=cfg, maxiter=maxiter,
         ref_trend_p=float(s1_ref_bayes.p_tail), ref_step_prob=ref_step_prob,
     )
     s2_bayes = (
         fg2.fit_pairwise_bayesian(
-            data_full, cfg=cfg, n_is=n_is, seed=42, maxiter=160,
+            data_full, cfg=cfg, n_is=n_is, seed=42, maxiter=min(maxiter, 160),
             ref_trend_p=float(s1_ref_bayes.p_tail), ref_step_prob=ref_step_prob,
         )
         if run_bayesian
@@ -538,8 +543,8 @@ def evaluate_real_pairwise_target(
         cov_r_tr = None if cov_r is None else cov_r[tr_mask_r]
 
         # Stage 1 A16 trained strictly on first 70%
-        X0_y_tr = fg1.build_nuisance_design(ty_tr, harmonics=2, covariates=cov_y_tr)
-        X0_y_te = fg1.build_nuisance_design(ty_te, harmonics=2, covariates=cov_y_te)
+        X0_y_tr = fg1.build_nuisance_design(ty_tr, harmonics=harmonics, covariates=cov_y_tr)
+        X0_y_te = fg1.build_nuisance_design(ty_te, harmonics=harmonics, covariates=cov_y_te)
         s_y_tr = (ty_tr - t_origin) / span
         s_y_te = (ty_te - t_origin) / span
         cs_y_tr = fg1.build_contrast_space(X0_y_tr)
@@ -565,14 +570,14 @@ def evaluate_real_pairwise_target(
         # Stage 2 trained strictly on first 70% (target + ref up to t_split)
         d_tr = fg2.build_joint_data(
             ty_tr, y_tr,
-            [{"times": tr_tr, "values": r_tr, "name": "ref", "role": role, "covariates": cov_r_tr}],
-            y_covariates=cov_y_tr, t_origin=t_origin, span=span,
+            [{"times": tr_tr, "values": r_tr, "name": "ref", "role": role, "covariates": cov_r_tr, "harmonics": harmonics}],
+            y_covariates=cov_y_tr, y_harmonics=harmonics, t_origin=t_origin, span=span,
         )
-        s2_tr = fg2.fit_pairwise_frequentist(d_tr, cfg=cfg, maxiter=160)
+        s2_tr = fg2.fit_pairwise_frequentist(d_tr, cfg=cfg, maxiter=min(maxiter, 160))
         p_tr = s2_tr.cov_params_h1
 
         # Build joint Universal Kriging design for [R_all; Y_tr] -> Y_te using ONLY training-estimated parameters!
-        X0_r_all = fg1.build_nuisance_design(tr, harmonics=2, covariates=cov_r)
+        X0_r_all = fg1.build_nuisance_design(tr, harmonics=harmonics, covariates=cov_r)
         n_r_all, n_y_tr, n_y_te = tr.size, ty_tr.size, ty_te.size
         p_r, p_y = X0_r_all.shape[1], X0_y_tr.shape[1]
 
