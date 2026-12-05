@@ -513,6 +513,13 @@ Measurement noise of 0.5 SD at N = 150 raised the SD at β = 1.6 from 0.18 to 0.
 
 The FGTA plug-in column is *not* FGTA's inference procedure (Mode B uses the bootstrap; Mode A marginalises). It is shown to quantify the cost of fixing β at its M1 estimate. FGTA's actual tests are calibrated in notebook 03.
 
+**Colab notebook 01, QUICK run (2026-12-05; 20–40 replicates per cell, zero failed fits).** This independent run reproduced the local results above within Monte Carlo error.
+* *β recovery* (three generators × monthly and jittered-gap masks): FGTA |bias| ≤ 0.10 and RMSE 0.11–0.27 for β ≥ 1.5. For β ≤ 1, |bias| ≤ 0.26 but RMSE 0.40–1.02. Lomb–Scargle was biased low at every β (−0.18 to −0.86); Haar was biased low by −0.07 to −0.55. At β ≤ 0.6 their RMSE was smaller than FGTA's only because their estimates cluster near zero.
+* *Profile-interval coverage* (monthly, 40 reps): 92–100% at every β. The interval is honest but uninformative at β = 0.6 (mean width 2.8; it reached a bound in 98–100% of runs), wide at β = 1.0 (1.74) and useful at β ≥ 1.5 (0.58–0.94).
+* *Trend and β:* a real trend of 2 noise SDs left out of the model (M0) inflated β, from 1.0 to a median of 1.57, and at β = 0.6 to the upper bound 2.9 in 70% of runs. With the ramp fitted (M1), β stayed near the truth for β ≥ 1. Under the null, β_M1 fell more than 0.5 below β_M0 in 0–7% of runs (the earlier 15% came from 12 replicates).
+* *τ0 and aliasing:* bias at τ0 = 1 d was +0.39 / +0.33 (β = 0.4 / 0.8, no aliasing) and flipped to −0.14 / −0.43 at τ0 = 30 d. The oracle's bias was −0.06 / −0.08 (SD 0.11–0.13). With aliasing, FGTA's SD was 0.61–0.68.
+* *False positives* (40 reps, MC SE 3.5 pp): MK 0% (β = 0.4, aliased), 22.5% (0.4, no aliasing), 35% (0.8, aliased) and 52–72% elsewhere. FGTA worst case over the β interval: 0–2.5% except aliased β = 0.8 (12.5%).
+
 **Weaknesses recorded.**
 * No calibration evidence exists yet (the README claim was withdrawn, A10).
 * The tests check internal consistency only (A10).
