@@ -487,11 +487,30 @@ def summarize_null_size(df):
 # Break-test calibration: parametric bootstrap of the break LR under the single-slope fit
 # --------------------------------------------------------------------------------------------
 
+def _break_lr_one(args: tuple) -> float:
+    t, yb, per_decade = args
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return float(fit_broken_scaling(t, yb, per_decade=per_decade)["lr_break"])
+
+
 def break_lr_bootstrap(
-    t: np.ndarray, y: np.ndarray, n_boot: int = 99, per_decade: int = 3, seed: int = 0
+    t: np.ndarray,
+    y: np.ndarray,
+    n_boot: int = 99,
+    per_decade: int = 3,
+    seed: int = 0,
+    n_jobs: int = 1,
+    progress: bool = True,
 ) -> dict:
-    """p-value for a scaling break: simulate from the fitted single-slope OU mixture, refit both models."""
+    """p-value for a scaling break: simulate from the fitted single-slope OU mixture, refit both models.
+
+    Each refit costs about 2 s at N ~ 260 and 8-20 s at N ~ 520 (one core), so n_boot = 49 at N ~ 520
+    takes 5-15 min serially. Use n_jobs > 1 to run draws in parallel; progress is printed as it goes.
+    """
     rng = np.random.default_rng(seed)
+    t = np.asarray(t, dtype=float)
+    t_start = time.time()
     obs = fit_broken_scaling(t, y, per_decade=per_decade)
     basis: OUMixtureBasis = obs["basis"]
     sg = obs["single"]
@@ -504,12 +523,27 @@ def break_lr_bootstrap(
     c = linalg.cho_factor(V, lower=True)
     sigma2 = float(z0 @ linalg.cho_solve(c, z0)) / z0.size
     L = np.linalg.cholesky(V)
-    Q = build_contrast_space(build_nuisance_design(np.asarray(t, dtype=float), harmonics=2)).Q
+    Q = build_contrast_space(build_nuisance_design(t, harmonics=2)).Q
+    # back to data space (Q^T Q = I); nuisance terms are irrelevant on contrasts
+    jobs = [(t, Q @ (np.sqrt(sigma2) * (L @ rng.normal(size=z0.size))), per_decade) for _ in range(n_boot)]
+    if progress:
+        print(f"observed fit done in {time.time() - t_start:.0f} s (N = {t.size}); running {n_boot} bootstrap refits"
+              f" on {max(1, n_jobs)} worker(s)", flush=True)
     lr = np.empty(n_boot)
-    for b in range(n_boot):
-        zb = np.sqrt(sigma2) * (L @ rng.normal(size=z0.size))
-        yb = Q @ zb  # back to data space (Q^T Q = I); nuisance terms are irrelevant on contrasts
-        lr[b] = fit_broken_scaling(t, yb, per_decade=per_decade, basis=basis)["lr_break"]
+    step = max(1, n_boot // 10)
+    if n_jobs > 1:
+        with ProcessPoolExecutor(max_workers=n_jobs) as ex:
+            for i, val in enumerate(ex.map(_break_lr_one, jobs)):
+                lr[i] = val
+                if progress and ((i + 1) % step == 0 or i + 1 == n_boot):
+                    el = time.time() - t_start
+                    print(f"  {i + 1}/{n_boot}  elapsed {el / 60:.1f} min", flush=True)
+    else:
+        for i, a in enumerate(jobs):
+            lr[i] = _break_lr_one(a)
+            if progress and ((i + 1) % step == 0 or i + 1 == n_boot):
+                el = time.time() - t_start
+                print(f"  {i + 1}/{n_boot}  elapsed {el / 60:.1f} min", flush=True)
     return {
         "lr_obs": obs["lr_break"],
         "p_value": float((1 + np.sum(lr >= obs["lr_break"])) / (1 + n_boot)),
