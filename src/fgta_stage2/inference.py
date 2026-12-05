@@ -35,6 +35,7 @@ from .covariance import (
     build_mimo_factor_cov,
     build_pairwise_cov,
     factorize_joint_cov,
+    normalized_boxcox_variogram,
 )
 from .diagnostics import effective_trend_coherence
 from .models import (
@@ -79,7 +80,8 @@ class PairwiseParamConfig:
     shape_k: float = 2.0
     n_quad: int = 16
     fit_same_bottle_nugget: bool = False
-    r_eps_max: float = 0.98
+    r_eps_max: float = 0.80
+    mode_b_r_eps_penalty_sd: float | None = 1.0
     a_f: float = DEFAULT_A_F
     b_f: float = DEFAULT_B_F
     prior_log_lambda_sd: float | None = 5.0
@@ -406,10 +408,12 @@ class PairwiseFrequentistResult:
     u_opt_h1: np.ndarray
     u_opt_h0: np.ndarray
     sigma2_mle: float
+    sigma2_reml: float
     loglik_h1: float
     loglik_h0: float
     lr_stat: float
     p_value_lr: float
+    p_value_boot: float | None
     cond_pocon: float
     attribution: InterferometerAttributionReport
 
@@ -424,31 +428,48 @@ def fit_pairwise_frequentist(
     maxiter: int = 250,
     ref_trend_p: float | None = None,
     ref_step_prob: float | None = None,
+    n_boot: int = 0,
+    boot_seed: int = 12345,
 ) -> PairwiseFrequentistResult:
     """Fit Pairwise S2-P interferometer via joint profile MLE (Mode B) with full joint Fisher info.
 
     Strictly re-optimizes ALL parameters (theta_R, gamma, mu_tau, covariance) under both H1 and H0
-    (never fixing gamma_hat under H0!).
+    (never fixing gamma_hat under H0!). Applies gentle r_epsilon regularization when
+    `fit_same_bottle_nugget=True` to prevent singular-nugget boundary exploits, uses REML scale
+    in the full Fisher SE, and supports optional conditional parametric bootstrap (`n_boot > 0`).
     """
     if data.n_refs != 1:
         raise ValueError(f"fit_pairwise_frequentist requires 1 reference, got {data.n_refs}")
     c = cfg if cfg is not None else PairwiseParamConfig()
     rs = data.refs[0]
 
-    def _eval_u(u: np.ndarray, h0: bool = False) -> tuple[float, PairwiseCovParams, object, object, np.ndarray]:
+    def _r_eps_penalty(u: np.ndarray) -> float:
+        if not c.fit_same_bottle_nugget or c.mode_b_r_eps_penalty_sd is None:
+            return 0.0
+        u_re = float(u[-1])
+        s = float(c.mode_b_r_eps_penalty_sd)
+        return -0.5 * (u_re / s) ** 2
+
+    def _eval_u(
+        u: np.ndarray, h0: bool = False, z0_override: np.ndarray | None = None, reml: bool = False
+    ) -> tuple[float, PairwiseCovParams, object, object, np.ndarray]:
         params, _ = unpack_pairwise_params(u, c)
         Sigma0 = build_pairwise_cov(
             rs.times, data.target.times, rs.cs, data.target.cs, params,
             coinc_ry=data.coinc_ry_list[0], lag_cache_r=rs.lag_cache, lag_cache_y=data.target.lag_cache,
         )
         cho = factorize_joint_cov(Sigma0, min_scale_hint=min(params.rho_r * params.lambda_r, params.rho_y), audit_cond=False)
-        S0, pnames = build_joint_signal_matrix(
+        S0, _ = build_joint_signal_matrix(
             data, target_signal=target_signal, t0=t0,
             gamma_shared=(params.gamma,), mu_tau=params.mu_tau, shape_k=params.shape_k,
             ref_signal=ref_signal, t0_ref=t0_ref,
         )
-        stats_gls = eval_joint_gls_stats(cho, data.z0, S0)
-        ll = stats_gls.loglik_prof_h0_target if h0 else stats_gls.loglik_prof
+        z_use = data.z0 if z0_override is None else z0_override
+        stats_gls = eval_joint_gls_stats(cho, z_use, S0)
+        if reml:
+            ll = stats_gls.loglik_marg_flat + _r_eps_penalty(u)
+        else:
+            ll = (stats_gls.loglik_prof_h0_target if h0 else stats_gls.loglik_prof) + _r_eps_penalty(u)
         return ll, params, cho, stats_gls, S0
 
     u0 = _warm_start_pairwise(data, c, target_signal=target_signal, t0=t0)
@@ -469,6 +490,8 @@ def fit_pairwise_frequentist(
     bounds = [(-8.0, 8.0)] * c.dim
     bounds[6] = (-12.0, 12.0)  # log_lambda_r
     bounds[7] = (-15.0, 15.0)  # gamma
+    if c.fit_same_bottle_nugget:
+        bounds[-1] = (-3.0, 3.0)
 
     def _neg_ll_h1(u: np.ndarray) -> float:
         try:
@@ -482,14 +505,29 @@ def fit_pairwise_frequentist(
     )
     u1 = res1.x.astype(np.float64)
     ll1, p1, _, gls1, S0_1 = _eval_u(u1, h0=False)
+
+    # Also compute REML covariance estimate for less downward-biased finite-N SE & Fisher curvature
+    def _neg_reml(u: np.ndarray) -> float:
+        try:
+            ll, _, _, _, _ = _eval_u(u, h0=False, reml=True)
+            return -ll if np.isfinite(ll) else 1e12
+        except Exception:
+            return 1e12
+
+    res_reml = optimize.minimize(
+        _neg_reml, u1, method="L-BFGS-B", bounds=bounds, options={"maxiter": max(maxiter // 2, 80)}
+    )
+    u_reml = res_reml.x.astype(np.float64)
+    _, p_reml, _, gls_reml, _ = _eval_u(u_reml, h0=False, reml=True)
+
     Sigma0_1 = build_pairwise_cov(
-        rs.times, data.target.times, rs.cs, data.target.cs, p1,
+        rs.times, data.target.times, rs.cs, data.target.cs, p_reml,
         coinc_ry=data.coinc_ry_list[0], lag_cache_r=rs.lag_cache, lag_cache_y=data.target.lag_cache,
     )
-    cho1 = factorize_joint_cov(Sigma0_1, min_scale_hint=min(p1.rho_r * p1.lambda_r, p1.rho_y), audit_cond=True)
+    cho1 = factorize_joint_cov(Sigma0_1, min_scale_hint=min(p_reml.rho_r * p_reml.lambda_r, p_reml.rho_y), audit_cond=True)
     _, pnames = build_joint_signal_matrix(
         data, target_signal=target_signal, t0=t0,
-        gamma_shared=(p1.gamma,), mu_tau=p1.mu_tau, shape_k=p1.shape_k,
+        gamma_shared=(p_reml.gamma,), mu_tau=p_reml.mu_tau, shape_k=p_reml.shape_k,
         ref_signal=ref_signal, t0_ref=t0_ref,
     )
 
@@ -504,11 +542,40 @@ def fit_pairwise_frequentist(
         _neg_ll_h0, u1, method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter}
     )
     u0_opt = res0.x.astype(np.float64)
-    ll0, p0, _, _, _ = _eval_u(u0_opt, h0=True)
+    ll0, p0, cho0_h0, gls0, S0_0 = _eval_u(u0_opt, h0=True)
     lr_stat = float(2.0 * (ll1 - ll0))
     p_val_lr = float(stats.chi2.sf(max(lr_stat, 0.0), df=1))
 
-    # Full joint Fisher information over (theta, u_nu, log_sigma2)
+    # Optional conditional parametric bootstrap under H0 (Stage 1 A4 convention)
+    p_val_boot: float | None = None
+    if int(n_boot) > 0:
+        rng_b = np.random.default_rng(boot_seed)
+        if S0_0.shape[1] > 1:
+            # Estimate H0 forced-ref theta_R cleanly
+            L0 = cho0_h0.L
+            wz0 = linalg.solve_triangular(L0, data.z0, lower=True, check_finite=False)
+            WS0 = linalg.solve_triangular(L0, S0_0[:, 1:], lower=True, check_finite=False)
+            th_r0 = linalg.lstsq(WS0, wz0)[0]
+            mu_h0 = S0_0[:, 1:] @ th_r0
+        else:
+            mu_h0 = np.zeros(data.m_tot, dtype=np.float64)
+        sig_h0 = float(np.sqrt(gls0.rss_h0_target / max(data.m_tot - (S0_0.shape[1] - 1), 1)))
+        L_h0 = cho0_h0.L
+        boot_lrs = []
+        for _ in range(int(n_boot)):
+            zb = mu_h0 + sig_h0 * (L_h0 @ rng_b.standard_normal(data.m_tot))
+            r1b = optimize.minimize(
+                lambda u: -_eval_u(u, h0=False, z0_override=zb)[0],
+                u0_opt, method="L-BFGS-B", bounds=bounds, options={"maxiter": 60},
+            )
+            r0b = optimize.minimize(
+                lambda u: -_eval_u(u, h0=True, z0_override=zb)[0],
+                u0_opt, method="L-BFGS-B", bounds=bounds, options={"maxiter": 60},
+            )
+            boot_lrs.append(float(2.0 * (-r1b.fun - (-r0b.fun))))
+        p_val_boot = float((1 + np.sum(np.asarray(boot_lrs) >= lr_stat)) / (int(n_boot) + 1))
+
+    # Full joint Fisher information over (theta, u_nu, log_sigma2) evaluated at REML scale
     def _build_for_fisher(u_vec: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         pp, _ = unpack_pairwise_params(u_vec, c)
         Sig = build_pairwise_cov(
@@ -523,34 +590,37 @@ def fit_pairwise_frequentist(
         return Sig, Sm
 
     I_full, cov_full = compute_joint_fisher_information(
-        gls1.theta_hat, u1, gls1.sigma2_mle, _build_for_fisher
+        gls_reml.theta_hat, u_reml, gls_reml.sigma2_reml, _build_for_fisher
     )
-    q = gls1.theta_hat.size
+    q = gls_reml.theta_hat.size
     se_full = np.sqrt(np.maximum(np.diag(cov_full)[:q], 0.0))
 
+    p_rep = p_val_boot if p_val_boot is not None else p_val_lr
     attr = build_attribution_report(
-        data, target_p_tail=p_val_lr, theta_hat=gls1.theta_hat, se_target=float(se_full[0]),
-        Sigma0=Sigma0_1, cond_pocon=cho1.cond_pocon, beta_y=p1.beta_vy, psis_khat=None,
+        data, target_p_tail=p_rep, theta_hat=gls_reml.theta_hat, se_target=float(se_full[0]),
+        Sigma0=Sigma0_1, cond_pocon=cho1.cond_pocon, beta_y=p_reml.beta_vy, psis_khat=None,
         ref_trend_p_values=(ref_trend_p,), ref_step_probs=(ref_step_prob,),
         target_signal=target_signal, t0=t0,
     )
 
     return PairwiseFrequentistResult(
         param_names=pnames,
-        theta_hat=gls1.theta_hat,
-        se_fixed_nu=gls1.se_theta,
+        theta_hat=gls_reml.theta_hat,
+        se_fixed_nu=gls_reml.se_theta,
         se_full_fisher=se_full,
         cov_full_fisher=cov_full,
         fisher_info=I_full,
-        cov_params_h1=p1,
+        cov_params_h1=p_reml,
         cov_params_h0=p0,
-        u_opt_h1=u1,
+        u_opt_h1=u_reml,
         u_opt_h0=u0_opt,
         sigma2_mle=gls1.sigma2_mle,
+        sigma2_reml=gls_reml.sigma2_reml,
         loglik_h1=ll1,
         loglik_h0=ll0,
         lr_stat=lr_stat,
         p_value_lr=p_val_lr,
+        p_value_boot=p_val_boot,
         cond_pocon=cho1.cond_pocon,
         attribution=attr,
     )
@@ -880,7 +950,15 @@ def fit_pairwise_case_b_bayesian(
         )
         cho = factorize_joint_cov(Sigma0, min_scale_hint=min(params.rho_r * params.lambda_r, params.rho_y), audit_cond=False)
         S_base = _s0_base_for_params(params)
-        scan = eval_batched_step_scan(cho, data.z0, S_cand, S0_base=S_base, c_theta=c_theta, s_ref_sq=1.0)
+        # Physically anchored half-span reference scale (Stage 1 A9/CR10):
+        s_ref_sq = float(
+            normalized_boxcox_variogram(
+                0.5 * data.span, beta=params.beta_vy, alpha_f=params.alpha_f_vy,
+                tau0=params.tau0, delta_ref=params.delta_ref,
+            )
+            + params.rho_y
+        )
+        scan = eval_batched_step_scan(cho, data.z0, S_cand, S0_base=S_base, c_theta=c_theta, s_ref_sq=s_ref_sq)
         # Marginal log BF10 across time-uniform date prior at this nu node
         log_bf_node = float(special.logsumexp(log_prior_w + scan.log_bf10))
         # Mixture target log-posterior over M0 and M1 (proportional to prior_m0 + prior_m1 * BF10)
@@ -1010,7 +1088,8 @@ class MimoParamConfig:
     shape_k: float = 2.0
     n_quad: int = 16
     fit_same_bottle_nugget: bool = False
-    r_eps_max: float = 0.98
+    r_eps_max: float = 0.80
+    mode_b_r_eps_penalty_sd: float | None = 1.0
     a_f: float = DEFAULT_A_F
     b_f: float = DEFAULT_B_F
 
@@ -1139,6 +1218,20 @@ def fit_mimo_frequentist(
             for ell in pp.ell_refs
         )
 
+    def _mimo_penalty(u: np.ndarray, pp: MimoFactorCovParams) -> float:
+        pen = 0.0
+        if c.fit_same_bottle_nugget and c.mode_b_r_eps_penalty_sd is not None:
+            v = u[-P:]
+            s = float(c.mode_b_r_eps_penalty_sd)
+            pen += -0.5 * float(np.sum((v / s) ** 2))
+        # Prevent 1/ell_p pole when a reference is shared_forced
+        for p_idx, rs_p in enumerate(data.refs):
+            if rs_p.role == "shared_forced":
+                ell_p = abs(pp.ell_refs[p_idx])
+                if ell_p < 0.25:
+                    pen += -2.0 * ((0.25 - ell_p) / 0.10) ** 2
+        return pen
+
     def _eval_u(u: np.ndarray, h0: bool = False):
         pp = unpack_mimo_params(u, c)
         Sigma0 = build_mimo_factor_cov(
@@ -1153,24 +1246,56 @@ def fit_mimo_frequentist(
             ref_signal=ref_signal, t0_ref=t0_ref,
         )
         gls = eval_joint_gls_stats(cho, data.z0, S0)
-        ll = gls.loglik_prof_h0_target if h0 else gls.loglik_prof
+        ll = (gls.loglik_prof_h0_target if h0 else gls.loglik_prof) + _mimo_penalty(u, pp)
         return ll, pp, Sigma0, gls, pnames
 
     if u_init is None:
         u0 = np.zeros(c.dim, dtype=np.float64)
-        u0[0] = -0.5  # beta_c ~ 1.1
+        b_lo, b_hi = c.beta_bounds
+        b_span = b_hi - b_lo
+
+        def _b_to_u(b: float) -> float:
+            return float(special.logit(np.clip((b - b_lo) / b_span, 0.05, 0.95)))
+
+        # Stage-1 warm start for target and each reference
+        ty = data.target.times
+        s_y = (ty - data.t_origin) / data.span
+        try:
+            my = fit_joint_z0_mle(data.target.lag_cache, data.target.cs, data.target.z0, data.target.cs.Q.T @ s_y, tau0=c.tau0, audit_cond=False)
+            by_init, zy_init = float(my["beta"]), float(np.clip(my["zeta"], -5.0, 1.5))
+        except Exception:
+            by_init, zy_init = 0.8, -1.5
+
+        ref_betas = []
+        idx_v = 3 + P
+        for p, rs_p in enumerate(data.refs):
+            s_r = (rs_p.times - data.t_origin) / data.span
+            try:
+                mr = fit_joint_z0_mle(
+                    rs_p.lag_cache, rs_p.cs, rs_p.z0,
+                    (rs_p.cs.Q.T @ s_r if rs_p.role != "unforced" else None),
+                    tau0=c.tau0, audit_cond=False,
+                )
+                br_i = float(mr["beta"])
+                zr_i = float(np.clip(mr["zeta"], -5.0, 1.5))
+                if zr_i > 1.2 and br_i < 0.2:
+                    br_i, zr_i = max(0.5, by_init), 0.2
+            except Exception:
+                br_i, zr_i = 0.8, -1.5
+            ref_betas.append(br_i)
+            u0[idx_v + 4 * p + 0] = _b_to_u(br_i)
+            u0[idx_v + 4 * p + 2] = zr_i
+            u0[idx_v + 4 * p + 3] = -0.3  # log_lambda_vp
+
+        bc_init = float(np.clip(np.median([by_init] + ref_betas), 0.35, 2.0))
+        u0[0] = _b_to_u(bc_init)
         u0[2] = 0.0  # ell_0 = 1.0
         for p in range(1, P):
-            u0[2 + p] = 0.8
+            u0[2 + p] = 0.7
         u0[2 + P] = 0.7  # gamma_u
-        idx_v = 3 + P
-        for p in range(P):
-            u0[idx_v + 4 * p + 0] = -0.5
-            u0[idx_v + 4 * p + 2] = -2.0  # small nugget
-            u0[idx_v + 4 * p + 3] = -0.5  # log_lambda_vp
         idx_y = idx_v + 4 * P
-        u0[idx_y + 0] = -0.5
-        u0[idx_y + 2] = -2.0
+        u0[idx_y + 0] = _b_to_u(by_init)
+        u0[idx_y + 2] = zy_init
     else:
         u0 = np.asarray(u_init, dtype=np.float64).copy()
 
@@ -1182,13 +1307,16 @@ def fit_mimo_frequentist(
             return 1e12
 
     bounds = [(-8.0, 8.0)] * c.dim
-    bounds[2] = (-6.0, 6.0)  # log ell_0
+    bounds[2] = (-2.0, 4.0)  # log ell_0 >= exp(-2) = 0.135 prevents vanishing anchor
     for p in range(1, P):
-        bounds[2 + p] = (-15.0, 15.0)
-    bounds[2 + P] = (-15.0, 15.0)  # gamma_u
+        bounds[2 + p] = (-10.0, 10.0)
+    bounds[2 + P] = (-10.0, 10.0)  # gamma_u
     idx_v = 3 + P
     for p in range(P):
-        bounds[idx_v + 4 * p + 3] = (-10.0, 10.0)  # log_lambda_vp
+        bounds[idx_v + 4 * p + 3] = (-8.0, 8.0)  # log_lambda_vp
+    if c.fit_same_bottle_nugget:
+        for p in range(P):
+            bounds[c.dim - P + p] = (-3.0, 3.0)
 
     res1 = optimize.minimize(
         lambda u: _neg_ll(u, False), u0, method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter}
@@ -1219,7 +1347,7 @@ def fit_mimo_frequentist(
             )
             return Sig, Sm
 
-        _, cov_full = compute_joint_fisher_information(gls1.theta_hat, u1, gls1.sigma2_mle, _build_for_fisher)
+        _, cov_full = compute_joint_fisher_information(gls1.theta_hat, u1, gls1.sigma2_reml, _build_for_fisher)
         se_full = np.sqrt(np.maximum(np.diag(cov_full)[: gls1.theta_hat.size], 0.0))
     else:
         se_full = gls1.se_theta.copy()

@@ -598,7 +598,7 @@ def evaluate_real_pairwise_target(
 
         G2_oo, G2_ot, G2_tt = _pairwise_raw_generalized_cov(tr, ty_tr, ty_te, p_tr)
         y2_obs = np.concatenate([rv, y_tr])
-        pred_s2, var_s2 = fg2.universal_kriging_predict(G2_oo, G2_ot, G2_tt, X2_obs, X2_te, y2_obs, s2_tr.sigma2_mle)
+        pred_s2, var_s2 = fg2.universal_kriging_predict(G2_oo, G2_ot, G2_tt, X2_obs, X2_te, y2_obs, s2_tr.sigma2_reml)
         crps_s2 = float(np.mean(fg2.gaussian_crps(y_te, pred_s2, np.sqrt(var_s2))))
         rmse_s2 = float(np.sqrt(np.mean((y_te - pred_s2) ** 2)))
         cov95_s2 = float(np.mean(np.abs(y_te - pred_s2) <= 1.959964 * np.sqrt(var_s2)))
@@ -649,6 +649,7 @@ def evaluate_real_pairwise_target(
         "stage2_bayes_p_tail": None if s2_bayes is None else float(s2_bayes.theta_summary["p_tail"]),
         "stage2_psis_khat": None if s2_bayes is None else float(s2_bayes.psis_khat),
         "se_ratio_freq": float(s2_freq.se_full_fisher[0] / max(float(s1_st["se_cond"]), 1e-12)),
+        "schur_se_ratio": float(s2_freq.attribution.se_ratio_vs_stage1),
         "se_ratio_bayes": (
             None if s2_bayes is None else float(s2_bayes.theta_summary["sd"] / max(float(s1_bayes.theta_sd), 1e-12))
         ),
