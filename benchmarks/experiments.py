@@ -33,8 +33,10 @@ from fgta_stage1 import (
     gls_theta_se,
     ou_mixture_weights,
     projected_cov_boxcox,
+    trend_se_across_beta,
 )
 from fgta_stage1.scaling import OUMixtureBasis
+from fgta_stage1.variograms import pairwise_lags
 
 from . import competitors as C
 from . import generators as G
@@ -363,6 +365,117 @@ def beta_trend_confounding_rep(cell: dict, rep: int) -> dict:
     f0 = fit_scaling(t, y, profile_grid=np.array([]))
     f1 = fit_scaling(t, y, signal=ramp, profile_grid=np.array([]))
     return {"beta_m0": f0["beta_hat"], "beta_m1": f1["beta_hat"], "f_m0": f0["f_hat"], "f_m1": f1["f_hat"]}
+
+
+# --------------------------------------------------------------------------------------------
+# A16: tau0 sensitivity and sampling (aliasing) for beta < 1; MK and FGTA size when beta < 1
+# --------------------------------------------------------------------------------------------
+
+MONTH = 365.25 / 12.0
+
+
+def _fgn_or_ou(t: np.ndarray, beta: float, dt: float, rng: np.random.Generator) -> np.ndarray:
+    if abs(beta - 1.0) < 1e-9:  # fGn/fBm are degenerate at beta = 1
+        return G.ou_superposition(t, 1.0, rng=rng, lam_max=np.pi / dt)
+    return G.fractional_gaussian(t, beta, dt=dt, rng=rng)
+
+
+def beta_tau0_rep(cell: dict, rep: int) -> dict:
+    """Regular monthly record of exact fGn/fBm; FGTA beta at several fixed tau0, plus the oracle.
+
+    cell keys: beta, n, sampling ('monthly' = no variability faster than the sampling interval;
+    'hourly' = 1/f^beta continues to 1 h and aliases into the monthly samples), tau0s (tuple).
+    The oracle (exact ML for the true model family) is computed for 'monthly' only.
+    """
+    from .beta_estimators import fgn_exact_ml_beta
+
+    rng = np.random.default_rng(rep_seed(cell, rep, "tau0"))
+    dt = MONTH if cell["sampling"] == "monthly" else 1.0 / 24.0
+    t = G.mask_regular_monthly(cell["n"])
+    y = G.fractional_gaussian(t, cell["beta"], dt=dt, rng=rng)
+    out: dict = {}
+    best = (-np.inf, np.nan)
+    for tau0 in cell["tau0s"]:
+        f = fit_scaling(t, y, tau0=float(tau0), profile_grid=np.array([]))
+        out[f"beta_tau0_{tau0:g}"] = f["beta_hat"]
+        out[f"f_tau0_{tau0:g}"] = f["f_hat"]
+        if f["loglik"] > best[0]:
+            best = (f["loglik"], f["beta_hat"])
+    out["beta_tau0_best"] = best[1]
+    out["beta_oracle"] = (fgn_exact_ml_beta(y, cell["beta"] > 1.0) if cell["sampling"] == "monthly"
+                          else np.nan)
+    return out
+
+
+def beta_tau0_cells(betas=(0.4, 0.8, 1.6), ns=(150, 360), samplings=("monthly", "hourly"),
+                    tau0s=(1.0, 30.0, 365.0)) -> list[dict]:
+    return [{"beta": b, "n": n, "sampling": s, "tau0s": tuple(tau0s)}
+            for b in betas for n in ns for s in samplings]
+
+
+def summarize_beta_tau0(df):
+    """Bias and SD of beta for each tau0 (and the oracle), by cell."""
+    df = df[df["error"].fillna("") == ""]
+    cols = [c for c in df.columns if c.startswith("beta_tau0_") or c == "beta_oracle"]
+    g = df.groupby(["beta", "n", "sampling"])
+    bias = g[cols].mean().sub(g[cols].mean().index.get_level_values("beta"), axis=0)
+    sd = g[cols].std()
+    return bias.add_prefix("bias_").join(sd.add_prefix("sd_")).join(g.size().rename("n_rep"))
+
+
+def null_size_rep(cell: dict, rep: int) -> dict:
+    """No trend: false-positive rates of MK, SK, OU-GLS and two FGTA plug-in tests, plus diagnostics.
+
+    cell keys: beta, n, sampling ('monthly' | 'hourly', as in beta_tau0_rep). FGTA tests: `plugin`
+    (Wald t-test at the joint ML beta) and `worstcase` (rejects only if every beta in the 95%
+    profile interval rejects, i.e. uses the least favourable SE). Diagnostics: lag-1
+    autocorrelation of the deseasonalised series, the beta interval, and se_ratio (max/min trend SE
+    across the beta interval, from trend_se_across_beta).
+    """
+    from scipy import stats
+
+    from .beta_estimators import deseasonalize
+
+    rng = np.random.default_rng(rep_seed(cell, rep, "size"))
+    dt = MONTH if cell["sampling"] == "monthly" else 1.0 / 24.0
+    t = G.mask_regular_monthly(cell["n"])
+    y = _fgn_or_ou(t, cell["beta"], dt, rng)
+    s = (t - t.mean()) / 365.25
+    yd = deseasonalize(t, y)
+    ts = trend_se_across_beta(t, y, s)
+    sc = ts["scaling"]
+    crit = stats.t.ppf(0.975, int(sc["m"]) - 1)
+    cs = build_contrast_space(build_nuisance_design(t, harmonics=2))
+    V = projected_cov_boxcox(pairwise_lags(t), cs.Q, sc["beta_hat"], sc["alpha_f_hat"], sc["zeta_hat"])
+    g = gls_theta_se(V, cs.Q.T @ y, cs.Q.T @ s)
+    tt = np.abs(ts["theta"] / ts["se"])[ts["in_ci"]]
+    return {
+        "lag1_acf": float(np.corrcoef(yd[1:], yd[:-1])[0, 1]),
+        "beta_hat": sc["beta_hat"], "beta_ci_lo": sc["beta_ci_95"][0], "beta_ci_hi": sc["beta_ci_95"][1],
+        "se_ratio": ts["se_ratio_in_ci"],
+        "rej_mk": bool(C.mann_kendall(t, y)["p_value"] < 0.05),
+        "rej_sk": bool(C.seasonal_kendall(t, y)["p_value"] < 0.05),
+        "rej_ougls": bool(C.ou_gls_trend(t, y, s)["p_value"] < 0.05),
+        "rej_fgta_plugin": bool(abs(g["theta_hat"] / g["se"]) > crit),
+        "rej_fgta_worstcase": bool(tt.size > 0 and tt.min() > crit),
+    }
+
+
+def null_size_cells(betas=(0.4, 0.8, 1.0, 1.2), n=150, samplings=("monthly", "hourly")) -> list[dict]:
+    return [{"beta": b, "n": n, "sampling": s} for b in betas for s in samplings]
+
+
+def summarize_null_size(df):
+    """Rejection rates (%) at nominal 5% and median diagnostics, by cell."""
+    df = df[df["error"].fillna("") == ""].copy()
+    g = df.groupby(["beta", "sampling"])
+    out = g[["lag1_acf", "beta_hat", "se_ratio"]].median()
+    out["beta_ci_width"] = g["beta_ci_hi"].median() - g["beta_ci_lo"].median()
+    for c in [c for c in df.columns if c.startswith("rej_")]:
+        out[c + "_pct"] = 100.0 * g[c].apply(lambda s: s.astype(str).str.lower().eq("true").mean())
+    out["n_rep"] = g.size()
+    out["mc_se_pct_at_5"] = 100.0 * np.sqrt(0.05 * 0.95 / out["n_rep"])
+    return out
 
 
 # --------------------------------------------------------------------------------------------

@@ -122,3 +122,32 @@ def haar_fluctuation_slope(
     ok = np.isfinite(rms) & (rms > 0)
     H, _ = np.polyfit(np.log(lags[ok]), np.log(rms[ok]), 1)
     return {"beta_hat": float(1.0 + 2.0 * H), "H": float(H), "lag_min": lag_min, "lag_max": lag_max}
+
+
+def _fgn_acov(n: int, hurst: float) -> np.ndarray:
+    k = np.arange(n, dtype=np.float64)
+    return 0.5 * (np.abs(k + 1) ** (2 * hurst) - 2 * k ** (2 * hurst) + np.abs(k - 1) ** (2 * hurst))
+
+
+def fgn_exact_ml_beta(y: np.ndarray, beta_above_one: bool) -> float:
+    """Oracle beta: exact Gaussian ML for pure fGn (beta < 1) or fBm (beta > 1, via increments).
+
+    Regular sampling only; unknown mean and scale profiled out; no seasonality, nugget or trend.
+    It knows the true model family, so its spread is the information floor for the record length:
+    no estimator that must also learn the seasonal cycle and a white-noise share can beat it.
+    """
+    from scipy import linalg, optimize
+
+    x = np.diff(np.asarray(y, dtype=np.float64)) if beta_above_one else np.asarray(y, dtype=np.float64)
+    n = x.size
+    one = np.ones(n)
+
+    def nll(h: float) -> float:
+        c = linalg.cho_factor(linalg.toeplitz(_fgn_acov(n, h)))
+        w = linalg.cho_solve(c, one)
+        r = x - (w @ x) / (w @ one)
+        s2 = r @ linalg.cho_solve(c, r) / n
+        return 0.5 * (n * np.log(s2) + 2.0 * np.sum(np.log(np.diag(c[0]))))
+
+    h = optimize.minimize_scalar(nll, bounds=(0.01, 0.99), method="bounded").x
+    return float(2.0 * h + 1.0) if beta_above_one else float(2.0 * h - 1.0)

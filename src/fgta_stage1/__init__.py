@@ -35,6 +35,7 @@ from .scaling import (
     ou_mixture_variogram,
     ou_mixture_weights,
     projected_cov_boxcox,
+    trend_se_across_beta,
 )
 from .variograms import (
     ALPHA_F_CORNER_BETA,
@@ -58,6 +59,7 @@ __all__ = [
     "ou_mixture_variogram",
     "ou_mixture_weights",
     "projected_cov_boxcox",
+    "trend_se_across_beta",
     "ALPHA_F_CORNER_BETA",
     "DEFAULT_EPS_ALPHA",
     "CaseAFrequentistResult",

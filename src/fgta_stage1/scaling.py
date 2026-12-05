@@ -57,7 +57,8 @@ def fit_scaling(
 
     Returns
     -------
-    dict with beta_hat, alpha_f_hat, f_hat, loglik, profile_beta, profile_loglik and the
+    dict with beta_hat, alpha_f_hat, f_hat, loglik, profile_beta, profile_loglik (with the
+    conditional maximisers profile_zeta and profile_alpha_f at each grid beta) and the
     asymptotic 95% profile-likelihood interval beta_ci_95 (points within chi2_1(0.95)/2 of the
     maximum, linearly interpolated). `ci_hits_bound` flags an interval that reaches a bound of
     beta_bounds, where the asymptotic interval is not reliable.
@@ -95,10 +96,13 @@ def fit_scaling(
         else np.asarray(profile_grid, dtype=np.float64)
     )
     if grid.size == 0:
-        out.update(profile_beta=grid, profile_loglik=grid, beta_ci_95=(np.nan, np.nan), ci_hits_bound=False)
+        out.update(profile_beta=grid, profile_loglik=grid, profile_zeta=grid, profile_alpha_f=grid,
+                   beta_ci_95=(np.nan, np.nan), ci_hits_bound=False)
         return out
 
     prof = np.empty(grid.size, dtype=np.float64)
+    prof_z = np.empty(grid.size, dtype=np.float64)
+    prof_af = np.empty(grid.size, dtype=np.float64)
     warm_z, warm_e = float(fit["zeta"]), float(fit["eta"])
     for i, b in enumerate(grid):
         fb = fit_joint_z0_mle(
@@ -107,12 +111,16 @@ def fit_scaling(
             starts=[(float(b), warm_z, warm_e), (float(b), -4.0, 0.0)],
         )
         prof[i] = float(fb["loglik"])
+        prof_z[i] = float(fb["zeta"])
+        prof_af[i] = float(fb["alpha_f"])
     # The profile maximum can exceed the joint optimum slightly if the joint optimiser stopped early.
     ll_max = max(ll_hat, float(np.max(prof)))
     lo, hi = _profile_interval(grid, prof, ll_max)
     out.update(
         profile_beta=grid,
         profile_loglik=prof,
+        profile_zeta=prof_z,
+        profile_alpha_f=prof_af,
         beta_ci_95=(lo, hi),
         ci_hits_bound=bool(lo <= grid[0] + 1e-12 or hi >= grid[-1] - 1e-12),
     )
@@ -169,6 +177,50 @@ def gls_theta_se(V: np.ndarray, z0: np.ndarray, s0: np.ndarray) -> dict[str, flo
     m = z0.size
     sigma2 = rss / (m - 1)
     return {"theta_hat": theta, "se": float(np.sqrt(sigma2 / D)), "sigma2": sigma2, "D": D}
+
+
+def trend_se_across_beta(
+    times: np.ndarray,
+    y: np.ndarray,
+    signal: np.ndarray,
+    harmonics: int = 2,
+    period: float = 365.25,
+    covariates: np.ndarray | None = None,
+    tau0: float = 1.0,
+    delta_ref: float = 30.0,
+    profile_grid: np.ndarray | None = None,
+) -> dict[str, object]:
+    """Sensitivity diagnostic (A16): plug-in GLS trend estimate and SE at every beta on the profile.
+
+    Fits the scaling model with the signal in the mean (M1), profiles beta, and at each grid value
+    uses the conditional maximisers (f, alpha_f) to compute theta_hat and its SE. If the SE barely
+    changes across the beta values the data cannot exclude (`in_ci`), the trend inference does not
+    depend on the poorly identified exponent; if it changes a lot, it does, and a test that fixes
+    beta at its estimate is not safe. Returns grid, theta, se, loglik, in_ci, the fit_scaling result,
+    and se_ratio_in_ci = max/min SE over the interval.
+    """
+    t = np.asarray(times, dtype=np.float64)
+    y_arr = np.asarray(y, dtype=np.float64)
+    s = np.asarray(signal, dtype=np.float64)
+    grid = np.linspace(0.05, 2.5, 13) if profile_grid is None else np.asarray(profile_grid, dtype=np.float64)
+    sc = fit_scaling(t, y_arr, harmonics=harmonics, period=period, covariates=covariates, signal=s,
+                     tau0=tau0, delta_ref=delta_ref, profile_grid=grid)
+    lag = pairwise_lags(t)
+    cs0 = build_contrast_space(build_nuisance_design(t, harmonics=harmonics, period=period,
+                                                     covariates=covariates))
+    z0, s0 = cs0.Q.T @ y_arr, cs0.Q.T @ s
+    theta = np.empty(grid.size)
+    se = np.empty(grid.size)
+    for i, b in enumerate(grid):
+        V = projected_cov_boxcox(lag, cs0.Q, float(b), float(sc["profile_alpha_f"][i]),
+                                 float(sc["profile_zeta"][i]), tau0=tau0, delta_ref=delta_ref)
+        g = gls_theta_se(V, z0, s0)
+        theta[i], se[i] = g["theta_hat"], g["se"]
+    ll_max = max(float(sc["loglik"]), float(np.max(sc["profile_loglik"])))
+    in_ci = (ll_max - np.asarray(sc["profile_loglik"])) <= CHI2_1_95_HALF
+    ratio = float(se[in_ci].max() / se[in_ci].min()) if np.any(in_ci) else np.nan
+    return {"grid": grid, "theta": theta, "se": se, "loglik": np.asarray(sc["profile_loglik"]),
+            "in_ci": in_ci, "se_ratio_in_ci": ratio, "scaling": sc}
 
 
 # --------------------------------------------------------------------------------------------

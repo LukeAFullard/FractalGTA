@@ -26,7 +26,7 @@ Once the branch is merged into `main`, use `main` in the link and in the `BRANCH
 1. **`00_setup_and_smoke`** first, once. When asked, allow Google Drive access. Results go to `MyDrive/FGTA_results/`. Check that:
    - the tests print `passed` with no failures;
    - the speed check prints about **1–2 ms per evaluation**. If it prints more than 10 ms, use **Runtime → Restart session** and run the setup cell again before anything else;
-   - the worked example gives β near 1.4.
+   - the worked example gives β = 1.15 with interval [0.92, 1.62] (the true value, 1.4, is inside it; see the note under the example).
 2. **`01`, `02` and `03`** are independent. You can open them in separate browser tabs and run them at the same time. Each Colab tab gets its own machine.
 3. **`04`** needs data that you download yourself (instructions are inside the notebook).
 

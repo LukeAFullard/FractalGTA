@@ -147,3 +147,16 @@ def test_spectral_synthesis_handles_masks(name: str) -> None:
     t = G.make_mask(name)
     y = G.generate("spectral", t, 1.3, rng=np.random.default_rng(9))
     assert y.shape == t.shape and np.isclose(np.std(y), 1.0)
+
+
+def test_trend_se_across_beta_and_oracle() -> None:
+    from benchmarks.beta_estimators import fgn_exact_ml_beta
+    from fgta_stage1 import trend_se_across_beta
+
+    rng = np.random.default_rng(10)
+    t = G.make_mask("monthly")
+    y = G.fractional_gaussian(t, 1.5, dt=365.25 / 12, rng=rng)
+    d = trend_se_across_beta(t, y, (t - t.mean()) / 365.25, profile_grid=np.linspace(0.6, 2.4, 7))
+    assert d["se"].shape == (7,) and np.all(d["se"] > 0) and d["in_ci"].any()
+    assert d["se_ratio_in_ci"] >= 1.0
+    assert abs(fgn_exact_ml_beta(y, beta_above_one=True) - 1.5) < 0.4
