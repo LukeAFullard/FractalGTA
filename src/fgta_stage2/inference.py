@@ -506,28 +506,14 @@ def fit_pairwise_frequentist(
     u1 = res1.x.astype(np.float64)
     ll1, p1, _, gls1, S0_1 = _eval_u(u1, h0=False)
 
-    # Also compute REML covariance estimate for less downward-biased finite-N SE & Fisher curvature
-    def _neg_reml(u: np.ndarray) -> float:
-        try:
-            ll, _, _, _, _ = _eval_u(u, h0=False, reml=True)
-            return -ll if np.isfinite(ll) else 1e12
-        except Exception:
-            return 1e12
-
-    res_reml = optimize.minimize(
-        _neg_reml, u1, method="L-BFGS-B", bounds=bounds, options={"maxiter": max(maxiter // 2, 80)}
-    )
-    u_reml = res_reml.x.astype(np.float64)
-    _, p_reml, _, gls_reml, _ = _eval_u(u_reml, h0=False, reml=True)
-
     Sigma0_1 = build_pairwise_cov(
-        rs.times, data.target.times, rs.cs, data.target.cs, p_reml,
+        rs.times, data.target.times, rs.cs, data.target.cs, p1,
         coinc_ry=data.coinc_ry_list[0], lag_cache_r=rs.lag_cache, lag_cache_y=data.target.lag_cache,
     )
-    cho1 = factorize_joint_cov(Sigma0_1, min_scale_hint=min(p_reml.rho_r * p_reml.lambda_r, p_reml.rho_y), audit_cond=True)
+    cho1 = factorize_joint_cov(Sigma0_1, min_scale_hint=min(p1.rho_r * p1.lambda_r, p1.rho_y), audit_cond=True)
     _, pnames = build_joint_signal_matrix(
         data, target_signal=target_signal, t0=t0,
-        gamma_shared=(p_reml.gamma,), mu_tau=p_reml.mu_tau, shape_k=p_reml.shape_k,
+        gamma_shared=(p1.gamma,), mu_tau=p1.mu_tau, shape_k=p1.shape_k,
         ref_signal=ref_signal, t0_ref=t0_ref,
     )
 
@@ -551,7 +537,6 @@ def fit_pairwise_frequentist(
     if int(n_boot) > 0:
         rng_b = np.random.default_rng(boot_seed)
         if S0_0.shape[1] > 1:
-            # Estimate H0 forced-ref theta_R cleanly
             L0 = cho0_h0.L
             wz0 = linalg.solve_triangular(L0, data.z0, lower=True, check_finite=False)
             WS0 = linalg.solve_triangular(L0, S0_0[:, 1:], lower=True, check_finite=False)
@@ -575,7 +560,7 @@ def fit_pairwise_frequentist(
             boot_lrs.append(float(2.0 * (-r1b.fun - (-r0b.fun))))
         p_val_boot = float((1 + np.sum(np.asarray(boot_lrs) >= lr_stat)) / (int(n_boot) + 1))
 
-    # Full joint Fisher information over (theta, u_nu, log_sigma2) evaluated at REML scale
+    # Full joint Fisher information over (theta, u_nu, log_sigma2) at profile MLE u1 with REML df scale
     def _build_for_fisher(u_vec: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         pp, _ = unpack_pairwise_params(u_vec, c)
         Sig = build_pairwise_cov(
@@ -590,32 +575,32 @@ def fit_pairwise_frequentist(
         return Sig, Sm
 
     I_full, cov_full = compute_joint_fisher_information(
-        gls_reml.theta_hat, u_reml, gls_reml.sigma2_reml, _build_for_fisher
+        gls1.theta_hat, u1, gls1.sigma2_reml, _build_for_fisher
     )
-    q = gls_reml.theta_hat.size
+    q = gls1.theta_hat.size
     se_full = np.sqrt(np.maximum(np.diag(cov_full)[:q], 0.0))
 
     p_rep = p_val_boot if p_val_boot is not None else p_val_lr
     attr = build_attribution_report(
-        data, target_p_tail=p_rep, theta_hat=gls_reml.theta_hat, se_target=float(se_full[0]),
-        Sigma0=Sigma0_1, cond_pocon=cho1.cond_pocon, beta_y=p_reml.beta_vy, psis_khat=None,
+        data, target_p_tail=p_rep, theta_hat=gls1.theta_hat, se_target=float(se_full[0]),
+        Sigma0=Sigma0_1, cond_pocon=cho1.cond_pocon, beta_y=p1.beta_vy, psis_khat=None,
         ref_trend_p_values=(ref_trend_p,), ref_step_probs=(ref_step_prob,),
         target_signal=target_signal, t0=t0,
     )
 
     return PairwiseFrequentistResult(
         param_names=pnames,
-        theta_hat=gls_reml.theta_hat,
-        se_fixed_nu=gls_reml.se_theta,
+        theta_hat=gls1.theta_hat,
+        se_fixed_nu=gls1.se_theta,
         se_full_fisher=se_full,
         cov_full_fisher=cov_full,
         fisher_info=I_full,
-        cov_params_h1=p_reml,
+        cov_params_h1=p1,
         cov_params_h0=p0,
-        u_opt_h1=u_reml,
+        u_opt_h1=u1,
         u_opt_h0=u0_opt,
         sigma2_mle=gls1.sigma2_mle,
-        sigma2_reml=gls_reml.sigma2_reml,
+        sigma2_reml=gls1.sigma2_reml,
         loglik_h1=ll1,
         loglik_h0=ll0,
         lr_stat=lr_stat,

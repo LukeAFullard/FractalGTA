@@ -1,0 +1,96 @@
+{
+  "A1": {
+    "gate": "A1_Model_1A_Null_Efficiency",
+    "n_mc": 25,
+    "n": 100,
+    "theta_true": 0.0,
+    "gamma_true": 1.1,
+    "bias_theta": -0.11615965783671033,
+    "emp_sd_theta": 0.5596929654979562,
+    "mean_se_full": 0.4663082311215259,
+    "bias_in_se": 0.207541750562049,
+    "type1_err_lr_05": 0.16,
+    "mean_gamma_hat": 1.1569645099606751,
+    "mean_se_ratio_vs_stage1": 0.3167645191969327,
+    "mean_r_eff_sq": 0.8806085305531266,
+    "elapsed_sec": 100.85694024199984
+  },
+  "A2": {
+    "gate": "A2_Model_1B_Shared_Common_Mode_Dilution",
+    "well_specified_s2p": {
+      "n_mc": 20,
+      "bias_theta_extra": -0.25358724897200935,
+      "emp_sd": 1.1802691190200998,
+      "mean_se_full_fisher": 1.1787065937077974,
+      "bias_in_se": 0.21485544685143185,
+      "type1_err_lr_05": 0.1,
+      "mean_gamma_hat": 1.0068862196599497
+    },
+    "misspecified_s2p_kappa065": {
+      "n_mc": 10,
+      "theoretical_dilution_bias": 1.19,
+      "measured_bias_theta_extra": 1.4155803420112778,
+      "mean_gamma_attenuated": 0.5933049216057743,
+      "theoretical_gamma_attenuated": 0.5525
+    },
+    "mimo_p2_kappa065_unattenuated": {
+      "n_mc": 10,
+      "measured_bias_theta_extra": 0.8051380270262014,
+      "emp_sd": 1.1004788300824209,
+      "mean_gamma_mimo": 0.8035577061231141,
+      "gamma_true": 0.85,
+      "type1_err_lr_05": 0.1
+    },
+    "elapsed_sec": 242.6648825159998
+  },
+  "A3": {
+    "gate": "A3_Road_Salt_Contamination_Guard",
+    "n_mc": 20,
+    "theta_y_true": 0.0,
+    "theta_r_salt": 5.0,
+    "model_1b_decoupled": {
+      "bias_theta_y": -0.07271608145145947,
+      "emp_sd": 1.1409571834407068,
+      "bias_in_se": 0.06373252432854187,
+      "type1_err_lr_05": 0.05
+    },
+    "naive_model_1a_misapplied": {
+      "bias_theta_y": -4.915852366176896,
+      "false_positive_rate_05": 0.9
+    },
+    "elapsed_sec": 182.43704211
+  },
+  "A4": {
+    "gate": "A4_Same_Bottle_Storm_Noise_Guard",
+    "n_mc": 18,
+    "true_gamma": 0.0,
+    "true_r_epsilon": 0.75,
+    "guarded_mean_gamma_hat": 0.010168602622116527,
+    "guarded_mean_r_eps_hat": 0.10040812042100528,
+    "unguarded_spurious_gamma_hat": 0.1827521332552373,
+    "elapsed_sec": 138.46969156199998
+  },
+  "A5": {
+    "gate": "A5_Lagged_Causal_Transfer_Recovery",
+    "n_mc": 15,
+    "true_mu_tau_days": 45.0,
+    "true_gamma": 1.0,
+    "median_mu_tau_hat": 33.58820378070709,
+    "mean_mu_tau_hat": 39.481149428821276,
+    "mean_gamma_hat": 0.9958482176636273,
+    "elapsed_sec": 325.8884780479998
+  },
+  "A6": {
+    "gate": "A6_Step_Safe_Case_B_Calibration",
+    "n_mc": 12,
+    "true_gamma": 0.9,
+    "true_step_amp": 3.2,
+    "mean_prob_m1": 0.9950361001321769,
+    "median_abs_date_err_days": 39.40979768989553,
+    "mean_gamma_hat": 1.0461854742947956,
+    "gamma_bias": 0.14618547429479556,
+    "mean_step_amp_hat": 3.1075474766369653,
+    "step_attenuation_pct": -2.88914135509484,
+    "elapsed_sec": 28.35683119100031
+  }
+}

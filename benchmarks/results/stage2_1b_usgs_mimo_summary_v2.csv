@@ -1,0 +1,5 @@
+target,refs,roles,s1_theta,s1_se,mimo_theta,mimo_se,se_ratio,r_eff,dt_chg_%,cond
+MIMO__delaware_trenton__NO3,delaware_trenton_Ca+delaware_trenton_SC+delaware_trenton_Cl,unforced+idiosyncratic_forced+idiosyncratic_forced,-0.212,0.138,-0.254,0.116,0.845,0.41,-8.8,1.2e+03
+MIMO__delaware_trenton__SO4,delaware_trenton_Ca+delaware_trenton_Mg+delaware_trenton_SC,unforced+unforced+idiosyncratic_forced,-0.683,0.063,-0.692,0.037,0.59,0.72,-25.4,9.0e+02
+MIMO__miss_thebes__TN,miss_thebes_Ca+miss_thebes_SiO2+miss_thebes_SC,unforced+unforced+unforced,-0.072,0.082,-0.168,0.1,1.216,0.55,-16.3,8.4e+02
+MIMO__susq_harrisburg__TN_hybrid,susq_danville_TN+susq_harrisburg_SC+susq_harrisburg_SSC,shared_forced+unforced+unforced,0.01,0.272,3.262,5.19,19.059,0.47,-8.0,1.9e+02
