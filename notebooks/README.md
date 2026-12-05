@@ -9,6 +9,7 @@ These notebooks run the studies added to the plan after the 2026-12-05 audit (pl
 | `02_scaling_breaks` | What happens to trend tests when β changes at a frequency? Can the break be detected? | ~45 min | +2 h (burst mask) |
 | `03_calibration_pilot` | Are FGTA's tests the right size? How bad are Mann–Kendall and OU-GLS? Do the Case B intervals cover? | ~2 h | +3 h (full Case B bootstrap) |
 | `04_real_data_beta` | Do FGTA's β estimates for Plynlimon (and NZ) solutes agree with Kirchner & Neal (2013)? | ~10 min per file | — |
+| `05_final_calibration` | Final false-positive rates, power and interval coverage for FGTA and competitors (run in parts, one tab each) | — | A1, A2, B1, B2, C: 1.5–3 h each; optional D, E: 2–2.5 h each |
 
 ## 1. Open a notebook in Colab
 
@@ -29,6 +30,7 @@ Once the branch is merged into `main`, use `main` in the link and in the `BRANCH
    - the worked example gives β = 1.15 with interval [0.92, 1.62] (the true value, 1.4, is inside it; see the note under the example).
 2. **`01`, `02` and `03`** are independent. You can open them in separate browser tabs and run them at the same time. Each Colab tab gets its own machine.
 3. **`04`** needs data that you download yourself (instructions are inside the notebook).
+4. **`05`** gives the reportable calibration numbers. Open it in one tab per part (`PART = "A1"`, `"A2"`, `"B1"`, `"B2"`, `"C"`, and optionally `"D"`, `"E"`), run all, then run its summary section once and paste the output.
 
 In every notebook, run the cells in order with **Runtime → Run all**, or step through with Shift+Enter. Each notebook has a `QUICK = True` switch at the top of its experiment cell. Start with the quick setting, check the output makes sense, then switch to `QUICK = False` for the version to report.
 

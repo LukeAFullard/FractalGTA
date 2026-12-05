@@ -293,15 +293,22 @@ def calib_case_a_rep(cell: dict, rep: int) -> dict:
     else:
         s = (t >= np.median(t)).astype(float)
     y = cell["theta"] * s + e
-    fa = fit_case_a_frequentist(t, y, s, n_boot=1, rng=rng)
+    both = bool(cell.get("null_both", False))
+    fa = fit_case_a_frequentist(t, y, s, n_boot=1, rng=rng, null_params="both" if both else "m0")
     ou = C.ou_gls_trend(t, y, s)
+    cs0 = build_contrast_space(build_nuisance_design(t, harmonics=2))
+    V1 = projected_cov_boxcox(pairwise_lags(t), cs0.Q, fa.beta_hat_m1, fa.alpha_f_hat_m1, fa.zeta_hat_m1)
+    se1 = gls_theta_se(V1, cs0.Q.T @ y, cs0.Q.T @ s)["se"]  # plug-in SE at the M1 fit (studentized roots)
     out = {
         "n": t.size,
         "fgta_theta": fa.theta_hat,
+        "fgta_se": se1,
         "fgta_lr": fa.lr_stat,
         "fgta_lr_boot": float(fa.lr_boot_draws[0]),
+        "fgta_lr_boot_m1": float(fa.lr_boot_draws_m1[0]) if both else np.nan,
         "fgta_theta_boot": float(fa.theta_boot_draws[0]),
         "fgta_beta_m0": fa.beta_hat_m0,
+        "fgta_beta_m1": fa.beta_hat_m1,
         "ougls_p": ou["p_value"],
         "ougls_theta": ou["theta_hat"],
         "ougls_se": ou["se"],
@@ -646,6 +653,96 @@ def summarize_calib_b(df):
         r["mc_se_at_95pct"] = mc_se(0.95, n)
         rows.append(r)
     return pd.DataFrame(rows)
+
+
+def summarize_final_case_a(*dfs):
+    """Final Case A table: size/power, size-adjusted power and interval coverage, by cell.
+
+    Accepts one or more result frames (e.g. the size and power parts) and concatenates them.
+    - `rej_m0` / `rej_m1`: FGTA warp-speed test with the null simulated from the M0 / M1 fit
+      (m1 needs runs with null_both=True); `rej_chi2`: naive chi-square reference.
+    - `adj_*`: size-adjusted power, using the 95% quantile of each statistic in the matching
+      theta = 0 cell (same dgp, mask, beta, signal). Only available in simulation; it compares the
+      statistics' detecting ability on equal terms.
+    - `cov_fgta_pct` / `cov_fgta_basic`: FGTA percentile / basic 95% interval from pooled warp roots
+      theta* - theta_hat; `cov_fgta_stud`: studentized roots (theta* - theta_hat) / SE, which
+      removes the spread heterogeneity that pooling across replicates otherwise mixes in;
+      `cov_fgta_wald`: plug-in theta_hat +- 1.96 SE at the M1 fit; `cov_ougls`: OU-GLS +- 1.96 SE.
+    """
+    import pandas as pd
+
+    df = pd.concat(dfs, ignore_index=True)
+    df = df[df["error"].fillna("") == ""].copy()
+    if "fgta_lr_boot_m1" not in df:
+        df["fgta_lr_boot_m1"] = np.nan
+    keys = ["dgp", "mask", "beta", "signal"]
+    nulls = {k: g for k, g in df[df["theta"] == 0].groupby(keys)}
+    rows = []
+    for key, g in df.groupby(keys + ["theta"]):
+        th = float(key[-1])
+        n = len(g)
+        c0 = float(np.quantile(g["fgta_lr_boot"], 0.95))
+        m1 = g["fgta_lr_boot_m1"].dropna()
+        r = dict(zip(keys + ["theta"], key), n_rep=n,
+                 rej_m0=float(np.mean(g["fgta_lr"] > c0)),
+                 rej_m1=float(np.mean(g["fgta_lr"] > np.quantile(m1, 0.95))) if len(m1) else np.nan,
+                 rej_chi2=float(np.mean(g["fgta_lr"] > 3.841458820694124)),
+                 rej_ougls=float(np.mean(g["ougls_p"] < 0.05)),
+                 rej_mk=float(np.mean(g["mk_p"] < 0.05)),
+                 rej_sk=float(np.mean(g["sk_p"] < 0.05)))
+        g0 = nulls.get(tuple(key[:-1]))
+        if g0 is not None and len(g0) >= 50:
+            r["adj_fgta"] = float(np.mean(g["fgta_lr"] > np.quantile(g0["fgta_lr"], 0.95)))
+            r["adj_ougls"] = float(np.mean(g["ougls_p"] < np.quantile(g0["ougls_p"], 0.05)))
+            r["adj_mk"] = float(np.mean(g["mk_p"] < np.quantile(g0["mk_p"], 0.05)))
+        d = g["fgta_theta_boot"] - g["fgta_theta"]
+        ql, qh = np.quantile(d, [0.025, 0.975])
+        r["cov_fgta_pct"] = float(np.mean((g["fgta_theta"] + ql <= th) & (th <= g["fgta_theta"] + qh)))
+        r["cov_fgta_basic"] = float(np.mean((g["fgta_theta"] - qh <= th) & (th <= g["fgta_theta"] - ql)))
+        if "fgta_se" in g and g["fgta_se"].notna().all():
+            # studentized warp roots: removes the spread heterogeneity between replicates
+            u = (g["fgta_theta_boot"] - g["fgta_theta"]) / g["fgta_se"]
+            ul, uh = np.quantile(u, [0.025, 0.975])
+            r["cov_fgta_stud"] = float(np.mean((g["fgta_theta"] - uh * g["fgta_se"] <= th)
+                                               & (th <= g["fgta_theta"] - ul * g["fgta_se"])))
+            r["cov_fgta_wald"] = float(np.mean(np.abs(g["fgta_theta"] - th) <= 1.96 * g["fgta_se"]))
+        r["cov_ougls"] = float(np.mean(np.abs(g["ougls_theta"] - th) <= 1.96 * g["ougls_se"]))
+        r["median_beta_m0"] = float(g["fgta_beta_m0"].median())
+        if "fgta_beta_m1" in g:
+            r["median_beta_m1"] = float(g["fgta_beta_m1"].median())
+        r["mc_se_size"] = mc_se(0.05, n)
+        r["mc_se_cov"] = mc_se(0.95, n)
+        rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def summarize_final_case_b(df):
+    """Final Case B table: summarize_calib_b plus coverage conditional on detection (warp speed)."""
+    out = summarize_calib_b(df)
+    extra = []
+    keys = [k for k in ("dgp", "mask", "beta", "theta", "t0_frac", "n_boot") if k in df.columns]
+    for key, g in df[df["error"].fillna("") == ""].groupby(keys):
+        th = float(dict(zip(keys, key))["theta"])
+        if int(dict(zip(keys, key)).get("n_boot", 1)) <= 1:
+            rej = g["sup_lr"] > np.quantile(g["sup_lr_boot0"], 0.95)
+            sg = np.sign(g["theta_hat"]).replace(0, 1)
+            dd = sg * (g["theta_boot0"] - g["theta_hat"])
+            ql, qh = np.quantile(dd, [0.025, 0.975])
+            lo_p = g["theta_hat"] + np.minimum(sg * ql, sg * qh)
+            hi_p = g["theta_hat"] + np.maximum(sg * ql, sg * qh)
+            lo_b = g["theta_hat"] - np.maximum(sg * ql, sg * qh)
+            hi_b = g["theta_hat"] - np.minimum(sg * ql, sg * qh)
+        else:
+            rej = g["p_value_boot"] <= 0.05
+            lo_p, hi_p, lo_b, hi_b = g["ci_pct_lo"], g["ci_pct_hi"], g["ci_basic_lo"], g["ci_basic_hi"]
+        cp = (lo_p <= th) & (th <= hi_p)
+        cb = (lo_b <= th) & (th <= hi_b)
+        extra.append({"n_detected": int(rej.sum()),
+                      "cover_pct_given_detected": float(cp[rej].mean()) if rej.any() else np.nan,
+                      "cover_basic_given_detected": float(cb[rej].mean()) if rej.any() else np.nan})
+    import pandas as pd
+
+    return pd.concat([out.reset_index(drop=True), pd.DataFrame(extra)], axis=1)
 
 
 def summarize_break(df):

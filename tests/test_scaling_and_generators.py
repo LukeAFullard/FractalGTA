@@ -172,3 +172,17 @@ def test_fit_scaling_free_tau0_respects_bounds() -> None:
     assert np.isfinite(res["beta_hat"]) and len(res["tau0_profile"][0]) >= 6
     with pytest.raises(ValueError):
         fit_scaling(t, y, tau0="auto")
+
+
+def test_case_a_null_params_both_returns_two_nulls() -> None:
+    rng = np.random.default_rng(12)
+    t = np.arange(48, dtype=np.float64) * 30.0
+    s = (t - t.mean()) / (t.max() - t.min())
+    y = G.generate("fgn_fbm", t, 1.2, rng=rng)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fa = fit_case_a_frequentist(t, y, s, harmonics=1, n_boot=2, rng=rng, null_params="both")
+    assert fa.lr_boot_draws.shape == (2,) and fa.lr_boot_draws_m1.shape == (2,)
+    assert 0.0 < fa.p_value_boot <= 1.0 and 0.0 < fa.p_value_boot_m1 <= 1.0
+    with pytest.raises(ValueError):
+        fit_case_a_frequentist(t, y, s, harmonics=1, n_boot=1, null_params="m2")

@@ -683,6 +683,9 @@ class CaseAFrequentistResult:
     ci_method: str = "percentile"
     lr_boot_draws: np.ndarray | None = None
     theta_boot_draws: np.ndarray | None = None
+    null_params: str = "m0"
+    lr_boot_draws_m1: np.ndarray | None = None
+    p_value_boot_m1: float | None = None
 
 
 def fit_case_a_frequentist(
@@ -700,8 +703,17 @@ def fit_case_a_frequentist(
     n_boot: int = 0,
     rng: np.random.Generator | None = None,
     strict_nesting: bool = False,
+    null_params: str = "m0",
 ) -> CaseAFrequentistResult:
     """Case A frequentist profile-LR test on common z0 with parametric bootstrap (Amendment A4).
+
+    null_params : covariance parameters used to simulate the null (theta = 0) for the p-value.
+        "m0" (default): the restricted fit, the textbook choice. Under an alternative it absorbs the
+        trend as extra persistence (beta_M0 inflated), which raises the bootstrap critical value and
+        roughly halved power at theta >= 2 in the pilot (plan Appendix C). "m1": the unrestricted
+        fit (signal in the mean), consistent under both hypotheses (EXPERIMENTAL; its size is being
+        calibrated). "both": draws from both nulls; `p_value_boot` uses M0 and `p_value_boot_m1` M1
+        (for calibration studies).
 
     Set `n_boot >= 1000` for calibrated real-data p-values and CIs, or `n_boot = 1` inside a
     Monte Carlo study to collect warp-speed bootstrap draws (Giacomini, Politis & White 2013).
@@ -754,6 +766,11 @@ def fit_case_a_frequentist(
     lr_boot: np.ndarray | None = None
     theta_boot: np.ndarray | None = None
 
+    if null_params not in ("m0", "m1", "both"):
+        raise ValueError("null_params must be 'm0', 'm1' or 'both'")
+    lr_boot_m1: np.ndarray | None = None
+    p_val_m1: float | None = None
+
     if n_boot > 0:
         gen = np.random.default_rng() if rng is None else rng
         sigma0 = float(np.sqrt(float(st0["rss0"]) / m0))
@@ -775,10 +792,21 @@ def fit_case_a_frequentist(
         lr_boot = np.empty(n_boot, dtype=np.float64)
         theta_boot = np.empty(n_boot, dtype=np.float64)
 
+        if null_params == "both":
+            lr_boot_m1 = np.empty(n_boot, dtype=np.float64)
+
         for b_idx in range(n_boot):
             # Null draw for p-value calibration
-            z_null = sigma0 * (L0 @ gen.normal(size=m0))
-            lr_boot[b_idx] = float(compute_lr(z_null, warm_m0=warm0)["lr"])
+            if null_params in ("m0", "both"):
+                z_null = sigma0 * (L0 @ gen.normal(size=m0))
+                lr_boot[b_idx] = float(compute_lr(z_null, warm_m0=warm0)["lr"])
+            if null_params in ("m1", "both"):
+                z_null1 = sigma1 * (L1 @ gen.normal(size=m0))
+                lr1 = float(compute_lr(z_null1, warm_m0=warm1)["lr"])
+                if null_params == "m1":
+                    lr_boot[b_idx] = lr1
+                else:
+                    lr_boot_m1[b_idx] = lr1  # type: ignore[index]
 
             # Alternative draw under M1_hat for bootstrap CI
             z_alt = theta_hat * s0 + sigma1 * (L1 @ gen.normal(size=m0))
@@ -790,6 +818,8 @@ def fit_case_a_frequentist(
             theta_boot[b_idx] = float(f1_b["stats"]["theta_hat"])  # type: ignore[index]
 
         p_val = float((1 + np.sum(lr_boot >= lr_obs)) / (1 + n_boot))
+        if lr_boot_m1 is not None:
+            p_val_m1 = float((1 + np.sum(lr_boot_m1 >= lr_obs)) / (1 + n_boot))
         ci_95 = (float(np.quantile(theta_boot, 0.025)), float(np.quantile(theta_boot, 0.975)))
 
     return CaseAFrequentistResult(
@@ -808,6 +838,9 @@ def fit_case_a_frequentist(
         n_ill_conditioned=int(fit0["n_ill_conditioned"]) + int(fit1["n_ill_conditioned"]),
         lr_boot_draws=lr_boot,
         theta_boot_draws=theta_boot,
+        null_params=null_params,
+        lr_boot_draws_m1=lr_boot_m1,
+        p_value_boot_m1=p_val_m1,
     )
 
 
