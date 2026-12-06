@@ -640,6 +640,36 @@ These match the A13 prediction (steepening below 1/yr is anti-conservative, flat
 4. A shared regional non-trend signal makes the method extremely conservative: it inflates the placebos, so power collapses. Size stays safe.
 5. At β = 1.5 even the oracle has only 25% power at θ = 3: monthly records of 12.5 years cannot detect such trends by any calibrated method.
 
+*Follow-up checks (2026-12-06; 1,200 null sites per scenario unless stated, MC SE 0.6 pp).*
+
+| Scenario | Regional EB | EB + β uncertainty | Site alone (Bayes) | Cautious max rule | Mann–Kendall |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Noise 30% shared across sites | 5.2% | 3.2% | 4.0% | 2.4% | 51% |
+| Noise 60% shared across sites | 7.0% | 5.9% | 5.3% | 3.6% | 53% |
+| Irregular, site-specific masks (480 null sites, ±1.0 pp) | 4.0% | 2.5% | 3.5% | 2.3% | 49% |
+| β ~ N(1, 0.3²): all sites | 5.6% | 4.9% | 4.9% | 4.0% | 46% |
+| β ~ N(1, 0.3²): sites with β > 1.2 (299) | 10.4% | 9.7% | 8.0% | 7.7% | — |
+
+* Correlated noise and irregular masks are handled. Strong correlation (60%) reduces the effective number of sites, and the regional versions run 1–2 pp hot.
+* **Sites more persistent than their region remain under-protected, and none of the fixes tried removes this.** The fixes were a joint EB prior over (β, white share), a contaminated prior (25% flat), and the larger of the regional and site-alone critical values. The max rule helps only partly, at the power of the site-alone method. The site-alone Bayesian critical value is itself 6.5–8% for these sites. A posterior-predictive critical value is calibrated on average over the prior, not for each β, and a single record carries too little record-scale information to flag its own excess persistence. Routes not yet tried: priors informed by catchment or solute covariates (more homogeneous groups), and a site-level worst case over its own β interval, which recovers frequentist control at a large power cost.
+* Shared regional non-trend signals (scenario C): not fixed. Whether a common slow signal should count as noise depends on the question. For an absolute site trend, common random variability *is* noise, and the method's conservatism is then the correct price. For a site trend relative to its region, the common mode should be removed from both the trend contrast and the placebos (a differential, BACI-like test; Stage 2 line).
+
+*Record length (30-year monthly records, statistics for the first 12.5/20/25/30 years; 1,200 sites per β; per-site white share U(0, 0.4)).* Minimum trend detectable with 80% power, in standard deviations over a 10-year window **per decade**:
+
+| β | Best possible (known noise level): 12.5 / 20 / 25 / 30 yr | Regional EB + β uncertainty: 12.5 / 20 / 25 / 30 yr | Site alone (Bayes): 12.5 / 20 / 25 / 30 yr |
+| :--- | :--- | :--- | :--- |
+| 0.5 | 0.70 / 0.36 / 0.25 / 0.19 | 0.87 / 0.47 / 0.34 / 0.26 | 1.18 / 0.62 / 0.46 / 0.35 |
+| 0.8 | 1.07 / 0.60 / 0.46 / 0.37 | 1.55 / 0.85 / 0.70 / 0.54 | 1.72 / 0.99 / 0.78 / 0.64 |
+| 1.0 | 1.74 / 1.09 / 0.89 / 0.73 | 2.35 / 1.41 / 1.11 / 0.94 | 3.12 / 1.87 / 1.50 / 1.24 |
+| 1.2 | 2.70 / 1.71 / 1.38 / 1.16 | 3.54 / 2.26 / 1.82 / 1.56 | > 4 / 3.19 / 2.55 / 2.17 |
+| 1.5 | 3.88 / 2.61 / 2.16 / 1.87 | > 4 / 3.58 / 2.95 / 2.48 | > 4 / > 4 / 3.97 / 3.39 |
+
+False-positive rates of the regional method stayed within 2.4–5.9% at every β and length. **Mann–Kendall gets worse with longer records** at β ≥ 0.8 (β = 0.8: 22 → 33%; β = 1.0: 46 → 64%; β = 1.5: 75 → 86% from 12.5 to 30 years), because its variance assumption becomes more wrong as the record covers more low-frequency variability. Findings:
+- Going from 12.5 to 20 years cuts the minimum detectable rate by about 40%, and to 30 years by about 60%, at every β.
+- A trend of 1 SD per decade needs about 20 years at β ≤ 0.8, about 25–30 years at β = 1.0, and more than 30 years at β ≥ 1.2.
+- The detectable *total* change is nearly constant in record length at β ≈ 1 (≈ 2.8 SD), and grows slowly at β > 1.
+- The regional method is within 20–30% of the known-noise bound at 20–30 years. The site-alone method needs 30–60% larger trends.
+
 *Status and next steps.* Exploratory; not part of the locked specification. Before any adoption:
 - (i) sites with correlated noise (real regions), which reduces the effective number of sites;
 - (ii) irregular, site-specific masks;
