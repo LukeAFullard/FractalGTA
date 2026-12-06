@@ -768,13 +768,35 @@ Findings:
   - Regions defined by HUC-2 basin are too coarse. Grouping by β class or catchment type, or a site-level mixture, would be needed before pooling helps.
 - **Shared regional signals are real.** The mean correlation of placebo projections between sites in a region is 0.07–0.34. That reduces the effective number of sites, which supports the differential (common-mode-removed) test as the next step for regional networks.
 
+*Pooling by β class instead of by basin (2026-12-06).* Each site's β is estimated (posterior mean, flat prior, from its own placebo likelihood) and sites are pooled within terciles of that estimate; classes with fewer than 8 sites are merged into a neighbour. Fixed cut points do not work because single-site posterior means are strongly shrunk: a true β of 0.47 gave 1.13.
+
+Simulation, false-positive % (null sites) and power at θ = 2:
+
+| Scenario | Site alone | Region-wide EB + β unc. | β-class EB + β unc. | β-class, size at true β 0.8–1.6 |
+| :--- | :--- | :--- | :--- | :--- |
+| N: β ~ U(0.4, 1.9), 90 sites, 80 regions (2,880 null sites) | 4.6 / 40% | 4.8 / 40% | **8.9** / 47% | 10–12% |
+| O: 80% β = 0.7, 20% β = 1.6, 60 sites, 80 regions (1,920 null sites) | 2.7 / 72% | 4.2 / 76% | 5.2 / 71% | 6.3% (β = 1.6) |
+
+USGS (379 sites; pseudo = mean of the two no-trend statistics):
+
+| Grouping | Pseudo false-positive % | Trend flagged % |
+| :--- | :--- | :--- |
+| Site alone | 5.7 | 11.9 |
+| HUC-2 basin | 4.6 | 5.3 |
+| β terciles, all sites | 7.6 | 16.6 |
+| β terciles within constituent | 7.5 | 15.8 |
+
+* **Pooling by estimated β class is not valid.** Classes built from an estimate of the same placebos select on noise. A site whose placebos happen to look less persistent than its true β lands in a low class, and that class's narrow prior gives it too small a critical value. In the heterogeneous simulation (N) the method runs at 9–10% overall and 10–13% at true β 0.8–1.6. On real data the extra detections come with extra false positives (pseudo 7.6% against 4.6% for basin pooling).
+* In the two-type mixture (O), β classes reduce the excess at the persistent sites (7.6% → 6.3%) but cost power. They are not a fix there either.
+* Groups must come from information outside the series (constituent, catchment type or land use, data provider), or each site keeps its own calibration. The robust way to protect persistent sites remains the cautious max rule, at a power cost.
+
 *Status and next steps.* Exploratory; not part of the locked specification. Before any adoption:
 - (i) sites with correlated noise (real regions), which reduces the effective number of sites;
 - (ii) irregular, site-specific masks;
 - (iii) a treatment of shared regional signals (common-mode modelling, linking to the Stage 2 line);
 - (iv) a literature check on panel and regional long-memory estimation, and on low-frequency inference (Müller & Watson);
 - (v) a real-data test on a regional network: done above (USGS). It found calibration about right on average, failures clustered in regions with S-shaped slow change, and no power gain from HUC-2 pooling;
-- (vi) a finer regional grouping (β class or catchment type) and a model for the two lowest frequencies (shape mismatch).
+- (vi) a regional grouping on external covariates (catchment type, land use); grouping on estimated β was tried and fails size (above). Also a model for the two lowest frequencies (shape mismatch).
 
 **Weaknesses recorded.**
 * No calibration evidence exists yet (the README claim was withdrawn, A10).
