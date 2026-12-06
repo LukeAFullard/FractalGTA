@@ -708,7 +708,8 @@ def fit_case_a_frequentist(
     """Case A frequentist profile-LR test on common z0 with parametric bootstrap (Amendment A4).
 
     null_params : covariance parameters used to simulate the null (theta = 0) for the p-value.
-        "m1" (default): the unrestricted fit (signal in the mean), consistent under both hypotheses.
+        "m1" (default, provisional until the notebook 05 size runs): the unrestricted fit (signal in
+        the mean), consistent under both hypotheses.
         "m0": the restricted fit. Under an alternative it absorbs the trend as extra persistence
         (beta_M0 inflated), which inflates the bootstrap critical value: at beta = 1, monthly,
         theta = 1/2/3 the M0 null rejected 13/10/26% vs 21/31/78% for M1, with null size averaged
