@@ -186,3 +186,17 @@ def test_case_a_null_params_both_returns_two_nulls() -> None:
     assert 0.0 < fa.p_value_boot <= 1.0 and 0.0 < fa.p_value_boot_m1 <= 1.0
     with pytest.raises(ValueError):
         fit_case_a_frequentist(t, y, s, harmonics=1, n_boot=1, null_params="m2")
+
+
+def test_case_a_null_params_all_adds_reml_null() -> None:
+    rng = np.random.default_rng(13)
+    t = np.arange(48, dtype=np.float64) * 30.0
+    s = (t - t.mean()) / (t.max() - t.min())
+    y = G.generate("fgn_fbm", t, 1.2, rng=rng)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        fa = fit_case_a_frequentist(t, y, s, harmonics=1, n_boot=2, rng=rng, null_params="all")
+        fr = fit_case_a_frequentist(t, y, s, harmonics=1, n_boot=2, rng=rng, null_params="m1r")
+    assert fa.lr_boot_draws_m1.shape == (2,) and fa.lr_boot_draws_m1r.shape == (2,)
+    assert 0.0 < fa.p_value_boot_m1r <= 1.0 and fa.beta_hat_m1r is not None
+    assert fr.lr_boot_draws.shape == (2,) and fr.lr_boot_draws_m1r is None

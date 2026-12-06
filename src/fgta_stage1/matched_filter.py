@@ -686,6 +686,9 @@ class CaseAFrequentistResult:
     null_params: str = "m1"
     lr_boot_draws_m1: np.ndarray | None = None
     p_value_boot_m1: float | None = None
+    beta_hat_m1r: float | None = None
+    lr_boot_draws_m1r: np.ndarray | None = None
+    p_value_boot_m1r: float | None = None
 
 
 def fit_case_a_frequentist(
@@ -714,8 +717,11 @@ def fit_case_a_frequentist(
         (beta_M0 inflated), which inflates the bootstrap critical value: at beta = 1, monthly,
         theta = 1/2/3 the M0 null rejected 13/10/26% vs 21/31/78% for M1, with null size averaged
         over 7 cells of 3.4% (M0) and 5.4% (M1), 200 reps each (plan Appendix C, A17).
-        "both": draws from both nulls; `p_value_boot` uses M0 and `p_value_boot_m1` M1
-        (for calibration studies).
+        "m1r" (exploratory, notebook 05 follow-up): covariance parameters by REML on the M1
+        contrasts (the signal integrated out, objective "reml_m1"), scale rss1 / (m0 - 1). Like
+        "m1" it does not absorb the trend; unlike the profile M1 fit it does not bias beta low.
+        "both": draws from the M0 and M1 nulls; `p_value_boot` uses M0 and `p_value_boot_m1` M1.
+        "all": as "both", plus the M1-REML null in `p_value_boot_m1r` (for calibration studies).
 
     Set `n_boot >= 1000` for calibrated real-data p-values and CIs, or `n_boot = 1` inside a
     Monte Carlo study to collect warp-speed bootstrap draws (Giacomini, Politis & White 2013).
@@ -768,10 +774,16 @@ def fit_case_a_frequentist(
     lr_boot: np.ndarray | None = None
     theta_boot: np.ndarray | None = None
 
-    if null_params not in ("m0", "m1", "both"):
-        raise ValueError("null_params must be 'm0', 'm1' or 'both'")
+    if null_params not in ("m0", "m1", "m1r", "both", "all"):
+        raise ValueError("null_params must be 'm0', 'm1', 'm1r', 'both' or 'all'")
     lr_boot_m1: np.ndarray | None = None
     p_val_m1: float | None = None
+    lr_boot_m1r: np.ndarray | None = None
+    p_val_m1r: float | None = None
+    beta_m1r: float | None = None
+    use_m0 = null_params in ("m0", "both", "all")
+    use_m1 = null_params in ("m1", "both", "all")
+    use_m1r = null_params in ("m1r", "all")
 
     if n_boot > 0:
         gen = np.random.default_rng() if rng is None else rng
@@ -791,24 +803,46 @@ def fit_case_a_frequentist(
 
         warm0 = (float(fit0["beta"]), float(fit0["zeta"]), float(fit0["eta"]))
         warm1 = (float(fit1["beta"]), float(fit1["zeta"]), float(fit1["eta"]))
+        if use_m1r:
+            fit1r = fit_joint_z0_mle(
+                lag, cs0.Q, z0, s0, objective="reml_m1", tau0=tau0, delta_ref=delta_ref,
+                beta_bounds=beta_bounds, zeta_bounds=zeta_bounds, fixed_alpha_f=fixed_alpha_f,
+                starts=[warm1, warm0, (1.0, -2.5, 0.0)],
+            )
+            beta_m1r = float(fit1r["beta"])
+            sigma1r = float(np.sqrt(float(fit1r["stats"]["rss1"]) / (m0 - 1)))  # type: ignore[index]
+            chol1r = factorize_intrinsic_cov(
+                lag, cs0.Q, beta_m1r, float(fit1r["alpha_f"]), float(fit1r["zeta"]),
+                tau0=tau0, delta_ref=delta_ref,
+            )
+            L1r = extract_cholesky_lower(chol1r.cho_factor)
+            warm1r = (beta_m1r, float(fit1r["zeta"]), float(fit1r["eta"]))
         lr_boot = np.empty(n_boot, dtype=np.float64)
         theta_boot = np.empty(n_boot, dtype=np.float64)
-
-        if null_params == "both":
+        if null_params in ("both", "all"):
             lr_boot_m1 = np.empty(n_boot, dtype=np.float64)
+        if null_params == "all":
+            lr_boot_m1r = np.empty(n_boot, dtype=np.float64)
 
         for b_idx in range(n_boot):
-            # Null draw for p-value calibration
-            if null_params in ("m0", "both"):
+            # Null draws for p-value calibration; lr_boot holds the primary null's draws
+            if use_m0:
                 z_null = sigma0 * (L0 @ gen.normal(size=m0))
                 lr_boot[b_idx] = float(compute_lr(z_null, warm_m0=warm0)["lr"])
-            if null_params in ("m1", "both"):
+            if use_m1:
                 z_null1 = sigma1 * (L1 @ gen.normal(size=m0))
                 lr1 = float(compute_lr(z_null1, warm_m0=warm1)["lr"])
                 if null_params == "m1":
                     lr_boot[b_idx] = lr1
                 else:
                     lr_boot_m1[b_idx] = lr1  # type: ignore[index]
+            if use_m1r:
+                z_null1r = sigma1r * (L1r @ gen.normal(size=m0))
+                lr1r = float(compute_lr(z_null1r, warm_m0=warm1r)["lr"])
+                if null_params == "m1r":
+                    lr_boot[b_idx] = lr1r
+                else:
+                    lr_boot_m1r[b_idx] = lr1r  # type: ignore[index]
 
             # Alternative draw under M1_hat for bootstrap CI
             z_alt = theta_hat * s0 + sigma1 * (L1 @ gen.normal(size=m0))
@@ -822,6 +856,8 @@ def fit_case_a_frequentist(
         p_val = float((1 + np.sum(lr_boot >= lr_obs)) / (1 + n_boot))
         if lr_boot_m1 is not None:
             p_val_m1 = float((1 + np.sum(lr_boot_m1 >= lr_obs)) / (1 + n_boot))
+        if lr_boot_m1r is not None:
+            p_val_m1r = float((1 + np.sum(lr_boot_m1r >= lr_obs)) / (1 + n_boot))
         ci_95 = (float(np.quantile(theta_boot, 0.025)), float(np.quantile(theta_boot, 0.975)))
 
     return CaseAFrequentistResult(
@@ -843,6 +879,9 @@ def fit_case_a_frequentist(
         null_params=null_params,
         lr_boot_draws_m1=lr_boot_m1,
         p_value_boot_m1=p_val_m1,
+        beta_hat_m1r=beta_m1r,
+        lr_boot_draws_m1r=lr_boot_m1r,
+        p_value_boot_m1r=p_val_m1r,
     )
 
 

@@ -295,7 +295,10 @@ def calib_case_a_rep(cell: dict, rep: int) -> dict:
         s = (t >= np.median(t)).astype(float)
     y = cell["theta"] * s + e
     both = bool(cell.get("null_both", False))
-    fa = fit_case_a_frequentist(t, y, s, n_boot=1, rng=rng, null_params="both" if both else "m0")
+    allnull = bool(cell.get("null_all", False))        # also the M1-REML null (notebook 05 follow-up)
+    fa = fit_case_a_frequentist(t, y, s, n_boot=1, rng=rng,
+                                null_params="all" if allnull else ("both" if both else "m0"))
+    both = both or allnull
     ou = C.ou_gls_trend(t, y, s)
     cs0 = build_contrast_space(build_nuisance_design(t, harmonics=2))
     V1 = projected_cov_boxcox(pairwise_lags(t), cs0.Q, fa.beta_hat_m1, fa.alpha_f_hat_m1, fa.zeta_hat_m1)
@@ -310,6 +313,8 @@ def calib_case_a_rep(cell: dict, rep: int) -> dict:
         "fgta_theta_boot": float(fa.theta_boot_draws[0]),
         "fgta_beta_m0": fa.beta_hat_m0,
         "fgta_beta_m1": fa.beta_hat_m1,
+        "fgta_lr_boot_m1r": float(fa.lr_boot_draws_m1r[0]) if allnull else np.nan,
+        "fgta_beta_m1r": fa.beta_hat_m1r if allnull else np.nan,
         "ougls_p": ou["p_value"],
         "ougls_theta": ou["theta_hat"],
         "ougls_se": ou["se"],
