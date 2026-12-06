@@ -592,6 +592,32 @@ With τ0 fixed, pooling shrinks the interval around the biased value, so coverag
 
 Averaged over the seven null cells, size was 3.4% (M0) and 5.4% (M1). Under M1 the critical value does not grow with θ, because β̂_M1 is estimated after removing the trend (≈ 0.75–0.78 at every θ; low, as A16 predicts for β ≈ 1 on monthly grabs). Power at θ = 1/2/3 rises from 13/10/26% to 21/31/78%. The M0 power is not even monotone in θ. **Decision (A17, provisional until notebook 05):** `fit_case_a_frequentist` now simulates the null from M1 by default (`null_params="m1"`); "m0" and "both" remain for calibration. The one cell above the 5% target is fBm β = 2.0 (8.5%, 2.3 MC SE; the naive χ² reference gives 8.0%, and the earlier pilot gave 10% under M0). Notebook 05 part A2 (500 replicates) settles it. The bootstrap CI always drew under M1, so coverage is unaffected. The scaling-break study keeps the M0 null so that notebook 02 stays reproducible. **Contrary evidence:** the parallel v5.5 plan line (branch `stage2-interferometer`, its A19) kept the M0 ("null-MLE") bootstrap because a $\hat{\boldsymbol{\psi}}_1$ bootstrap "inflates low-β size (8.0%)". Its DGP, mask and replicate count are not recorded. Both nulls are scored in every notebook 05 Case A cell (500 replicates in the size cells), and the default is confirmed or reverted on that evidence.
 
+**[A17] Notebook 05, parts A1 and A2 (Colab, 2026-12-06; 500 replicates per cell, MC SE 1.0 pp; monthly N = 150 unless stated).** These are the Case A false-positive rates for both bootstrap nulls in the same replicates. The step cell had 64 duplicate replicates from a resumed session; they are identical, and the rate below uses the 500 unique ones.
+
+| Cell | M0 null | M1 null | χ² ref. | median β̂ M0 / M1 | OU-GLS | MK | SK |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| spectral β = 0.5 | 0.6% | 2.4% | 0.2% | 0.02 / 0.02 | 3.4% | 4.8% | 5.4% |
+| spectral β = 1.0 | 4.6% | 6.6% | 5.8% | 0.94 / 0.76 | 21% | 54% | 49% |
+| spectral β = 1.0, step | 3.2% | 5.0% | 5.7% | 0.91 / 0.81 | 20% | 53% | 50% |
+| spectral β = 1.0, gappy mask | 5.4% | **8.8%** | 7.2% | 0.94 / 0.78 | 18% | 50% | 45% |
+| spectral β = 1.5 | 5.2% | **7.8%** | 6.8% | 1.51 / 1.44 | 32% | 79% | 78% |
+| spectral β = 2.0 | 5.4% | 4.4% | 5.6% | 2.04 / 1.98 | 30% | 88% | 87% |
+| fGn/fBm β = 0.5 | 3.4% | 5.6% | 0.8% | 0.02 / 0.02 | 4.2% | 6.4% | 6.8% |
+| fGn/fBm β = 1.5 | 3.8% | 1.4% | 3.0% | 1.52 / 1.45 | 30% | 81% | 79% |
+| fGn/fBm β = 2.0 | 3.2% | 5.6% | 5.6% | 2.04 / 1.98 | 29% | 88% | 88% |
+| OU, β = 0.5 equivalent | 1.0% | 2.6% | 0.6% | 0.02 / 0.02 | 4.6% | 7.4% | 6.8% |
+| OU, β = 1.0 equivalent | 3.8% | 5.6% | 4.6% | 0.91 / 0.75 | 18% | 52% | 50% |
+| OU, β = 1.5 equivalent | 4.2% | 5.6% | 5.6% | 1.49 / 1.42 | 33% | 81% | 80% |
+| **Mean over 12 cells** | **3.6%** | **5.1%** | 4.3% | | | | |
+
+The fBm β = 2.0 cell flagged in the local A17 study (8.5% with 200 replicates) is 5.6% here.
+
+* **The M0 null is never above nominal (max 5.4%) but is conservative:** mean −1.4 pp, and 0.6–3.4% at β = 0.5.
+* **The M1 null is right on average (5.1%) but spreads more than Monte Carlo error allows.** Two cells are hot: the gappy mask (8.8%, 3.8 SE) and spectral β = 1.5 (7.8%, 2.8 SE). Two are cold: fGn β = 1.5 (1.4%) and β = 0.5 (2.4–2.6%).
+* **Cause:** β̂ under M1 is low (0.75–0.81 at β = 1, against 0.91–0.94 under M0) because the trend fit absorbs low-frequency power. The M1 null is therefore not persistent enough, and the gappy mask makes this worse.
+* **Gate 1 (§3.4)** requires every cell within [3.5%, 6.5%] at 3,000 replicates. At 500 replicates neither null can be certified. On these numbers M0 would fail low (β = 0.5) and M1 would fail high (gappy mask; probably β = 1.5).
+* **Decision deferred to parts B1/B2 (power).** If M1 keeps its threefold power gain, the candidate fix is a hybrid null: M1 nuisance parameters with β̂ = max(β̂_M0, β̂_M1). It would need its own size run on the two hot cells. If the power gain does not hold, revert the default to M0.
+
 *Case B* (200 replicates, warp speed): size 4.5% (fGn β = 1.2) and 2.5% (spectral β = 0.8). Interval coverage at θ ∈ {1.5, 3}: percentile 90.5–95%, basic 91.5–95%. **Conditional on detection** (the case where an interval would be reported): percentile 94–97%, basic 90–95%. At θ = 0 the interval is meaningless (percentile 100%, basic 0–9%), and the root distribution is strongly skewed at small θ (2.5/97.5% roots −2.9/+1.0). Date within ±183 d of the truth: 64% / 98% at θ = 1.5 / 3 (fGn); 89% / 100% (spectral β = 0.8).
 
 *Scaling breaks* (100 replicates per scenario, MC SE 2.2 pp):
