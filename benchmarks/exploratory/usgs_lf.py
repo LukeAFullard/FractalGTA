@@ -148,12 +148,18 @@ def site_pass2(args):
 
 if __name__ == "__main__":
     outpath = sys.argv[1]
-    rows = []
+    rows = pd.read_csv(outpath).to_dict("records") if os.path.exists(outpath) else []   # resume
+    done = {r["region"] for r in rows}
     for spec in sys.argv[2:]:
         name, rest = spec.split("=", 1)
+        if name in done:
+            continue
         path, pc, y0 = rest.split(":")
         series = load_series(path, [int(p) for p in pc.split("+")], int(y0))
         print(f"{name}: {len(series)} sites with >= 200 months in {y0}-{int(y0) + 19}", flush=True)
+        if len(series) < 5:
+            print("  skipped: fewer than 5 sites", flush=True)
+            continue
         with ProcessPoolExecutor(int(os.environ.get("WORKERS", "2"))) as ex:
             p1 = list(ex.map(site_pass1, [(s, t, y) for s, (t, y) in series.items()]))
             W = {st: weights([r[f"ll_{st}"] for r in p1]) for st in STATS}
