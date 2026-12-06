@@ -616,6 +616,37 @@ These match the A13 prediction (steepening below 1/yr is anti-conservative, flat
 * **Priors for β.** The penalised-complexity prior of Sørbye & Rue (2018) shrinks toward white noise. Its abstract notes that trend inference depends heavily on the noise model, and shrinking toward white noise narrows trend intervals exactly where A16 shows β is not identified. *Action:* not adopted for Mode A without a size check.
 * **Prior art to cite.** Joint fitting of a deterministic signal and power-law noise, where omitting the signal biases the spectral index: Witt & Pol (2026), pulsar timing; an outside analogue of A17. Change-point tests under long memory (Case B context): Dehling, Rooch & Taqqu 2013; Tewes 2015; Betken & Wendler 2015; Gerstenberger 2018. Bayesian exact-likelihood Hurst estimation on short series (Likens et al. 2023, building on Tyralis & Koutsoyiannis). Detectability of trend changes under correlated noise (Stage 4): Beaulieu et al. 2024.
 
+**[P1] Proposal (exploratory, 2026-12-06): regional low-frequency calibration of trend tests.**
+
+*Diagnosis.* For a single record, the critical value a trend test needs depends steeply on persistence at the record scale. A test built only from the 8 slowest cosine patterns (immune to aliasing, nugget and τ0) needs a 95% critical value of 2.4–2.5 for β ≤ 0.6, 2.7 at 0.7, 3.2 at 0.8, 4.2 at 1.0, 5.3 at 1.2, 6.2 at 1.5 and 11 at β = 2 (monthly, N = 150; 600 replicates per β up to 1.2, 300 above). With the right critical value this crude statistic is as powerful as any tested (β = 1: 23/60/85% at θ = 1/2/3, against size-adjusted FGTA LR 10/32/62% and Mann–Kendall 18/52/89%). The trend and the evidence about record-scale persistence occupy the same few frequencies of one record ("naturally trendy", Cohn & Lins 2005). The β < 1 identification problem (A16) is separate: it is a high-frequency problem, and it matters for trend testing only through the white share at low frequencies.
+
+*Method.* Per site: trend contrast $a^\top y$ (OLS ramp) and $q_L = 24$ "placebo" projections $W^\top y$ (frequency-ordered cosines orthogonalized against the seasonal nuisance and the ramp, covering about 6 months to the record length). The statistic is $t = a^\top y / \sqrt{\overline{(W_{1:8}^\top y)^2}}$. The placebos carry information about the low-frequency spectrum but none about the trend. Their likelihood uses FGTA's Box-Cox variogram plus a white component (aliasing and laboratory noise), with σ² profiled. Across the K sites of a region, an empirical-Bayes prior over the white share (EM, nonparametric on a grid) and a regional posterior over β are estimated. Each site's 95% critical value is taken from the posterior-predictive mixture of the null laws of $t$. The model fits the generator's pooled placebo covariance well: β = 1.0 → 1.0 and 1.5 → 1.45, with model critical values equal to or slightly above the empirical ones.
+
+*Simulation* (spectral generator to 1 h, monthly N = 150, per-site white share U(0, 0.4); 30 sites per region; 1,200 null sites per scenario, MC SE 0.6 pp; code `benchmarks/exploratory/regional_lf.py`):
+
+| Scenario | Regional EB: size | Power θ = 1/2/3 | Site alone (Bayes): size | Power | Oracle plug-in (true β): size | Mann–Kendall size |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| β = 1.0, common | 4.4% | 19/53/88% | 4.0% | 15/39/66% | 9.5% | 48% |
+| β ~ N(1.0, 0.2²) across sites | 6.1% | 20/55/85% | 4.2% | 18/44/70% | 10.1% | 45% |
+| β = 1.0 + shared regional hump (1 SD, orthogonal to the ramp) | 0.1% | 0/2/6% | 1.3% | 6/19/31% | 3.2% | 50% |
+| β = 1.5, common | 4.8% | 7/15/23% | 5.9% | 6/11/18% | 7.8% | 80% |
+| β = 0.5, common | 4.2% | 73/99/100% | 2.1% | 50/93/99% | 5.6% | 7.2% |
+| β = 1.0, 10 sites per region | 5.3% | 17/48/79% | 5.4% | 15/39/64% | 10.7% | 50% |
+
+*Findings.*
+1. The empirical-Bayes treatment of the per-site white share is what controls size: plugging in each site's own estimate gives 8–11% even at the true β.
+2. Pooling buys power: +14 and +22 points at θ = 2 and 3 for β = 1 over the same method without pooling, and more than FGTA's M1-null test in the A17 study (21/31/78% at 6.0% size; separate replicates, same generator, no added white noise). Ten sites per region are enough.
+3. Sites more persistent than their region are under-protected: in the heterogeneous scenario, sites with true β > 1.2 rejected 10.2% (regional EB) or 8.6% (with β uncertainty). Per-site partial pooling (a joint EB prior over β and the white share; 50 regions) gave 4.5% overall and 7.5% for β > 1.2 (93 sites, ±2.3 pp), a modest improvement only.
+4. A shared regional non-trend signal makes the method extremely conservative: it inflates the placebos, so power collapses. Size stays safe.
+5. At β = 1.5 even the oracle has only 25% power at θ = 3: monthly records of 12.5 years cannot detect such trends by any calibrated method.
+
+*Status and next steps.* Exploratory; not part of the locked specification. Before any adoption:
+- (i) sites with correlated noise (real regions), which reduces the effective number of sites;
+- (ii) irregular, site-specific masks;
+- (iii) a treatment of shared regional signals (common-mode modelling, linking to the Stage 2 line);
+- (iv) a literature check on panel and regional long-memory estimation, and on low-frequency inference (Müller & Watson);
+- (v) a real-data test on a regional network.
+
 **Weaknesses recorded.**
 * No calibration evidence exists yet (the README claim was withdrawn, A10).
 * The tests check internal consistency only (A10).
