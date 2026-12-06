@@ -31,7 +31,7 @@ The same amendment numbers mean different things in the two lines, so one series
 
 1. **Case A bootstrap null (audit A17 vs Stage 2 A19).** Audit line: an M1 null gives 3× power at θ = 2–3 with mean null size 5.4% (200 replicates; one cell at 8.5%). Stage 2 line: a ψ̂₁ null gave 8.0% size at low β, with DGP, mask and replicate count unrecorded. *Resolved by:* notebook 05 parts A1/A2/B1/B2, which score both nulls in every cell.
    * **Result (2026-12-06):**
-     * The M1 null holds 1.4–5.6% at low β (β = 0.5 on three generators); it is not oversized there.
+     * The M1 null holds 2.4–5.6% at low β (β = 0.5 on three generators; 6.3% in a local 400-replicate probe); it is not clearly oversized there.
      * It runs 6–8% at β 1–1.5.
      * The M0 null holds size (≤ 5.4%) but loses almost all power at β = 0.5 (1–14% up to θ = 4 noise SDs; β̂_M0 hits the upper bound).
    * **Audit decision:** keep M1, document the excess, leave gate 1 open (plan A17). The Stage 2 line's A19 reason does not reproduce in these cells. Its own DGP/mask should be re-run to see whether the 8.0% comes from a cell not covered here.
