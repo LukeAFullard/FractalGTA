@@ -677,6 +677,35 @@ False-positive rates of the regional method stayed within 2.4–5.9% at every β
 - The detectable *total* change is nearly constant in record length at β ≈ 1 (≈ 2.8 SD), and grows slowly at β > 1.
 - The regional method is within 20–30% of the known-noise bound at 20–30 years. The site-alone method needs 30–60% larger trends.
 
+*Sampling frequency vs record length (2026-12-06; `regional_lf.py freq`, `regional_lf_freq_summary.py`).* Setup:
+- One weekly 30-year series per replicate, 1,000 replicates per β, white share U(0, 0.4).
+- Quarterly, monthly and fortnightly designs are every 13th, 4th and 2nd weekly sample. Statistics are computed for the first 12.5/20/25/30 years.
+- Calibration is site alone (Bayes), so the numbers isolate the design.
+
+Minimum trend detectable with 80% power (10-year SDs per decade):
+
+| β | Sampling | 12.5 / 20 / 25 / 30 yr, slow-pattern test (site alone) | Known-noise bound, same lengths |
+| :--- | :--- | :--- | :--- |
+| 0.5 | quarterly | 1.87 / 0.94 / 0.68 / 0.52 | 1.10 / 0.55 / 0.39 / 0.30 |
+| 0.5 | monthly | 1.12 / 0.59 / 0.42 / 0.32 | 0.65 / 0.35 / 0.25 / 0.19 |
+| 0.5 | weekly | 0.69 / 0.35 / 0.25 / 0.20 | 0.39 / 0.20 / 0.15 / 0.12 |
+| 1.0 | quarterly | 3.08 / 1.86 / 1.49 / 1.26 | 1.94 / 1.17 / 0.91 / 0.73 |
+| 1.0 | monthly | 2.99 / 1.86 / 1.54 / 1.28 | 1.77 / 1.11 / 0.87 / 0.72 |
+| 1.0 | weekly | 3.11 / 1.95 / 1.54 / 1.28 | 1.73 / 1.08 / 0.86 / 0.72 |
+| 1.5 | quarterly | > 6 / 4.55 / 3.81 / 3.32 | 3.83 / 2.58 / 2.20 / 1.91 |
+| 1.5 | monthly | > 6 / 4.64 / 3.87 / 3.39 | 3.90 / 2.63 / 2.19 / 1.91 |
+| 1.5 | weekly | > 6 / 4.70 / 3.94 / 3.42 | 3.91 / 2.61 / 2.19 / 1.91 |
+
+Findings:
+- **At β ≥ 1, sampling more often buys nothing; only years help.** Quarterly and weekly sampling give the same detectable trend, even under the known-noise bound. The uncertainty comes from slow variability, which extra samples within the same years do not average out.
+  - Example at β = 1: 20 years of quarterly samples (81 values) detect 1.86. 12.5 years of weekly samples (653 values) detect 3.11.
+- **At β = 0.5, frequency matters as much as length.** Each step from quarterly to monthly to weekly cuts the detectable trend by about 40%, because short-memory and white variability do average out.
+- False-positive rates of the site-alone calibration:
+  - β = 0.5: 1–3% (conservative);
+  - β = 1.0: 3–6%;
+  - β = 1.5: 4–6%, except quarterly at 6–8%.
+- **Monitoring-design implication:** where β ≥ 1 (most of the USGS records above), a long quarterly record beats a short intensive one. Sampling-frequency upgrades pay off only for constituents dominated by short-memory or white variability.
+
 *Real-data check (USGS, 2026-12-06; `benchmarks/exploratory/usgs_lf.py`).*
 
 Data:
