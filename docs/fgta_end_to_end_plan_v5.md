@@ -670,12 +670,49 @@ False-positive rates of the regional method stayed within 2.4–5.9% at every β
 - The detectable *total* change is nearly constant in record length at β ≈ 1 (≈ 2.8 SD), and grows slowly at β > 1.
 - The regional method is within 20–30% of the known-noise bound at 20–30 years. The site-alone method needs 30–60% larger trends.
 
+*Real-data check (USGS, 2026-12-06; `benchmarks/exploratory/usgs_lf.py`).*
+
+Data:
+- Water Quality Portal discrete samples (NWIS stream sites). Specific conductance in 2004–2023 and 1991–2010, nitrate + nitrite in 2004–2023, chloride in 1991–2010.
+- Sites qualified with at least 10 samples a year in 18 of the 20 years, and at least 200 months with a sample after thinning to one sample per month (the one nearest the 15th). Values were log10.
+- A region is one constituent within one HUC-2 basin: 19 regions of 7–44 sites, 379 site records in all.
+
+The placebo backtest uses two pseudo-statistics that contain no trend by construction: the ramp is replaced by the first or second slow placebo, and that placebo is dropped from the likelihood. Their rejection rate checks the calibration on real noise.
+
+| Constituent group (sites) | Pseudo, site alone | Pseudo, regional EB + β unc. | Pseudo, hierarchical | Trend, site alone | Trend, regional EB + β unc. | Seasonal Kendall | Mann–Kendall |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Specific conductance 2004–23 (101) | 3.5 | 2.5 | 3.0 | 3.0 | 3.0 | 57 | 47 |
+| Specific conductance 1991–2010 (140) | 9.3 | 6.8 | 7.9 | 20.0 | 4.3 | 69 | 64 |
+| Nitrate + nitrite 2004–23 (94) | 4.3 | 4.8 | 4.8 | 8.5 | 7.4 | 60 | 48 |
+| Chloride 1991–2010 (44) | 2.3 | 2.3 | 2.3 | 13.6 | 9.1 | 80 | 73 |
+| **All (379)** | **5.7** | **4.6** | **5.1** | **11.9** | **5.3** | **65** | **56** |
+
+All values are % of sites; the pseudo columns average the two pseudo-statistics.
+
+Findings:
+- **Calibration on real noise is about right on average, but not uniform.**
+  - Averaged over both pseudo-statistics, the false-positive rate is 4.6–5.7%.
+  - Split by placebo, the first is hot (7–9%) and the second cold (2–3%). On real data the S-shaped pattern carries more energy than the U-shaped one; the stationary-increment power law predicts the reverse. That is a shape mismatch at the two lowest frequencies.
+  - Failures cluster by region. Four of 19 regions reject the first pseudo-statistic at 24–42%: specific conductance 1991–2010 in HUC 10, 16 and 17, and nitrate + nitrite in HUC 02. All four show region-wide S-shaped slow changes. Without them the rates are 4.2% and 1.9%.
+  - These failures are not a data-handling artefact. Re-running HUC 10 with field conductance only (no switch between field and laboratory parameter codes) left the first pseudo-statistic hot.
+- **Detection on real data is low.** The slow-pattern test flags 5–12% of sites; seasonal Kendall flags 65%.
+  - Every site the slow-pattern test flags is also flagged by seasonal Kendall; 200 sites are flagged only by seasonal Kendall.
+  - The median critical value is about 4.7 and the median |t| is 1.4. The median |trend| is 6–14% per decade.
+  - So most 20-year trends that seasonal Kendall reports are no larger than the series' own decade-scale variability. The data cannot settle whether that variability is persistent noise (then seasonal Kendall is badly oversized, as in the simulations) or non-linear signal (then the slow-pattern test discards real change). That is the single-record limit again, now seen on real records.
+- **Pooling did not buy power on real data** (trend detection: 11.9% site alone vs about 5% for every regional variant), unlike the simulations.
+  - Real regions are heterogeneous: within-region site β spans roughly 0.5 to the grid edge.
+  - A few sites with strong, curved changes push the regional β up (to 2.6, the grid edge, in specific conductance 1991–2010 HUC 04 and 08). That raises every site's critical value. In specific conductance 1991–2010 HUC 04 (Great Lakes), site-alone calibration flags 82% of sites and regional calibration 14–21%.
+  - The hierarchical prior did not prevent this.
+  - Regions defined by HUC-2 basin are too coarse. Grouping by β class or catchment type, or a site-level mixture, would be needed before pooling helps.
+- **Shared regional signals are real.** The mean correlation of placebo projections between sites in a region is 0.07–0.34. That reduces the effective number of sites, which supports the differential (common-mode-removed) test as the next step for regional networks.
+
 *Status and next steps.* Exploratory; not part of the locked specification. Before any adoption:
 - (i) sites with correlated noise (real regions), which reduces the effective number of sites;
 - (ii) irregular, site-specific masks;
 - (iii) a treatment of shared regional signals (common-mode modelling, linking to the Stage 2 line);
 - (iv) a literature check on panel and regional long-memory estimation, and on low-frequency inference (Müller & Watson);
-- (v) a real-data test on a regional network.
+- (v) a real-data test on a regional network: done above (USGS). It found calibration about right on average, failures clustered in regions with S-shaped slow change, and no power gain from HUC-2 pooling;
+- (vi) a finer regional grouping (β class or catchment type) and a model for the two lowest frequencies (shape mismatch).
 
 **Weaknesses recorded.**
 * No calibration evidence exists yet (the README claim was withdrawn, A10).
