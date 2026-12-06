@@ -1,10 +1,11 @@
 """Summarise regional_lf.py output (plan Appendix C [P1])."""
 import sys
 import numpy as np, pandas as pd
-d = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "regional_lf.csv")
+d = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "regional_lf_regions.csv")
 V = [("c_oracle", "oracle (true beta, site r)"), ("c_single", "site alone, plug-in"),
      ("c_single_bayes", "site alone, Bayes"), ("c_reg", "regional plug-in"),
-     ("c_eb", "regional EB"), ("c_eb_b", "regional EB + beta unc."), ("c_hier", "hierarchical (site beta)")]
+     ("c_eb", "regional EB"), ("c_eb_b", "regional EB + beta unc."), ("c_hier", "hierarchical (site beta)"),
+     ("c_rob", "robust prior (eps=0.25)"), ("c_max", "cautious max rule")]
 pd.set_option("display.width", 200)
 for sc, g in d.groupby("scen"):
     n = g[g.theta == 0]

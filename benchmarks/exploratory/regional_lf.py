@@ -1,18 +1,22 @@
 """Regional low-frequency calibration of trend tests (exploratory prototype; plan Appendix C [P1]).
 
-Usage: python benchmarks/exploratory/regional_lf.py N_REGIONS [SCENARIO_LETTERS]   (writes $OUT)
-Then:  python benchmarks/exploratory/regional_lf_summary.py regional_lf.csv
+Usage:
+  python benchmarks/exploratory/regional_lf.py regions N_REGIONS [SCENARIO_LETTERS]   (writes $OUT)
+  python benchmarks/exploratory/regional_lf.py lengths N_REGIONS [BETAS]              (writes $OUT)
+  python benchmarks/exploratory/regional_lf_summary.py FILE.csv
 
-
-Per site: OLS trend estimate th = a'y and q placebo projections p = W'y (slow cosines orthogonal to
-the seasonal nuisance and the ramp, scaled to |a|). Statistic t = th / sqrt(mean(p^2)).
-Its null law depends on the record-scale spectral slope. The slope is estimated from the placebos,
-with FGTA's Box-Cox variogram plus a white component (aliasing + lab noise) as the model:
-  - single:   each site alone
-  - regional: placebo likelihood pooled over the K sites of a region (common beta, per-site
-              white share and scale)
-Critical values come from the model at the estimated beta (plug-in) or at the upper end of the
-regional 90% profile interval (conservative). Oracle: the model at the true beta.
+Per site: OLS trend estimate th = a'y and QL placebo projections p = W'y (frequency-ordered slow
+cosines orthogonal to the seasonal nuisance and the ramp, scaled to |a|). Statistic
+t = th / sqrt(mean(p[:Q]^2)). Its null law depends on the record-scale spectrum, modelled as FGTA's
+Box-Cox variogram plus a white component (aliasing + laboratory noise). Critical values come from
+posterior-predictive mixtures of the null laws over a (beta, white share) grid:
+  c_single_bayes  site alone, flat prior
+  c_eb            regional empirical-Bayes prior over the white share, beta at the regional mode
+  c_eb_b          as c_eb, beta integrated over the regional posterior
+  c_hier          joint regional EB prior over (beta, white share); each site keeps its own beta
+  c_rob           c_hier with a contaminated prior (1 - EPS) * regional + EPS * flat
+  c_max           max(c_eb_b, c_single_bayes)
+  c_oracle        plug-in at the true beta and the site's own white-share estimate (reference)
 """
 import os, sys, time, zlib
 os.environ["OMP_NUM_THREADS"] = "1"
@@ -26,151 +30,174 @@ from fgta_stage1 import build_nuisance_design
 from fgta_stage1.variograms import boxcox_variogram, pairwise_lags
 
 Q = 8          # placebos in the test statistic
-QL = 24        # placebos in the calibration likelihood (about 6 months to 12 years)
+QL = 24        # placebos in the calibration likelihood
 BGRID = np.round(np.arange(0.05, 2.61, 0.05), 2)
 RGRID = np.concatenate([[0.0], np.logspace(-3, 2, 21)])
-NSIM = 20000
+CGRID = np.exp(np.linspace(np.log(1.5), np.log(60.0), 400))
+EPS = 0.25
 
 
 def design(t):
     X0 = build_nuisance_design(t, harmonics=2)
-    s = t - t.mean(); s = s / (s.max() - s.min())
+    s = t - t.mean(); s = s / (s.max() - s.min())       # unit total change over the record
     X = np.column_stack([X0, s])
     a = np.linalg.pinv(X)[-1]
     u = (t - t.min()) / (t.max() - t.min())
     Cc = np.column_stack([np.cos(np.pi * j * u) for j in range(1, QL + 4)])
     Cr = Cc - X @ np.linalg.lstsq(X, Cc, rcond=None)[0]
-    U = np.linalg.qr(Cr)[0][:, :QL]                 # frequency-ordered orthonormal placebos
-    W = U * np.linalg.norm(a)                       # all QL; the test uses the first Q
+    W = np.linalg.qr(Cr)[0][:, :QL] * np.linalg.norm(a)
     C = np.column_stack([a, W])
     lag = pairwise_lags(t)
     S = {}
     for b in BGRID:
         Gm = boxcox_variogram(lag, beta=float(b), alpha_f=2.0, tau0=1.0)
         S9 = -(C.T @ Gm @ C); S9 = 0.5 * (S9 + S9.T)
-        m = np.mean(np.diag(S9)[1:Q + 1])
-        S[b] = S9 / m                                  # placebo block normalised to mean variance 1
-    return s, a, W, S
+        S[b] = S9 / np.mean(np.diag(S9)[1:Q + 1])
+    return {"t": t, "s": s, "a": a, "W": W, "S": S}
 
 
-def crit_table(S, rng):
-    """95% two-sided critical value of t under N(0, S9(beta) + r I) for every (beta, r) on the grid."""
-    Z = rng.standard_normal((NSIM, Q + 1))
+def crit_table(S, nsim=20000, seed=12345):
+    """Null law of t on the (beta, r) grid: 95% points and tail probabilities on CGRID."""
+    Z = np.random.default_rng(seed).standard_normal((nsim, Q + 1))
     tab = np.empty((len(BGRID), len(RGRID)))
+    TP = np.empty((len(BGRID), len(RGRID), CGRID.size))
     for i, b in enumerate(BGRID):
         for j, r in enumerate(RGRID):
             L = np.linalg.cholesky(S[b][:Q + 1, :Q + 1] + (r + 1e-10) * np.eye(Q + 1))
             x = Z @ L.T
-            tt = x[:, 0] / np.sqrt(np.mean(x[:, 1:] ** 2, axis=1))
-            tab[i, j] = np.quantile(np.abs(tt), 0.95)
-            TAIL[(i, j)] = np.sort(np.abs(tt))
-    return tab
+            tt = np.sort(np.abs(x[:, 0] / np.sqrt(np.mean(x[:, 1:] ** 2, axis=1))))
+            tab[i, j] = np.quantile(tt, 0.95)
+            TP[i, j] = 1.0 - np.searchsorted(tt, CGRID, side="right") / nsim
+    return tab, TP
 
 
-TAIL = {}
-CGRID = np.exp(np.linspace(np.log(1.5), np.log(60.0), 400))
-
-
-def tailprob(i, j):
-    """P(|t| > c) on CGRID under grid point (beta_i, r_j)."""
-    srt = TAIL[(i, j)]
-    return 1.0 - np.searchsorted(srt, CGRID, side="right") / srt.size
-
-
-def mixture_crit(W):
-    """95% critical value of the mixture sum_{i,j} W[i,j] * law(i,j) (W sums to 1)."""
-    tp = np.zeros_like(CGRID)
-    for (i, j), w in zip(zip(*np.nonzero(W > 1e-6)), W[W > 1e-6]):
-        tp += w * TP[(i, j)]
+def mixture_crit(W, TP):
+    tp = np.tensordot(W, TP, axes=([0, 1], [0, 1]))
     k = int(np.searchsorted(-tp, -0.05))
     return float(CGRID[min(k, CGRID.size - 1)])
 
 
 def site_loglik(p, S):
-    """Profile log-likelihood of the placebos over (beta, r), sigma^2 profiled: array [beta, r]."""
     ll = np.empty((len(BGRID), len(RGRID)))
     for i, b in enumerate(BGRID):
         M0 = S[b][1:, 1:]
         for j, r in enumerate(RGRID):
             M = M0 + (r + 1e-10) * np.eye(QL)
-            sgn, logdet = np.linalg.slogdet(M)
-            quad = p @ np.linalg.solve(M, p)
-            ll[i, j] = -0.5 * (QL * np.log(quad / QL) + logdet)
+            ll[i, j] = -0.5 * (QL * np.log(p @ np.linalg.solve(M, p) / QL) + np.linalg.slogdet(M)[1])
     return ll
 
 
 _CACHE = {}
-TP = {}
 
 
-def mask_objects(t_key, t):
-    if t_key not in _CACHE:
-        s, a, W, S = design(t)
-        tab = crit_table(S, np.random.default_rng(12345))
-        for key in TAIL: TP[key] = tailprob(*key)
-        _CACHE[t_key] = (s, a, W, S, tab)
-    return _CACHE[t_key]
+def objects(key, t, nsim=20000):
+    if key not in _CACHE:
+        D = design(t)
+        D["tab"], D["TP"] = crit_table(D["S"], nsim)
+        _CACHE[key] = D
+    return _CACHE[key]
+
+
+def calibrate(lls, TPs, tabs, true_betas):
+    """All critical-value variants for the K sites of one region (same (beta, r) grid)."""
+    lls = np.array(lls)
+    L = np.exp(lls - lls.max(axis=(1, 2), keepdims=True))
+    K = len(L)
+    pi = np.full((len(BGRID), len(RGRID)), 1.0 / len(RGRID))
+    for _ in range(200):
+        post = L * pi[None]; post /= post.sum(axis=2, keepdims=True); pi = post.mean(axis=0)
+    marg = np.log((L * pi[None]).sum(axis=2)).sum(axis=0)
+    pb = np.exp(marg - marg.max()); pb /= pb.sum()
+    ib_eb = int(np.argmax(marg))
+    pj = np.full(L.shape[1:], 1.0 / L[0].size)
+    for _ in range(300):
+        post = L * pj[None]; post /= post.sum(axis=(1, 2), keepdims=True); pj = post.mean(axis=0)
+    flat = np.full_like(pj, 1.0 / pj.size)
+    out = []
+    for k in range(K):
+        wr = L[k] * pi; wr_b = wr / wr.sum(axis=1, keepdims=True)
+        W1 = np.zeros_like(wr); W1[ib_eb] = wr_b[ib_eb]
+        W2 = wr_b * pb[:, None]
+        Ws = L[k] / L[k].sum()
+        Wh = L[k] * pj; Wh /= Wh.sum()
+        Wr = L[k] * ((1 - EPS) * pj + EPS * flat); Wr /= Wr.sum()
+        bi = int(np.argmin(np.abs(BGRID - true_betas[k])))
+        c = dict(c_single_bayes=mixture_crit(Ws, TPs[k]), c_eb=mixture_crit(W1, TPs[k]),
+                 c_eb_b=mixture_crit(W2, TPs[k]), c_hier=mixture_crit(Wh, TPs[k]),
+                 c_rob=mixture_crit(Wr, TPs[k]), c_oracle=tabs[k][bi, int(np.argmax(lls[k][bi]))],
+                 b_eb=BGRID[ib_eb], b_hier=float((Wh.sum(axis=1) * BGRID).sum()))
+        c["c_max"] = max(c["c_eb_b"], c["c_single_bayes"])
+        out.append(c)
+    return out
 
 
 def region(args):
     scen, reg = args
     rng = np.random.default_rng(7919 * reg + zlib.crc32(scen["name"].encode()) % 100003)
     K = scen.get("K", 30)
-    t = G.make_mask("monthly", rng=rng)
-    s, a, W, S, tab = mask_objects("monthly", t)
+    per_site_mask = scen.get("mask", "monthly") != "monthly"
+    t0 = G.make_mask("monthly", rng=rng)
     thetas = np.array(([0.0] * 2 + [1.0, 2.0, 3.0]) * (K // 5) + [0.0] * (K % 5))[:K]
-    if scen.get("beta_sd", 0) > 0:
-        betas = np.clip(rng.normal(scen["beta"], scen["beta_sd"], K), 0.3, 1.9)
-    else:
-        betas = np.full(K, scen["beta"])
-    u = (t - t.min()) / (t.max() - t.min())
-    hump = scen.get("hump", 0.0) * np.sin(np.pi * u)
-    rows, lls = [], []
+    betas = (np.clip(rng.normal(scen["beta"], scen["beta_sd"], K), 0.3, 1.9)
+             if scen.get("beta_sd", 0) > 0 else np.full(K, scen["beta"]))
+    rho = scen.get("corr", 0.0)
+    common = G.generate("spectral", t0, scen["beta"], rng=rng) if rho > 0 else 0.0
+    rows, lls, TPs, tabs = [], [], [], []
     for k in range(K):
+        if per_site_mask:
+            t = G.make_mask(scen["mask"], rng=rng)
+            D = objects(("site", reg, k, scen["name"]), t, nsim=scen.get("nsim", 6000))
+            _CACHE.clear()
+        else:
+            t = t0; D = objects(("monthly", t.size), t)
         e = G.generate("spectral", t, float(betas[k]), rng=rng)
+        if rho > 0:
+            e = np.sqrt(rho) * common + np.sqrt(1 - rho) * e
         f = rng.uniform(0.0, 0.4)
         noise = np.sqrt(1 - f) * e + np.sqrt(f) * rng.standard_normal(t.size)
-        y = thetas[k] * s + noise + hump
-        th = a @ y; p = W.T @ y
-        tstat = th / np.sqrt(np.mean(p[:Q] ** 2))
-        ll = site_loglik(p, S)
-        lls.append(ll)
-        ib, ir = np.unravel_index(np.argmax(ll), ll.shape)
-        bi_true = int(np.argmin(np.abs(BGRID - betas[k])))
-        ir_true = int(np.argmax(ll[bi_true]))
-        mk = CP.mann_kendall(t, y)["p_value"]
-        rows.append(dict(scen=scen["name"], reg=reg, k=k, beta=betas[k], theta=thetas[k], t=tstat,
-                         c_single=tab[ib, ir], b_single=BGRID[ib], c_oracle=tab[bi_true, ir_true], mk_p=mk))
-    prof = np.array([ll.max(axis=1) for ll in lls]).sum(axis=0)       # regional profile over beta
-    ib = int(np.argmax(prof))
-    ok = 2 * (prof[ib] - prof) <= 2.706                                 # 90% two-sided interval
-    ib_hi = int(np.max(np.where(ok)[0]))
-    # empirical Bayes: regional prior pi over r (EM, NPMLE on the grid) and regional posterior over beta
-    L = np.exp(np.array(lls) - np.array(lls).max(axis=(1, 2), keepdims=True))   # [k, beta, r], per-site scaled
-    pi = np.full((len(BGRID), len(RGRID)), 1.0 / len(RGRID))                    # prior over r, per beta
-    for _ in range(200):
-        post = L * pi[None]; post /= post.sum(axis=2, keepdims=True)
-        pi = post.mean(axis=0)
-    marg = np.log((L * pi[None]).sum(axis=2)).sum(axis=0)                        # regional log marginal over beta
-    pb = np.exp(marg - marg.max()); pb /= pb.sum()
-    ib_eb = int(np.argmax(marg))
-    for k, row in enumerate(rows):
-        ll = lls[k]
-        row.update(b_reg=BGRID[ib], b_reg_hi=BGRID[ib_hi],
-                   c_reg=tab[ib, int(np.argmax(ll[ib]))], c_reg_hi=tab[ib_hi, int(np.argmax(ll[ib_hi]))])
-        wr = L[k] * pi; wr_b = wr / wr.sum(axis=1, keepdims=True)                  # site posterior over r given beta
-        W1 = np.zeros_like(wr); W1[ib_eb] = wr_b[ib_eb]                             # beta at regional EB estimate
-        W2 = wr_b * pb[:, None]                                                     # beta integrated over regional posterior
-        Ws = L[k] / L[k].sum()                                                      # single site, flat prior, no pooling
-        row.update(b_eb=BGRID[ib_eb], c_eb=mixture_crit(W1), c_eb_b=mixture_crit(W2), c_single_bayes=mixture_crit(Ws))
-    # hierarchical: joint regional prior over (beta, r) by EM (NPMLE on the grid); each site keeps its own beta
-    pj = np.full(L.shape[1:], 1.0 / L[0].size)
-    for _ in range(300):
-        post = L * pj[None]; post /= post.sum(axis=(1, 2), keepdims=True)
-        pj = post.mean(axis=0)
-    for k, row in enumerate(rows):
-        Wk = L[k] * pj; Wk /= Wk.sum()
-        row.update(c_hier=mixture_crit(Wk), b_hier=float((Wk.sum(axis=1) * BGRID).sum()))
+        u = (t - t.min()) / (t.max() - t.min())
+        y = thetas[k] * D["s"] + noise + scen.get("hump", 0.0) * np.sin(np.pi * u)
+        p = D["W"].T @ y
+        lls.append(site_loglik(p, D["S"])); TPs.append(D["TP"]); tabs.append(D["tab"])
+        rows.append(dict(scen=scen["name"], reg=reg, k=k, beta=betas[k], theta=thetas[k],
+                         t=(D["a"] @ y) / np.sqrt(np.mean(p[:Q] ** 2)), mk_p=CP.mann_kendall(t, y)["p_value"]))
+    for row, c in zip(rows, calibrate(lls, TPs, tabs, betas)):
+        row.update(c)
+    return rows
+
+
+LENGTHS = (150, 240, 300, 360)
+DELTAS = (0.25, 0.5, 1.0)        # Mann-Kendall evaluated at these changes per decade (generator units)
+
+
+def region_lengths(args):
+    """Record-length study: 30-year records, statistics for the first 12.5/20/25/30 years."""
+    beta, reg, K = args
+    rng = np.random.default_rng(104729 * reg + int(round(100 * beta)))
+    tfull = G.mask_regular_monthly(n=max(LENGTHS))
+    Ds = {n: objects(("monthly", n), tfull[:n]) for n in LENGTHS}
+    per_n = {n: ([], [], []) for n in LENGTHS}
+    rows = []
+    for k in range(K):
+        e = G.generate("spectral", tfull, beta, rng=rng)
+        f = rng.uniform(0.0, 0.4)
+        noise = np.sqrt(1 - f) * e + np.sqrt(f) * rng.standard_normal(tfull.size)
+        sd10 = float(np.std(noise[:120]))
+        for n in LENGTHS:
+            D = Ds[n]; x = noise[:n]; t = tfull[:n]
+            p = D["W"].T @ x
+            per_n[n][0].append(site_loglik(p, D["S"])); per_n[n][1].append(D["TP"]); per_n[n][2].append(D["tab"])
+            T_yr = (t.max() - t.min()) / 365.25
+            row = dict(beta=beta, reg=reg, k=k, n=n, years=round(n / 12, 1), sd10=sd10,
+                       num=float(D["a"] @ x), den=float(np.sqrt(np.mean(p[:Q] ** 2))), T_yr=T_yr)
+            for dlt in DELTAS:
+                row[f"mk_p_{dlt}"] = CP.mann_kendall(t, x + dlt * T_yr / 10 * D["s"])["p_value"]
+            row["mk_p_0"] = CP.mann_kendall(t, x)["p_value"]
+            rows.append(row)
+    for n in LENGTHS:
+        cs = calibrate(*per_n[n], np.full(K, beta))
+        for row, c in zip([r for r in rows if r["n"] == n], cs):
+            row.update(c)
     return rows
 
 
@@ -181,22 +208,32 @@ SCEN = [
     dict(name="D_beta1.5", beta=1.5),
     dict(name="E_beta0.5", beta=0.5),
     dict(name="F_beta1.0_K10", beta=1.0, K=10),
+    dict(name="G_beta1.0_corr0.3", beta=1.0, corr=0.3),
+    dict(name="H_beta1.0_corr0.6", beta=1.0, corr=0.6),
+    dict(name="I_beta1.0_jittered_masks", beta=1.0, mask="jittered_gaps", nsim=6000),
+    dict(name="J_beta1.0_sd0.3", beta=1.0, beta_sd=0.3),
 ]
 
 if __name__ == "__main__":
     import pandas as pd
-    nreg = int(sys.argv[1]) if len(sys.argv) > 1 else 100
-    only = sys.argv[2].split(",") if len(sys.argv) > 2 else None
-    out = os.environ.get("OUT", "regional_lf.csv")
-    jobs = [(sc, r) for sc in SCEN if (only is None or sc["name"][0] in only)
-            for r in range(nreg if sc.get("K", 30) == 30 else 3 * nreg)]
+    mode = sys.argv[1]
+    nreg = int(sys.argv[2])
+    out = os.environ.get("OUT", f"regional_lf_{mode}.csv")
+    if mode == "regions":
+        only = sys.argv[3].split(",") if len(sys.argv) > 3 else None
+        sc = [s for s in SCEN if only is None or s["name"][0] in only]
+        jobs = [(s, r) for s in sc for r in range(nreg if s.get("K", 30) == 30 else 3 * nreg)]
+        fn = region
+    else:
+        betas = [float(b) for b in sys.argv[3].split(",")] if len(sys.argv) > 3 else [0.5, 0.8, 1.0, 1.2, 1.5]
+        jobs = [(b, r, 30) for b in betas for r in range(nreg)]
+        fn = region_lengths
     t0 = time.time(); allrows = []
     with ProcessPoolExecutor(4) as ex:
-        for i, rows in enumerate(ex.map(region, jobs, chunksize=1)):
+        for i, rows in enumerate(ex.map(fn, jobs, chunksize=1)):
             allrows += rows
-            if (i + 1) % 20 == 0:
+            if (i + 1) % 10 == 0 or i + 1 == len(jobs):
                 el = time.time() - t0
                 print(f"  {i+1}/{len(jobs)} regions  {el/60:.1f} min  eta {el/(i+1)*(len(jobs)-i-1)/60:.1f} min", flush=True)
                 pd.DataFrame(allrows).to_csv(out, index=False)
-    d = pd.DataFrame(allrows); d.to_csv(out, index=False)
-    print("done", len(d), "site-records")
+    print("done", len(allrows), "rows")
