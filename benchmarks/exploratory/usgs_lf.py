@@ -5,7 +5,9 @@ Usage:
 
 Each FILE.csv is a Water Quality Portal Result download (dataProfile=narrowResult) for one
 constituent; PCODES lists USGS parameter codes in order of preference ('+'-separated) and Y0 the
-first year of the 20-year window. Sites in one file form one region.
+first year of the 20-year window. Sites in one file form one region. GROUPINGS (comma-separated:
+region, beta, beta_const) sets the pooling groups: the region, classes of the site's posterior-mean
+beta (terciles; small classes merged), or beta terciles within each constituent.
 
 Per site: log10 values, at most one sample per calendar month (the one nearest the 15th), at least
 200 months in the window. Three statistics share the calibration machinery of regional_lf.py:
@@ -146,50 +148,90 @@ def site_pass2(args):
     return out
 
 
+CLASS_Q = (1 / 3, 2 / 3)           # beta classes (GROUPINGS=beta / beta_const): terciles within the group
+MIN_GROUP = 8
+
+
+def beta_classes(lls, prefix):
+    """Class of each site's posterior-mean beta (flat prior), small classes merged into a neighbour."""
+    bm = np.array([(np.exp(ll - ll.max()).sum(axis=1) / np.exp(ll - ll.max()).sum() * BGRID).sum() for ll in lls])
+    prefix = np.array(prefix)
+    cls = np.zeros(len(bm), dtype=int)
+    for p in set(prefix):
+        m = prefix == p
+        cls[m] = np.digitize(bm[m], np.quantile(bm[m], CLASS_Q))
+    lab = np.array([f"{p}|b{c}" for p, c in zip(prefix, cls)])
+    for p in sorted(set(prefix)):
+        while True:
+            m = prefix == p
+            names, counts = np.unique(lab[m], return_counts=True)
+            if len(names) < 2 or counts.min() >= MIN_GROUP:
+                break
+            small = names[np.argmin(counts)]
+            cnt = {int(n.split("|b")[1]): c for n, c in zip(names, counts)}
+            ks = sorted(cnt); j = ks.index(int(small.split("|b")[1]))
+            nbrs = [ks[i] for i in (j - 1, j + 1) if 0 <= i < len(ks)]
+            nb = min(nbrs, key=lambda x: cnt[x])                          # neighbour with fewer sites
+            lab[lab == small] = f"{p}|b{nb}"
+    return lab, bm
+
+
 if __name__ == "__main__":
     outpath = sys.argv[1]
-    rows = pd.read_csv(outpath).to_dict("records") if os.path.exists(outpath) else []   # resume
-    done = {r["region"] for r in rows}
+    groupings = os.environ.get("GROUPINGS", "region").split(",")
+    sites = []
     for spec in sys.argv[2:]:
         name, rest = spec.split("=", 1)
-        if name in done:
-            continue
         path, pc, y0 = rest.split(":")
         series = load_series(path, [int(p) for p in pc.split("+")], int(y0))
         print(f"{name}: {len(series)} sites with >= 200 months in {y0}-{int(y0) + 19}", flush=True)
         if len(series) < 5:
             print("  skipped: fewer than 5 sites", flush=True)
             continue
-        with ProcessPoolExecutor(int(os.environ.get("WORKERS", "2"))) as ex:
-            p1 = list(ex.map(site_pass1, [(s, t, y) for s, (t, y) in series.items()]))
-            W = {st: weights([r[f"ll_{st}"] for r in p1]) for st in STATS}
-            p2 = list(ex.map(site_pass2, [(r["S"], {st: W[st][k] for st in STATS}) for k, r in enumerate(p1)]))
-        Zp = np.array([r["z"][1:QL + 1] / np.sqrt(np.mean(r["z"][1:Q + 1] ** 2)) for r in p1])
-        cc = np.corrcoef(Zp); iu = np.triu_indices(len(Zp), 1)
-        print(f"  mean pairwise correlation of placebo projections across sites: {cc[iu].mean():.2f}")
-        for k, r in enumerate(p1):
-            row = {"region": name, "site": r["site"], "n": r["n"], "years": r["years"], "th": r["th"],
-                   "mk_p": r["mk_p"], "sk_p": r["sk_p"]}
+        sites += [(name, s, t, y) for s, (t, y) in series.items()]
+    region = np.array([r for r, *_ in sites])
+    const = np.array([r.split("_")[0] for r in region])
+    with ProcessPoolExecutor(int(os.environ.get("WORKERS", "2"))) as ex:
+        p1 = list(ex.map(site_pass1, [(s, t, y) for _, s, t, y in sites]))
+        rows = [{"region": region[k], "const": const[k], "site": r["site"], "n": r["n"], "years": r["years"],
+                 "th": r["th"], "mk_p": r["mk_p"], "sk_p": r["sk_p"], **{f"t_{st}": r[f"t_{st}"] for st in STATS}}
+                for k, r in enumerate(p1)]
+        for gname in groupings:
+            labels = {}
             for st in STATS:
-                row[f"t_{st}"] = r[f"t_{st}"]
-                row.update({f"{b}_{st}": W[st][k][b] for b in ("b_single", "b_eb", "b_hier")})
-            row.update(p2[k])
-            rows.append(row)
-        pd.DataFrame(rows).to_csv(outpath, index=False)
+                lls = [r[f"ll_{st}"] for r in p1]
+                if gname == "region":
+                    labels[st] = region
+                else:
+                    labels[st], bm = beta_classes(lls, ["all"] * len(lls) if gname == "beta" else list(const))
+                    for k in range(len(rows)):
+                        rows[k][f"bpost_{st}"] = bm[k]
+            W = {st: [None] * len(p1) for st in STATS}
+            for st in STATS:
+                for g in np.unique(labels[st]):
+                    idx = np.where(labels[st] == g)[0]
+                    for k, w in zip(idx, weights([p1[k][f"ll_{st}"] for k in idx])):
+                        W[st][k] = w
+            p2 = list(ex.map(site_pass2, [(r["S"], {st: W[st][k] for st in STATS}) for k, r in enumerate(p1)]))
+            for k in range(len(rows)):
+                for st in STATS:
+                    rows[k][f"group_{st}_{gname}"] = labels[st][k]
+                    rows[k][f"b_eb_{st}_{gname}"] = W[st][k]["b_eb"]
+                rows[k].update({f"{key}_{gname}": v for key, v in p2[k].items()})
+            print(f"grouping {gname}: groups per statistic", {st: len(np.unique(labels[st])) for st in STATS}, flush=True)
+            pd.DataFrame(rows).to_csv(outpath, index=False)
     d = pd.DataFrame(rows)
     pd.set_option("display.width", 220)
-    M = ("single_bayes", "eb_b", "hier", "rob", "max")
-    print("\nRejection rate % (pseudo = no trend by construction; 5% expected):")
+    g0 = groupings[0]
+    print("\nRejection rate % (pseudo = no trend by construction; 5% expected). 'single' needs no grouping.")
     tab = []
-    for reg, g in list(d.groupby("region")) + [("ALL", d)]:
-        r = {"region": reg, "sites": len(g)}
+    for c, h in list(d.groupby("const")) + [("ALL", d)]:
+        r = {"const": c, "sites": len(h)}
         for st in STATS:
-            for m in M:
-                r[f"{st}:{m}"] = 100 * np.mean(np.abs(g[f"t_{st}"]) > g[f"c_{m}_{st}"])
-        r["trend:MK"] = 100 * np.mean(g.mk_p < 0.05); r["trend:SK"] = 100 * np.mean(g.sk_p < 0.05)
+            r[f"{st}:single"] = 100 * np.mean(np.abs(h[f"t_{st}"]) > h[f"c_single_bayes_{st}_{g0}"])
+            for gname in groupings:
+                for m in ("eb_b", "hier", "max"):
+                    r[f"{st}:{m}[{gname}]"] = 100 * np.mean(np.abs(h[f"t_{st}"]) > h[f"c_{m}_{st}_{gname}"])
+        r["trend:SK"] = 100 * np.mean(h.sk_p < 0.05)
         tab.append(r)
-    print(pd.DataFrame(tab).round(0).T.to_string(header=False))
-    print("\nbeta estimates (trend likelihood): regional EB mode and site MLE quartiles")
-    print(d.groupby("region").agg(b_eb=("b_eb_trend", "first"), b_site_q25=("b_single_trend", lambda x: x.quantile(.25)),
-                                  b_site_med=("b_single_trend", "median"), b_site_q75=("b_single_trend", lambda x: x.quantile(.75)),
-                                  b_hier_med=("b_hier_trend", "median")).round(2).to_string())
+    print(pd.DataFrame(tab).set_index("const").round(1).T.to_string())

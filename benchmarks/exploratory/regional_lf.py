@@ -140,8 +140,15 @@ def region(args):
     per_site_mask = scen.get("mask", "monthly") != "monthly"
     t0 = G.make_mask("monthly", rng=rng)
     thetas = np.array(([0.0] * 2 + [1.0, 2.0, 3.0]) * (K // 5) + [0.0] * (K % 5))[:K]
-    betas = (np.clip(rng.normal(scen["beta"], scen["beta_sd"], K), 0.3, 1.9)
-             if scen.get("beta_sd", 0) > 0 else np.full(K, scen["beta"]))
+    if "beta_unif" in scen:                               # heterogeneous regions (scenarios N, O)
+        betas = rng.uniform(*scen["beta_unif"], K)
+    elif "beta_mix" in scen:
+        vals, wts = zip(*scen["beta_mix"])
+        betas = rng.choice(vals, size=K, p=wts)
+    elif scen.get("beta_sd", 0) > 0:
+        betas = np.clip(rng.normal(scen["beta"], scen["beta_sd"], K), 0.3, 1.9)
+    else:
+        betas = np.full(K, scen["beta"])
     rho = scen.get("corr", 0.0)
     common = G.generate("spectral", t0, scen["beta"], rng=rng) if rho > 0 else 0.0
     rows, lls, TPs, tabs = [], [], [], []
@@ -172,7 +179,32 @@ def region(args):
                          t=(D["a"] @ y) / np.sqrt(np.mean(p[:Q] ** 2)), mk_p=CP.mann_kendall(t, y)["p_value"]))
     for row, c in zip(rows, calibrate(lls, TPs, tabs, betas)):
         row.update(c)
+    if scen.get("classes"):                               # pool within classes of the site's posterior-mean beta
+        bm = np.array([(np.exp(ll - ll.max()).sum(axis=1) / np.exp(ll - ll.max()).sum() * BGRID).sum() for ll in lls])
+        cls = merge_small(np.digitize(bm, np.quantile(bm, CLASS_Q)), MIN_GROUP)
+        for c in np.unique(cls):
+            idx = np.where(cls == c)[0]
+            out = calibrate([lls[i] for i in idx], [TPs[i] for i in idx], [tabs[i] for i in idx], betas[idx])
+            for i, cc in zip(idx, out):
+                rows[i].update({f"{key}_cls": v for key, v in cc.items() if key.startswith(("c_eb", "c_hier", "c_rob", "c_max", "b_eb"))},
+                               bpost=bm[i], cls=int(c))
     return rows
+
+
+CLASS_Q = (1 / 3, 2 / 3)          # beta classes: terciles of the sites' posterior-mean beta
+MIN_GROUP = 8
+
+
+def merge_small(cls, m):
+    """Merge classes with fewer than m sites into the smaller adjacent class until none remain."""
+    cls = cls.copy()
+    while True:
+        ks, cnt = np.unique(cls, return_counts=True)
+        if len(ks) < 2 or cnt.min() >= m:
+            return cls
+        j = int(np.argmin(cnt))
+        nbrs = [i for i in (j - 1, j + 1) if 0 <= i < len(ks)]
+        cls[cls == ks[j]] = ks[min(nbrs, key=lambda i: cnt[i])]
 
 
 LENGTHS = (150, 240, 300, 360)
@@ -250,6 +282,8 @@ SCEN = [
     dict(name="K_beta1.0_season_jitter", beta=1.0, season_jitter=1.0),
     dict(name="L_beta1.0_round0.5", beta=1.0, round_step=0.5),
     dict(name="M_beta1.0_round1.0", beta=1.0, round_step=1.0),
+    dict(name="N_beta_unif0.4-1.9_classes", beta=1.0, beta_unif=(0.4, 1.9), K=90, classes=True),
+    dict(name="O_beta_mix0.7-1.6_classes", beta=1.0, beta_mix=((0.7, 0.8), (1.6, 0.2)), K=60, classes=True),
 ]
 
 if __name__ == "__main__":
@@ -260,7 +294,7 @@ if __name__ == "__main__":
     if mode == "regions":
         only = sys.argv[3].split(",") if len(sys.argv) > 3 else None
         sc = [s for s in SCEN if only is None or s["name"][0] in only]
-        jobs = [(s, r) for s in sc for r in range(nreg if s.get("K", 30) == 30 else 3 * nreg)]
+        jobs = [(s, r) for s in sc for r in range(3 * nreg if s.get("K", 30) == 10 else nreg)]
         fn = region
     elif mode == "lengths":
         betas = [float(b) for b in sys.argv[3].split(",")] if len(sys.argv) > 3 else [0.5, 0.8, 1.0, 1.2, 1.5]

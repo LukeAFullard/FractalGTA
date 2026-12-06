@@ -5,7 +5,9 @@ d = pd.read_csv(sys.argv[1] if len(sys.argv) > 1 else "regional_lf_regions.csv")
 V = [("c_oracle", "oracle (true beta, site r)"), ("c_single", "site alone, plug-in"),
      ("c_single_bayes", "site alone, Bayes"), ("c_reg", "regional plug-in"),
      ("c_eb", "regional EB"), ("c_eb_b", "regional EB + beta unc."), ("c_hier", "hierarchical (site beta)"),
-     ("c_rob", "robust prior (eps=0.25)"), ("c_max", "cautious max rule")]
+     ("c_rob", "robust prior (eps=0.25)"), ("c_max", "cautious max rule"),
+     ("c_eb_cls", "beta-class EB"), ("c_eb_b_cls", "beta-class EB + beta unc."), ("c_hier_cls", "beta-class hierarchical"),
+     ("c_max_cls", "beta-class cautious max")]
 pd.set_option("display.width", 200)
 for sc, g in d.groupby("scen"):
     n = g[g.theta == 0]
@@ -24,7 +26,7 @@ for sc, g in d.groupby("scen"):
     rows.append(r)
     print(pd.DataFrame(rows).round(1).to_string(index=False))
     if g.beta.nunique() > 1:
-        n = n.assign(bin=pd.cut(n.beta, [0, 0.8, 1.2, 2.0]))
+        n = n.assign(bin=pd.cut(n.beta, [0, 0.8, 1.2, 1.6, 2.0]))
         print("    size % by site's true beta:")
         print((n.groupby("bin", observed=True).apply(lambda h: pd.Series(
             {c: 100 * np.mean(np.abs(h.t) > h[c]) for c, _ in V if c in h} | {"n": len(h)}))).round(1).to_string())
