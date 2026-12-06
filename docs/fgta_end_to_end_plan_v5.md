@@ -638,7 +638,7 @@ The fBm β = 2.0 cell flagged in the local A17 study (8.5% with 200 replicates) 
 * **Options for the default, to choose after B1/B2:**
   * (a) M1, with the documented excess (about 1–3 pp at β ≥ 1);
   * (b) M0 for strict size control at a large power cost;
-  * (c) M1 tested at a reduced nominal level calibrated on the grid. A level of about 4% would bring the hot cells to about 5–6%; this needs its own run.
+  * (c) M1 tested at a reduced nominal level calibrated on the grid. Whether a level of about 4% brings the hot cells near 5% is untested and needs its own run.
 
 *Case B* (200 replicates, warp speed): size 4.5% (fGn β = 1.2) and 2.5% (spectral β = 0.8). Interval coverage at θ ∈ {1.5, 3}: percentile 90.5–95%, basic 91.5–95%. **Conditional on detection** (the case where an interval would be reported): percentile 94–97%, basic 90–95%. At θ = 0 the interval is meaningless (percentile 100%, basic 0–9%), and the root distribution is strongly skewed at small θ (2.5/97.5% roots −2.9/+1.0). Date within ±183 d of the truth: 64% / 98% at θ = 1.5 / 3 (fGn); 89% / 100% (spectral β = 0.8).
 
