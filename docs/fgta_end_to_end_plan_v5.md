@@ -618,6 +618,28 @@ The fBm β = 2.0 cell flagged in the local A17 study (8.5% with 200 replicates) 
 * **Gate 1 (§3.4)** requires every cell within [3.5%, 6.5%] at 3,000 replicates. At 500 replicates neither null can be certified. On these numbers M0 would fail low (β = 0.5) and M1 would fail high (gappy mask; probably β = 1.5).
 * **Decision deferred to parts B1/B2 (power).** If M1 keeps its threefold power gain, the candidate fix is a hybrid null: M1 nuisance parameters with β̂ = max(β̂_M0, β̂_M1). It would need its own size run on the two hot cells. If the power gain does not hold, revert the default to M0.
 
+**[A17] Follow-up: a third null, REML on the M1 contrasts (local, 2026-12-06; `null_params="m1r"`, `benchmarks/exploratory/null_m1r_probe.py`; 400 replicates per cell, the three nulls paired in the same replicates, MC SE 1.1 pp).** The covariance parameters are fitted by REML with the signal integrated out (objective `reml_m1`). Like M1, this does not absorb the trend; the intent was to remove M1's low β bias.
+
+| Cell | θ | M0 | M1 | M1-REML | χ² ref. | median β̂ M0 / M1 / M1-REML | 95% crit. M0 / M1 / M1-REML |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| spectral β = 1.0, gappy mask | 0 | 4.5% | 6.5% | 3.3% | 5.0% | 0.88 / 0.76 / 0.90 | 4.04 / 3.57 / 4.48 |
+| spectral β = 0.5 | 0 | 3.5% | 6.3% | 0.3% | 0.3% | 0.02 / 0.02 / 0.02 | 2.95 / 2.53 / 4.00 |
+| spectral β = 1.0 | 0 | 5.0% | 5.8% | 2.5% | 5.5% | 0.94 / 0.79 / 0.94 | 4.04 / 3.82 / 4.89 |
+| spectral β = 1.5 | 0 | 4.5% | 5.3% | 5.8% | 5.3% | 1.50 / 1.43 / 1.51 | 4.33 / 3.90 / 3.74 |
+| spectral β = 1.0 | 2 | 15.0% | **40.5%** | 22.0% | 41.8% | 1.53 / 0.77 / 0.97 | 5.68 / 3.89 / 5.07 |
+| spectral β = 1.0 | 3 | 37.3% | **82.5%** | 59.3% | 71.8% | 1.88 / 0.77 / 0.95 | 5.88 / 3.20 / 4.60 |
+
+* **M1-REML removes the β bias (β̂ 0.90–0.97 at β = 1 under every θ) but is too conservative:** 0.3% at β = 0.5 and 2.5% at β = 1.
+  * The REML fits often move to a heavier nugget and a rougher variogram (lower α_f), which raises the null critical value even where β̂ agrees with M0.
+  * The likelihood surface is weakly identified at N = 150: in single replicates, M0 and REML fits sit on the β or nugget bounds.
+  * Its power falls between the other two: 22/59% at θ = 2/3, against 15/37% for M0 and 41/83% for M1.
+* **M1, combining this probe with notebook 05 (900 replicates, MC SE 0.7 pp):** gappy mask 7.8%, β = 1.5 6.7%, β = 1.0 6.2%, β = 0.5 4.1%. It is mildly hot at β ≥ 1, not broken. It keeps by far the most power.
+* **Gate 1 (every cell within [3.5%, 6.5%]):** none of the three nulls would pass. M0 and M1-REML fail low, at β = 0.5 and in the M1-REML β = 1 cells. M1 fails high on the gappy mask.
+* **Options for the default, to choose after B1/B2:**
+  * (a) M1, with the documented excess (about 1–3 pp at β ≥ 1);
+  * (b) M0 for strict size control at a large power cost;
+  * (c) M1 tested at a reduced nominal level calibrated on the grid. A level of about 4% would bring the hot cells to about 5–6%; this needs its own run.
+
 *Case B* (200 replicates, warp speed): size 4.5% (fGn β = 1.2) and 2.5% (spectral β = 0.8). Interval coverage at θ ∈ {1.5, 3}: percentile 90.5–95%, basic 91.5–95%. **Conditional on detection** (the case where an interval would be reported): percentile 94–97%, basic 90–95%. At θ = 0 the interval is meaningless (percentile 100%, basic 0–9%), and the root distribution is strongly skewed at small θ (2.5/97.5% roots −2.9/+1.0). Date within ±183 d of the truth: 64% / 98% at θ = 1.5 / 3 (fGn); 89% / 100% (spectral β = 0.8).
 
 *Scaling breaks* (100 replicates per scenario, MC SE 2.2 pp):
