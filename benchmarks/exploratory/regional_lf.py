@@ -3,6 +3,7 @@
 Usage:
   python benchmarks/exploratory/regional_lf.py regions N_REGIONS [SCENARIO_LETTERS]   (writes $OUT)
   python benchmarks/exploratory/regional_lf.py lengths N_REGIONS [BETAS]              (writes $OUT)
+  python benchmarks/exploratory/regional_lf.py freq N_REPS [BETAS]                   (writes $OUT)
   python benchmarks/exploratory/regional_lf_summary.py FILE.csv
 
 Per site: OLS trend estimate th = a'y and QL placebo projections p = W'y (frequency-ordered slow
@@ -38,7 +39,8 @@ EPS = 0.25
 
 
 def design(t):
-    X0 = build_nuisance_design(t, harmonics=2)
+    # one harmonic for quarterly sampling: the 2/yr sine is (nearly) degenerate there
+    X0 = build_nuisance_design(t, harmonics=1 if np.median(np.diff(t)) > 60 else 2)
     s = t - t.mean(); s = s / (s.max() - s.min())       # unit total change over the record
     X = np.column_stack([X0, s])
     a = np.linalg.pinv(X)[-1]
@@ -157,6 +159,13 @@ def region(args):
         noise = np.sqrt(1 - f) * e + np.sqrt(f) * rng.standard_normal(t.size)
         u = (t - t.min()) / (t.max() - t.min())
         y = thetas[k] * D["s"] + noise + scen.get("hump", 0.0) * np.sin(np.pi * u)
+        if scen.get("season_jitter", 0.0) > 0:          # seasonal cycle whose amplitude and phase vary by year
+            yr = np.floor(t / 365.25).astype(int); ny = yr.max() + 1
+            amp = scen["season_jitter"] * (1 + 0.3 * rng.standard_normal(ny))
+            ph = 0.5 * rng.standard_normal(ny)
+            y = y + amp[yr] * np.cos(2 * np.pi * t / 365.25 - ph[yr])
+        if scen.get("round_step", 0.0) > 0:             # laboratory reporting resolution
+            y = np.round(y / scen["round_step"]) * scen["round_step"]
         p = D["W"].T @ y
         lls.append(site_loglik(p, D["S"])); TPs.append(D["TP"]); tabs.append(D["tab"])
         rows.append(dict(scen=scen["name"], reg=reg, k=k, beta=betas[k], theta=thetas[k],
@@ -201,6 +210,32 @@ def region_lengths(args):
     return rows
 
 
+FREQS = {"quarterly": 13, "monthly": 4, "fortnightly": 2, "weekly": 1}   # every k-th weekly sample
+FREQ_YEARS = (12.5, 20.0, 25.0, 30.0)
+
+
+def site_freq(args):
+    """Sampling frequency vs record length: one site, all designs from one weekly 30-year series."""
+    beta, rep = args
+    rng = np.random.default_rng(15485863 * rep + int(round(100 * beta)))
+    tw = np.arange(0.0, 30 * 365.25, 7.0)
+    e = G.generate("spectral", tw, beta, rng=rng)
+    f = rng.uniform(0.0, 0.4)
+    x = np.sqrt(1 - f) * e + np.sqrt(f) * rng.standard_normal(tw.size)
+    sd10 = float(np.std(x[tw < 3652.5]))
+    rows = []
+    for fname, kk in FREQS.items():
+        for yrs in FREQ_YEARS:
+            idx = np.arange(0, tw.size, kk); idx = idx[tw[idx] < yrs * 365.25]
+            t = tw[idx]; D = objects(("freq", fname, yrs), t)
+            p = D["W"].T @ x[idx]
+            ll = site_loglik(p, D["S"]); Ws = np.exp(ll - ll.max()); Ws /= Ws.sum()
+            rows.append(dict(beta=beta, rep=rep, freq=fname, years=yrs, n=t.size,
+                             T_yr=(t.max() - t.min()) / 365.25, sd10=sd10, num=float(D["a"] @ x[idx]),
+                             den=float(np.sqrt(np.mean(p[:Q] ** 2))), c_single_bayes=mixture_crit(Ws, D["TP"])))
+    return rows
+
+
 SCEN = [
     dict(name="A_beta1.0", beta=1.0),
     dict(name="B_beta1.0_sd0.2", beta=1.0, beta_sd=0.2),
@@ -212,6 +247,9 @@ SCEN = [
     dict(name="H_beta1.0_corr0.6", beta=1.0, corr=0.6),
     dict(name="I_beta1.0_jittered_masks", beta=1.0, mask="jittered_gaps", nsim=6000),
     dict(name="J_beta1.0_sd0.3", beta=1.0, beta_sd=0.3),
+    dict(name="K_beta1.0_season_jitter", beta=1.0, season_jitter=1.0),
+    dict(name="L_beta1.0_round0.5", beta=1.0, round_step=0.5),
+    dict(name="M_beta1.0_round1.0", beta=1.0, round_step=1.0),
 ]
 
 if __name__ == "__main__":
@@ -224,10 +262,14 @@ if __name__ == "__main__":
         sc = [s for s in SCEN if only is None or s["name"][0] in only]
         jobs = [(s, r) for s in sc for r in range(nreg if s.get("K", 30) == 30 else 3 * nreg)]
         fn = region
-    else:
+    elif mode == "lengths":
         betas = [float(b) for b in sys.argv[3].split(",")] if len(sys.argv) > 3 else [0.5, 0.8, 1.0, 1.2, 1.5]
         jobs = [(b, r, 30) for b in betas for r in range(nreg)]
         fn = region_lengths
+    else:                                   # freq: nreg = replicates per beta
+        betas = [float(b) for b in sys.argv[3].split(",")] if len(sys.argv) > 3 else [0.5, 1.0, 1.5]
+        jobs = [(b, r) for b in betas for r in range(nreg)]
+        fn = site_freq
     t0 = time.time(); allrows = []
     with ProcessPoolExecutor(4) as ex:
         for i, rows in enumerate(ex.map(fn, jobs, chunksize=1)):
