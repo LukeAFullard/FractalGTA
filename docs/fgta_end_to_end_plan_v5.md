@@ -27,7 +27,7 @@
 > | A14 | §3.3 competitors | OU/CAR(1)-GLS and Mann–Kendall/Seasonal Kendall across the full β range |
 > | A15 | §3.1; §3.3 budget; App. A L4 | Compute plan: single-threaded BLAS, Householder projection, α_f collapse, pilot-before-grid, daily-burst mask |
 > | A16 | §2.1 τ0; §3.3 (new cells); App. A L5 | For β < 1, fixed τ0 biases β (model limitation); aliasing limits β from grab samples; β < 1 does not by itself validate Mann–Kendall; trend-SE sensitivity across the β interval as a per-record diagnostic |
-> | A17 | §2.3 Case A Mode B; App. C | Bootstrap null simulated from the M1 (trend-fitted) nuisance estimates by default; the M0 null loses most of the power |
+> | A17 | §2.3 Case A Mode B; App. C | Bootstrap null simulated from the M1 (trend-fitted) nuisance estimates by default; the M0 null loses most of the power (confirmed by notebook 05: at β = 0.5 M0 power stays at 1–14% up to θ = 4). Case A size gate open: M1 runs 6–8% at β 1–1.5; basic bootstrap interval reported |
 
 **Objective:** Build, mathematically verify, and benchmark an open-source continuous-time statistical framework for trend detection, step-change localization, and attribution in irregularly sampled, persistent ($1/f^\beta$) environmental time series.
 
@@ -635,10 +635,47 @@ The fBm β = 2.0 cell flagged in the local A17 study (8.5% with 200 replicates) 
   * Its power falls between the other two: 22/59% at θ = 2/3, against 15/37% for M0 and 41/83% for M1.
 * **M1, combining this probe with notebook 05 (900 replicates, MC SE 0.7 pp):** gappy mask 7.8%, β = 1.5 6.7%, β = 1.0 6.2%, β = 0.5 4.1%. It is mildly hot at β ≥ 1, not broken. It keeps by far the most power.
 * **Gate 1 (every cell within [3.5%, 6.5%]):** none of the three nulls would pass. M0 and M1-REML fail low, at β = 0.5 and in the M1-REML β = 1 cells. M1 fails high on the gappy mask.
-* **Options for the default, to choose after B1/B2:**
+* **Options for the default** (settled after B1/B2, below: (a), with (c) as the next fix to try):
   * (a) M1, with the documented excess (about 1–3 pp at β ≥ 1);
   * (b) M0 for strict size control at a large power cost;
   * (c) M1 tested at a reduced nominal level calibrated on the grid. Whether a level of about 4% brings the hot cells near 5% is untested and needs its own run.
+
+**[A17] Notebook 05, parts B1 and B2: Case A power and interval coverage (Colab, 2026-12-06; spectral generator, monthly N = 150; 300 replicates per cell, MC SE ≤ 2.9 pp for power and 1.3 pp for 95% coverage).** θ is the total change over the record in noise SDs. "Adj." is size-adjusted power: the critical value is the 95% point of the same statistic in the matching θ = 0 cell of parts A1/A2. It is an oracle benchmark, not a usable test.
+
+| Cell | θ | M0 null | M1 null | χ² ref. | Adj. FGTA | Adj. OU-GLS | Adj. MK | FGTA CI coverage: percentile / basic / studentized / Wald | OU-GLS CI | median β̂ M0 / M1 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| β = 0.5, ramp | 1 | 1.0% | **78.7%** | 37.0% | 83.0% | 82.0% | 92.0% | 97.0 / 96.7 / 94.0 / 93.3 | 94.3 | 2.90 / 0.02 |
+| | 2 | 4.0% | **98.7%** | 93.7% | 99.0% | 99.3% | 100% | 96.3 / 97.3 / 96.3 / 96.3 | 97.0 | 2.90 / 0.02 |
+| | 3 | 6.7% | **99.7%** | 97.0% | 100% | 100% | 100% | 97.0 / 97.0 / 97.0 / 95.0 | 95.3 | 2.90 / 0.02 |
+| | 4 | 13.7% | **99.3%** | 98.0% | 100% | 100% | 100% | 96.7 / 96.0 / 96.3 / 95.0 | 96.3 | 2.90 / 0.02 |
+| β = 1.0, ramp | 1 | 11.0% | 19.3% | 13.3% | 13.0% | 13.3% | 19.7% | 97.7 / 97.7 / 82.7 / 86.0 | 82.3 | 1.07 / 0.78 |
+| | 2 | 13.7% | **41.0%** | 42.0% | 37.3% | 38.7% | 56.0% | 90.0 / 93.0 / 85.3 / 85.3 | 78.3 | 1.52 / 0.78 |
+| | 3 | 24.0% | **80.0%** | 75.7% | 72.7% | 71.0% | 91.7% | 94.7 / 93.7 / 79.0 / 81.3 | 74.7 | 1.89 / 0.75 |
+| | 4 | 53.7% | **89.7%** | 87.7% | 83.0% | 85.7% | 100% | 95.3 / 96.3 / 86.3 / 86.7 | 79.7 | 2.12 / 0.76 |
+| β = 1.0, step | 1 | 55.3% | 55.7% | 56.3% | 53.0% | 38.3% | 33.7% | 93.7 / 94.3 / 88.7 / 88.3 | 82.7 | 1.34 / 0.80 |
+| | 2 | 95.3% | 96.3% | 97.0% | 96.3% | 93.7% | 89.0% | 91.3 / 90.7 / 84.0 / 84.7 | 79.3 | 1.66 / 0.82 |
+| | 3 | 100% | 100% | 100% | 100% | 100% | 99.3% | 94.0 / 94.7 / 89.0 / 86.7 | 77.7 | 1.76 / 0.83 |
+| β = 1.5, ramp | 1 | 3.3% | 5.7% | 5.0% | 4.0% | 4.3% | 6.7% | 100 / 99.7 / 91.0 / 89.7 | 68.7 | 1.53 / 1.44 |
+| | 2 | 7.7% | 18.3% | 12.3% | 10.7% | 11.0% | 16.7% | 99.7 / 99.0 / 87.7 / 86.7 | 65.0 | 1.56 / 1.46 |
+| | 3 | 21.0% | 15.0% | 21.3% | 19.0% | 16.3% | 23.0% | 99.7 / 99.3 / 90.3 / 90.3 | 71.7 | 1.64 / 1.45 |
+| | 4 | 30.7% | 29.0% | 30.3% | 25.3% | 25.0% | 33.7% | 100 / 99.7 / 89.3 / 90.7 | 66.0 | 1.71 / 1.45 |
+
+Raw (not size-adjusted) rejection rates of the competitors at these cells: OU-GLS 33–100%, MK and SK 71–100%. Their false-positive rates at the same β are 18–33% (OU-GLS) and 45–88% (MK/SK) (parts A1/A2), so these are not detections.
+
+* **The M0 null fails at β = 0.5.** Under any trend, β̂_M0 runs to the upper bound (2.90): the trend is read as extreme persistence. Power then stays at 1–14% for trends of 1–4 noise SDs, while every other method detects 79–100%. At β = 1 the M0 null keeps about half of M1's power (θ = 2: 14% against 41%; θ = 3: 24% against 80%).
+* **The M1 null attains the size-adjusted (oracle) power of FGTA's LR** at β ≤ 1, within MC error or above it. Its excess at θ = 2–3 matches its 1–2 pp size excess at β = 1.
+* **At β = 1.5 the ramp is barely detectable by any valid test** (θ = 4: about 30%), as the record-length study predicted. M0 and M1 coincide there because β̂ is the same under both fits.
+* **Mann–Kendall's rank statistic is a stronger ramp detector than the LR once its critical value is corrected** (oracle size-adjusted power at β = 1: 56% against 37% at θ = 2; 92% against 73% at θ = 3). No feasible test has that correction: the raw MK runs at about 50% false positives at β = 1. This points to the LR's power deficit coming from estimating ψ at N = 150, and leaves a correctly calibrated rank test as an open direction. For the step signal the LR is far stronger than MK (θ = 1: 53% against 34%).
+* **Interval coverage (FGTA, under M1-fitted bootstrap):**
+  * Percentile and basic intervals cover 90.0–97.7% at β ≤ 1, ramp and step. The low cells are θ = 2 (90.0% percentile, β = 1 ramp) and the step at θ = 2 (90.7–91.3%).
+  * At β = 1.5 they over-cover (99–100%).
+  * The studentized and Wald intervals under-cover at β ≥ 1 (79–91%), and the OU-GLS interval does too (65–83%).
+  * The basic interval is the most even: 90.7–97.7% where β ≤ 1.
+* **Decision (A17, final): the M1 null stays the default** (`null_params="m1"`).
+  * M0 cannot be the default: it destroys power at β < 1, the regime where the test is otherwise strongest.
+  * The cost of M1 is a documented size excess: about 6–8% at β 1–1.5 on monthly and gappy masks (900 replicates), against a 3.5–6.5% gate. Gate 1 therefore remains **open** for Case A.
+  * The candidate fix to try first is a reduced nominal level calibrated on the grid (option (c) above). M1-REML is not that fix: it is too conservative.
+* **Interval to report for Case A: basic bootstrap under M1.** Percentile is the alternative. Coverage is 91–98% for β ≤ 1 and conservative at β = 1.5. Gate 2's [93.5%, 96.5%] band, which is defined for Mode A credible intervals but is the natural target here too, is missed in 6 of 11 cells at β ≤ 1 and in all four cells at β = 1.5. Most misses are over-coverage (96.7–97.7%, within about 2 MC SE). The under-coverage is at θ = 2: 93.0% for the ramp and 90.7% for the step. Studentized and Wald intervals are not reported.
 
 *Case B* (200 replicates, warp speed): size 4.5% (fGn β = 1.2) and 2.5% (spectral β = 0.8). Interval coverage at θ ∈ {1.5, 3}: percentile 90.5–95%, basic 91.5–95%. **Conditional on detection** (the case where an interval would be reported): percentile 94–97%, basic 90–95%. At θ = 0 the interval is meaningless (percentile 100%, basic 0–9%), and the root distribution is strongly skewed at small θ (2.5/97.5% roots −2.9/+1.0). Date within ±183 d of the truth: 64% / 98% at θ = 1.5 / 3 (fGn); 89% / 100% (spectral β = 0.8).
 

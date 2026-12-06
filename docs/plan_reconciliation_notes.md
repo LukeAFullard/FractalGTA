@@ -23,13 +23,18 @@ The same amendment numbers mean different things in the two lines, so one series
 | A14 | OU-GLS and Mann–Kendall/Seasonal Kendall competitors | Beta(0.5, 1.5) nugget prior; two-tier gate 2; pilots |
 | A15 | Compute plan (single-thread BLAS, Householder, burst mask) | Mask-invariant high-frequency cutoff for DGPs; Lennartz & Bunde to regular-grid sub-benchmark |
 | A16 | β < 1 on grab samples: aliasing, τ0 bias, Mann–Kendall | Flow covariate filters; modulated seasonality; Δ_ref guard |
-| A17 | Case A bootstrap null from the M1 fit (provisional) | Colab GPU budget; Mode A amortization |
+| A17 | Case A bootstrap null from the M1 fit (confirmed by notebook 05; size gate still open) | Colab GPU budget; Mode A amortization |
 | A18 | — | τ0 marginalized on bursts (fixed 1 d for monthly); Case B per-replicate conditional bootstrap (pooled warp speed off by 6.0 pp at β = 2.0) |
 | A19 | — | 1.5 h DGP cutoff; τ0 grid [0.01, 2] d; keeps the M0 ("null-MLE") bootstrap because the ψ̂₁ bootstrap gave 8.0% size at low β |
 
 ## Conflicts that need evidence, not a choice
 
 1. **Case A bootstrap null (audit A17 vs Stage 2 A19).** Audit line: an M1 null gives 3× power at θ = 2–3 with mean null size 5.4% (200 replicates; one cell at 8.5%). Stage 2 line: a ψ̂₁ null gave 8.0% size at low β, with DGP, mask and replicate count unrecorded. *Resolved by:* notebook 05 parts A1/A2/B1/B2, which score both nulls in every cell.
+   * **Result (2026-12-06):**
+     * The M1 null holds 1.4–5.6% at low β (β = 0.5 on three generators); it is not oversized there.
+     * It runs 6–8% at β 1–1.5.
+     * The M0 null holds size (≤ 5.4%) but loses almost all power at β = 0.5 (1–14% up to θ = 4 noise SDs; β̂_M0 hits the upper bound).
+   * **Audit decision:** keep M1, document the excess, leave gate 1 open (plan A17). The Stage 2 line's A19 reason does not reproduce in these cells. Its own DGP/mask should be re-run to see whether the 8.0% comes from a cell not covered here.
 2. **Case B interval (audit A11 vs Stage 2 A12).** Audit line: the percentile interval covered 94–97% *conditional on detection* in the pilot, so report it only when a step is detected. Stage 2 line: remove it as invalid. *Resolved by:* notebook 05 part C (coverage given detection, 400 replicates); then decide whether the Stage 2 conditional/simultaneous intervals replace it or are reported alongside.
 3. **Pooled warp-speed bootstrap for Case B (audit pilot vs Stage 2 A18).** The Stage 2 line found a 6.0 pp error at β = 2.0; the audit pilot used warp speed at β = 1.2 and 0.8. Notebook 05 part E checks only β = 1.2 with 40 replicates, which is too few to detect a few-point error. *Needed:* a full-bootstrap check at β = 2.0 if Case B warp-speed numbers are to be reported.
 4. **α_f domain (audit A9 vs Stage 2 A10).** [0.25, 2] vs α_min = 0.75. These are compatible only if the audit's extension is restricted to the verified region. *Needed:* check the Stage 2 reason (multi-year crossover distortion) against the audit's β-recovery results.

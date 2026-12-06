@@ -711,15 +711,18 @@ def fit_case_a_frequentist(
     """Case A frequentist profile-LR test on common z0 with parametric bootstrap (Amendment A4).
 
     null_params : covariance parameters used to simulate the null (theta = 0) for the p-value.
-        "m1" (default, provisional until the notebook 05 size runs): the unrestricted fit (signal in
+        "m1" (default; confirmed by notebook 05, plan A17): the unrestricted fit (signal in
         the mean), consistent under both hypotheses.
+        Notebook 05 (12 null cells x 500 reps): size 1.4-8.8%, mean 5.1%; about 6-8% at
+        beta 1-1.5 (900 reps), so Case A size gate 1 is still open.
         "m0": the restricted fit. Under an alternative it absorbs the trend as extra persistence
-        (beta_M0 inflated), which inflates the bootstrap critical value: at beta = 1, monthly,
-        theta = 1/2/3 the M0 null rejected 13/10/26% vs 21/31/78% for M1, with null size averaged
-        over 7 cells of 3.4% (M0) and 5.4% (M1), 200 reps each (plan Appendix C, A17).
-        "m1r" (exploratory, notebook 05 follow-up): covariance parameters by REML on the M1
-        contrasts (the signal integrated out, objective "reml_m1"), scale rss1 / (m0 - 1). Like
-        "m1" it does not absorb the trend; unlike the profile M1 fit it does not bias beta low.
+        (beta_M0 inflated), which inflates the bootstrap critical value. Notebook 05: size
+        0.6-5.4%, but at beta = 0.5 beta_M0 runs to the upper bound and power stays at 1-14% for
+        trends of 1-4 noise SDs (M1: 79-100%); at beta = 1, theta = 2/3: 14/24% vs 41/80%.
+        "m1r" (exploratory): covariance parameters by REML on the M1 contrasts (the signal
+        integrated out, objective "reml_m1"), scale rss1 / (m0 - 1). It removes the low beta bias
+        of "m1" but is too conservative (0.3-5.8% size) and loses power (beta = 1, theta = 2/3:
+        22/59%); plan Appendix C, A17.
         "both": draws from the M0 and M1 nulls; `p_value_boot` uses M0 and `p_value_boot_m1` M1.
         "all": as "both", plus the M1-REML null in `p_value_boot_m1r` (for calibration studies).
 
