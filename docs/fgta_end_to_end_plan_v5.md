@@ -649,7 +649,14 @@ These match the A13 prediction (steepening below 1/yr is anti-conservative, flat
 | Irregular, site-specific masks (480 null sites, ±1.0 pp) | 4.0% | 2.5% | 3.5% | 2.3% | 49% |
 | β ~ N(1, 0.3²): all sites | 5.6% | 4.9% | 4.9% | 4.0% | 46% |
 | β ~ N(1, 0.3²): sites with β > 1.2 (299) | 10.4% | 9.7% | 8.0% | 7.7% | — |
+| Seasonal cycle varies year to year (amplitude ×(1 + 0.3 z), phase sd 0.5 rad) | 4.2% | 2.8% | 5.0% | 2.2% | 39% |
+| Values rounded to 0.5 noise SD | 5.3% | 4.1% | 5.2% | 3.3% | 49% |
+| Values rounded to 1.0 noise SD | 4.8% | 3.4% | 4.7% | 3.2% | 47% |
 
+* Realism checks (2026-12-06), against the baseline (β = 1.0, common: power at θ = 2 of 53% regional EB, 45% EB + β uncertainty, 39% site alone):
+  * Reporting resolution (rounding) changes nothing.
+  * Year-to-year variation in the seasonal cycle is not absorbed by the fixed harmonics. It leaks into the placebos as apparent persistence: the regional β estimate is 1.42 instead of 1.0 and the oracle plug-in is 13% hot.
+  * The regional and site-alone critical values stay at or below 5%. The cost is power: at θ = 2, 47% regional EB and 38% EB + β uncertainty.
 * Correlated noise and irregular masks are handled. Strong correlation (60%) reduces the effective number of sites, and the regional versions run 1–2 pp hot.
 * **Sites more persistent than their region remain under-protected, and none of the fixes tried removes this.** The fixes were a joint EB prior over (β, white share), a contaminated prior (25% flat), and the larger of the regional and site-alone critical values. The max rule helps only partly, at the power of the site-alone method. The site-alone Bayesian critical value is itself 6.5–8% for these sites. A posterior-predictive critical value is calibrated on average over the prior, not for each β, and a single record carries too little record-scale information to flag its own excess persistence. Routes not yet tried: priors informed by catchment or solute covariates (more homogeneous groups), and a site-level worst case over its own β interval, which recovers frequentist control at a large power cost.
 * Shared regional non-trend signals (scenario C): not fixed. Whether a common slow signal should count as noise depends on the question. For an absolute site trend, common random variability *is* noise, and the method's conservatism is then the correct price. For a site trend relative to its region, the common mode should be removed from both the trend contrast and the placebos (a differential, BACI-like test; Stage 2 line).
