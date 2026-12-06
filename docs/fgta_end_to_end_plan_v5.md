@@ -598,7 +598,7 @@ Averaged over the seven null cells, size was 3.4% (M0) and 5.4% (M1). Under M1 t
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | spectral β = 0.5 | 0.6% | 2.4% | 0.2% | 0.02 / 0.02 | 3.4% | 4.8% | 5.4% |
 | spectral β = 1.0 | 4.6% | 6.6% | 5.8% | 0.94 / 0.76 | 21% | 54% | 49% |
-| spectral β = 1.0, step | 3.2% | 5.0% | 5.7% | 0.91 / 0.81 | 20% | 53% | 50% |
+| spectral β = 1.0, step | 3.8% | 5.0% | 5.8% | 0.90 / 0.81 | 20% | 53% | 50% |
 | spectral β = 1.0, gappy mask | 5.4% | **8.8%** | 7.2% | 0.94 / 0.78 | 18% | 50% | 45% |
 | spectral β = 1.5 | 5.2% | **7.8%** | 6.8% | 1.51 / 1.44 | 32% | 79% | 78% |
 | spectral β = 2.0 | 5.4% | 4.4% | 5.6% | 2.04 / 1.98 | 30% | 88% | 87% |
@@ -608,11 +608,11 @@ Averaged over the seven null cells, size was 3.4% (M0) and 5.4% (M1). Under M1 t
 | OU, β = 0.5 equivalent | 1.0% | 2.6% | 0.6% | 0.02 / 0.02 | 4.6% | 7.4% | 6.8% |
 | OU, β = 1.0 equivalent | 3.8% | 5.6% | 4.6% | 0.91 / 0.75 | 18% | 52% | 50% |
 | OU, β = 1.5 equivalent | 4.2% | 5.6% | 5.6% | 1.49 / 1.42 | 33% | 81% | 80% |
-| **Mean over 12 cells** | **3.6%** | **5.1%** | 4.3% | | | | |
+| **Mean over 12 cells** | **3.7%** | **5.1%** | 4.3% | | | | |
 
 The fBm β = 2.0 cell flagged in the local A17 study (8.5% with 200 replicates) is 5.6% here.
 
-* **The M0 null is never above nominal (max 5.4%) but is conservative:** mean −1.4 pp, and 0.6–3.4% at β = 0.5.
+* **The M0 null is never above nominal (max 5.4%) but is conservative:** mean −1.3 pp, and 0.6–3.4% at β = 0.5.
 * **The M1 null is right on average (5.1%) but spreads more than Monte Carlo error allows.** Two cells are hot: the gappy mask (8.8%, 3.8 SE) and spectral β = 1.5 (7.8%, 2.8 SE). Two are cold: fGn β = 1.5 (1.4%) and β = 0.5 (2.4–2.6%).
 * **Cause:** β̂ under M1 is low (0.75–0.81 at β = 1, against 0.91–0.94 under M0) because the trend fit absorbs low-frequency power. The M1 null is therefore not persistent enough, and the gappy mask makes this worse.
 * **Gate 1 (§3.4)** requires every cell within [3.5%, 6.5%] at 3,000 replicates. At 500 replicates neither null can be certified. On these numbers M0 would fail low (β = 0.5) and M1 would fail high (gappy mask; probably β = 1.5).
