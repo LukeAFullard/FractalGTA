@@ -249,6 +249,79 @@ def eval_common_z0_stats(
     return out
 
 
+def eval_common_z0_stats_zeta_grid(
+    lag_matrix: np.ndarray,
+    Q0: np.ndarray,
+    z0: np.ndarray,
+    s0_tilde: np.ndarray,
+    beta: float,
+    alpha_f: float,
+    zetas: np.ndarray,
+    tau0: float = 1.0,
+    delta_ref: float = 30.0,
+    cond_limit: float = 1e10,
+) -> list[dict[str, float]]:
+    """`eval_common_z0_stats` with a signal, for many zeta at fixed (beta, alpha_f), in one eigensolve.
+
+    V0(zeta) = A + rho(zeta) I with A = -Q^T Gamma Q, so with A = U diag(lam) U^T every quadratic
+    form and log-determinant is a sum over (lam + rho). Exact up to rounding (the eigensolver is at
+    least as stable as the Cholesky path). The condition number is the 2-norm ratio of the extreme
+    eigenvalues (the Cholesky path estimates the 1-norm one with dpocon). A node whose smallest
+    shifted eigenvalue is not positive falls back to `eval_common_z0_stats` (jitter ladder).
+    """
+    Gamma = boxcox_variogram(lag_matrix, beta=beta, alpha_f=alpha_f, tau0=tau0)
+    A = -(Q0.T @ (Gamma @ Q0))
+    A = 0.5 * (A + A.T)
+    lam, U = linalg.eigh(A, check_finite=False)
+    uz = U.T @ z0
+    us = U.T @ s0_tilde
+    uz2, us2, usz = uz * uz, us * us, us * uz
+    s_norm2 = float(s0_tilde @ s0_tilde)
+    if s_norm2 <= 1e-24:
+        raise ValueError("Signal vector s lies inside the nuisance column space X_0")
+    m0 = z0.shape[0]
+    m1 = m0 - 1
+    gamma_ref = float(boxcox_variogram(delta_ref, beta=beta, alpha_f=alpha_f, tau0=tau0))
+    out: list[dict[str, float]] = []
+    for zt in np.asarray(zetas, dtype=np.float64):
+        rho = float(np.exp(zt) * gamma_ref)
+        d = lam + rho
+        dmin = float(d[0])
+        if not dmin > 0.0:
+            out.append(eval_common_z0_stats(lag_matrix, Q0, z0, s0_tilde, beta, alpha_f, float(zt),
+                                            tau0=tau0, delta_ref=delta_ref, cond_limit=cond_limit))
+            continue
+        inv = 1.0 / d
+        logdet0 = float(np.sum(np.log(d)))
+        rss0 = float(uz2 @ inv)
+        if rss0 <= 0.0:
+            raise ValueError("Non-positive RSS0 encountered")
+        D = float(us2 @ inv)
+        theta_hat = float((usz @ inv) / D)
+        rss1 = max(rss0 - (theta_hat * theta_hat) * D, 1e-30 * rss0)
+        logdet1 = logdet0 + np.log(D) - np.log(s_norm2)
+        cond = float(d[-1] / dmin)
+        out.append({
+            "logdet0": logdet0,
+            "rss0": rss0,
+            "loglik_z0_m0": float(-0.5 * logdet0 - 0.5 * m0 * np.log(rss0 / m0)),
+            "jitter": 0.0,
+            "jitter_flagged": 0.0,
+            "cond_pocon": cond,
+            "rcond": 1.0 / cond,
+            "ill_conditioned": float(cond > cond_limit),
+            "D": D,
+            "theta_hat": theta_hat,
+            "rss1": rss1,
+            "r2": float(np.clip(((theta_hat * theta_hat) * D) / rss0, 0.0, 1.0 - 1e-15)),
+            "se_cond": float(np.sqrt(rss1 / (m1 * D))),
+            "logdet1": float(logdet1),
+            "loglik_reml_m1": float(-0.5 * logdet1 - 0.5 * m1 * np.log(rss1)),
+            "loglik_z0_m1": float(-0.5 * logdet0 - 0.5 * m0 * np.log(rss1 / m0)),
+        })
+    return out
+
+
 def profile_alpha_f(
     lag_matrix: np.ndarray,
     Q0: np.ndarray,

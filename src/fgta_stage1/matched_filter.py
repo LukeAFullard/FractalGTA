@@ -11,6 +11,7 @@ from .reml import (
     build_contrast_space,
     build_nuisance_design,
     eval_common_z0_stats,
+    eval_common_z0_stats_zeta_grid,
     eval_signal_given_factorization,
     extract_cholesky_lower,
     factorize_intrinsic_cov,
@@ -453,8 +454,13 @@ def fit_case_a_bayesian(
     n_gl_fine: int = 13,
     fixed_alpha_f: float | None = None,
     auto_refine: bool = True,
+    fast_zeta: bool = True,
 ) -> CaseAResult:
     """Signal-consistent Case A Bayesian matched filter with inner GL alpha_f integration.
+
+    fast_zeta: evaluate all zeta nodes of a (beta, alpha_f) pair from one eigendecomposition
+    (`eval_common_z0_stats_zeta_grid`; same numbers to rounding, several times faster). False uses
+    one Cholesky factorization per node (the original path, kept for verification).
 
     Integrates over (beta, zeta, alpha_f) using non-overlapping composite Simpson panels
     (with forced corner break at beta = 1.20) and inner Gauss-Legendre quadrature over
@@ -541,6 +547,14 @@ def fit_case_a_bayesian(
                     half_width=(0.20 if split_alpha else None),
                 )
 
+            if fast_zeta:
+                grid_stats = [
+                    eval_common_z0_stats_zeta_grid(
+                        lag, cs0.Q, z0, s0, b_fval, float(af), z_nodes, tau0=tau0, delta_ref=delta_ref
+                    )
+                    for af in af_nodes
+                ]
+
             for iz, zt in enumerate(z_nodes):
                 zt_fval = float(zt)
                 lp_z = log_prior_zeta_beta(zt_fval, a_f=a_f, b_f=b_f)
@@ -548,17 +562,20 @@ def fit_case_a_bayesian(
                 node_log_terms = np.empty(af_nodes.size, dtype=np.float64)
 
                 for ia, (af, waf) in enumerate(zip(af_nodes, af_weights)):
-                    st = eval_common_z0_stats(
-                        lag,
-                        cs0.Q,
-                        z0,
-                        s0,
-                        b_fval,
-                        float(af),
-                        zt_fval,
-                        tau0=tau0,
-                        delta_ref=delta_ref,
-                    )
+                    if fast_zeta:
+                        st = grid_stats[ia][iz]
+                    else:
+                        st = eval_common_z0_stats(
+                            lag,
+                            cs0.Q,
+                            z0,
+                            s0,
+                            b_fval,
+                            float(af),
+                            zt_fval,
+                            tau0=tau0,
+                            delta_ref=delta_ref,
+                        )
                     if st["jitter_flagged"] > 0.5:
                         n_jittered += 1
                     if st["ill_conditioned"] > 0.5:

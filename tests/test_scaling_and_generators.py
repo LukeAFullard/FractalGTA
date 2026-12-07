@@ -200,3 +200,18 @@ def test_case_a_null_params_all_adds_reml_null() -> None:
     assert fa.lr_boot_draws_m1.shape == (2,) and fa.lr_boot_draws_m1r.shape == (2,)
     assert 0.0 < fa.p_value_boot_m1r <= 1.0 and fa.beta_hat_m1r is not None
     assert fr.lr_boot_draws.shape == (2,) and fr.lr_boot_draws_m1r is None
+
+
+def test_case_a_bayesian_fast_zeta_matches_cholesky_path() -> None:
+    from fgta_stage1.matched_filter import fit_case_a_bayesian
+    rng = np.random.default_rng(21)
+    t = np.arange(60, dtype=np.float64) * 30.0
+    s = (t - t.mean()) / (t.max() - t.min())
+    y = 1.5 * s + G.generate("spectral", t, 0.9, rng=rng)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        a = fit_case_a_bayesian(t, y, s, harmonics=1, n_gl_coarse=3, n_gl_fine=5, auto_refine=False, fast_zeta=True)
+        b = fit_case_a_bayesian(t, y, s, harmonics=1, n_gl_coarse=3, n_gl_fine=5, auto_refine=False, fast_zeta=False)
+    assert abs(a.theta_median - b.theta_median) < 1e-8
+    assert max(abs(a.cri_95[0] - b.cri_95[0]), abs(a.cri_95[1] - b.cri_95[1])) < 1e-8
+    assert abs(a.p_tail - b.p_tail) < 1e-9 and abs(a.beta_mean - b.beta_mean) < 1e-8
