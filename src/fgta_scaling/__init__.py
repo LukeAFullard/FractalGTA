@@ -2,6 +2,9 @@
 
 Primary API
 -----------
+- ``estimate_beta`` -> ``BetaEstimate``: single-slope beta with a likelihood-ratio interval,
+  posterior, and a status saying whether the record determines beta (recommended for beta);
+  ``pool_beta_estimates`` for empirical-Bayes pooling across sites.
 - ``estimate_scaling`` -> ``ScalingAssessment``: recommended production workflow
   pairing ``estimate_reml_bochner_gp`` (Gaussian or Student-t ``robust=True``)
   with the fast ``estimate_regularized_sf`` cross-check and agreement triage.
@@ -19,6 +22,7 @@ Diagnostic & Benchmark Utilities
   ``make_irregular_mask``, ``simulate_continuous_psd``.
 """
 
+from .beta_inference import BetaEstimate, PooledBeta, estimate_beta, pool_beta_estimates
 from .mad_haar import compute_mad_haar_curve, estimate_mad_haar
 from .multitaper_nufft import compute_irregular_multitaper_psd, estimate_multitaper_nufft
 from .psd_models import (
@@ -46,6 +50,10 @@ from .types import (
 from .workflow import ScalingAssessment, estimate_scaling
 
 __all__ = [
+    "BetaEstimate",
+    "PooledBeta",
+    "estimate_beta",
+    "pool_beta_estimates",
     "BilinearScalingResult",
     "BochnerQuadratureGrid",
     "DAYS_PER_YEAR",

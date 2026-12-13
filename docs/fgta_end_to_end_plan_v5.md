@@ -690,7 +690,14 @@ Raw (not size-adjusted) rejection rates of the competitors at these cells: OU-GL
 
 * **Size: 4.5% and 3.2%.** Both are at or below nominal, so gate 1 holds for Case B in these two cells. The spectral cell is slightly under the 3.5% floor.
 * **Interval:** the percentile interval covers 94.9–98.9% given detection, in all four cells. The basic interval drops to 87.4% for small, weakly detected steps (fGn θ = 1.5). At θ = 0 neither interval means anything (no true date).
-* These coverages come from the pooled warp-speed bootstrap. Part E checks whether a per-replicate bootstrap agrees (conflict 3 in `docs/plan_reconciliation_notes.md`).
+* These coverages come from the pooled warp-speed bootstrap. Part E checked a per-replicate bootstrap (conflict 3 in `docs/plan_reconciliation_notes.md`); see below.
+
+**Notebook 05, part E: per-replicate bootstrap for Case B (fGn β = 1.2, θ = 3, date mid-record, monthly N = 150, 49 bootstrap draws per replicate; 240 replicates: 40 from Colab 2026-12-07 plus 200 more of the same stream run locally 2026-12-13; MC SE 1.4 pp).**
+* Mean θ̂ is 3.01, so the estimator is unbiased. (The first 40 replicates alone averaged 2.72, by chance.)
+* The step is detected (p ≤ 0.05) in 88.3% of replicates. Warp speed detected it in 93.2% (part C).
+* Percentile coverage is 87.9% (88.7% given detection) and basic coverage is 88.8% (89.2%).
+* In the same cell, the warp-speed intervals covered 93.2–95.2% (part C, 400 replicates). Both numbers are coverage against the true θ, so in this cell the warp-speed interval is the better calibrated one. A per-replicate bootstrap with 49 draws under-covers by about 6–7 points; part of that is Monte Carlo noise in the endpoints with so few draws.
+* **Decision:** keep the warp-speed percentile interval for Case B, reported only when a step is detected. The per-replicate bootstrap with B = 49 is not an improvement. β = 2.0, where the Stage 2 line reported a 6.0 pp error, is still untested.
 
 **Notebook 05, part D: Case A Bayesian (Mode A) credible intervals (Colab, 2026-12-07; spectral, ramp, monthly N = 150; 100 replicates per cell, MC SE 2.2 pp; GL nodes 5/9, quadrature converged in all 400).**
 

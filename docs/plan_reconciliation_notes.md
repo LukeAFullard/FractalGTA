@@ -37,6 +37,11 @@ The same amendment numbers mean different things in the two lines, so one series
    * **Audit decision:** keep M1, document the excess, leave gate 1 open (plan A17). The Stage 2 line's A19 reason does not reproduce in these cells. Its own DGP/mask should be re-run to see whether the 8.0% comes from a cell not covered here.
 2. **Case B interval (audit A11 vs Stage 2 A12).** Audit line: the percentile interval covered 94–97% *conditional on detection* in the pilot, so report it only when a step is detected. Stage 2 line: remove it as invalid. *Resolved by:* notebook 05 part C (coverage given detection, 400 replicates); then decide whether the Stage 2 conditional/simultaneous intervals replace it or are reported alongside.
 3. **Pooled warp-speed bootstrap for Case B (audit pilot vs Stage 2 A18).** The Stage 2 line found a 6.0 pp error at β = 2.0; the audit pilot used warp speed at β = 1.2 and 0.8. Notebook 05 part E checks only β = 1.2 with 40 replicates, which is too few to detect a few-point error. *Needed:* a full-bootstrap check at β = 2.0 if Case B warp-speed numbers are to be reported.
+   * **Result at β = 1.2 (2026-12-13, part E with 240 replicates):**
+     * A per-replicate bootstrap with 49 draws covers 87.9% (percentile) and 88.8% (basic), and detects 88.3%.
+     * In the same cell the warp-speed interval covered 93.2–95.2% (part C).
+     * Warp speed is the better calibrated of the two here. The per-replicate bootstrap with B = 49 does not replace it.
+     * β = 2.0 is still open.
 4. **α_f domain (audit A9 vs Stage 2 A10).** [0.25, 2] vs α_min = 0.75. These are compatible only if the audit's extension is restricted to the verified region. *Needed:* check the Stage 2 reason (multi-year crossover distortion) against the audit's β-recovery results.
 5. **Case A interval method (audit bootstrap percentile/basic/studentized vs Stage 2 A11 REML + LR inversion).** Both target the same coverage problem. Notebook 05 measures the bootstrap intervals; the Stage 2 interval would need its own coverage run on the same cells.
 
