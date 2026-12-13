@@ -136,7 +136,44 @@ they explain.
 
 ### 4. Robustness
 
-ROBUSTNESS_PLACEHOLDER
+**Perturbations tested** (`trend_stress_300rep.txt` with the plug-in only; `trend_power3_300rep.txt`
+with the Monte Carlo p-value):
+
+| case (12 yr monthly) | Seasonal Kendall | plug-in | Monte Carlo |
+|---|---|---|---|
+| 3% outliers (±4 SD), beta 1.0, no trend | 45% | 8.3% | 6.0% |
+| same, `robust=True` | 47% | 9.0% | 7.0% |
+| 3% outliers, beta 1.6, no trend | 82% | 10.3% | 6.7% |
+| same, `robust=True` | 79% | 9.0% | 7.7% |
+| 3% outliers, beta 1.0, DELTA 2 (power) | 91% | 41% | 31% |
+| same, `robust=True` (power) | 93% | 47% | 36% |
+| clean, beta 1.0, `robust=True` (no trend / DELTA 2) | 44% / 93% | 8.0% / 47% | 6.7% / 35% |
+| t3 noise, beta 1.0, no trend | 47% | 8.3% | n/a |
+| broken spectrum: steep short-term, flat long-term (1.8 to 0.4 at 1 yr), no trend | 35% | 0.0% | n/a |
+| **broken spectrum: flat short-term, steep long-term (0.4 to 1.8 at 1 yr), no trend** | 39% | **19.7%** | **21.3%** |
+| 1-SD step mid-record, beta 0.3 / 1.0 / 1.6 | 97% / 75% / 76% | 37% / 18% / 9% | n/a |
+
+**Outliers.** With the Monte Carlo p-value, outliers do not inflate false positives (6–8%).
+`robust=True` removes about 3–4 of the 4 planted outliers, recovers most of the lost power (31%
+to 36%, against 35% on clean data), and is inert on clean data (0.1 points removed on average).
+Use it.
+
+**Heavy-tailed noise** (t3) is harmless.
+
+**Steps** are not trends. A mid-record step inflates beta-hat and is only partly picked up as a
+trend. Step changes need a step test (FGTA Stage 1).
+
+**The main limitation is a spectrum that steepens at long timescales.** When persistence is weak
+at short timescales but strong beyond about a year, the single-slope model fits the short
+timescales. It then underestimates the wandering at the record scale, and about 20% of
+trend-free records are called significant. Monte Carlo calibration cannot fix this, because it
+simulates from the same single-slope model. The audit found that such concave breaks are almost
+never detectable on 12 yr records (0–9%), so the record cannot warn you.
+
+The protection is outside knowledge. If longer nearby records or the physics suggest stronger
+long-term persistence, read the p-value at that beta from `p_by_beta`. Using a single slope equal
+to the long-term slope overstates the short-term persistence, which is conservative.
+(The opposite break, flat at long timescales, makes the test conservative.)
 
 ## Summary: what one record can and cannot tell you
 
