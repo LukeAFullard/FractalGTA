@@ -106,3 +106,68 @@ def test_permutation_invariance_and_validation():
     assert abs(a.beta_mle - b.beta_mle) < 1e-9 and np.allclose(a.profile_loglik, b.profile_loglik)
     with pytest.raises(ValueError):
         estimate_beta(t, y, beta_grid=np.array([0.5, 1.0]))
+
+
+# ---------------------------------------------------------------------------------------------
+# trend_test
+# ---------------------------------------------------------------------------------------------
+
+def test_trend_test_gls_matches_dense_solve_and_is_consistent():
+    from scipy import linalg as sla
+    from fgta_scaling.trend_inference import _A_unnormalised, trend_test
+
+    t, y, _ = _series("med_10yr_gapped", 1.0, 21)
+    y = y + 0.4 * (t - t.mean()) / (t.max() - t.min())
+    r = trend_test(t, y)
+    ws = _build_workspace(t, y, 2, DAYS_PER_YEAR, False, None, 0.5, int(np.clip(2.6 * t.size + 150, 520, 1400)))
+    x = ws.Q.T @ (t - t.mean())
+    for beta in (0.4, 1.3, 2.4):
+        i = int(np.argmin(np.abs(r.beta_grid - beta)))
+        f = r.diagnostics["nugget_fraction_by_beta"][i]
+        A, tau = _A_unnormalised(ws, float(r.beta_grid[i]))
+        s_ref = np.trace(A) / ws.m
+        V = (1 - f) * A / s_ref + f * np.eye(ws.m)
+        Vi_x, Vi_z = sla.solve(V, x, assume_a="pos"), sla.solve(V, ws.z, assume_a="pos")
+        a = x @ Vi_x
+        b = (x @ Vi_z) / a
+        rss = ws.z @ Vi_z - a * b * b
+        se = np.sqrt(rss / (ws.m - 1) * (1 / a + (1 - f) * tau / s_ref))
+        assert abs(b * DAYS_PER_YEAR - r.slope_by_beta[i]) < 1e-8 * max(1.0, abs(b * DAYS_PER_YEAR))
+        assert abs(se * DAYS_PER_YEAR / r.se_by_beta[i] - 1) < 1e-7
+    # Berger-Boos is never below the plug-in p-value; the profile is the estimate_beta profile
+    assert r.p_robust >= r.p_plugin
+    assert r.beta_set[0] <= r.beta_mle <= r.beta_set[1]
+    eb = estimate_beta(t, y)
+    assert abs(eb.beta_mle - r.beta_mle) <= 0.1
+    assert "per yr" in r.summary() and r.to_dict(include_curves=True)["p_by_beta"]
+
+
+def test_trend_test_detects_strong_trend_and_is_shift_invariant():
+    from fgta_scaling.trend_inference import trend_test
+
+    t, y, sim = _series("long_30yr_jitter", 0.5, 22)
+    sd = np.std(y)
+    y1 = y + 3.0 * sd * (t - t.mean()) / (t.max() - t.min())
+    r = trend_test(t, y1)
+    assert r.p_plugin < 1e-3 and r.p_marginal < 0.05 and r.slope_per_yr > 0
+    r2 = trend_test(t, y1 + 5.0)
+    assert abs(r2.p_plugin - r.p_plugin) < 1e-9 and abs(r2.slope_per_yr - r.slope_per_yr) < 1e-9
+    with pytest.raises(ValueError):
+        trend_test(t, y1, gamma=0.1, alpha=0.05)
+
+
+def test_realized_change_detects_step_and_is_shift_invariant():
+    from fgta_scaling import realized_change
+
+    t, y, _ = _series("med_10yr_gapped", 1.0, 23)
+    span = t.max() - t.min()
+    sd = np.std(y)
+    y1 = y + 2.0 * sd * (t > t.min() + 0.5 * span)
+    r = realized_change(t, y1)
+    assert r.ci95[0] > 0 and r.ci95_robust[0] > 0 and r.change > sd
+    assert r.ci95_robust[0] <= r.ci95[0] and r.ci95_robust[1] >= r.ci95[1]
+    r2 = realized_change(t, y1 + 3.0)
+    assert abs(r2.change - r.change) < 1e-9 and abs(r2.se - r.se) < 1e-9
+    assert "realized change" in r.summary()
+    with pytest.raises(ValueError):
+        realized_change(t, y1, early=(5.0, 5.0))
