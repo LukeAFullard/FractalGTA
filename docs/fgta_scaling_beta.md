@@ -34,7 +34,14 @@ The method:
 3. **Bayesian output.** The marginal posterior of beta with a flat prior on beta, a flat prior
    on the nugget share and the Jeffreys prior on the scale: `beta_median`, `beta_mean`,
    `beta_cri95`, `beta_cri68`.
-4. **`status`.** It says whether the record determines beta:
+4. **One-sided bounds** `beta_lower95` and `beta_upper95`. These are the ends of the 90% LR
+   interval, so "beta > beta_lower95" and "beta < beta_upper95" each hold with 95% confidence.
+   `None` means the data give no bound on that side. `bounds_statement()` turns them into a
+   sentence, which `summary()` and `estimate_scaling`'s notes include.
+   - A record whose two-sided interval is wide can still firmly exclude white noise
+     (beta = 0). That is often the scientific point, as in the literature's "stream chemistry
+     is fractal, not white" findings.
+5. **`status`.** It says whether the record determines beta:
 
    | status | 95% LR interval |
    |---|---|
@@ -233,6 +240,31 @@ about 0.27. At beta ≥ 1.6 there is little sub-daily power and the mismatch doe
   from independent data, such as a high-frequency sensor or repeated grabs on different days.
 - A lab-replicate SD alone is not enough for beta ≤ 1.
 - Without such data, use the default free nugget and report the wide interval.
+
+### One-sided bounds
+
+From `validate_bounds.py`, with 200 replicates per cell, the same simulator and a free nugget:
+
+| cell | beta | P(beta >= lower95) | P(beta <= upper95) | white noise excluded (lower95 > 0) | upper bound exists |
+|---|---|---|---|---|---|
+| 12 yr monthly | 0.2 | 96% | 100% | 5% | 3% |
+| 12 yr monthly | 0.5 | 99% | 100% | 10% | 3% |
+| 12 yr monthly (OU) | 0.5 | 99% | 100% | 8% | 4% |
+| 12 yr monthly | 1.0 | 95% | 100% | 89% | 50% |
+| 12 yr monthly | 1.6 | 97% | 99% | 100% | 89% |
+| 12 yr monthly | 2.0 | 97% | 96% | 100% | 63% |
+| 30 yr monthly | 0.5 | 99% | 100% | 9% | 4% |
+| 30 yr monthly | 1.0 | 97% | 100% | 100% | 97% |
+| 30 yr monthly | 1.6 | 96% | 97% | 100% | 100% |
+| 4 yr weekly | 1.0 | 97% | 100% | 99% | 82% |
+
+What this shows:
+- Both bounds hold at the nominal 95% or better in every cell.
+- At beta ≥ 1, "not white noise" is established in 89–100% of records, even where `status` is
+  `unresolved`.
+- At beta ≤ 0.5 the data almost never bound beta from either side. This is the honest result:
+  such a record cannot show that it is close to white noise, and it cannot show that it is
+  persistent either.
 
 ### Runtime
 

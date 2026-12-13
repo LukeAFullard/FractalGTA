@@ -54,6 +54,10 @@ def test_outputs_are_consistent():
     assert r.status == "resolved" and lo < 1.6 < hi
     d = r.to_dict(include_curves=True)
     assert len(d["beta_grid"]) == r.beta_grid.size and "BetaEstimate" not in r.summary()
+    # one-sided 95% bounds are the ends of the 90% interval: inside the 95% interval
+    assert r.beta_lower95 is not None and r.beta_upper95 is not None
+    assert lo <= r.beta_lower95 <= r.beta_mle <= r.beta_upper95 <= hi
+    assert "one-sided 95%" in r.summary() and d["beta_lower95"] == r.beta_lower95
 
 
 def test_short_record_is_flagged_not_overconfident():
@@ -61,6 +65,9 @@ def test_short_record_is_flagged_not_overconfident():
     r = estimate_beta(t, y)
     assert r.status in ("weak", "unresolved")
     assert r.ci95_width > 0.8
+    for bnd in (r.beta_lower95, r.beta_upper95):
+        assert bnd is None or r.beta_ci95[0] <= bnd <= r.beta_ci95[1]
+    assert isinstance(r.bounds_statement(), str)
 
 
 def test_known_nugget_sharpens_and_covers():

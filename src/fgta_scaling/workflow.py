@@ -377,7 +377,8 @@ def estimate_scaling(
         if primary.selected_model == "single":
             beta_low = beta_high = beta_single
         lo, hi = beta_est.beta_ci95
-        extra = [f"beta 95% likelihood-ratio interval [{lo:.2f}, {hi:.2f}] (status: {beta_est.status})."]
+        extra = [f"beta 95% likelihood-ratio interval [{lo:.2f}, {hi:.2f}] (status: {beta_est.status}); "
+                 f"{beta_est.bounds_statement()}."]
         if beta_est.status == "unresolved":
             extra.append("The record does not determine beta: report the interval, not a point value "
                          "(only a known nugget_sd or a longer / denser record can narrow it).")

@@ -38,6 +38,7 @@ from .types import DAYS_PER_YEAR, _to_builtin, prepare_series
 
 CHI2_1_95 = 3.841458820694124
 CHI2_1_68 = 0.988946481478023  # chi-square_1 quantile at 0.6827
+CHI2_1_90 = 2.705543454095404  # two-sided 90% <=> one-sided 95% bounds
 DEFAULT_BETA_GRID = np.round(np.arange(0.0, 2.9001, 0.05), 4)
 F_MIN = 1.0e-4
 F_MAX = 0.999
@@ -71,6 +72,12 @@ class BetaEstimate:
         MLE. Weakly determined whenever beta is.
     beta_grid, profile_loglik, posterior : ndarray
         The grid, profile log-likelihood (max 0) and posterior density on the grid.
+    beta_lower95, beta_upper95 : float or None
+        One-sided 95% likelihood-ratio bounds (the ends of the 90% LR interval): "beta >
+        beta_lower95" and "beta < beta_upper95" each hold with 95% confidence. None means the data
+        give no bound on that side (the profile stays within the cut-off up to the grid edge).
+        These carry information even when `status` is "unresolved": a wide record can still
+        exclude beta = 0 (white noise) or steep beta.
     """
 
     beta_mle: float
@@ -91,11 +98,25 @@ class BetaEstimate:
     profile_loglik: np.ndarray
     posterior: np.ndarray
     log_marginal: np.ndarray  # log integrated likelihood of beta (nugget integrated out)
+    beta_lower95: float | None = None
+    beta_upper95: float | None = None
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
     @property
     def ci95_width(self) -> float:
         return float(self.beta_ci95[1] - self.beta_ci95[0])
+
+    def bounds_statement(self) -> str:
+        """Plain-language one-sided conclusions at 95% confidence."""
+        lo, hi = self.beta_lower95, self.beta_upper95
+        top = float(self.beta_grid[-1])
+        if lo is not None and hi is not None:
+            return f"beta > {lo:.2f} and beta < {hi:.2f} (each one-sided 95%)"
+        if lo is not None:
+            return f"beta > {lo:.2f} (one-sided 95%); no upper bound below {top:.1f} from these data"
+        if hi is not None:
+            return f"beta < {hi:.2f} (one-sided 95%); white noise (beta = 0) not excluded"
+        return f"no bound on beta in [0, {top:.1f}] from these data"
 
     def to_dict(self, include_curves: bool = False) -> dict[str, Any]:
         out = {
@@ -107,6 +128,8 @@ class BetaEstimate:
             "beta_mean": self.beta_mean,
             "beta_cri95": list(self.beta_cri95),
             "beta_cri68": list(self.beta_cri68),
+            "beta_lower95": self.beta_lower95,
+            "beta_upper95": self.beta_upper95,
             "status": self.status,
             "nugget_mode": self.nugget_mode,
             "nugget_fraction_mle": self.nugget_fraction_mle,
@@ -129,7 +152,7 @@ class BetaEstimate:
             f"posterior median {self.beta_median:.2f}, 95% CrI [{self.beta_cri95[0]:.2f}, "
             f"{self.beta_cri95[1]:.2f}]; status={self.status}; nugget={self.nugget_mode} "
             f"(white share at MLE {100 * self.nugget_fraction_mle:.0f}%); N={self.n_obs}, "
-            f"{self.span_yr:.1f} yr"
+            f"{self.span_yr:.1f} yr; {self.bounds_statement()}"
         )
 
 
@@ -362,6 +385,7 @@ def estimate_beta(
     prof_n = prof - l_max
     ci95, open95 = _interval_from_profile(grid_b, prof_n, CHI2_1_95)
     ci68, _ = _interval_from_profile(grid_b, prof_n, CHI2_1_68)
+    ci90, open90 = _interval_from_profile(grid_b, prof_n, CHI2_1_90)
     post, mean, median, cri95, cri68 = _posterior_summaries(grid_b, logmarg)
 
     if known:
@@ -400,5 +424,7 @@ def estimate_beta(
         profile_loglik=prof_n,
         posterior=post,
         log_marginal=logmarg - float(np.max(logmarg)),
+        beta_lower95=None if open90[0] else ci90[0],
+        beta_upper95=None if open90[1] else ci90[1],
         diagnostics=diagnostics,
     )

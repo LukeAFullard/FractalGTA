@@ -81,9 +81,8 @@ def cell_specs():
     return C
 
 
-def one(task):
-    spec, seed = task
-    rng = np.random.default_rng(seed)
+def simulate(spec, rng):
+    """Draw one record (times, y) for a cell spec."""
     t = make_mask(spec["mask"], rng)
     dt = spec.get("dt", 1.0 / 24.0)
     x = generate(spec["dgp"], t, spec["beta"], rng=rng, dt=dt)
@@ -106,6 +105,12 @@ def one(task):
         k = max(1, int(round(spec["outliers"] * t.size)))
         idx = rng.choice(t.size, size=k, replace=False)
         y[idx] += rng.choice([-1.0, 1.0], size=k) * 4.0 * np.std(x)
+    return t, y
+
+
+def one(task):
+    spec, seed = task
+    t, y = simulate(spec, np.random.default_rng(seed))
     r = estimate_beta(t, y, nugget_sd=spec.get("known"), robust=spec.get("robust", False),
                      f_cut_day=spec.get("f_cut", 0.5))
     b = spec["beta"]
