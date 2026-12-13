@@ -167,3 +167,16 @@ def test_trend_test_monte_carlo_calibration_is_reproducible_and_bounded():
     assert 1.0 / 100 <= r1.p_boot <= 1.0
     assert trend_test(t, y).p_boot is None
     assert "Monte Carlo" in r1.summary()
+
+
+def test_two_slope_diagonal_matches_single_slope():
+    from fgta_scaling import trend_test, trend_test_two_slope
+
+    t, y, _ = _series("med_10yr_gapped", 1.2, 25)
+    g = np.round(np.arange(0.0, 2.8001, 0.4), 4)
+    r1 = trend_test(t, y, beta_grid=g, n_nugget=121)
+    r2 = trend_test_two_slope(t, y, beta_hi_grid=g, beta_lo_grid=g)
+    diag = np.diag(r2.loglik_grid) - r1.profile_loglik
+    assert np.ptp(diag) < 1e-8  # equal up to the normalising constant
+    assert r2.beta_lo_set95[0] <= r2.beta_lo_mle <= r2.beta_lo_set95[1]
+    assert "long-timescale" in r2.summary()
