@@ -103,6 +103,25 @@ pytest -m "not slow"   # fast suite, about 1.5 minutes
 pytest -m slow         # N ≈ 1,400 burst-mask quadrature check, about 75 minutes
 ```
 
+## Scaling module (`fgta_scaling`)
+
+The repository also provides [`fgta_scaling`](src/fgta_scaling/__init__.py) as a standalone sibling package (`numpy` + `scipy` only, zero runtime dependency on `fgta_stage1`) for estimating single-slope ($\beta$) and bilinear (convex or concave) spectral scaling directly from irregularly sampled records with no grid interpolation:
+
+```python
+import fgta_stage1 as fg
+from fgta_scaling import estimate_scaling
+
+cov = fg.flow_covariates(q_at_sample_times, times=t, harmonics=2)
+assessment = estimate_scaling(t, y, covariates=cov, robust=True)
+print(assessment.summary())
+```
+
+`estimate_scaling` pairs the primary calibrated `REML–Bochner GP` estimator (`estimate_reml_bochner_gp`, with optional Student-t `robust=True` / `robust_t_df=4.0` for flood spikes) with the fast `Regularized SF` inversion cross-check (`estimate_regularized_sf`) and returns unified triage diagnostics (`ScalingAssessment`).
+
+- **Plain-English Scientist's Guide:** [`docs/fgta_scaling_guide.md`](docs/fgta_scaling_guide.md) (for non-statistician hydrologists & water-quality scientists)
+- **Quick-Start & API Overview:** [`docs/fgta_scaling.md`](docs/fgta_scaling.md)
+- **Technical & Mathematical Reference:** [`docs/fgta_scaling_technical.md`](docs/fgta_scaling_technical.md)
+
 ## Repository layout
 
 ```text
@@ -112,23 +131,40 @@ src/fgta_stage1/
   matched_filter.py   Case A / Case B inference (Bayesian and frequentist)
   covariates.py       flow covariates
   scaling.py          beta MLE + profile interval; experimental broken power law (OU mixture)
+src/fgta_scaling/
+  workflow.py         high-level estimate_scaling workflow and ScalingAssessment triage
+  reml_bochner_gp.py  REML-Bochner GP estimator (Gaussian and Student-t IRLS)
+  regularized_sf.py   fast regularized 2nd-order structure-function inversion
+  psd_models.py       continuous single/bilinear PSDs & Bochner quadrature grids
+  types.py            BilinearScalingResult, design/contrast projections, Kozlowski checks
+  mad_haar.py         benchmark comparison estimator (MAD-Haar)
+  multitaper_nufft.py benchmark comparison estimator (M2NuFFT)
+  synthetic.py        continuous-time PSD simulator & irregular monthly masks
 benchmarks/
   generators.py       neutral DGPs (spectral synthesis, exact fGn/fBm, OU superposition) and masks
   beta_estimators.py  Lomb-Scargle and Haar-fluctuation slope estimators (comparators)
   competitors.py      Mann-Kendall, Seasonal Kendall, OU/CAR(1)-GLS
   experiments.py      resumable Monte Carlo runners used by the notebooks
-notebooks/            Colab notebooks 00-04 (see notebooks/README.md)
+scripts/
+  benchmark_scaling.py  synthetic benchmark runner for fgta_scaling
+  validate_usgs.py      real-world USGS water-quality & streamflow validation
+notebooks/            Colab notebooks 00-05 (see notebooks/README.md)
 tests/
   test_stage0_proofs.py     Stage 0 numerical verification
   test_flow_covariate.py    flow-adjustment tests
   test_scaling_and_generators.py  generators, beta estimation, broken model, bootstrap draws
+  test_fgta_scaling.py      quadrature, gradient, conditioning, and workflow tests
 docs/
   fgta_end_to_end_plan_v5.md   full research and implementation plan (v5.3)
+  fgta_scaling.md              standalone scaling module quick-start & API hub
+  fgta_scaling_guide.md        plain-English guide for non-statistician scientists
+  fgta_scaling_technical.md    mathematical specification and benchmark reference
+  fgta_scaling_audit.md        audit of fgta_scaling (2026-12-13)
 ```
 
 ## Documentation
 
-The full methodology, benchmark design, exit gates, and later stages (cross-site "interferometer", censoring, monitoring design) are in [`docs/fgta_end_to_end_plan_v5.md`](docs/fgta_end_to_end_plan_v5.md).
+The full methodology, benchmark design, exit gates, and later stages (cross-site "interferometer", censoring, monitoring design) are in [`docs/fgta_end_to_end_plan_v5.md`](docs/fgta_end_to_end_plan_v5.md). For the standalone scaling module, start with [`docs/fgta_scaling_guide.md`](docs/fgta_scaling_guide.md) (plain-English guide for scientists), [`docs/fgta_scaling.md`](docs/fgta_scaling.md) (API summary), or [`docs/fgta_scaling_technical.md`](docs/fgta_scaling_technical.md) (equations and algorithmic details).
 
 ## Changelog
 
