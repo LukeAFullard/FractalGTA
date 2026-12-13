@@ -341,8 +341,16 @@ the other studies, with white noise SD 0.3.)
    per decade needs about 30–40 yr of monthly data to be detected reliably (72–94%). With
    10–20 yr it is detected 15–41% of the time. For beta about 1.6, even 40 yr is not enough for
    trends of that size.
-5. **Other sources of power** are information outside the record:
-   - covariates that explain the long-term wandering (study 3: roughly doubles power when they
-     do);
-   - a known change date;
-   - data on the inputs that would cause a trend.
+5. **Other sources of power** are information outside the record
+   ([`fgta_trend_levers.md`](fgta_trend_levers.md)):
+   - **A known change date.** A shift at a known date is far easier to tell from wandering than
+     a straight line. At beta 1.6, 80% power needs a 1.4-SD step but a 5.5-SD line (both with
+     beta known). The straight-line test itself finds such a step only 20% of the time.
+     `fgta_scaling` has no calibrated step test yet.
+   - **Covariates that explain the long-term wandering** (`covariates=`). Discharge does this in
+     study 3. Same-bottle constituents (chloride, conductance, silica) do it in principle, but on
+     12 USGS records they left 90–96% of the trend-masking variance at the median, and 63% with
+     discharge added. In simulation the power gain is much smaller than the variance removed,
+     because the residual's persistence can no longer be determined. A covariate with a trend of
+     its own creates false trends, and that cannot be checked from the data.
+   - Data on the inputs that would cause a trend.

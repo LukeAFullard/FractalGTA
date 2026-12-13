@@ -29,8 +29,7 @@ import pandas as pd
 from fgta_scaling.trend_inference import trend_test
 from common_mode import cells as all_cells, simulate, NB, YR
 
-KEEP = ("b1.6_sy0.8_d0.0", "b1.6_sy0.8_d2.0", "b1.6_sy0.8_d0.0_filt1yr", "b1.6_sy0.8_d2.0_filt1yr",
-        "b1.6_sy0.8_d0.0_ctrltrend2", "b1.0_sy0.8_d0.0", "b1.0_sy0.8_d2.0")
+KEEP = ("b1.6_sy0.8_d0.0", "b1.6_sy0.8_d2.0", "b1.6_sy0.8_d0.0_filt1yr", "b1.6_sy0.8_d2.0_filt1yr")
 
 
 def slow(t, c, half=YR / 2):

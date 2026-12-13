@@ -3,7 +3,8 @@
 Usage: python -I usgs_controls_summary.py IN.csv OUT.txt
 Columns per site:
   beta0 [lo, hi]   beta of log NO3 (no controls) and its 95% set
-  trend0 %/yr, p0  NO3 trend without controls (Monte Carlo p)
+  trend0 %/yr, p0  NO3 trend without controls (Monte Carlo p: p_decision when the CSV has it, else p_boot;
+                   "*" marks fits where white noise dominates and p_decision is the null-restricted version)
   left_<set>       fraction of trend-masking variance left with that control set, (SE_with/SE_alone)^2
                    at the no-control beta (main subset; silica and discharge on their own sub-sample)
   trend_<set>, p   NO3 trend with that control set
@@ -20,21 +21,28 @@ def pct(slope):  # log10 units per year -> % per year
     return 100.0 * (10.0 ** slope - 1.0)
 
 
+def _p(r):
+    if "p_decision" in r and not pd.isna(r["p_decision"]):
+        return f"{r['p_decision']:.3f}{'*' if bool(r['noise_dom']) else ''}"
+    return f"{r['p_boot']:.3f}"
+
+
 def main(inp, outp):
     d = pd.read_csv(inp)
+    pcol = "p_decision" if "p_decision" in d else "p_boot"
     lines = []
     for site, g in d.groupby("site", sort=False):
         m = g[g.subset == "main"].set_index("controls")
         r0 = m.loc["none"]
         lines.append(f"\n{site}: {int(r0.n)} months, {r0.years:.1f} yr from {r0.start}; "
                      f"NO3 beta {r0.beta:.2f} [{r0.beta_lo:.2f}, {r0.beta_hi:.2f}], "
-                     f"trend {pct(r0.slope):+.2f} %/yr (p_boot {r0.p_boot:.3f})")
+                     f"trend {pct(r0.slope):+.2f} %/yr (p {_p(r0)})")
         for sub, gg in g.groupby("subset", sort=False):
             s = gg.set_index("controls")
             base = s.loc["none"]
             if sub != "main":
                 lines.append(f"  [{sub}: {int(base.n)} months; NO3 alone beta {base.beta:.2f}, "
-                             f"trend {pct(base.slope):+.2f} %/yr p {base.p_boot:.3f}]")
+                             f"trend {pct(base.slope):+.2f} %/yr p {_p(base)}]")
             for c, r in s.iterrows():
                 if c == "none":
                     continue
@@ -42,12 +50,12 @@ def main(inp, outp):
                     k = c.replace("trend_of_", "")
                     if sub != "main" and k in ("cl", "sc"):
                         continue
-                    lines.append(f"    control {k:>3} own trend {pct(r.slope):+6.2f} %/yr  p_boot {r.p_boot:.3f}  "
+                    lines.append(f"    control {k:>3} own trend {pct(r.slope):+6.2f} %/yr  p {_p(r)}  "
                                  f"beta {r.beta:.2f} [{r.beta_lo:.2f}, {r.beta_hi:.2f}]")
                 else:
                     ra = "" if np.isnan(r.r_ann) else f"  r_annual {r.r_ann:+.2f}"
                     lines.append(f"    NO3 | {c:<10} variance left {r.var_left_b0:5.2f} (own-beta {r.var_left_own:5.2f})  "
-                                 f"trend {pct(r.slope):+6.2f} %/yr  p_boot {r.p_boot:.3f}  beta {r.beta:.2f}{ra}")
+                                 f"trend {pct(r.slope):+6.2f} %/yr  p {_p(r)}  beta {r.beta:.2f}{ra}")
     # compact cross-site table
     rows = []
     for site, g in d.groupby("site", sort=False):
@@ -55,7 +63,7 @@ def main(inp, outp):
         for sub, gg in g.groupby("subset", sort=False):
             s = gg.set_index("controls")
             if sub == "main":
-                row.update(beta0=s.loc["none", "beta"], tr0=pct(s.loc["none", "slope"]), p0=s.loc["none", "p_boot"])
+                row.update(beta0=s.loc["none", "beta"], tr0=pct(s.loc["none", "slope"]), p0=s.loc["none", pcol])
             for c in s.index:
                 if c in ("none",) or c.startswith("trend_of_"):
                     continue
@@ -63,7 +71,7 @@ def main(inp, outp):
             for k in ("cl", "sc", "si", "q"):
                 if f"trend_of_{k}" in s.index and f"{k}_p" not in row:
                     row[f"{k}_tr"] = pct(s.loc[f"trend_of_{k}", "slope"])
-                    row[f"{k}_p"] = s.loc[f"trend_of_{k}", "p_boot"]
+                    row[f"{k}_p"] = s.loc[f"trend_of_{k}", pcol]
         rows.append(row)
     t = pd.DataFrame(rows)
     left = [c for c in t if c.startswith("left_")]
