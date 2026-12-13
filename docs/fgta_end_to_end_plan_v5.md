@@ -677,6 +677,37 @@ Raw (not size-adjusted) rejection rates of the competitors at these cells: OU-GL
   * The candidate fix to try first is a reduced nominal level calibrated on the grid (option (c) above). M1-REML is not that fix: it is too conservative.
 * **Interval to report for Case A: basic bootstrap under M1.** Percentile is the alternative. Coverage is 91–98% for β ≤ 1 and conservative at β = 1.5. Gate 2's [93.5%, 96.5%] band, which is defined for Mode A credible intervals but is the natural target here too, is missed in 6 of 11 cells at β ≤ 1 and in all four cells at β = 1.5. Most misses are over-coverage (96.7–97.7%, within about 2 MC SE). The under-coverage is at θ = 2: 93.0% for the ramp and 90.7% for the step. Studentized and Wald intervals are not reported.
 
+**Notebook 05, part C: Case B, unknown-date step (Colab, 2026-12-07; monthly N = 150, true date mid-record, warp-speed bootstrap with the M0 null; 400 replicates per cell, MC SE 1.1 pp at 95%).** θ is the step in noise SDs. "Given detection" means among replicates with bootstrap p < 0.05, which is when an interval would be reported.
+
+| Cell | θ | Reject | Date within ±183 d | Percentile CI coverage | Basic CI coverage | Detected (n) | Percentile, given detection | Basic, given detection |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| fGn β = 1.2 | 0 | 4.5% | — | (100%) | (12%) | 18 | — | — |
+| | 1.5 | 21.8% | 65.0% | 98.0% | 90.8% | 87 | 98.9% | 87.4% |
+| | 3 | 93.2% | 98.5% | 93.2% | 94.2% | 373 | 94.9% | 95.2% |
+| spectral β = 0.8 | 0 | 3.2% | — | (99.8%) | (69%) | 13 | — | — |
+| | 1.5 | 55.8% | 88.5% | 94.8% | 96.0% | 223 | 96.4% | 95.5% |
+| | 3 | 98.2% | 100% | 94.8% | 94.8% | 393 | 95.4% | 95.4% |
+
+* **Size: 4.5% and 3.2%.** Both are at or below nominal, so gate 1 holds for Case B in these two cells. The spectral cell is slightly under the 3.5% floor.
+* **Interval:** the percentile interval covers 94.9–98.9% given detection, in all four cells. The basic interval drops to 87.4% for small, weakly detected steps (fGn θ = 1.5). At θ = 0 neither interval means anything (no true date).
+* These coverages come from the pooled warp-speed bootstrap. Part E checks whether a per-replicate bootstrap agrees (conflict 3 in `docs/plan_reconciliation_notes.md`).
+
+**Notebook 05, part D: Case A Bayesian (Mode A) credible intervals (Colab, 2026-12-07; spectral, ramp, monthly N = 150; 100 replicates per cell, MC SE 2.2 pp; GL nodes 5/9, quadrature converged in all 400).**
+
+| Cell | θ | 95% CrI coverage | Median CrI width | CrI excludes 0 | median posterior β (true) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| β = 0.8 | 0 | 95% | 2.14 | 5% | 0.60 (0.8) |
+| β = 0.8 | 2 | 97% | 2.14 | **90%** | 0.57 (0.8) |
+| β = 1.5 | 0 | 97% | 12.99 | 3% | 1.69 (1.5) |
+| β = 1.5 | 2 | 100% | 12.83 | 7% | 1.69 (1.5) |
+
+* **Mode A is calibrated at β = 0.8 (95–97%).** As a test it is also strong there: the CrI excludes 0 in 5% of null replicates and 90% at θ = 2. That is more than the frequentist M1 test gets at β = 1 (41%), and between it and β = 0.5 (99%).
+* **At β = 1.5 the posterior integrates over persistence levels where a ramp is unidentifiable.** The CrIs are six times wider, coverage is conservative (97–100%), and the ramp is essentially undetectable, consistent with the frequentist and record-length results.
+* The posterior β is low at 0.8 (0.57–0.60; the A16 grab-sample effect) and high at 1.5 (1.69).
+* Gate 2 needs every cell within [93.5%, 96.5%] at 3,000 replicates. These 100-replicate cells are consistent with that at β = 0.8 and conservative at β = 1.5.
+* Runtime: 39 s per replicate on Colab after the zeta-grid eigendecomposition speed-up (about 4.5 min before).
+* The frequentist columns of part D use the M0 null (the part predates `null_both`), so they repeat the M0 power loss (10% at β = 0.8, θ = 2) and are not new evidence.
+
 *Case B* (200 replicates, warp speed): size 4.5% (fGn β = 1.2) and 2.5% (spectral β = 0.8). Interval coverage at θ ∈ {1.5, 3}: percentile 90.5–95%, basic 91.5–95%. **Conditional on detection** (the case where an interval would be reported): percentile 94–97%, basic 90–95%. At θ = 0 the interval is meaningless (percentile 100%, basic 0–9%), and the root distribution is strongly skewed at small θ (2.5/97.5% roots −2.9/+1.0). Date within ±183 d of the truth: 64% / 98% at θ = 1.5 / 3 (fGn); 89% / 100% (spectral β = 0.8).
 
 *Scaling breaks* (100 replicates per scenario, MC SE 2.2 pp):
