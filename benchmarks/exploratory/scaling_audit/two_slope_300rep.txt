@@ -1,0 +1,7 @@
+            cell   n  single_boot  two_plugin  two_boot  two_at_true_blo  blo_median  blo_set_width  blo_set_open
+m12_single1.0_d0 300        0.037       0.113     0.097            0.060       1.000          2.200         0.280
+m12_single1.0_d2 300        0.347       0.590     0.387            0.627       1.000          2.400         0.330
+m12_single1.6_d0 300        0.073       0.143     0.053            0.070       1.600          1.400         0.000
+m12_steeplong_d0 300        0.137       0.167     0.160            0.143       1.000          2.800         0.790
+m12_steeplong_d2 300        0.487       0.627     0.533            0.683       1.000          2.800         0.850
+m30_steeplong_d0 300        0.120       0.177     0.123            0.117       1.600          2.200         0.310
