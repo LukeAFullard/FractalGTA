@@ -1,0 +1,6 @@
+beta=0.3: default mean beta=0.57 (nug 0.31) | near-MLE (Beta(1e-3) priors) mean=0.66 (nug 0.96) | Beta(3,3) beta prior mean=0.68; mean |default-flat|=0.46
+beta=0.5: default mean beta=0.55 (nug 0.31) | near-MLE (Beta(1e-3) priors) mean=0.61 (nug 0.95) | Beta(3,3) beta prior mean=0.66; mean |default-flat|=0.52
+beta=0.8: default mean beta=0.72 (nug 0.30) | near-MLE (Beta(1e-3) priors) mean=0.90 (nug 0.79) | Beta(3,3) beta prior mean=0.80; mean |default-flat|=0.34
+beta=1.0: default mean beta=0.99 (nug 0.29) | near-MLE (Beta(1e-3) priors) mean=1.25 (nug 0.21) | Beta(3,3) beta prior mean=1.03; mean |default-flat|=0.39
+beta=1.6: default mean beta=1.69 (nug 0.20) | near-MLE (Beta(1e-3) priors) mean=1.68 (nug 0.04) | Beta(3,3) beta prior mean=1.65; mean |default-flat|=0.09
+beta=2.0: default mean beta=2.02 (nug 0.15) | near-MLE (Beta(1e-3) priors) mean=2.23 (nug 0.11) | Beta(3,3) beta prior mean=1.92; mean |default-flat|=0.23
