@@ -17,16 +17,17 @@ trace normalisation as `reml_bochner_gp`) and replaces the inference layer:
 * Bayesian output: marginal posterior of beta on the grid with a flat prior on beta, a flat
   prior on the nugget fraction f and the Jeffreys prior on the scale (integrated analytically).
 * `status` says whether the record determines beta at all ("resolved", "weak", "unresolved").
-* Extra information, where it exists, enters explicitly instead of through hidden priors:
-  a known measurement-error SD (`nugget_sd`), outlier rejection (`robust=True`), or
-  empirical-Bayes pooling across sites (`pool_beta_estimates`).
+* Information the user actually has enters explicitly instead of through hidden priors: a known
+  measurement-error SD (`nugget_sd`). Outlier rejection is available (`robust=True`).
+* When the record does not determine beta, the result says so (`status="unresolved"`) and the
+  interval stays wide. Nothing is added to make it look sharper.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 import time
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 from scipy import linalg, optimize, special
@@ -89,7 +90,7 @@ class BetaEstimate:
     beta_grid: np.ndarray
     profile_loglik: np.ndarray
     posterior: np.ndarray
-    log_marginal: np.ndarray  # log integrated likelihood over the nugget (for pooling)
+    log_marginal: np.ndarray  # log integrated likelihood of beta (nugget integrated out)
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -398,67 +399,3 @@ def estimate_beta(
         log_marginal=logmarg - float(np.max(logmarg)),
         diagnostics=diagnostics,
     )
-
-
-# --------------------------------------------------------------------------------------------
-# Empirical-Bayes pooling across sites
-# --------------------------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class PooledBeta:
-    """Population distribution of beta and the per-site posteriors it implies."""
-
-    mean: float
-    sd: float
-    sites: tuple[BetaEstimate, ...]
-    loglik: float
-
-    def summary(self) -> str:
-        return (f"population beta ~ Normal(mean={self.mean:.2f}, sd={self.sd:.2f}) truncated to the grid, "
-                f"from {len(self.sites)} sites")
-
-
-def pool_beta_estimates(estimates: Sequence[BetaEstimate], min_sd: float = 0.05) -> PooledBeta:
-    """Empirical-Bayes pooling: fit beta_i ~ Normal(mean, sd) (truncated to the grid) by maximising
-    the product of the sites' integrated likelihoods, then return each site's posterior under that
-    population prior.
-
-    Use only for sites believed to share a beta distribution (same constituent and similar
-    catchments). The pooled per-site intervals are shrinkage (Bayes) intervals; they are not
-    meant for choosing sites by their estimated beta and then testing within that selection
-    (plan Appendix C: beta-class pooling fails on size for that reason).
-    """
-    if len(estimates) < 3:
-        raise ValueError("Need at least 3 sites to estimate a population distribution")
-    grid = estimates[0].beta_grid
-    for e in estimates:
-        if e.beta_grid.shape != grid.shape or not np.allclose(e.beta_grid, grid):
-            raise ValueError("All estimates must share the same beta_grid")
-    L = np.array([e.log_marginal for e in estimates])  # (n_sites, n_grid)
-    dg = np.gradient(grid)
-
-    def log_prior(mean, sd):
-        lp = -0.5 * ((grid - mean) / sd) ** 2
-        return lp - special.logsumexp(lp + np.log(dg))
-
-    def negll(par):
-        mean, log_sd = par
-        lp = log_prior(mean, max(np.exp(log_sd), min_sd))
-        return -float(np.sum(special.logsumexp(L + lp[None, :] + np.log(dg)[None, :], axis=1)))
-
-    best = None
-    for m0 in (0.5, 1.0, 1.5, 2.0):
-        r = optimize.minimize(negll, x0=np.array([m0, np.log(0.4)]), method="Nelder-Mead",
-                              options={"xatol": 1e-4, "fatol": 1e-6, "maxiter": 400})
-        if best is None or r.fun < best.fun:
-            best = r
-    mean, sd = float(best.x[0]), float(max(np.exp(best.x[1]), min_sd))
-    lp = log_prior(mean, sd)
-    sites = []
-    for e, li in zip(estimates, L):
-        post, pmean, median, cri95, cri68 = _posterior_summaries(grid, li + lp)
-        diag = dict(e.diagnostics)
-        diag["pooled_prior"] = {"mean": mean, "sd": sd}
-        sites.append(replace(e, posterior=post, beta_mean=pmean, beta_median=median,
-                             beta_cri95=cri95, beta_cri68=cri68, diagnostics=diag))
-    return PooledBeta(mean=mean, sd=sd, sites=tuple(sites), loglik=-float(best.fun))

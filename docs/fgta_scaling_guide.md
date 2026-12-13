@@ -4,6 +4,8 @@
 
 ---
 
+> **Estimating beta: use `estimate_beta`.** An audit ([`fgta_scaling_audit.md`](fgta_scaling_audit.md)) found that the `beta_single` point value of `estimate_reml_bochner_gp` is largely set by its priors on typical monthly records, and that it comes with no uncertainty. To estimate beta with a calibrated likelihood-ratio interval and a `status` that says whether the record determines beta, use `fgta_scaling.estimate_beta`; see [`fgta_scaling_beta.md`](fgta_scaling_beta.md). `estimate_scaling` now runs it by default and caps `confidence` by its status. The bilinear (break) machinery below is unchanged. Some statements in the guide about the precision of `beta_single` predate the audit.
+
 ## 1. The 30-Second Summary
 
 When you sample river chemistry every few weeks—or whenever field crews can get out—two questions come up before running trend or step-change tests:

@@ -7,7 +7,6 @@ from fgta_scaling import (
     DAYS_PER_YEAR,
     estimate_beta,
     make_irregular_mask,
-    pool_beta_estimates,
     simulate_continuous_psd,
 )
 from fgta_scaling.beta_inference import _ll_free, _ll_known, _spectral_pieces, _trace_normalised_A
@@ -100,20 +99,3 @@ def test_permutation_invariance_and_validation():
     assert abs(a.beta_mle - b.beta_mle) < 1e-9 and np.allclose(a.profile_loglik, b.profile_loglik)
     with pytest.raises(ValueError):
         estimate_beta(t, y, beta_grid=np.array([0.5, 1.0]))
-
-
-def test_pooling_recovers_population_and_shrinks():
-    ests = []
-    rng = np.random.default_rng(10)
-    for i in range(8):
-        b = float(np.clip(rng.normal(1.3, 0.15), 0.6, 2.0))
-        t, y, _ = _series("med_10yr_gapped", b, 100 + i, nugget=0.15)
-        ests.append(estimate_beta(t, y))
-    pooled = pool_beta_estimates(ests)
-    assert 0.9 < pooled.mean < 1.8
-    w_before = np.mean([e.beta_cri95[1] - e.beta_cri95[0] for e in ests])
-    w_after = np.mean([e.beta_cri95[1] - e.beta_cri95[0] for e in pooled.sites])
-    assert w_after < w_before
-    assert all("pooled_prior" in e.diagnostics for e in pooled.sites)
-    with pytest.raises(ValueError):
-        pool_beta_estimates(ests[:2])

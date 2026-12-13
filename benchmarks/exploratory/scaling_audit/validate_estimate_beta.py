@@ -69,6 +69,15 @@ def cell_specs():
     add("t5noise_m12_b1.0", mask="m12", dgp="spectral", beta=1.0, tnoise=5)
     for b in (0.5, 1.0, 1.6):
         add(f"stochseason_m12_b{b}", mask="m12", dgp="spectral", beta=b, stoch_season=True)
+    # Supplement: separate nugget-SD misspecification from the sub-daily bandwidth effect.
+    # dt=1 simulations match the model's default f_cut (0.5/day); fc12 tells the model the true
+    # simulation bandwidth (12/day) for dt=1/24 data.
+    for b in (0.5, 1.0):
+        add(f"known_lo_dt1_m12_b{b}", mask="m12", dgp="spectral", beta=b, known=0.2, dt=1.0)
+        add(f"known_hi_dt1_m12_b{b}", mask="m12", dgp="spectral", beta=b, known=0.45, dt=1.0)
+    for b in (0.5, 0.8, 1.0):
+        add(f"known_fc12_m12_b{b}", mask="m12", dgp="spectral", beta=b, known=0.3, f_cut=12.0)
+    add("known_dt1_m30_b1.0", mask="m30", dgp="spectral", beta=1.0, known=0.3, dt=1.0)
     return C
 
 
@@ -97,7 +106,8 @@ def one(task):
         k = max(1, int(round(spec["outliers"] * t.size)))
         idx = rng.choice(t.size, size=k, replace=False)
         y[idx] += rng.choice([-1.0, 1.0], size=k) * 4.0 * np.std(x)
-    r = estimate_beta(t, y, nugget_sd=spec.get("known"), robust=spec.get("robust", False))
+    r = estimate_beta(t, y, nugget_sd=spec.get("known"), robust=spec.get("robust", False),
+                     f_cut_day=spec.get("f_cut", 0.5))
     b = spec["beta"]
     return dict(cell=spec["name"], seed=seed, beta=b, n=t.size, mle=r.beta_mle,
                 lr95_lo=r.beta_ci95[0], lr95_hi=r.beta_ci95[1], lr68_lo=r.beta_ci68[0], lr68_hi=r.beta_ci68[1],

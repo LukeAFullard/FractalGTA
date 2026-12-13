@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 import numpy as np
 
+from .beta_inference import BetaEstimate, estimate_beta
 from .psd_models import DEFAULT_CONVEX_KAPPA
 from .regularized_sf import estimate_regularized_sf
 from .reml_bochner_gp import DEFAULT_MIN_JUMP, estimate_reml_bochner_gp
@@ -54,6 +55,11 @@ class ScalingAssessment:
     notes : tuple of str
         Diagnostic notes explaining short-span limits, break resolvability, outlier
         weights, or cross-estimator disagreements.
+    beta : BetaEstimate or None
+        Single-slope beta from ``estimate_beta``: profile MLE, 95% likelihood-ratio interval,
+        posterior and ``status``. When present, ``beta_single`` (and ``beta_low`` /
+        ``beta_high`` if no break is selected) is its MLE, and ``confidence`` is capped by
+        ``beta.status``.
     """
 
     primary: BilinearScalingResult
@@ -72,6 +78,7 @@ class ScalingAssessment:
     beta_single_diff: float | None
     confidence: str
     notes: tuple[str, ...]
+    beta: BetaEstimate | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serializable dictionary of the primary, cross-check, and triage fields."""
@@ -92,11 +99,15 @@ class ScalingAssessment:
             "beta_single_diff": None if self.beta_single_diff is None else float(self.beta_single_diff),
             "confidence": self.confidence,
             "notes": list(self.notes),
+            "beta": None if self.beta is None else self.beta.to_dict(),
         }
 
     def summary(self) -> str:
         """Return a concise multi-line report of the primary estimate, cross-check, and triage."""
-        lines = [
+        lines = []
+        if self.beta is not None:
+            lines.append(f"Beta        : {self.beta.summary()}")
+        lines += [
             f"Primary     : {self.primary.summary()}",
             (
                 "Cross-check : disabled/unavailable"
@@ -218,6 +229,8 @@ def estimate_scaling(
     log_bf_threshold: float = 2.0,
     delta_bic_threshold: float = 4.0,
     irls_iters: int = 2,
+    nugget_sd: float | None = None,
+    beta_interval: bool = True,
 ) -> ScalingAssessment:
     """Run REML-Bochner GP paired with an optional Regularized SF cross-check and triage.
 
@@ -268,6 +281,12 @@ def estimate_scaling(
         Minimum ``BIC_single - BIC_bilinear`` threshold for ``Regularized SF``.
     irls_iters : int, default=2
         Maximum IRLS iterations when Student-t weighting is enabled.
+    nugget_sd : float, optional
+        Known measurement-error SD of ``y`` passed to ``estimate_beta``.
+    beta_interval : bool, default=True
+        Run ``estimate_beta`` (recommended). Its MLE replaces the REML-Bochner GP posterior
+        mode as ``beta_single``, and its ``status`` caps ``confidence`` ("weak" -> at most
+        "moderate", "unresolved" -> "low"). Set False only to reproduce the original output.
 
     Returns
     -------
@@ -347,13 +366,33 @@ def estimate_scaling(
     if extra_notes:
         notes = tuple([*notes, *extra_notes])
 
+    beta_est: BetaEstimate | None = None
+    beta_single = primary.beta_single
+    beta_low, beta_high = primary.beta_low, primary.beta_high
+    if beta_interval:
+        beta_est = estimate_beta(t, vals, harmonics=harmonics, period=period, include_trend=include_trend,
+                                 covariates=cov, nugget_sd=nugget_sd, robust=eff_df is not None,
+                                 f_cut_day=f_cut_day)
+        beta_single = beta_est.beta_mle
+        if primary.selected_model == "single":
+            beta_low = beta_high = beta_single
+        lo, hi = beta_est.beta_ci95
+        extra = [f"beta 95% likelihood-ratio interval [{lo:.2f}, {hi:.2f}] (status: {beta_est.status})."]
+        if beta_est.status == "unresolved":
+            extra.append("The record does not determine beta: report the interval, not a point value "
+                         "(only a known nugget_sd or a longer / denser record can narrow it).")
+            confidence = "low"
+        elif beta_est.status == "weak" and confidence == "high":
+            confidence = "moderate"
+        notes = tuple([*notes, *extra])
+
     return ScalingAssessment(
         primary=primary,
         cross_check=sf_res,
         selected_model=primary.selected_model,
-        beta_single=primary.beta_single,
-        beta_low=primary.beta_low,
-        beta_high=primary.beta_high,
+        beta_single=beta_single,
+        beta_low=beta_low,
+        beta_high=beta_high,
         f_break_yr=primary.f_break_yr,
         period_break_yr=primary.period_break_yr,
         kozlowski_ratio=primary.kozlowski_ratio,
@@ -364,4 +403,5 @@ def estimate_scaling(
         beta_single_diff=beta_single_diff,
         confidence=confidence,
         notes=notes,
+        beta=beta_est,
     )

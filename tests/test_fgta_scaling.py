@@ -301,7 +301,12 @@ def test_estimate_scaling_robust_and_options() -> None:
     assert res_no_cc.cross_check is None
     assert res_no_cc.topology_agreement is None
     assert res_no_cc.beta_single_diff is None
-    assert res_no_cc.confidence == "moderate"
+    # Without the cross-check the tier is at most "moderate"; estimate_beta caps it further
+    # when the record does not determine beta (audit F1).
+    expected = {"resolved": "moderate", "weak": "moderate", "unresolved": "low"}[res_no_cc.beta.status]
+    assert res_no_cc.confidence == expected
+    assert res_no_cc.beta_single == res_no_cc.beta.beta_mle
+    assert estimate_scaling(t_med, sim_clean["y"], cross_check=False, beta_interval=False).beta is None
     assert "disabled/unavailable" in res_no_cc.summary()
 
     with pytest.raises(ValueError, match="robust_t_df"):
