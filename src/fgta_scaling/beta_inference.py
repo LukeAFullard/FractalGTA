@@ -295,11 +295,14 @@ def estimate_beta(
     times, y : arrays of length N
         Sample times in days and values (log-transform concentrations first).
     nugget_sd : float, optional
-        Known measurement-error SD of y (e.g. from lab replicates, in the units of y). It is used
-        as the white-noise SD instead of estimating the nugget, which is what usually limits the
-        precision of beta on monthly records. The process PSD is assumed to end at `f_cut_day`
-        (default 0.5 per day): sub-daily natural variability that is not part of `nugget_sd`
-        biases beta in this mode (see docs/fgta_scaling_beta.md).
+        Known SD of ALL white variance in y (units of y), used instead of estimating the nugget,
+        which is what limits the precision of beta on monthly records. The power law is assumed
+        to end at `f_cut_day` (default 0.5 per day), so `nugget_sd` must include natural
+        variability faster than that (diel cycles, storm flashes) as well as lab error. A
+        lab-replicate SD alone is not enough: in validation, omitting sub-daily variability
+        gave 95% coverage of 70-85% and beta biased low at beta 0.8-1.0. Use it only when that
+        variance is known independently (e.g. from a high-frequency sensor), or set `f_cut_day`
+        to the true bandwidth. See docs/fgta_scaling_beta.md.
     robust : bool
         Outlier rejection: observations whose robustly rescaled leave-one-out |t| exceeds
         `reject_threshold` at the MLE are removed and the fit is repeated (up to 4 passes).

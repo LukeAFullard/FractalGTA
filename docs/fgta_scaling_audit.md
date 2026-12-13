@@ -336,6 +336,31 @@ rest.
 6. **Minor:** scale `max_resolved_modes` with N (F5); fix the citations (F7); document the
    script dependencies.
 
+## 5. Fix: `estimate_beta` (added after the audit)
+
+Recommendations 1–3 and 6 (F5) are implemented in `fgta_scaling.estimate_beta`; see
+[`fgta_scaling_beta.md`](fgta_scaling_beta.md).
+
+**What it does.**
+- Computes the exact REML likelihood on a beta grid with the nugget profiled continuously.
+- Reports the profile MLE, likelihood-ratio intervals, a flat-prior posterior, and a `status`
+  (`resolved`, `weak` or `unresolved`).
+
+**Validation.** 300 replicates in each of 70 cells, using neutral generators.
+- With a free nugget, 95% LR coverage is 95.3–100% in every cell.
+- On 12 yr monthly records with beta ≤ 0.8, the interval spans essentially the whole grid in
+  97–100% of records. This confirms finding F1: there, beta is not identified by the data, and
+  the old point value came from the prior.
+
+**Integration.** `estimate_scaling` runs it by default and caps `confidence` by its status.
+
+**Known nugget.** The known-nugget option is valid only if the white variance includes sub-daily
+natural variability. With a lab-error SD alone it undercovers: 70–85% coverage at beta 0.8–1.0.
+
+**Not done.**
+- Recommendation 4 (re-run the bilinear/break benchmark): the break machinery is unchanged.
+- Recommendation 5: Stage 1 still does not use `fgta_scaling` output.
+
 ## Reproducing
 
 Run these scripts from a checkout that contains `src/fgta_scaling` (origin/main at d920ab8 or
