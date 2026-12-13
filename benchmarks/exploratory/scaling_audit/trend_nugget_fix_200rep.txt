@@ -1,0 +1,36 @@
+Validation of the nugget-integrated trend p-values (trend_test after the nugget fix).
+
+Before the fix every p-value at fixed beta plugged in the profiled nugget fraction f. When the
+persistent wandering is weak relative to the white noise, f is poorly determined and that test
+is anti-conservative. Now f is integrated out (flat prior) at each beta; the Monte Carlo
+calibration (p_boot) uses the same statistic.
+
+Groups (12-yr jittered monthly mask, 200 replicates per cell, n_boot = 199):
+  model   data drawn from trend_test's own model (contrast space, beta 1.6, tail included)
+          with nugget fraction f in {0.08, 0.3, 0.65, 0.9}
+  synth   spectral synthesis as in the other studies: sqrt(w) x(t) + 0.3 e + annual cycle,
+          wandering variance w in {1, 0.2, 0.05}, beta 1.6 and 1.0; DELTA = total trend in
+          units of the wandering SD (sqrt(w))
+Recorded: old (profiled-f) and new (f-integrated) p at the estimated beta and at the true beta,
+the Monte Carlo p with null series drawn from the slope-free fit (p_boot) and from the
+null-restricted fit (p_boot_null), p_decision (p_boot_null when the fitted nugget fraction is
+>= 0.2), p_robust (Berger-Boos) and p_marginal (beta- and f-integrated), the beta confidence
+set, the fitted nugget fraction at beta-hat and the null-restricted beta.
+
+Rejection rate at 5% (200 replicates per cell, n_boot=199)
+                 cell   n  old_plugin  new_plugin  boot  boot_null  decision  old_true  new_true  robust  marginal  beta_hat  beta_null  f_hat  noise_dom
+     model_b1.6_f0.08 200       0.080       0.095 0.035      0.025     0.035     0.045     0.050   0.000     0.010     1.600      1.600  0.049      0.025
+      model_b1.6_f0.3 200       0.130       0.130 0.100      0.040     0.085     0.070     0.060   0.005     0.030     1.525      1.550  0.174      0.430
+     model_b1.6_f0.65 200       0.160       0.155 0.125      0.015     0.105     0.150     0.070   0.000     0.025     1.650      1.600  0.366      0.645
+      model_b1.6_f0.9 200       0.175       0.180 0.170      0.005     0.095     0.175     0.015   0.000     0.005     0.900      1.400  0.564      0.675
+ synth_b1.6_w1.0_d0.0 200       0.075       0.095 0.050      0.025     0.040     0.060     0.065   0.000     0.020     1.550      1.550  0.042      0.025
+ synth_b1.6_w0.2_d0.0 200       0.130       0.135 0.075      0.060     0.065     0.090     0.065   0.000     0.010     1.550      1.550  0.205      0.510
+synth_b1.6_w0.05_d0.0 200       0.120       0.130 0.095      0.005     0.070     0.090     0.035   0.000     0.010     1.475      1.500  0.398      0.735
+ synth_b1.0_w1.0_d0.0 200       0.095       0.105 0.065      0.020     0.050     0.085     0.040   0.000     0.005     1.000      1.000  0.160      0.475
+ synth_b1.0_w0.2_d0.0 200       0.065       0.060 0.045      0.005     0.025     0.080     0.050   0.000     0.000     0.950      1.000  0.300      0.565
+synth_b1.0_w0.05_d0.0 200       0.105       0.125 0.105      0.000     0.065     0.155     0.040   0.000     0.000     0.900      1.025  0.539      0.640
+ synth_b0.6_w1.0_d0.0 200       0.060       0.050 0.075      0.000     0.055     0.070     0.030   0.000     0.000     0.550      0.600  0.539      0.555
+ synth_b2.2_w1.0_d0.0 200       0.120       0.125 0.050      0.025     0.045     0.050     0.050   0.000     0.060     2.150      2.150  0.036      0.045
+ synth_b1.0_w1.0_d2.0 200       0.480       0.505 0.345      0.155     0.295     0.640     0.640   0.000     0.095     1.000      1.575  0.206      0.500
+ synth_b1.6_w1.0_d2.0 200       0.165       0.170 0.120      0.095     0.110     0.160     0.165   0.000     0.090     1.600      1.650  0.043      0.035
+ synth_b1.6_w0.2_d2.0 200       0.230       0.230 0.130      0.080     0.115     0.210     0.210   0.000     0.085     1.550      1.625  0.179      0.460

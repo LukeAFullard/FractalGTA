@@ -9,7 +9,7 @@ Group "len": single power law beta in {0.5, 1.0, 1.6}, rate in {0, 0.5, 1.0} SD/
 Group "two": spectrum steepening at long timescales (0.4 above, 1.8 below 1 yr), no trend, at 20
   and 40 yr: does the single-slope test stay anti-conservative, and does the two-slope model
   constrain the long-timescale slope once the record is long?
-Usage: python record_length.py NREP_LEN NREP_TWO OUT_PREFIX WORKERS
+Usage: python record_length.py NREP_LEN NREP_TWO OUT_PREFIX WORKERS   (env CELLS=name,name to run a subset)
 """
 import os as _os, sys as _sys
 
@@ -62,6 +62,7 @@ def one(task):
         k = t <= t[0] + L * YR
         r = trend_test(t[k], y[k], n_boot=199, random_state=rng, beta_grid=BGRID)
         row = dict(cell=spec["name"], seed=seed, L=L, n=int(k.sum()), p_plugin=r.p_plugin, p_boot=r.p_boot,
+                   p_boot_null=r.p_boot_null, p_decision=r.p_decision,
                    p_oracle=float(r.p_by_beta[int(np.argmin(np.abs(r.beta_grid - spec["bh"])))]),
                    beta_hat=r.beta_mle, set99_width=r.beta_set[1] - r.beta_set[0],
                    p2_plugin=np.nan, blo=np.nan, blo_lo=np.nan, blo_hi=np.nan, p2_at_true_lo=np.nan)
@@ -77,8 +78,11 @@ def one(task):
 if __name__ == "__main__":
     n_len, n_two, prefix, workers = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
     outp = prefix + ".csv"
+    only = [c for c in os.environ.get("CELLS", "").split(",") if c]  # optional subset of cell names
     todo = []
     for i, c in enumerate(cells()):
+        if only and c["name"] not in only:
+            continue
         for k in range(n_len if c["group"] == "len" else n_two):
             todo.append((c, 31_000_000 + 1000 * i + k))
     done = set()
@@ -104,7 +108,10 @@ if __name__ == "__main__":
     out = []
     for (c, L), g in d.groupby(["cell", "L"], sort=False):
         out.append(dict(cell=c, L=L, n=len(g), N=int(g.n.median()), plugin=(g.p_plugin < .05).mean(),
-                        boot=(g.p_boot < .05).mean(), oracle=(g.p_oracle < .05).mean(),
+                        boot=(g.p_boot < .05).mean(),
+                        boot_null=(g.p_boot_null < .05).mean() if "p_boot_null" in g else np.nan,
+                        decision=(g.p_decision < .05).mean() if "p_decision" in g else np.nan,
+                        oracle=(g.p_oracle < .05).mean(),
                         beta_hat=g.beta_hat.median(), set99_w=g.set99_width.median(),
                         two_plugin=(g.p2_plugin < .05).mean() if g.p2_plugin.notna().any() else np.nan,
                         blo_med=g.blo.median(), blo_set_w=(g.blo_hi - g.blo_lo).median()))

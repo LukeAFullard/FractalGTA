@@ -13,7 +13,8 @@ first-order low-pass filter with a 1-yr time constant (the control responds more
 same driver) and re-standardised. ramp runs from -1/2 to 1/2 over the record, so DELTA is the
 trend size in units of the target's wandering SD.
 
-Methods (all trend_test with Monte Carlo calibration, n_boot=NB):
+Methods (all trend_test with Monte Carlo calibration, n_boot=NB; p_boot, p_boot_null and
+p_decision are recorded):
   alone   no covariates
   c1      control c_1 as a covariate
   c4      controls c_1..c_4 as four covariates
@@ -114,7 +115,8 @@ def one(task):
     for m, cov in (("alone", None), ("c1", C[:, :1]), ("c4", C), ("oracle", h[:, None])):
         r = trend_test(t, y, covariates=cov, n_boot=NB, random_state=rng)
         k = int(np.argmin(np.abs(r.beta_grid - spec["beta"])))
-        row.update({f"{m}_p_boot": r.p_boot, f"{m}_p_plugin": r.p_plugin,
+        row.update({f"{m}_p_boot": r.p_boot, f"{m}_p_boot_null": r.p_boot_null, f"{m}_p_decision": r.p_decision,
+                    f"{m}_noise_dom": r.diagnostics["noise_dominated"], f"{m}_p_plugin": r.p_plugin,
                     f"{m}_p_true": float(r.p_by_beta[k]), f"{m}_se_true": float(r.se_by_beta[k]),
                     f"{m}_slope": r.slope_per_yr, f"{m}_beta_hat": r.beta_mle})
     return row

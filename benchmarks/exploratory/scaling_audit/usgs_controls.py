@@ -136,7 +136,8 @@ def analyse(args):
         base = dict(site=site, subset=label, n=int(mask.sum()), years=float((tt.max() - tt.min()) / YR),
                     start=str(w.date.values[mask][0])[:10])
         rows.append(dict(base, controls="none", beta=r0.beta_mle, beta_lo=r0.beta_set[0], beta_hi=r0.beta_set[1],
-                         slope=r0.slope_per_yr, p_boot=r0.p_boot, p_plugin=r0.p_plugin,
+                         slope=r0.slope_per_yr, p_boot=r0.p_boot, p_boot_null=r0.p_boot_null,
+                         p_decision=r0.p_decision, noise_dom=r0.diagnostics["noise_dominated"], p_plugin=r0.p_plugin,
                          se_b0=float(r0.se_by_beta[k0]), var_left_b0=1.0, var_left_own=1.0, r_ann=np.nan))
         for name, keys in sets:
             C = np.column_stack([L[k][mask] for k in keys])
@@ -145,7 +146,8 @@ def analyse(args):
             r = fit(tt, yy, C, 2)
             k1 = int(np.argmin(np.abs(r.beta_grid - r.beta_mle)))
             rows.append(dict(base, controls=name, beta=r.beta_mle, beta_lo=r.beta_set[0], beta_hi=r.beta_set[1],
-                             slope=r.slope_per_yr, p_boot=r.p_boot, p_plugin=r.p_plugin,
+                             slope=r.slope_per_yr, p_boot=r.p_boot, p_boot_null=r.p_boot_null,
+                             p_decision=r.p_decision, noise_dom=r.diagnostics["noise_dominated"], p_plugin=r.p_plugin,
                              se_b0=float(r.se_by_beta[k0]),
                              var_left_b0=float((r.se_by_beta[k0] / r0.se_by_beta[k0]) ** 2),
                              var_left_own=float((r.se_by_beta[k1] / r0.se_by_beta[k0]) ** 2),
@@ -153,7 +155,9 @@ def analyse(args):
         for k in sorted({k for _, ks in sets for k in ks}):
             rc = fit(tt, L[k][mask], None, 3)
             rows.append(dict(base, controls=f"trend_of_{k}", beta=rc.beta_mle, beta_lo=rc.beta_set[0],
-                             beta_hi=rc.beta_set[1], slope=rc.slope_per_yr, p_boot=rc.p_boot, p_plugin=rc.p_plugin,
+                             beta_hi=rc.beta_set[1], slope=rc.slope_per_yr, p_boot=rc.p_boot,
+                             p_boot_null=rc.p_boot_null, p_decision=rc.p_decision,
+                             noise_dom=rc.diagnostics["noise_dominated"], p_plugin=rc.p_plugin,
                              se_b0=np.nan, var_left_b0=np.nan, var_left_own=np.nan, r_ann=np.nan))
 
     allm = np.ones(t.size, dtype=bool)

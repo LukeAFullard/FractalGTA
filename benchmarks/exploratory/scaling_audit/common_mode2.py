@@ -51,7 +51,8 @@ def one(task):
                    ("c4_2band", np.column_stack([C] + [slow(t, C[:, j]) for j in range(4)]))):
         r = trend_test(t, y, covariates=cov, n_boot=NB, random_state=rng)
         k = int(np.argmin(np.abs(r.beta_grid - spec["beta"])))
-        row.update({f"{m}_p_boot": r.p_boot, f"{m}_p_plugin": r.p_plugin,
+        row.update({f"{m}_p_boot": r.p_boot, f"{m}_p_boot_null": r.p_boot_null, f"{m}_p_decision": r.p_decision,
+                    f"{m}_noise_dom": r.diagnostics["noise_dominated"], f"{m}_p_plugin": r.p_plugin,
                     f"{m}_p_true": float(r.p_by_beta[k]), f"{m}_se_true": float(r.se_by_beta[k]),
                     f"{m}_slope": r.slope_per_yr, f"{m}_beta_hat": r.beta_mle})
     return row

@@ -17,8 +17,8 @@ The trend is a fixed effect in the REML-Bochner model used by `estimate_beta`:
     y = seasonal terms [+ covariates] + slope * t + x(t) + e,   x with PSD ~ f^-beta,   e white
 
 **Computation.**
-- For every beta on a grid, with the nugget profiled, it computes the GLS slope, its standard
-  error and the two-sided p-value.
+- For every beta on a grid it computes the GLS slope and its standard error (nugget profiled)
+  and the two-sided p-value (nugget fraction integrated out; study 7).
 - The slope's variance includes the analytic "random trend" contribution from power below the
   quadrature's lowest frequency.
 - A unit test checks the algebra against dense GLS solves to 1e-8.
@@ -26,7 +26,9 @@ The trend is a fixed effect in the REML-Bochner model used by `estimate_beta`:
 | output | meaning |
 |---|---|
 | `p_plugin` | p-value at the REML beta (the same likelihood as `estimate_beta`) |
-| `p_boot` (`n_boot=499`) | **Monte Carlo-calibrated p-value; the recommended decision p-value.** It simulates trend-free series from the fitted model (beta, nugget and the low-frequency random-trend part) and repeats the whole procedure on each, including estimating beta. It is the "how often does wandering like this produce a slope this steep" test. The per-beta eigendecompositions do not depend on the data and are reused, so 499 simulations cost about one fit. |
+| `p_decision` (`n_boot=499`) | **The recommended decision p-value**: `p_boot_null` if the fitted nugget fraction is at least 0.2 (`diagnostics["noise_dominated"]`), otherwise `p_boot` (study 7). |
+| `p_boot` | Monte Carlo-calibrated p-value. It simulates trend-free series from the fitted model (beta, nugget and the low-frequency random-trend part) and repeats the whole procedure on each, including estimating beta. It is the "how often does wandering like this produce a slope this steep" test. The per-beta eigendecompositions do not depend on the data and are reused, so 499 simulations cost about one fit. Valid when the wandering dominates the white noise; anti-conservative when the white noise is large (study 7). |
+| `p_boot_null` | The same, with the null series drawn from the fit with the slope fixed at 0. Valid in every case tested, with less power (study 7). |
 | `p_by_beta`, `significant_up_to_beta` | the sensitivity curve, e.g. "significant for any beta up to 1.4" |
 | `slope_per_yr`, `slope_ci95` | trend rate and its interval at the REML beta |
 | `robust=True` | removes outliers first (the leave-one-out rejection of `estimate_beta`) |
@@ -37,7 +39,7 @@ The trend is a fixed effect in the REML-Bochner model used by `estimate_beta`:
 from fgta_scaling import trend_test
 r = trend_test(t_days, log_conc, n_boot=499, robust=True, random_state=0)
 print(r.summary())
-r.p_boot, r.slope_per_yr, r.slope_ci95, r.significant_up_to_beta
+r.p_decision, r.slope_per_yr, r.slope_ci95, r.significant_up_to_beta
 ```
 
 ## Simulation studies
@@ -55,7 +57,8 @@ Raw outputs and tables are in `benchmarks/exploratory/scaling_audit/`:
 - `trend_power2_300rep.*` (studies 2 and 3);
 - `trend_stress_300rep.*` and `trend_power3_300rep.*` (study 4);
 - `two_slope_300rep.*` (study 5);
-- `record_length_200rep.*` (study 6).
+- `record_length_200rep.*` (study 6);
+- `trend_nugget_fix_200rep.*` (study 7).
 
 ### 1. Classical tests are invalid for persistent series
 
@@ -248,14 +251,89 @@ better: 24% and 15%.
 - **Validity holds at every length.** False-trend rates are 3–7.5%. The Monte Carlo calibration
   matters at beta 1.6, where the plug-in reaches 8.5–10.5%.
 
+### 7. When white noise dominates: a calibration flaw and its fix
+
+**How it was found.** In the same-bottle control study
+([`fgta_trend_levers.md`](fgta_trend_levers.md)), covariates that removed most of the wandering
+raised false trends to 8–11%, even for the test at the true beta. The covariates themselves are
+not the cause: unrelated covariates change nothing. What matters is that removing the wandering
+leaves a residual dominated by white noise. The same happens without covariates. At the true
+beta 1.6, false trends rise from 6.8% to 10.7% as the wandering variance falls from 1 to 0.05
+(noise SD 0.3).
+
+**Two causes.**
+1. **The nugget fraction was plugged in.** At a fixed beta the slope SE depends on the nugget
+   fraction f, and f is poorly determined when the wandering is weak. Simulating from the
+   test's own model at the true beta 1.6, the profiled-f t-test rejected 4.5%, 7%, 15% and
+   17.5% at f = 0.08, 0.3, 0.65 and 0.9.
+   - **Fix:** every p-value at a fixed beta now integrates f out (flat prior). This gives 5%,
+     6%, 7% and 1.5%.
+2. **beta itself is not identified.** With much white noise the record cannot tell strong
+   persistence plus noise from weak persistence plus less noise. The fitted beta comes out too
+   low (median 0.9 when the truth is 1.6, at f = 0.9), and `p_boot` simulates its null series
+   from that fit. It rejected 10–17% at f ≥ 0.65.
+   - **Fix:** `p_boot_null` draws the null series from the fit with the slope fixed at 0 (the
+     null imposed, the standard recommendation for bootstrap tests). A trend-like excursion must
+     then be explained as wandering. It is valid everywhere tested, but it also explains part of
+     a real trend as persistence and so loses power.
+   - `p_decision` uses `p_boot_null` when the fitted nugget fraction is at least 0.2, otherwise
+     `p_boot`.
+
+**Validation** (`trend_nugget_fix.py`; 200 replicates per cell, `n_boot=199`, 12-yr monthly).
+False-positive rates at 5%:
+
+| world | old plug-in | `p_boot` | `p_boot_null` | **`p_decision`** |
+|---|---|---|---|---|
+| model, beta 1.6, f = 0.08 | 8.0% | 3.5% | 2.5% | **3.5%** |
+| model, beta 1.6, f = 0.3 | 13% | 10% | 4.0% | **8.5%** |
+| model, beta 1.6, f = 0.65 | 16% | 12.5% | 1.5% | **10.5%** |
+| model, beta 1.6, f = 0.9 | 17.5% | 17% | 0.5% | **9.5%** |
+| synthetic, beta 1.6, wandering var 1 / 0.2 / 0.05 | 7.5 / 13 / 12% | 5.0 / 7.5 / 9.5% | 2.5 / 6.0 / 0.5% | **4.0 / 6.5 / 7.0%** |
+| synthetic, beta 1.0, wandering var 1 / 0.2 / 0.05 | 9.5 / 6.5 / 10.5% | 6.5 / 4.5 / 10.5% | 2.0 / 0.5 / 0% | **5.0 / 2.5 / 6.5%** |
+| synthetic, beta 0.6 / 2.2, var 1 | 6.0 / 12% | 7.5 / 5.0% | 0 / 2.5% | **5.5 / 4.5%** |
+
+("Model" draws from the test's own covariance; "synthetic" is the spectral synthesis used in
+the other studies, with white noise SD 0.3.)
+
+**Power for a 2-SD trend:**
+
+| world | `p_boot` | `p_boot_null` | `p_decision` | oracle |
+|---|---|---|---|---|
+| beta 1.0, var 1 | 34.5% | 15.5% | 29.5% | 64% |
+| beta 1.6, var 1 | 12% | 9.5% | 11% | 16.5% |
+| beta 1.6, var 0.2 | 13% | 8.0% | 11.5% | 21% |
+
+**What this changes.**
+- **`p_decision` is the decision p-value.** It keeps false trends at or below 7% in all
+  synthetic cells. It reaches about 10% only in model worlds where 65–90% of the monthly
+  variance is white noise.
+- **The rule cannot catch every bad case.** At f = 0.9 a quarter of records fit with no nugget
+  at all and a low beta. They look like weakly persistent series, which no data-based rule can
+  tell apart. Where white noise is known to dominate (flashy constituents, monthly grab samples
+  of event-driven loads), decide on `p_boot_null`.
+- **The price is power.** At beta 1 the decision rule gives 29.5% against 34.5% for `p_boot`,
+  because half of such records have a fitted nugget fraction ≥ 0.2. The Berger–Boos and
+  beta-integrated p-values are valid, but find under 10% of 2-SD trends.
+- **Studies 1–6 used the earlier version.** That version profiled the nugget and had only
+  `p_boot`.
+  - Null rates: the earlier `p_boot` gave 6.7% and 8.7% at beta 1.6 and 2.2 (study 2); the new
+    `p_decision` gives 4.0% and 4.5%.
+  - Power for a 2-SD trend at beta 1: the earlier `p_boot` gave 42% (study 2), the new
+    `p_boot` 34.5% and `p_decision` 29.5%. The difference between the two `p_boot` figures is
+    within about 2 Monte Carlo SEs.
+  - So read the power figures of studies 2–6 as upper bounds, optimistic by roughly 5–12
+    points at beta 1 and by a few points at beta 1.6.
+
 ## Summary: what one record can and cannot tell you
 
 1. **Never use Seasonal Kendall or OLS p-values on series with beta ≥ 1.** Most of their
    "significant trends" are wandering.
-2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_boot`.** Its false-positive
-   rate is 3–9% in every case tested where the spectrum follows one power law out to the record
-   length. If the spectrum steepens beyond about a year it is 14–21% at 12–20 yr, falling to 7% at
-   40 yr. Neither the record nor a two-slope model can detect that case.
+2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_decision`.** Its
+   false-positive rate is 2.5–7% in every synthetic case tested where the spectrum follows one
+   power law out to the record length, including records dominated by white noise (study 7).
+   If the spectrum steepens beyond about a year, the earlier `p_boot` gave 14–21% at
+   12–20 yr, falling to 7% at 40 yr (study 6, run before the study 7 fix). Neither the record
+   nor a two-slope model can detect that case.
 3. **Report `slope_ci95` and `significant_up_to_beta`** together with `estimate_beta`'s interval.
    If prior knowledge (longer nearby records, physics) says long-term persistence may be stronger
    than the record shows, read the p-value at that beta from `p_by_beta`.

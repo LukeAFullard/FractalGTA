@@ -1,0 +1,56 @@
+NOTE: run with trend_test BEFORE the nugget fix (p-values with the nugget fraction profiled). Kept for the before/after comparison; see common_mode_200rep.txt for the current code.
+
+Summary of common_mode.py (and, if given, common_mode2.py) results.
+
+Usage: python common_mode_summary.py MAIN.csv [TWOBAND.csv] OUT.txt
+Rejection rates at 5% with the Monte Carlo p (p_boot) and with the GLS test at the true beta
+(@true, the beta-known ceiling for that covariate set); var_* is the median of
+(SE_with / SE_alone)^2 at the true beta: the fraction of trend-masking variance the controls leave.
+
+Rejection rate, Monte Carlo p (5% level)
+                      cell   n  alone    c1    c4  oracle
+           b1.6_sy0.5_d0.0 200  0.050 0.060 0.085   0.095
+           b1.6_sy0.5_d2.0 200  0.100 0.150 0.165   0.170
+           b1.6_sy0.8_d0.0 200  0.040 0.050 0.070   0.085
+           b1.6_sy0.8_d2.0 200  0.105 0.220 0.250   0.290
+          b1.6_sy0.95_d0.0 200  0.075 0.095 0.100   0.110
+          b1.6_sy0.95_d2.0 200  0.105 0.250 0.490   0.585
+          b1.6_sy0.95_d1.0 200  0.085 0.140 0.230   0.265
+           b1.0_sy0.8_d0.0 200  0.045 0.065 0.090   0.060
+           b1.0_sy0.8_d2.0 200  0.400 0.635 0.730   0.740
+b1.6_sy0.8_d0.0_ctrltrend2 200  0.065 0.120 0.185   0.090
+b1.6_sy0.8_d2.0_ctrltrend2 200  0.110 0.125 0.105   0.350
+   b1.6_sy0.8_d0.0_filt1yr 200  0.045 0.045 0.030   0.075
+   b1.6_sy0.8_d2.0_filt1yr 200  0.120 0.125 0.125   0.270
+
+Rejection rate, GLS at the true beta (beta-known ceiling)
+                      cell  alone@true  c1@true  c4@true  oracle@true
+           b1.6_sy0.5_d0.0       0.030    0.060    0.090        0.095
+           b1.6_sy0.5_d2.0       0.120    0.215    0.260        0.260
+           b1.6_sy0.8_d0.0       0.075    0.065    0.060        0.065
+           b1.6_sy0.8_d2.0       0.100    0.275    0.395        0.435
+          b1.6_sy0.95_d0.0       0.050    0.050    0.070        0.075
+          b1.6_sy0.95_d2.0       0.180    0.385    0.760        0.990
+          b1.6_sy0.95_d1.0       0.110    0.195    0.275        0.420
+           b1.0_sy0.8_d0.0       0.065    0.095    0.095        0.095
+           b1.0_sy0.8_d2.0       0.665    0.960    0.990        1.000
+b1.6_sy0.8_d0.0_ctrltrend2       0.070    0.115    0.305        0.070
+b1.6_sy0.8_d2.0_ctrltrend2       0.185    0.135    0.100        0.520
+   b1.6_sy0.8_d0.0_filt1yr       0.035    0.030    0.030        0.050
+   b1.6_sy0.8_d2.0_filt1yr       0.160    0.140    0.115        0.415
+
+Variance left (median (SE_with/SE_alone)^2 at true beta); theory = 1 - s_y x coherence
+                      cell  var_c1  var_c4  var_oracle theory_c1/c4/oracle
+           b1.6_sy0.5_d0.0   0.642   0.544       0.491      0.60/0.53/0.50
+           b1.6_sy0.5_d2.0   0.666   0.541       0.537      0.60/0.53/0.50
+           b1.6_sy0.8_d0.0   0.461   0.272       0.213      0.36/0.25/0.20
+           b1.6_sy0.8_d2.0   0.418   0.260       0.204      0.36/0.25/0.20
+          b1.6_sy0.95_d0.0   0.334   0.128       0.061      0.24/0.11/0.05
+          b1.6_sy0.95_d2.0   0.312   0.118       0.049      0.24/0.11/0.05
+          b1.6_sy0.95_d1.0   0.317   0.119       0.056      0.24/0.11/0.05
+           b1.0_sy0.8_d0.0   0.390   0.256       0.199      0.36/0.25/0.20
+           b1.0_sy0.8_d2.0   0.378   0.277       0.227      0.36/0.25/0.20
+b1.6_sy0.8_d0.0_ctrltrend2   0.432   0.268       0.210      0.36/0.25/0.20
+b1.6_sy0.8_d2.0_ctrltrend2   0.417   0.271       0.198      0.36/0.25/0.20
+   b1.6_sy0.8_d0.0_filt1yr   1.006   0.995       0.212                    
+   b1.6_sy0.8_d2.0_filt1yr   1.001   0.998       0.198                    

@@ -167,4 +167,38 @@ def test_trend_test_monte_carlo_calibration_is_reproducible_and_bounded():
     assert 1.0 / 100 <= r1.p_boot <= 1.0
     assert trend_test(t, y).p_boot is None
     assert "Monte Carlo" in r1.summary()
+    # null-restricted Monte Carlo and the decision p-value
+    assert r1.p_boot_null == r2.p_boot_null and 1.0 / 100 <= r1.p_boot_null <= 1.0
+    assert r1.p_decision == (r1.p_boot_null if r1.diagnostics["noise_dominated"] else r1.p_boot)
+    assert trend_test(t, y).p_decision is None
+    assert r1.diagnostics["beta_null"] in set(np.round(r1.beta_grid, 6).tolist())
+    assert 0.0 < r1.diagnostics["nugget_fraction_null"] < 1.0
+    d = r1.to_dict()
+    assert d["p_boot_null"] == r1.p_boot_null and d["p_decision"] == r1.p_decision
 
+
+
+def test_nugget_integrated_p_reduces_to_t_test_and_is_wider_when_f_uncertain():
+    from scipy import stats
+    from fgta_scaling.trend_inference import _p_nugget_integrated, trend_test
+
+    dof = 120
+    tstat = np.array([0.5, 2.3, -2.3, 1.0, 3.0])
+    jac = np.ones(5)
+    # likelihood concentrated on one nugget value: the ordinary two-sided t-test at that value
+    ll = np.array([-1e6, -1e6, 0.0, -1e6, -1e6])
+    assert abs(_p_nugget_integrated(ll, tstat, jac, dof) - 2 * stats.t.sf(2.3, dof)) < 1e-12
+    # flat likelihood: average of the one-sided tails, so a mixture of large and small |t|
+    # gives a larger p-value than the profiled (largest-likelihood) t alone would
+    ll_flat = np.zeros(5)
+    t_mix = np.array([2.5, 2.5, 2.5, 0.5, 0.5])
+    p_mix = _p_nugget_integrated(ll_flat, t_mix, jac, dof)
+    assert p_mix > 2 * stats.t.sf(2.5, dof)
+    # vectorised over leading axes, as used by the Monte Carlo calibration
+    both = _p_nugget_integrated(np.vstack([ll, ll_flat]), np.vstack([tstat, t_mix]), jac, dof)
+    assert both.shape == (2,) and abs(both[1] - p_mix) < 1e-15
+    # the trend p-values at each beta come from this function; the profiled ones are kept
+    t, y, _ = _series("med_10yr_gapped", 1.0, 5)
+    r = trend_test(t, y)
+    assert r.diagnostics["p_profile_by_beta"].shape == r.p_by_beta.shape
+    assert np.all((r.p_by_beta > 0) & (r.p_by_beta <= 1))
