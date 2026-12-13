@@ -1,191 +1,157 @@
-# Trend inference under uncertain persistence: `trend_test` and `realized_change`
+# Trend determination under fractal persistence: `trend_test`
 
-`estimate_beta` showed that a single 10–15 yr monthly record rarely determines beta, the
-persistence of the series. This document asks what that means for trend analysis, and it reports
-two tools tested on the same simulator.
+**The question.** Is an apparent trend in an irregularly sampled water-quality series real, or the
+product of the series' own slow random wandering?
 
-## The two questions a trend analysis can mean
+**Why it is hard.**
+- A persistent (1/f^beta) process produces long excursions that look like trends.
+- `estimate_beta` shows that one 10–15 yr monthly record rarely determines beta, and beta
+  decides how much wandering to expect.
+- This document describes the test and reports simulation studies of how often it calls a trend
+  "real" when there is none (false-positive rate) and when there is one (power).
 
-1. **Is there a deterministic trend in the process?** Something that is pushing concentrations in
-   one direction and will keep doing so.
-   - This is a question about the mechanism.
-   - In a persistent series, a trend competes with slow random wandering that looks like a trend.
-2. **Has the water actually changed?** For example: is the mean level over the last few years
-   higher than over the first few years?
-   - This is a question about what happened.
-   - It does not matter whether the rise came from a trend or from wandering: the water got worse
-     either way.
-
-The classical tests (Seasonal Kendall, OLS) answer question 1 but assume no persistence.
-`trend_test` answers question 1 with the persistence modelled. `realized_change` answers
-question 2.
-
-## `trend_test`
+## The test
 
 The trend is a fixed effect in the REML-Bochner model used by `estimate_beta`:
 
-    y = seasonal terms + slope * t + x(t) + e,   x with PSD proportional to f^-beta,   e white
+    y = seasonal terms [+ covariates] + slope * t + x(t) + e,   x with PSD ~ f^-beta,   e white
 
-For every beta on a grid, with the nugget profiled, it returns the GLS slope, its standard error
-and the two-sided p-value (`p_by_beta`). This is a sensitivity curve. `significant_up_to_beta`
-reads it as a sentence, such as "significant for any beta up to 1.4".
+**Computation.**
+- For every beta on a grid, with the nugget profiled, it computes the GLS slope, its standard
+  error and the two-sided p-value.
+- The slope's variance includes the analytic "random trend" contribution from power below the
+  quadrature's lowest frequency.
+- A unit test checks the algebra against dense GLS solves to 1e-8.
 
-From that curve it gives three p-values:
-
-| p-value | what it does |
+| output | meaning |
 |---|---|
-| `p_plugin` | at the REML estimate of beta (the same likelihood as `estimate_beta`) |
-| `p_marginal` | integrated over beta and the nugget with flat priors (beta in [0, 2.9]) |
-| `p_robust` | Berger & Boos (1994): the largest p(beta) over the 99% likelihood-ratio set for beta, plus 0.01 |
+| `p_plugin` | p-value at the REML beta (the same likelihood as `estimate_beta`) |
+| `p_boot` (`n_boot=499`) | **Monte Carlo-calibrated p-value; the recommended decision p-value.** It simulates trend-free series from the fitted model (beta, nugget and the low-frequency random-trend part) and repeats the whole procedure on each, including estimating beta. It is the "how often does wandering like this produce a slope this steep" test. The per-beta eigendecompositions do not depend on the data and are reused, so 499 simulations cost about one fit. |
+| `p_by_beta`, `significant_up_to_beta` | the sensitivity curve, e.g. "significant for any beta up to 1.4" |
+| `slope_per_yr`, `slope_ci95` | trend rate and its interval at the REML beta |
+| `robust=True` | removes outliers first (the leave-one-out rejection of `estimate_beta`) |
+| `covariates` | nuisance regressors such as log flow, removed exactly |
+| `p_robust`, `p_marginal` | Berger–Boos worst case and the beta-integrated p-value. Valid, but almost powerless at beta ≥ 1 (below); kept for transparency only |
 
-The slope's variance includes the analytic "random trend" contribution of power below the
-quadrature's lowest frequency. A unit test checks the eigen-shift algebra against dense GLS
-solves to 1e-8.
+```python
+from fgta_scaling import trend_test
+r = trend_test(t_days, log_conc, n_boot=499, robust=True, random_state=0)
+print(r.summary())
+r.p_boot, r.slope_per_yr, r.slope_ci95, r.significant_up_to_beta
+```
 
-### Size and power (300 replicates per cell, alpha = 0.05)
+## Simulation studies
+
+**Setup (all studies).**
+- Spectral synthesis on a 1-hour grid, white noise SD 0.3, annual cycle 0.8.
+- A linear trend whose total change over the record is DELTA process SDs.
+- 12 yr jittered monthly records (N about 134) unless stated.
+- 300 replicates per cell; Monte Carlo SE about 1.3 points at 5%.
+- `oracle` is the GLS test at the true beta. It is the most power any method can have once the
+  wandering has to be allowed for.
+
+Raw outputs and tables are in `benchmarks/exploratory/scaling_audit/`:
+- `trend_power_300rep.*` (study 1);
+- `trend_power2_300rep.*` (studies 2 and 3);
+- `trend_stress_300rep.*` and `trend_power3_300rep.*` (study 4).
+
+### 1. Classical tests are invalid for persistent series
+
+False-positive rate with no trend, by test:
+
+| record | beta | Seasonal Kendall | plug-in | Monte Carlo | oracle |
+|---|---|---|---|---|---|
+| 12 yr | 0.3 | 4.7% | 1.7% | 2.7% | 3.7% |
+| 12 yr | 0.6 | 7.7% | 3.7% | 6.0% | 5.7% |
+| 12 yr | 1.0 | **45%** | 6.3% | 4.3% | 8.3% |
+| 12 yr (OU generator) | 1.0 | **49%** | 11.3% | 5.7% | 9.7% |
+| 12 yr | 1.6 | **84%** | 8.3% | 6.7% | 5.0% |
+| 12 yr | 2.2 | **89%** | 15.7% | 8.7% | 5.7% |
+| 30 yr | 1.0 | **63%** | 6.3% | 4.7% | 5.3% |
+| 30 yr | 1.6 | **86%** | 6.3% | 3.7% | 3.7% |
+
+All values are from study 2. Study 1 used other seeds and also ran naive OLS, which was as bad
+as Seasonal Kendall (53–90% at beta ≥ 1). At beta = 2.2, study 1 found 9.7% for the plug-in
+against 15.7% here: the plug-in is somewhere around 10–16% at that beta.
+
+**At beta ≥ 1, the typical value for stream solutes, Seasonal Kendall finds a "significant
+trend" in 45–89% of trend-free records.** Longer records make it worse.
+
+### 2. Monte Carlo calibration
+
+- The plug-in test is too liberal at high beta: 8–16% false positives at beta 1.6–2.2, and 11%
+  for the OU generator.
+- `p_boot` brings all cells to 2.7–8.7%. The only cell above 7% is beta = 2.2.
+- The price is a little power:
+
+| beta | DELTA | plug-in | Monte Carlo | oracle |
+|---|---|---|---|---|
+| 0.3 | 1 | 65% | 65% | 88% |
+| 0.3 | 2 | 84% | 80% | 100% |
+| 1.0 | 1 | 15% | 10% | 21% |
+| 1.0 | 2 | 52% | 42% | 64% |
+| 1.6 | 1 | 9% | 7% | 8% |
+| 1.6 | 2 | 16% | 13% | 16% |
+
+**The oracle shows the real limit.** Knowing beta exactly, a 12 yr monthly record at beta = 1.6
+detects a trend of 2 process SDs only 16% of the time. A trend about the size of the series' own
+natural swings cannot be told apart from wandering using one record. Monte Carlo does not change
+this, because many trend-free simulated series show slopes just as steep.
+
+### 3. Does a flow covariate restore power?
 
 **Setup.**
-- Same simulator as the beta validation: spectral synthesis on a 1-hour grid, white noise SD 0.3,
-  annual cycle 0.8.
-- A linear trend whose total change over the record is DELTA process SDs.
-- `oracle` is the GLS test at the true beta: the most power any method can have once the
-  persistence has to be allowed for.
-- The full table is `benchmarks/exploratory/scaling_audit/trend_power_300rep.md`. Monte Carlo SE
-  is about 1.3 points at 5%.
+- Concentration wandering = sqrt(s) g(q) + sqrt(1 − s) x, where log flow q and the residual x are
+  independent persistent processes.
+- s = 0.7: flow explains 70% of the wandering variance.
+- DELTA is in units of the total wandering SD.
+- `trend_test` is run without and with q as a linear covariate (`cv_`).
+- The flow has no trend of its own here. If it does, adjusting for flow removes that part of the
+  trend; that is an attribution choice.
 
-**False-positive rate (DELTA = 0):**
-
-| record | beta | Seasonal Kendall | OLS | plug-in | integrated | robust | oracle |
-|---|---|---|---|---|---|---|---|
-| 12 yr monthly | 0.3 | 4.7% | 5.0% | 2.7% | 0.0% | 0.3% | 4.3% |
-| 12 yr monthly | 0.6 | 7.7% | 9.7% | 5.3% | 0.0% | 3.3% | 6.3% |
-| 12 yr monthly | 1.0 | **49%** | **53%** | 7.3% | 0.3% | 1.7% | 8.0% |
-| 12 yr monthly (OU) | 1.0 | **46%** | **53%** | 10.0% | 0.3% | 1.3% | 7.7% |
-| 12 yr monthly | 1.6 | **76%** | **81%** | 7.0% | 1.0% | 0.0% | 7.3% |
-| 12 yr monthly | 2.2 | **86%** | **88%** | 9.7% | 5.7% | 0.0% | 3.3% |
-| 30 yr monthly | 0.6 | 10.7% | 12.3% | 5.0% | 0.0% | 1.7% | 7.3% |
-| 30 yr monthly | 1.0 | **68%** | **71%** | 7.7% | 0.7% | 0.0% | 8.0% |
-| 30 yr monthly | 1.6 | **89%** | **90%** | 7.3% | 4.3% | 0.3% | 5.7% |
-
-**Power (12 yr monthly):**
-
-| beta | DELTA | Seasonal Kendall | plug-in | robust | oracle |
+| flow persistence | C–Q relation | DELTA | Monte Carlo, no covariate | Monte Carlo, with flow | oracle, with flow |
 |---|---|---|---|---|---|
-| 0.3 | 1.0 | 79% | 60% | 41% | 87% |
-| 0.3 | 2.0 | 100% | 84% | 62% | 100% |
-| 0.6 | 1.0 | 82% | 63% | 45% | 79% |
-| 1.0 | 1.0 | (invalid) | 21% | 6% | 28% |
-| 1.0 | 2.0 | (invalid) | 48% | 4% | 62% |
-| 1.6 | 2.0 | (invalid) | 11% | 0% | 15% |
-| 2.2 | 2.0 | (invalid) | 16% | 0% | 14% |
+| beta_q 1.6 | linear | 0 | 3.3% | 7.3% | 8.7% |
+| beta_q 1.6 | linear | 1 | 5.7% | 9.7% | 14.7% |
+| beta_q 1.6 | linear | 2 | 10.7% | **20.3%** | 30.3% |
+| beta_q 0.5 | linear | 0 | 10.3% | 9.0% | 5.3% |
+| beta_q 0.5 | linear | 2 | 19.7% | 13.7% | 28.3% |
+| beta_q 1.6 | convex (exp), fitted as linear | 0 | 5.3% | 6.3% | 0.7% |
+| beta_q 1.6 | convex (exp), fitted as linear | 2 | 8.7% | **23.7%** | 23.0% |
 
-On 30 yr monthly records at beta 0.6 and DELTA 1, the plug-in detects 80% against the oracle's
-97%.
+**What the flow covariate does.**
+- **It roughly doubles power** (11% to 20–24% at DELTA = 2) when flow carries the long-timescale
+  wandering (persistent flow, beta_q = 1.6). This holds even when the C–Q relation is nonlinear
+  but fitted as linear.
+- **It does not help when flow wandering is short-term** (beta_q = 0.5). There the slow wandering
+  is in the residual, which the covariate cannot remove. Kirchner & Neal (2013) found discharge
+  non-fractal at timescales of months and longer, so in catchments like Plynlimon flow adjustment
+  would not remove the long-term wandering.
+- **Power stays modest**, because the residual (30% of the variance) is still strongly
+  persistent. With the covariate the false-positive rate rises slightly (7–10%), since a
+  persistent covariate is partly collinear with time.
 
-### What the results say
+**Conclusion.** Covariates help exactly in proportion to how much of the long-timescale wandering
+they explain.
 
-**Classical tests.** Seasonal Kendall and OLS are not valid trend tests for persistent water
-quality. At beta = 1, which is the typical value for stream solutes in the literature, they flag
-a "significant trend" in 49–71% of records that have no trend at all. At beta 1.6–2.2 the rate is
-76–90%. Longer records make it worse, not better. This is the effect Kirchner & Neal (2013)
-described.
+### 4. Robustness
 
-**The plug-in test** (`p_plugin`) is the usable trend test.
-- Its false-positive rate is 3–10% everywhere. That is close to the oracle, and a little above
-  nominal at beta ≥ 1 (7–10%).
-- At beta ≥ 1 its power is close to the oracle's.
-- At beta ≤ 0.6 it loses power against the oracle (for example 60% vs 87%), because the REML beta
-  is often overestimated on such records.
+ROBUSTNESS_PLACEHOLDER
 
-**The robust and integrated p-values** have essentially no power at beta ≥ 1. The data rarely
-exclude steep beta, and under steep beta a trend cannot be told apart from wandering. They are
-valid, but too conservative to be useful. They are kept for transparency; do not use them for
-decisions.
+## Summary: what one record can and cannot tell you
 
-**The oracle sets the real limit.**
-- Even knowing beta exactly, a 12 yr monthly record at beta = 1.6 detects a trend of 2 process
-  SDs only 15% of the time.
-- Not knowing beta is not what makes this hard. A deterministic trend about the size of the
-  series' own natural swings cannot be attributed from one record.
-- That is a statement about mechanism (question 1). Question 2 is answered below.
-
-## `realized_change`
-
-**Target.** D = mean over the late window of [trend + x(t)] minus the same mean over the early
-window.
-- This is the deseasonalized level the stream actually had, without white measurement noise.
-- The default windows are the first and last quarter of the record; any windows can be given.
-
-**Estimate.** Universal kriging with the slope as a fixed effect. The unbiasedness constraint
-covers the trend part of D, so it does not matter whether the change came from the trend or from
-the wandering.
-
-**Output.**
-- A plug-in 95% interval at the REML beta.
-- A robust interval: the union of the 95% intervals over the 99% beta set.
-- `change_by_beta` and `se_by_beta`: the estimate and SE at every beta.
-
-### Calibration (300 replicates per cell)
-
-**How it was checked.** The latent path was simulated on the daily grid of both windows as well
-as at the sample times, so the true D was known in every replicate. The raw output is
-`benchmarks/exploratory/scaling_audit/realized_change_300rep.csv.gz`, and the table is
-`realized_change_300rep.txt`.
-
-| record | beta | DELTA | SD of true D | RMSE of estimate | coverage (plug-in / robust) | change reported (robust CI excludes 0) |
-|---|---|---|---|---|---|---|
-| 12 yr monthly | 0.3 | 0 | 0.05 | 0.24 | 93% / 95% | 4.7% |
-| 12 yr monthly | 0.3 | 1 | 0.05 | 0.24 | 94% / 94% | 89% |
-| 12 yr monthly | 0.6 | 0 | 0.16 | 0.22 | 95% / 96% | 7.3% |
-| 12 yr monthly | 0.6 | 1 | 0.15 | 0.24 | 94% / 95% | 87% |
-| 12 yr monthly | 1.0 | 0 | 0.61 | 0.21 | 94% / 97% | 51% |
-| 12 yr monthly (OU) | 1.0 | 0 | 0.62 | 0.20 | 96% / 98% | 52% |
-| 12 yr monthly | 1.0 | 1 | 0.60 | 0.22 | 96% / 97% | 69% |
-| 12 yr monthly | 1.6 | 0 | 1.32 | 0.12 | 95% / 97% | 90% |
-| 12 yr monthly | 1.6 | 1 | 1.28 | 0.13 | 93% / 97% | 86% |
-| 12 yr monthly | 2.2 | 0 | 1.57 | 0.09 | 96% / 97% | 96% |
-| 12 yr monthly | 2.2 | 1 | 1.59 | 0.09 | 95% / 96% | 95% |
-| 30 yr monthly | 0.6 | 0 | 0.13 | 0.13 | 98% / 99% | 9% |
-| 30 yr monthly | 1.0 | 0 | 0.57 | 0.11 | 97% / 99% | 65% |
-| 30 yr monthly | 1.6 | 0 | 1.30 | 0.06 | 96% / 97% | 96% |
-
-### What the results say
-
-**Calibration.** The intervals are calibrated at every beta: 93–98% for the plug-in and 94–99%
-for the robust interval. Unlike the trend test, the robust version costs almost nothing. The
-estimate barely depends on beta, so the union of intervals is hardly wider than the plug-in
-interval.
-
-**Power is high where it matters.**
-- **Persistent series** (beta ≥ 1.6): the natural swings are large (SD of D about 1.3–1.6) and
-  the estimate is sharp (RMSE 0.06–0.13). A real change is reported in 86–96% of records.
-- **Weakly persistent series** (beta ≤ 0.6): a trend-driven change of 0.75 process SDs is
-  reported in 87–89% of records. That matches the oracle trend test and beats the plug-in trend
-  test (60–63%). Without a trend, the rate of reported changes is 5–9%, close to nominal.
-
-**DELTA = 0 is not a false-positive case at beta ≥ 1.** At beta = 1.6 with DELTA = 0, a change
-is reported in 90% of records. These are not false positives: the level really did move by about
-1.3 SDs in a typical record, because of persistence. The estimand is what happened, and it
-happened.
-
-## Recommendation for water-quality trend analysis
-
-1. **Do not use Seasonal Kendall or OLS p-values on persistent series** (beta ≥ 1 is typical for
-   stream solutes). They report a false trend in about half to nine-tenths of records.
-2. **To say whether the water has changed, use `realized_change`** with the robust interval.
-   It is calibrated whatever beta is, and its power is high. This answers "is there a problem?":
-   "the mean over 2021–24 is 0.4 ± 0.1 higher than over 2010–13" is a valid statement whether the
-   rise came from a trend or from persistence.
-3. **To say whether a deterministic trend is driving it**, which is the question that decides
-   whether it will continue, use `trend_test.p_plugin` and report `significant_up_to_beta`.
-   - Expect low power on persistent series. That is a real limit of one record (the oracle has
-     it too), not a defect of the test.
-   - Attributing the trend needs mechanism: covariates (flow, land use, inputs), Stage 1
-     attribution, or several records analysed together with that assumption stated.
-
-## Reproducing
-
-- `benchmarks/exploratory/scaling_audit/trend_power.py NREP OUT.csv WORKERS`, then
-  `trend_power_analyze.py OUT.csv`.
-- `benchmarks/exploratory/scaling_audit/change_validate.py NREP OUT.csv WORKERS`.
-
+1. **Never use Seasonal Kendall or OLS p-values on series with beta ≥ 1.** Most of their
+   "significant trends" are wandering.
+2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_boot`.** Its false-positive
+   rate is close to nominal, provided the spectrum follows one power law out to the record length
+   (see study 4).
+3. **Report `slope_ci95` and `significant_up_to_beta`** together with `estimate_beta`'s interval.
+   If prior knowledge (longer nearby records, physics) says long-term persistence may be stronger
+   than the record shows, read the p-value at that beta from `p_by_beta`.
+4. **On persistent series, a trend smaller than about two to three times the series' natural
+   swing over the record is not detectable from that record.** The known-beta oracle has the same
+   limit. More power needs information outside the record:
+   - covariates that explain the long-term wandering;
+   - a known change date;
+   - longer records (helpful at a fixed rate per year, slowly when beta is high);
+   - data on the inputs that would cause a trend.
