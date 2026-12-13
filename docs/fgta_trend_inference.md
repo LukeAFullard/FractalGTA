@@ -53,7 +53,9 @@ r.p_boot, r.slope_per_yr, r.slope_ci95, r.significant_up_to_beta
 Raw outputs and tables are in `benchmarks/exploratory/scaling_audit/`:
 - `trend_power_300rep.*` (study 1);
 - `trend_power2_300rep.*` (studies 2 and 3);
-- `trend_stress_300rep.*` and `trend_power3_300rep.*` (study 4).
+- `trend_stress_300rep.*` and `trend_power3_300rep.*` (study 4);
+- `two_slope_300rep.*` (study 5);
+- `record_length_200rep.*` (study 6).
 
 ### 1. Classical tests are invalid for persistent series
 
@@ -165,8 +167,8 @@ trend. Step changes need a step test (FGTA Stage 1).
 
 **The main limitation is a spectrum that steepens at long timescales.** When persistence is weak
 at short timescales but strong beyond about a year, the single-slope model fits the short
-timescales. It then underestimates the wandering at the record scale, and about 20% of
-trend-free records are called significant. Monte Carlo calibration cannot fix this, because it
+timescales. It then underestimates the wandering at the record scale, and 14–21% of
+trend-free 12 yr records are called significant (across studies 4 and 5). Monte Carlo calibration cannot fix this, because it
 simulates from the same single-slope model. The audit found that such concave breaks are almost
 never detectable on 12 yr records (0–9%), so the record cannot warn you.
 
@@ -175,20 +177,94 @@ long-term persistence, read the p-value at that beta from `p_by_beta`. Using a s
 to the long-term slope overstates the short-term persistence, which is conservative.
 (The opposite break, flat at long timescales, makes the test conservative.)
 
+### 5. A two-slope model does not fix the steep-long-term case
+
+`two_slope_trend.py` (in `benchmarks/exploratory/scaling_audit/`, deliberately not in the package)
+fits a broken power law. It has slope beta_hi above and beta_lo below a 1-yr crossover, and it
+uses the same Monte Carlo calibration. 300 replicates per cell; results in `two_slope_300rep.txt`.
+
+| truth | record | false trends (single slope, Monte Carlo) | false trends (two slope, Monte Carlo) | median beta_lo-hat | width of 95% set for beta_lo |
+|---|---|---|---|---|---|
+| single, beta 1.0 | 12 yr | 3.7% | 9.7% | 1.0 | 2.2 |
+| single, beta 1.6 | 12 yr | 7.3% | 5.3% | 1.6 | 1.4 |
+| steep long-term (0.4 / 1.8) | 12 yr | 13.7% | 16.0% | 1.0 | 2.8 |
+| steep long-term (0.4 / 1.8) | 30 yr | 12.0% | 12.3% | 1.6 | 2.2 |
+
+The long-timescale slope is not constrained by the record: its 95% set spans most of the grid
+even at 30 yr. The extra parameter therefore makes the test worse on single-power-law data
+without fixing the case it was meant for. It is not offered in the package.
+
+### 6. How long must the record be?
+
+**Design.**
+- Each replicate simulates one 40-yr jittered monthly record (5 multi-month gaps), and the test is
+  run on its first 10, 15, 20, 30 and 40 years.
+- Every length therefore sees the same process and the same trend rate.
+- The rate is in SD per decade, where SD is the standard deviation of the persistent component
+  over 40 yr (excluding measurement noise and the seasonal cycle). As an example, with a
+  log-concentration SD of 0.3, 1 SD/decade is about 35% per decade.
+- `trend_test(n_boot=199)`, 200 replicates per cell (Monte Carlo SE about 1.5 points at 5% and
+  3.5 points at 50%).
+- Results are in `record_length_200rep.txt`.
+
+**Power of the Monte Carlo-calibrated test** (in brackets: oracle with beta known):
+
+| beta | rate (SD/decade) | 10 yr | 15 yr | 20 yr | 30 yr | 40 yr |
+|---|---|---|---|---|---|---|
+| 0.5 | 0 (false trends) | 5.0% | 5.0% | 5.0% | 4.0% | 5.0% |
+| 0.5 | 0.5 | 19% (27%) | 49% (69%) | 69% (95%) | 80% (100%) | 84% (100%) |
+| 0.5 | 1.0 | 59% (77%) | 76% (100%) | 82% (100%) | 88% (100%) | 89% (100%) |
+| 1.0 | 0 (false trends) | 3.5% | 3.0% | 5.0% | 5.5% | 3.0% |
+| 1.0 | 0.5 | 8% (15%) | 12% (16%) | 17% (25%) | 29% (47%) | 48% (71%) |
+| 1.0 | 1.0 | 15% (29%) | 26% (43%) | 41% (69%) | 72% (97%) | **94%** (100%) |
+| 1.6 | 0 (false trends) | 5.0% | 5.5% | 5.5% | 7.0% | 7.5% |
+| 1.6 | 0.5 | 9% (11%) | 5% (8%) | 4% (7%) | 7% (10%) | 11% (17%) |
+| 1.6 | 1.0 | 13% (18%) | 20% (24%) | 16% (27%) | 27% (36%) | 33% (42%) |
+
+**Precision of beta itself** (median width of the 99% likelihood-ratio set; 2.9 means
+undetermined):
+
+| beta | 10 yr | 15 yr | 20 yr | 30 yr | 40 yr |
+|---|---|---|---|---|---|
+| 0.5 | 2.9 | 2.9 | 2.9 | 2.9 | 2.9 |
+| 1.0 | 2.6 | 2.2 | 1.95 | 1.4 | 1.1 |
+| 1.6 | 1.7 | 1.5 | 1.2 | 0.9 | 0.8 |
+
+**The steep-long-term case improves with length.** False trends with the single-slope Monte Carlo
+test fall from 21% at 20 yr to 7.3% at 40 yr. By 40 yr the long timescales dominate the
+likelihood and beta-hat moves to the long-term slope (median 1.8). The two-slope model is no
+better: 24% and 15%.
+
+**What the record-length results say.**
+- **Weak persistence (beta about 0.5).** A trend of 1 SD/decade is detected about 60–75% of the
+  time with 10–15 yr, and 0.5 SD/decade needs about 20 yr for roughly 70%. Beta itself is never
+  determined, even at 40 yr, but the test stays valid.
+- **Typical stream solutes (beta about 1).** About **30 yr** gives 72% power for 1 SD/decade, and
+  **40 yr** gives 94%. Below 20 yr the power is under about 40%. A trend of 0.5 SD/decade needs
+  more than 40 yr.
+- **Strong persistence (beta about 1.6).** Even 40 yr gives only about a third power for
+  1 SD/decade (the oracle gets 42%). Here a single record cannot separate trends of this size
+  from wandering within decades.
+- **Validity holds at every length.** False-trend rates are 3–7.5%. The Monte Carlo calibration
+  matters at beta 1.6, where the plug-in reaches 8.5–10.5%.
+
 ## Summary: what one record can and cannot tell you
 
 1. **Never use Seasonal Kendall or OLS p-values on series with beta ≥ 1.** Most of their
    "significant trends" are wandering.
 2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_boot`.** Its false-positive
-   rate is close to nominal, provided the spectrum follows one power law out to the record length
-   (see study 4).
+   rate is 3–9% in every case tested where the spectrum follows one power law out to the record
+   length. If the spectrum steepens beyond about a year it is 14–21% at 12–20 yr, falling to 7% at
+   40 yr. Neither the record nor a two-slope model can detect that case.
 3. **Report `slope_ci95` and `significant_up_to_beta`** together with `estimate_beta`'s interval.
    If prior knowledge (longer nearby records, physics) says long-term persistence may be stronger
    than the record shows, read the p-value at that beta from `p_by_beta`.
-4. **On persistent series, a trend smaller than about two to three times the series' natural
-   swing over the record is not detectable from that record.** The known-beta oracle has the same
-   limit. More power needs information outside the record:
-   - covariates that explain the long-term wandering;
+4. **Record length is the main lever.** For beta about 1, a trend of 1 SD of natural variability
+   per decade needs about 30–40 yr of monthly data to be detected reliably (72–94%). With
+   10–20 yr it is detected 15–41% of the time. For beta about 1.6, even 40 yr is not enough for
+   trends of that size.
+5. **Other sources of power** are information outside the record:
+   - covariates that explain the long-term wandering (study 3: roughly doubles power when they
+     do);
    - a known change date;
-   - longer records (helpful at a fixed rate per year, slowly when beta is high);
    - data on the inputs that would cause a trend.

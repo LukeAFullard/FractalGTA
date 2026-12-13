@@ -40,7 +40,7 @@ from .psd_models import (
 from .regularized_sf import compute_empirical_sf, estimate_regularized_sf
 from .reml_bochner_gp import estimate_reml_bochner_gp
 from .synthetic import make_irregular_mask, simulate_continuous_psd
-from .trend_inference import TrendResult, TwoSlopeTrendResult, trend_test, trend_test_two_slope
+from .trend_inference import TrendResult, trend_test
 from .types import (
     DAYS_PER_YEAR,
     BilinearScalingResult,
@@ -56,9 +56,7 @@ __all__ = [
     "BetaEstimate",
     "estimate_beta",
     "TrendResult",
-    "TwoSlopeTrendResult",
     "trend_test",
-    "trend_test_two_slope",
     "BilinearScalingResult",
     "BochnerQuadratureGrid",
     "DAYS_PER_YEAR",

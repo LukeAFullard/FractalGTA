@@ -23,7 +23,8 @@ import numpy as np
 import pandas as pd
 
 from benchmarks.generators import generate, mask_jittered_monthly_gaps
-from fgta_scaling.trend_inference import trend_test, trend_test_two_slope
+from fgta_scaling.trend_inference import trend_test
+from two_slope_trend import trend_test_two_slope
 from validate_estimate_beta import YR
 
 LENGTHS = (10, 15, 20, 30, 40)
