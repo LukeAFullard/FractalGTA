@@ -1,8 +1,8 @@
-"""Stress tests for realized_change and trend_test: steps, outliers, heavy tails, broken spectra.
+"""Stress tests for trend_test: steps, outliers, heavy tails, broken (non-power-law) spectra.
 
-Each replicate simulates the latent path at the sample times and on the daily grids of both
-windows (first / last quarter), adds the perturbation, and records the coverage of the
-realized-change intervals for the true D and the trend p-values (plug-in GLS and Seasonal Kendall).
+Each replicate simulates the series, adds the perturbation, and records the trend p-values
+(plug-in GLS and Seasonal Kendall). The latent path is also simulated on daily grids of the first
+and last quarter (as in the original run, so the seeds reproduce the same records).
 Usage: python stress_validate.py NREP OUT.csv WORKERS
 """
 import os as _os, sys as _sys
@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from benchmarks.generators import generate
-from fgta_scaling.trend_inference import realized_change, trend_test
+from fgta_scaling.trend_inference import trend_test
 from trend_power import seasonal_kendall
 from validate_estimate_beta import make_mask, YR
 
@@ -64,22 +64,15 @@ def one(task):
         k = max(1, int(round(spec["outliers"] * t.size)))
         idx = rng.choice(t.size, size=k, replace=False)
         y[idx] += rng.choice([-1.0, 1.0], size=k) * 4.0 * np.std(x_t)
-    D = float(np.mean(x_l + sig(gl)) - np.mean(x_e + sig(ge)))
-    rc = realized_change(t, y, early, late)
     tt = trend_test(t, y)
-    return dict(cell=spec["name"], seed=seed, D=D, est=rc.change, se=rc.se, lo=rc.ci95[0], hi=rc.ci95[1],
-                rlo=rc.ci95_robust[0], rhi=rc.ci95_robust[1], p_plugin=tt.p_plugin, p_sk=seasonal_kendall(t, y),
+    return dict(cell=spec["name"], seed=seed, p_plugin=tt.p_plugin, p_sk=seasonal_kendall(t, y),
                 beta_hat=tt.beta_mle)
 
 
 def summarise(d):
     rows = []
     for c, g in d.groupby("cell", sort=False):
-        rows.append(dict(cell=c, n=len(g), sd_D=g.D.std(), rmse=np.sqrt(((g.est - g.D) ** 2).mean()),
-                         mean_se=g.se.mean(), cov=((g.lo <= g.D) & (g.D <= g.hi)).mean(),
-                         cov_rob=((g.rlo <= g.D) & (g.D <= g.rhi)).mean(),
-                         excl0_rob=((g.rlo > 0) | (g.rhi < 0)).mean(),
-                         trend_plugin=(g.p_plugin < 0.05).mean(), trend_sk=(g.p_sk < 0.05).mean(),
+        rows.append(dict(cell=c, n=len(g), trend_plugin=(g.p_plugin < 0.05).mean(), trend_sk=(g.p_sk < 0.05).mean(),
                          beta_hat=g.beta_hat.median()))
     return pd.DataFrame(rows)
 

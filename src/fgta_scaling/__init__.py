@@ -5,8 +5,6 @@ Primary API
 - ``trend_test`` -> ``TrendResult``: linear-trend test whose p-values account for uncertain
   persistence (plug-in, beta-integrated and Berger-Boos robust), with the p-value as a function
   of beta.
-- ``realized_change`` -> ``ChangeResult``: realized change in the deseasonalized level between
-  two windows (what actually happened, robust to uncertain beta).
 - ``estimate_beta`` -> ``BetaEstimate``: single-slope beta with a likelihood-ratio interval,
   posterior, and a status saying whether the record determines beta (recommended for beta).
 - ``estimate_scaling`` -> ``ScalingAssessment``: recommended production workflow
@@ -42,7 +40,7 @@ from .psd_models import (
 from .regularized_sf import compute_empirical_sf, estimate_regularized_sf
 from .reml_bochner_gp import estimate_reml_bochner_gp
 from .synthetic import make_irregular_mask, simulate_continuous_psd
-from .trend_inference import ChangeResult, TrendResult, realized_change, trend_test
+from .trend_inference import TrendResult, trend_test
 from .types import (
     DAYS_PER_YEAR,
     BilinearScalingResult,
@@ -57,9 +55,7 @@ from .workflow import ScalingAssessment, estimate_scaling
 __all__ = [
     "BetaEstimate",
     "estimate_beta",
-    "ChangeResult",
     "TrendResult",
-    "realized_change",
     "trend_test",
     "BilinearScalingResult",
     "BochnerQuadratureGrid",

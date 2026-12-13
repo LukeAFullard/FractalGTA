@@ -156,18 +156,14 @@ def test_trend_test_detects_strong_trend_and_is_shift_invariant():
         trend_test(t, y1, gamma=0.1, alpha=0.05)
 
 
-def test_realized_change_detects_step_and_is_shift_invariant():
-    from fgta_scaling import realized_change
 
-    t, y, _ = _series("med_10yr_gapped", 1.0, 23)
-    span = t.max() - t.min()
-    sd = np.std(y)
-    y1 = y + 2.0 * sd * (t > t.min() + 0.5 * span)
-    r = realized_change(t, y1)
-    assert r.ci95[0] > 0 and r.ci95_robust[0] > 0 and r.change > sd
-    assert r.ci95_robust[0] <= r.ci95[0] and r.ci95_robust[1] >= r.ci95[1]
-    r2 = realized_change(t, y1 + 3.0)
-    assert abs(r2.change - r.change) < 1e-9 and abs(r2.se - r.se) < 1e-9
-    assert "realized change" in r.summary()
-    with pytest.raises(ValueError):
-        realized_change(t, y1, early=(5.0, 5.0))
+def test_trend_test_monte_carlo_calibration_is_reproducible_and_bounded():
+    from fgta_scaling import trend_test
+
+    t, y, _ = _series("med_10yr_gapped", 1.4, 24)
+    r1 = trend_test(t, y, n_boot=99, random_state=3)
+    r2 = trend_test(t, y, n_boot=99, random_state=3)
+    assert r1.p_boot == r2.p_boot
+    assert 1.0 / 100 <= r1.p_boot <= 1.0
+    assert trend_test(t, y).p_boot is None
+    assert "Monte Carlo" in r1.summary()

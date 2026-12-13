@@ -56,12 +56,12 @@ from typing import Any
 import numpy as np
 from scipy import linalg, special, stats
 
-from .beta_inference import CHI2_1_95, DEFAULT_BETA_GRID, F_MAX, F_MIN
+from .beta_inference import CHI2_1_95, DEFAULT_BETA_GRID, F_MAX, F_MIN, estimate_beta
 from .psd_models import F_REF_DAY, eval_psd
 from .reml_bochner_gp import _build_workspace
 from .types import DAYS_PER_YEAR, _to_builtin, prepare_series
 
-__all__ = ["ChangeResult", "TrendResult", "realized_change", "trend_test"]
+__all__ = ["TrendResult", "trend_test"]
 
 
 @dataclass(frozen=True)
@@ -110,12 +110,13 @@ class TrendResult:
     slope_by_beta: np.ndarray
     se_by_beta: np.ndarray
     p_by_beta: np.ndarray
+    p_boot: float | None = None
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self, include_curves: bool = False) -> dict[str, Any]:
         out = {k: getattr(self, k) for k in (
             "slope_per_yr", "p_plugin", "p_marginal", "p_robust", "p_ols", "beta_mle", "gamma",
-            "alpha", "significant_up_to_beta", "n_obs", "span_yr", "runtime_sec")}
+            "alpha", "significant_up_to_beta", "n_obs", "span_yr", "runtime_sec", "p_boot")}
         out["slope_ci95"] = list(self.slope_ci95)
         out["beta_set"] = list(self.beta_set)
         out["diagnostics"] = _to_builtin(self.diagnostics)
@@ -129,7 +130,9 @@ class TrendResult:
                else f"significant at {100 * self.alpha:.0f}% for beta up to {self.significant_up_to_beta:.2f}")
         return (
             f"slope = {self.slope_per_yr:+.4g} per yr (95% CI at beta_hat {self.slope_ci95[0]:+.3g} to "
-            f"{self.slope_ci95[1]:+.3g}); p: plug-in {self.p_plugin:.3g}, beta-integrated "
+            f"{self.slope_ci95[1]:+.3g}); p: plug-in {self.p_plugin:.3g}"
+            + ("" if self.p_boot is None else f", Monte Carlo-calibrated {self.p_boot:.3g}")
+            + f", beta-integrated "
             f"{self.p_marginal:.3g}, robust (Berger-Boos) {self.p_robust:.3g}, naive OLS {self.p_ols:.3g}; "
             f"{sig}; data allow beta in [{self.beta_set[0]:.2f}, {self.beta_set[1]:.2f}] "
             f"({100 * (1 - self.gamma):.0f}% set), beta_hat {self.beta_mle:.2f}; N={self.n_obs}, "
@@ -167,6 +170,9 @@ def trend_test(
     n_nugget: int = 241,
     f_cut_day: float = 0.5,
     max_resolved_modes: int | None = None,
+    n_boot: int = 0,
+    random_state: int | np.random.Generator | None = None,
+    robust: bool = False,
 ) -> TrendResult:
     """Test for a linear trend in an irregularly sampled series with uncertain persistence.
 
@@ -181,6 +187,19 @@ def trend_test(
     gamma : float
         Berger-Boos allowance: the beta confidence set has level 1 - gamma and gamma is added to
         the worst-case p-value.
+    n_boot : int
+        Number of Monte Carlo null simulations for `p_boot` (0 = off). Trend-free series are drawn
+        from the fitted model (REML beta and nugget, including the low-frequency random-trend
+        part) and the whole procedure, including the estimation of beta, is repeated on each:
+        p_boot = (1 + #{p*_plugin <= p_plugin}) / (n_boot + 1). This calibrates the plug-in test
+        for the uncertainty of the estimated beta. The eigendecompositions do not depend on the
+        data and are reused, so 499 simulations cost about as much as the fit itself.
+    random_state : int or Generator, optional
+        Seed for the Monte Carlo null simulations.
+    robust : bool
+        Remove outliers first with the leave-one-out rejection of `estimate_beta(robust=True)`
+        (same model, trend included), then test on the remaining points. Rejected indices (into
+        the time-sorted series) are in diagnostics["rejected_index"].
 
     Returns
     -------
@@ -191,6 +210,16 @@ def trend_test(
     grid_b = DEFAULT_BETA_GRID if beta_grid is None else np.sort(np.asarray(beta_grid, dtype=np.float64))
     if not (0.0 < gamma < alpha < 1.0):
         raise ValueError("need 0 < gamma < alpha < 1")
+    rejected: list[int] = []
+    if robust:
+        eb = estimate_beta(t, vals, harmonics=harmonics, period=period, covariates=cov, robust=True,
+                           f_cut_day=f_cut_day, max_resolved_modes=max_resolved_modes)
+        rejected = [int(i) for i in eb.diagnostics.get("rejected_index", [])]
+        if rejected:
+            keep = np.ones(t.size, dtype=bool)
+            keep[rejected] = False
+            t, vals = t[keep], vals[keep]
+            cov = None if cov is None else cov[keep]
     mrm = max_resolved_modes if max_resolved_modes is not None else int(np.clip(2.6 * t.size + 150, 520, 1400))
     ws = _build_workspace(t, vals, harmonics=harmonics, period=period, include_trend=False,
                           covariates=cov, f_cut_day=f_cut_day, max_resolved_modes=mrm)
@@ -215,6 +244,7 @@ def trend_test(
     f_hat = np.empty(nb)
     ll_all = np.empty((nb, n_nugget))
     tstat_all = np.empty((nb, n_nugget))
+    cache = []  # per beta: (E, mu, ux, invlam, sumlog, a, tail_var_factor) for Monte Carlo reuse
     for i, beta in enumerate(grid_b):
         A, tau = _A_unnormalised(ws, float(beta))
         s_ref = float(np.trace(A)) / m0
@@ -235,6 +265,8 @@ def trend_test(
         prof[i], slope_b[i], se_b[i], f_hat[i] = ll[j], bhat[j], np.sqrt(var[j]), fn[j]
         ll_all[i] = ll
         tstat_all[i] = tstat
+        if n_boot > 0:
+            cache.append((E, mu, ux, 1.0 / lam, np.sum(np.log(lam), axis=1), a, (1.0 - fn) * tau / s_ref))
 
     l_max = float(np.max(prof))
     prof_n = prof - l_max
@@ -260,6 +292,11 @@ def trend_test(
         k = int(np.argmin(sig)) if not np.all(sig) else nb
         up_to = float(grid_b[k - 1])
 
+    p_boot = None
+    if n_boot > 0:
+        p_boot = _monte_carlo_p(cache, i_hat, int(np.argmax(ll_all[i_hat])), x, fn, dof,
+                                float(p_b[i_hat]), int(n_boot), np.random.default_rng(random_state))
+
     tq = float(stats.t.ppf(0.975, dof))
     s_hat, se_hat = slope_b[i_hat] * DAYS_PER_YEAR, se_b[i_hat] * DAYS_PER_YEAR
     return TrendResult(
@@ -282,167 +319,36 @@ def trend_test(
         slope_by_beta=slope_b * DAYS_PER_YEAR,
         se_by_beta=se_b * DAYS_PER_YEAR,
         p_by_beta=p_b,
-        diagnostics={"nugget_fraction_by_beta": f_hat, "n_contrasts": m0,
+        p_boot=p_boot,
+        diagnostics={"nugget_fraction_by_beta": f_hat, "n_contrasts": m0, "rejected_index": rejected,
                      "beta_set_open_high": bool(in_set[-1]), "beta_set_open_low": bool(in_set[0]),
                      "chi2_cut": cut, "ci95_beta_cut": CHI2_1_95},
     )
 
 
-# --------------------------------------------------------------------------------------------
-# Realized change between two windows
-# --------------------------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class ChangeResult:
-    """Realized change in the deseasonalized signal between two time windows.
-
-    The target is D = mean over the late window of [trend + x(t)] minus the same mean over the
-    early window, where x is the persistent (1/f^beta) component. It is what actually happened
-    to the underlying level, excluding white measurement noise and the seasonal cycle. Whether
-    the change came from a deterministic trend or from persistent wandering does not matter for
-    D, so D is much less sensitive to beta than a trend test is.
-
-    Attributes
-    ----------
-    change : float
-        Universal-kriging estimate of D at the REML (beta, nugget), in units of y.
-    ci95 : tuple of float
-        95% interval for D at the plug-in estimate.
-    ci95_robust : tuple of float
-        Union of the 95% intervals over the 1 - gamma likelihood-ratio set of beta.
-    change_by_beta, se_by_beta : ndarray
-        Estimate and standard error at each beta (nugget profiled).
-    """
-
-    change: float
-    se: float
-    ci95: tuple[float, float]
-    ci95_robust: tuple[float, float]
-    early: tuple[float, float]
-    late: tuple[float, float]
-    beta_mle: float
-    beta_set: tuple[float, float]
-    n_obs: int
-    runtime_sec: float
-    beta_grid: np.ndarray
-    change_by_beta: np.ndarray
-    se_by_beta: np.ndarray
-
-    def summary(self) -> str:
-        return (
-            f"realized change (late - early) = {self.change:+.4g} (95% CI {self.ci95[0]:+.3g} to "
-            f"{self.ci95[1]:+.3g}; robust over beta in [{self.beta_set[0]:.2f}, {self.beta_set[1]:.2f}]: "
-            f"{self.ci95_robust[0]:+.3g} to {self.ci95_robust[1]:+.3g}); windows (days) "
-            f"{self.early} vs {self.late}; N={self.n_obs}"
-        )
-
-
-def _fourier_rows(s: np.ndarray, freqs: np.ndarray, centre: float) -> np.ndarray:
-    tc = (s - centre)[:, None] * freqs[None, :]
-    return np.hstack([-2.0 * np.sin(np.pi * tc) ** 2, np.sin(2.0 * np.pi * tc)])
-
-
-def realized_change(
-    times: np.ndarray,
-    y: np.ndarray,
-    early: tuple[float, float] | None = None,
-    late: tuple[float, float] | None = None,
-    *,
-    harmonics: int = 2,
-    period: float = DAYS_PER_YEAR,
-    covariates: np.ndarray | None = None,
-    gamma: float = 0.01,
-    beta_grid: np.ndarray | None = None,
-    n_nugget: int = 241,
-    f_cut_day: float = 0.5,
-    max_resolved_modes: int | None = None,
-    grid_step_day: float = 1.0,
-) -> ChangeResult:
-    """Estimate the realized change in the deseasonalized level between two windows.
-
-    Parameters
-    ----------
-    early, late : (start, end) in days, optional
-        Windows to compare. Default: the first and last quarter of the record.
-    grid_step_day : float
-        Spacing of the dense grid on which the window means of the latent signal are defined.
-
-    Returns
-    -------
-    ChangeResult
-    """
-    t0 = time.perf_counter()
-    t, vals, cov = prepare_series(times, y, covariates)
-    grid_b = DEFAULT_BETA_GRID if beta_grid is None else np.sort(np.asarray(beta_grid, dtype=np.float64))
-    span = float(t[-1] - t[0])
-    early = (float(t[0]), float(t[0] + 0.25 * span)) if early is None else (float(early[0]), float(early[1]))
-    late = (float(t[-1] - 0.25 * span), float(t[-1])) if late is None else (float(late[0]), float(late[1]))
-    if not (early[1] > early[0] and late[1] > late[0]):
-        raise ValueError("windows must have positive length")
-    mrm = max_resolved_modes if max_resolved_modes is not None else int(np.clip(2.6 * t.size + 150, 520, 1400))
-    ws = _build_workspace(t, vals, harmonics=harmonics, period=period, include_trend=False,
-                          covariates=cov, f_cut_day=f_cut_day, max_resolved_modes=mrm)
-    m0, dof, z = ws.m, ws.m - 1, ws.z
-    centre = float(np.mean(t))
-    x = ws.Q.T @ (t - centre)
-    se_ = np.arange(early[0], early[1] + 1e-9, grid_step_day)
-    sl_ = np.arange(late[0], late[1] + 1e-9, grid_step_day)
-    fc = _fourier_rows(sl_, ws.grid.freqs, centre).mean(axis=0) - _fourier_rows(se_, ws.grid.freqs, centre).mean(axis=0)
-    ds = float(sl_.mean() - se_.mean())  # trend part of the target: slope * ds
-    c2 = 1.0 / sl_.size + 1.0 / se_.size
-
-    u = np.linspace(special.logit(F_MIN), special.logit(F_MAX), n_nugget)
-    fn = special.expit(u)
-    nb = grid_b.size
-    prof = np.empty(nb)
-    est = np.empty(nb)
-    sd = np.empty(nb)
-    for i, beta in enumerate(grid_b):
-        A, _tau = _A_unnormalised(ws, float(beta))
-        s_ref = float(np.trace(A)) / m0
-        mu, E = linalg.eigh(A / s_ref, check_finite=False)
-        mu = np.maximum(mu, 0.0)
-        w, ux = E.T @ z, E.T @ x
-        lam = (1.0 - fn)[:, None] * mu[None, :] + fn[:, None]
-        a = np.sum(ux[None, :] ** 2 / lam, axis=1)
-        bz = np.sum((ux * w)[None, :] / lam, axis=1)
-        cc = np.sum(w[None, :] ** 2 / lam, axis=1)
-        rss = np.maximum(cc - bz * bz / a, 1e-300)
-        ll = -0.5 * (np.sum(np.log(lam), axis=1) + np.log(a) + dof * np.log(rss / dof))
-        j = int(np.argmax(ll))
-        f, prof[i] = float(fn[j]), float(ll[j])
-        sig2 = float(rss[j]) / dof
-        s_res = eval_psd(ws.grid.freqs, model="single", beta1=float(beta), f_ref_day=F_REF_DAY)
-        d = np.concatenate([ws.grid.weights * s_res, ws.grid.weights * s_res])
-        alias = 0.0
-        if ws.grid.tail_freqs.size > 0:
-            alias = float(np.sum(ws.grid.tail_weights * eval_psd(ws.grid.tail_freqs, "single", beta1=float(beta),
-                                                                  f_ref_day=F_REF_DAY)))
-        k_yd = (1.0 - f) * (ws.U @ (d * fc)) / s_ref            # cov(contrasts, D), units of sigma^2
-        k_dd = (1.0 - f) * (float(fc @ (d * fc)) + alias * c2) / s_ref
-        li = lam[j]
-        kd = E.T @ k_yd
-        vinv_k = kd / li
-        vinv_x = ux / li
-        xvx = float(ux @ vinv_x)
-        mult = (ds - float(ux @ vinv_k)) / xvx                    # Lagrange multiplier (unbiasedness)
-        eta = vinv_k + mult * vinv_x                              # weights in eigen coordinates
-        est[i] = float(eta @ w)
-        var = k_dd - float(kd @ vinv_k) + mult ** 2 * xvx
-        sd[i] = np.sqrt(max(var, 0.0) * sig2)
-
-    prof_n = prof - float(np.max(prof))
-    i_hat = int(np.argmax(prof))
-    tq = float(stats.t.ppf(0.975, dof))
-    cut = float(stats.chi2.ppf(1.0 - gamma, 1))
-    in_set = prof_n >= -cut / 2.0
-    lo_r = float(np.min(est[in_set] - tq * sd[in_set]))
-    hi_r = float(np.max(est[in_set] + tq * sd[in_set]))
-    return ChangeResult(
-        change=float(est[i_hat]), se=float(sd[i_hat]),
-        ci95=(float(est[i_hat] - tq * sd[i_hat]), float(est[i_hat] + tq * sd[i_hat])),
-        ci95_robust=(lo_r, hi_r), early=early, late=late, beta_mle=float(grid_b[i_hat]),
-        beta_set=(float(grid_b[in_set][0]), float(grid_b[in_set][-1])), n_obs=int(t.size),
-        runtime_sec=float(time.perf_counter() - t0), beta_grid=grid_b.copy(),
-        change_by_beta=est, se_by_beta=sd,
-    )
+def _monte_carlo_p(cache, i_hat, j_hat, x, fn, dof, p_obs, n_boot, rng) -> float:
+    """Parametric-bootstrap calibration of the plug-in p-value (see `trend_test`, n_boot)."""
+    E, mu, _ux, _il, _sl, _a, tailf = cache[i_hat]
+    f = fn[j_hat]
+    lam_hat = (1.0 - f) * mu + f
+    G = rng.standard_normal((mu.size, n_boot))
+    Z = E @ (np.sqrt(lam_hat)[:, None] * G) + np.sqrt(max(tailf[j_hat], 0.0)) * x[:, None] * rng.standard_normal(n_boot)[None, :]
+    best_ll = np.full(n_boot, -np.inf)
+    best_t = np.zeros(n_boot)
+    for E_b, _mu, ux, invlam, sumlog, a, tailf_b in cache:
+        W = E_b.T @ Z                                   # (m, B)
+        C = (W * W).T @ invlam.T                        # (B, nf)
+        BZ = (W * ux[:, None]).T @ invlam.T             # (B, nf)
+        bhat = BZ / a[None, :]
+        rss = np.maximum(C - BZ * bhat, 1e-300)
+        ll = -0.5 * (sumlog[None, :] + np.log(a)[None, :] + dof * np.log(rss / dof))
+        j = np.argmax(ll, axis=1)
+        r = np.arange(n_boot)
+        llj = ll[r, j]
+        var = rss[r, j] / dof * (1.0 / a[j] + tailf_b[j])
+        tj = bhat[r, j] / np.sqrt(var)
+        better = llj > best_ll
+        best_ll[better] = llj[better]
+        best_t[better] = tj[better]
+    p_star = 2.0 * stats.t.sf(np.abs(best_t), dof)
+    return float((1 + np.sum(p_star <= p_obs)) / (n_boot + 1))

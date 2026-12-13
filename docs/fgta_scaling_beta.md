@@ -97,10 +97,8 @@ with an assumption that the sites share beta.
 
 ## What this means for trend analysis
 
-Trend testing does not need a sharp beta. See [`fgta_trend_inference.md`](fgta_trend_inference.md):
-- `trend_test` accounts for persistence.
-- `realized_change` gives a calibrated estimate of how much the level actually changed, and is
-  insensitive to beta.
+Trend testing does not need a sharp beta. See [`fgta_trend_inference.md`](fgta_trend_inference.md).
+`trend_test` accounts for persistence and reports for which beta a trend is significant.
 
 ## Alternatives considered
 
