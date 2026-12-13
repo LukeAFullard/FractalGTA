@@ -1,0 +1,292 @@
+Summary table of usgs_controls.py output.
+
+Usage: python -I usgs_controls_summary.py IN.csv OUT.txt
+Columns per site:
+  beta0 [lo, hi]   beta of log NO3 (no controls) and its 95% set
+  trend0 %/yr, p0  NO3 trend without controls (Monte Carlo p)
+  left_<set>       fraction of trend-masking variance left with that control set, (SE_with/SE_alone)^2
+                   at the no-control beta (main subset; silica and discharge on their own sub-sample)
+  trend_<set>, p   NO3 trend with that control set
+  <ctrl>_trend     the control's own trend (%/yr) and its Monte Carlo p
+  r_ann_<ctrl>     correlation of detrended annual means of NO3 and the control
+
+USGS-01434025: 240 months, 19.9 yr from 1995-01-16; NO3 beta 1.70 [0.70, 2.90], trend -0.29 %/yr (p_boot 0.954)
+    NO3 | cl         variance left  0.79 (own-beta  1.02)  trend  +0.54 %/yr  p_boot 0.910  beta 1.80  r_annual +0.49
+    NO3 | sc         variance left  0.93 (own-beta  1.07)  trend  +0.35 %/yr  p_boot 0.926  beta 1.75  r_annual +0.51
+    NO3 | cl+sc      variance left  0.87 (own-beta  1.08)  trend  +0.17 %/yr  p_boot 0.970  beta 1.80
+    NO3 | cl_2band   variance left  0.86 (own-beta  0.93)  trend  +1.33 %/yr  p_boot 0.742  beta 1.75  r_annual +0.49
+    NO3 | sc_2band   variance left  0.96 (own-beta  1.42)  trend  +9.15 %/yr  p_boot 0.220  beta 1.90  r_annual +0.51
+    NO3 | cl+sc_2band variance left  1.00 (own-beta  2.05)  trend  +9.10 %/yr  p_boot 0.278  beta 2.05
+    control  cl own trend  -1.80 %/yr  p_boot 0.266  beta 1.15 [0.95, 1.70]
+    control  sc own trend  -1.90 %/yr  p_boot 0.004  beta 0.90 [0.65, 1.65]
+  [with_si: 240 months; NO3 alone beta 1.70, trend -0.29 %/yr p 0.954]
+    NO3 | si         variance left  1.02 (own-beta  1.02)  trend  -0.19 %/yr  p_boot 0.956  beta 1.70  r_annual -0.04
+    NO3 | cl+sc+si   variance left  0.87 (own-beta  1.09)  trend  +0.17 %/yr  p_boot 0.950  beta 1.80
+    NO3 | si_2band   variance left  1.08 (own-beta  1.08)  trend  -0.05 %/yr  p_boot 0.992  beta 1.70  r_annual -0.04
+    NO3 | cl+sc+si_2band variance left  0.88 (own-beta  1.14)  trend  +9.31 %/yr  p_boot 0.218  beta 1.85
+    control  si own trend  -1.39 %/yr  p_boot 0.112  beta 0.70 [0.00, 2.90]
+
+USGS-01463500: 228 months, 19.6 yr from 1945-01-11; NO3 beta 0.80 [0.55, 1.85], trend +1.79 %/yr (p_boot 0.044)
+    NO3 | cl         variance left  0.78 (own-beta  0.57)  trend  +1.21 %/yr  p_boot 0.080  beta 0.70  r_annual +0.48
+    NO3 | sc         variance left  0.65 (own-beta  0.52)  trend  +1.08 %/yr  p_boot 0.088  beta 0.70  r_annual +0.59
+    NO3 | cl+sc      variance left  0.68 (own-beta  0.53)  trend  +1.13 %/yr  p_boot 0.080  beta 0.70
+    NO3 | cl_2band   variance left  0.98 (own-beta  0.73)  trend  +0.93 %/yr  p_boot 0.184  beta 0.70  r_annual +0.48
+    NO3 | sc_2band   variance left  0.84 (own-beta  0.70)  trend  +0.89 %/yr  p_boot 0.174  beta 0.70  r_annual +0.59
+    NO3 | cl+sc_2band variance left  0.91 (own-beta  0.86)  trend  +0.83 %/yr  p_boot 0.272  beta 0.75
+    control  cl own trend  +2.66 %/yr  p_boot 0.158  beta 1.00 [0.80, 1.55]
+    control  sc own trend  +1.26 %/yr  p_boot 0.110  beta 0.90 [0.65, 1.40]
+  [with_si: 164 months; NO3 alone beta 0.75, trend +1.47 %/yr p 0.066]
+    NO3 | si         variance left  0.99 (own-beta  1.27)  trend  +1.38 %/yr  p_boot 0.126  beta 0.80  r_annual -0.39
+    NO3 | cl+sc+si   variance left  0.69 (own-beta  0.65)  trend  +0.74 %/yr  p_boot 0.212  beta 0.70
+    NO3 | si_2band   variance left  1.00 (own-beta  1.28)  trend  +1.56 %/yr  p_boot 0.108  beta 0.80  r_annual -0.39
+    NO3 | cl+sc+si_2band variance left  0.97 (own-beta  0.89)  trend  +0.62 %/yr  p_boot 0.294  beta 0.70
+    control  si own trend  -0.11 %/yr  p_boot 0.994  beta 2.90 [0.60, 2.90]
+
+USGS-01646580: 213 months, 19.9 yr from 2003-01-08; NO3 beta 1.05 [0.85, 1.65], trend -1.70 %/yr (p_boot 0.438)
+    NO3 | cl         variance left  0.94 (own-beta  0.94)  trend  -1.42 %/yr  p_boot 0.480  beta 1.05  r_annual -0.49
+    NO3 | sc         variance left  0.99 (own-beta  0.99)  trend  -1.62 %/yr  p_boot 0.452  beta 1.05  r_annual -0.35
+    NO3 | cl+sc      variance left  0.93 (own-beta  0.93)  trend  -1.40 %/yr  p_boot 0.512  beta 1.05
+    NO3 | cl_2band   variance left  0.95 (own-beta  0.95)  trend  -1.17 %/yr  p_boot 0.552  beta 1.05  r_annual -0.49
+    NO3 | sc_2band   variance left  1.00 (own-beta  1.00)  trend  -1.51 %/yr  p_boot 0.486  beta 1.05  r_annual -0.35
+    NO3 | cl+sc_2band variance left  0.94 (own-beta  0.94)  trend  -1.04 %/yr  p_boot 0.638  beta 1.05
+    control  cl own trend  +1.01 %/yr  p_boot 0.468  beta 0.90 [0.70, 2.25]
+    control  sc own trend  +0.18 %/yr  p_boot 0.688  beta 0.75 [0.20, 2.90]
+  [with_si: 191 months; NO3 alone beta 1.05, trend -1.24 %/yr p 0.598]
+    NO3 | si         variance left  0.92 (own-beta  0.92)  trend  -1.11 %/yr  p_boot 0.634  beta 1.05  r_annual +0.52
+    NO3 | cl+sc+si   variance left  0.87 (own-beta  0.87)  trend  -0.60 %/yr  p_boot 0.804  beta 1.05
+    NO3 | si_2band   variance left  0.92 (own-beta  0.71)  trend  -0.71 %/yr  p_boot 0.722  beta 1.00  r_annual +0.52
+    NO3 | cl+sc+si_2band variance left  0.92 (own-beta  0.71)  trend  +0.16 %/yr  p_boot 0.928  beta 1.00
+    control  si own trend  +1.35 %/yr  p_boot 0.436  beta 1.05 [0.00, 2.90]
+  [with_q: 197 months; NO3 alone beta 1.05, trend -1.24 %/yr p 0.604]
+    NO3 | q          variance left  0.74 (own-beta  0.50)  trend  -1.17 %/yr  p_boot 0.472  beta 0.95  r_annual +0.72
+    NO3 | cl+sc+q    variance left  0.31 (own-beta  0.17)  trend  -0.33 %/yr  p_boot 0.704  beta 0.80
+    NO3 | q_2band    variance left  0.70 (own-beta  0.50)  trend  -1.10 %/yr  p_boot 0.510  beta 0.95  r_annual +0.72
+    NO3 | cl+sc+q_2band variance left  0.38 (own-beta  0.26)  trend  +0.01 %/yr  p_boot 0.996  beta 0.85
+    control   q own trend  -0.28 %/yr  p_boot 0.938  beta 0.95 [0.75, 1.95]
+
+USGS-04193500: 184 months, 19.9 yr from 1997-01-15; NO3 beta 1.00 [0.60, 1.45], trend -0.21 %/yr (p_boot 0.980)
+    NO3 | cl         variance left  0.69 (own-beta  0.38)  trend  +0.75 %/yr  p_boot 0.852  beta 0.85  r_annual -0.49
+    NO3 | sc         variance left  0.96 (own-beta  0.55)  trend  +0.26 %/yr  p_boot 0.966  beta 0.90  r_annual -0.46
+    NO3 | cl+sc      variance left  0.74 (own-beta  0.44)  trend  +0.81 %/yr  p_boot 0.884  beta 0.90
+    NO3 | cl_2band   variance left  0.81 (own-beta  0.50)  trend  +1.23 %/yr  p_boot 0.820  beta 0.90  r_annual -0.49
+    NO3 | sc_2band   variance left  0.97 (own-beta  0.74)  trend  +1.46 %/yr  p_boot 0.824  beta 0.95  r_annual -0.46
+    NO3 | cl+sc_2band variance left  0.79 (own-beta  0.60)  trend  +1.08 %/yr  p_boot 0.842  beta 0.95
+    control  cl own trend  +0.97 %/yr  p_boot 0.630  beta 1.00 [0.75, 1.70]
+    control  sc own trend  +0.42 %/yr  p_boot 0.494  beta 0.95 [0.45, 2.90]
+  [with_q: 184 months; NO3 alone beta 1.00, trend -0.21 %/yr p 0.980]
+    NO3 | q          variance left  0.46 (own-beta  0.20)  trend  +0.23 %/yr  p_boot 0.934  beta 0.75  r_annual +0.75
+    NO3 | cl+sc+q    variance left  0.55 (own-beta  0.30)  trend  +0.72 %/yr  p_boot 0.854  beta 0.85
+    NO3 | q_2band    variance left  0.48 (own-beta  0.20)  trend  +0.89 %/yr  p_boot 0.786  beta 0.75  r_annual +0.75
+    NO3 | cl+sc+q_2band variance left  0.61 (own-beta  0.40)  trend  +0.96 %/yr  p_boot 0.834  beta 0.90
+    control   q own trend  -1.63 %/yr  p_boot 0.732  beta 0.95 [0.50, 1.40]
+
+USGS-05465500: 202 months, 19.8 yr from 1997-02-05; NO3 beta 1.40 [1.15, 1.70], trend +2.26 %/yr (p_boot 0.836)
+    NO3 | cl         variance left  0.85 (own-beta  0.31)  trend  +0.60 %/yr  p_boot 0.932  beta 1.20  r_annual -0.72
+    NO3 | sc         variance left  0.96 (own-beta  1.25)  trend  +2.31 %/yr  p_boot 0.818  beta 1.45  r_annual -0.20
+    NO3 | cl+sc      variance left  0.65 (own-beta  0.29)  trend  -0.47 %/yr  p_boot 0.948  beta 1.25
+    NO3 | cl_2band   variance left  0.87 (own-beta  0.32)  trend  +0.07 %/yr  p_boot 0.978  beta 1.20  r_annual -0.72
+    NO3 | sc_2band   variance left  0.95 (own-beta  1.23)  trend  +1.61 %/yr  p_boot 0.882  beta 1.45  r_annual -0.20
+    NO3 | cl+sc_2band variance left  0.66 (own-beta  0.39)  trend  -0.65 %/yr  p_boot 0.910  beta 1.30
+    control  cl own trend  -1.18 %/yr  p_boot 0.624  beta 1.25 [1.05, 1.90]
+    control  sc own trend  -0.20 %/yr  p_boot 0.566  beta 0.75 [0.25, 2.90]
+  [with_si: 156 months; NO3 alone beta 1.55, trend +2.69 %/yr p 0.818]
+    NO3 | si         variance left  0.69 (own-beta  0.53)  trend  +1.26 %/yr  p_boot 0.900  beta 1.50  r_annual +0.89
+    NO3 | cl+sc+si   variance left  0.59 (own-beta  0.45)  trend  -0.04 %/yr  p_boot 1.000  beta 1.50
+    NO3 | si_2band   variance left  0.69 (own-beta  0.53)  trend  +0.69 %/yr  p_boot 0.956  beta 1.50  r_annual +0.89
+    NO3 | cl+sc+si_2band variance left  0.58 (own-beta  0.58)  trend  -0.08 %/yr  p_boot 0.998  beta 1.55
+    control  si own trend  +3.25 %/yr  p_boot 0.720  beta 1.15 [0.90, 1.70]
+  [with_q: 196 months; NO3 alone beta 1.35, trend +2.07 %/yr p 0.826]
+    NO3 | q          variance left  0.76 (own-beta  0.29)  trend  +0.32 %/yr  p_boot 0.958  beta 1.15  r_annual +0.82
+    NO3 | cl+sc+q    variance left  0.63 (own-beta  0.28)  trend  -0.51 %/yr  p_boot 0.926  beta 1.20
+    NO3 | q_2band    variance left  0.76 (own-beta  0.29)  trend  -0.57 %/yr  p_boot 0.924  beta 1.15  r_annual +0.82
+    NO3 | cl+sc+q_2band variance left  0.60 (own-beta  0.36)  trend  -0.68 %/yr  p_boot 0.890  beta 1.25
+    control   q own trend  +2.06 %/yr  p_boot 0.718  beta 1.30 [1.10, 1.90]
+
+USGS-06805500: 205 months, 19.9 yr from 1998-01-15; NO3 beta 1.00 [0.00, 2.90], trend +3.86 %/yr (p_boot 0.330)
+    NO3 | cl         variance left  0.49 (own-beta  0.41)  trend  +4.45 %/yr  p_boot 0.136  beta 0.85  r_annual -0.74
+    NO3 | sc         variance left  0.95 (own-beta  0.95)  trend  +4.90 %/yr  p_boot 0.268  beta 1.00  r_annual -0.29
+    NO3 | cl+sc      variance left  0.42 (own-beta  0.37)  trend  +3.65 %/yr  p_boot 0.138  beta 0.90
+    NO3 | cl_2band   variance left  0.42 (own-beta  0.34)  trend  +4.92 %/yr  p_boot 0.058  beta 0.80  r_annual -0.74
+    NO3 | sc_2band   variance left  1.15 (own-beta  1.26)  trend  +4.19 %/yr  p_boot 0.288  beta 1.05  r_annual -0.29
+    NO3 | cl+sc_2band variance left  0.54 (own-beta 38.66)  trend  +6.75 %/yr  p_boot 0.928  beta 2.90
+    control  cl own trend  +0.56 %/yr  p_boot 0.742  beta 0.90 [0.65, 1.85]
+    control  sc own trend  +0.91 %/yr  p_boot 0.196  beta 0.80 [0.35, 2.15]
+  [with_si: 142 months; NO3 alone beta 0.80, trend +3.23 %/yr p 0.388]
+    NO3 | si         variance left  1.01 (own-beta  1.01)  trend  +2.76 %/yr  p_boot 0.450  beta 0.80  r_annual -0.28
+    NO3 | cl+sc+si   variance left  0.73 (own-beta  0.59)  trend  +3.10 %/yr  p_boot 0.290  beta 0.70
+    NO3 | si_2band   variance left  1.23 (own-beta  1.42)  trend  +3.38 %/yr  p_boot 0.450  beta 0.85  r_annual -0.28
+    NO3 | cl+sc+si_2band variance left  1.09 (own-beta  0.99)  trend  +2.69 %/yr  p_boot 0.456  beta 0.65
+    control  si own trend  +0.66 %/yr  p_boot 0.042  beta 0.80 [0.00, 2.90]
+  [with_q: 190 months; NO3 alone beta 0.80, trend +3.85 %/yr p 0.272]
+    NO3 | q          variance left  0.51 (own-beta 13.36)  trend  +7.53 %/yr  p_boot 0.682  beta 2.70  r_annual +0.63
+    NO3 | cl+sc+q    variance left  0.54 (own-beta 62.87)  trend  +8.77 %/yr  p_boot 0.894  beta 2.90
+    NO3 | q_2band    variance left  0.55 (own-beta 26.81)  trend  +8.44 %/yr  p_boot 0.794  beta 2.80  r_annual +0.63
+    NO3 | cl+sc+q_2band variance left  0.71 (own-beta 72.75)  trend  +8.96 %/yr  p_boot 0.898  beta 2.90
+    control   q own trend  -0.52 %/yr  p_boot 0.912  beta 1.15 [0.95, 2.05]
+
+USGS-06934500: 190 months, 19.8 yr from 1996-02-14; NO3 beta 0.90 [0.60, 2.00], trend +1.65 %/yr (p_boot 0.552)
+    NO3 | cl         variance left  1.00 (own-beta  0.77)  trend  +1.62 %/yr  p_boot 0.482  beta 0.85  r_annual -0.56
+    NO3 | sc         variance left  0.96 (own-beta  0.76)  trend  +1.51 %/yr  p_boot 0.524  beta 0.85  r_annual -0.66
+    NO3 | cl+sc      variance left  0.98 (own-beta  0.77)  trend  +1.50 %/yr  p_boot 0.532  beta 0.85
+    NO3 | cl_2band   variance left  0.84 (own-beta  0.58)  trend  +1.68 %/yr  p_boot 0.430  beta 0.80  r_annual -0.56
+    NO3 | sc_2band   variance left  0.64 (own-beta  0.45)  trend  +1.11 %/yr  p_boot 0.556  beta 0.75  r_annual -0.66
+    NO3 | cl+sc_2band variance left  0.67 (own-beta  0.45)  trend  +1.22 %/yr  p_boot 0.474  beta 0.75
+    control  cl own trend  +0.06 %/yr  p_boot 0.942  beta 0.90 [0.65, 1.90]
+    control  sc own trend  -0.29 %/yr  p_boot 0.754  beta 0.95 [0.65, 1.80]
+  [with_si: 190 months; NO3 alone beta 0.90, trend +1.65 %/yr p 0.552]
+    NO3 | si         variance left  0.38 (own-beta  0.38)  trend  +1.05 %/yr  p_boot 0.560  beta 0.90  r_annual +0.83
+    NO3 | cl+sc+si   variance left  0.35 (own-beta  0.27)  trend  +0.88 %/yr  p_boot 0.560  beta 0.85
+    NO3 | si_2band   variance left  0.38 (own-beta  0.50)  trend  +1.06 %/yr  p_boot 0.598  beta 0.95  r_annual +0.83
+    NO3 | cl+sc+si_2band variance left  0.30 (own-beta  0.21)  trend  +0.90 %/yr  p_boot 0.470  beta 0.80
+    control  si own trend  +0.22 %/yr  p_boot 0.818  beta 0.95 [0.70, 1.60]
+  [with_q: 190 months; NO3 alone beta 0.90, trend +1.65 %/yr p 0.552]
+    NO3 | q          variance left  0.76 (own-beta  0.58)  trend  +1.68 %/yr  p_boot 0.408  beta 0.80  r_annual +0.66
+    NO3 | cl+sc+q    variance left  0.62 (own-beta  0.45)  trend  +1.63 %/yr  p_boot 0.386  beta 0.75
+    NO3 | q_2band    variance left  0.61 (own-beta  0.44)  trend  +1.90 %/yr  p_boot 0.298  beta 0.75  r_annual +0.66
+    NO3 | cl+sc+q_2band variance left  0.24 (own-beta  0.21)  trend  +1.47 %/yr  p_boot 0.248  beta 0.60
+    control   q own trend  -0.15 %/yr  p_boot 0.978  beta 1.20 [1.00, 1.85]
+
+USGS-07022000: 190 months, 19.9 yr from 1997-01-27; NO3 beta 1.20 [1.00, 1.65], trend +2.04 %/yr (p_boot 0.520)
+    NO3 | cl         variance left  1.00 (own-beta  1.30)  trend  +2.09 %/yr  p_boot 0.508  beta 1.25  r_annual -0.22
+    NO3 | sc         variance left  1.00 (own-beta  1.30)  trend  +2.11 %/yr  p_boot 0.492  beta 1.25  r_annual -0.14
+    NO3 | cl+sc      variance left  1.00 (own-beta  1.30)  trend  +2.12 %/yr  p_boot 0.516  beta 1.25
+    NO3 | cl_2band   variance left  1.00 (own-beta  1.00)  trend  +2.74 %/yr  p_boot 0.358  beta 1.20  r_annual -0.22
+    NO3 | sc_2band   variance left  0.98 (own-beta  0.98)  trend  +2.10 %/yr  p_boot 0.444  beta 1.20  r_annual -0.14
+    NO3 | cl+sc_2band variance left  1.00 (own-beta  0.77)  trend  +2.47 %/yr  p_boot 0.350  beta 1.15
+    control  cl own trend  +0.55 %/yr  p_boot 0.534  beta 0.95 [0.70, 2.05]
+    control  sc own trend  +0.01 %/yr  p_boot 0.956  beta 0.70 [0.00, 2.90]
+  [with_si: 190 months; NO3 alone beta 1.20, trend +2.04 %/yr p 0.520]
+    NO3 | si         variance left  0.70 (own-beta  0.53)  trend  +1.42 %/yr  p_boot 0.476  beta 1.10  r_annual +0.61
+    NO3 | cl+sc+si   variance left  0.82 (own-beta  0.53)  trend  +1.31 %/yr  p_boot 0.502  beta 1.10
+    NO3 | si_2band   variance left  0.59 (own-beta  0.41)  trend  +0.85 %/yr  p_boot 0.636  beta 1.05  r_annual +0.61
+    NO3 | cl+sc+si_2band variance left  0.75 (own-beta  0.56)  trend  +1.34 %/yr  p_boot 0.536  beta 1.10
+    control  si own trend  +1.50 %/yr  p_boot 0.358  beta 0.90 [0.55, 2.30]
+  [with_q: 190 months; NO3 alone beta 1.20, trend +2.04 %/yr p 0.520]
+    NO3 | q          variance left  0.94 (own-beta  0.56)  trend  +1.56 %/yr  p_boot 0.470  beta 1.10  r_annual +0.55
+    NO3 | cl+sc+q    variance left  0.78 (own-beta  0.51)  trend  +0.95 %/yr  p_boot 0.614  beta 1.10
+    NO3 | q_2band    variance left  0.69 (own-beta  0.42)  trend  +0.89 %/yr  p_boot 0.616  beta 1.05  r_annual +0.55
+    NO3 | cl+sc+q_2band variance left  0.65 (own-beta  0.35)  trend  -1.07 %/yr  p_boot 0.564  beta 1.00
+    control   q own trend  +1.17 %/yr  p_boot 0.732  beta 1.20 [0.95, 1.70]
+
+USGS-07373420: 190 months, 19.9 yr from 2003-01-14; NO3 beta 1.20 [0.95, 1.60], trend -0.67 %/yr (p_boot 0.768)
+    NO3 | cl         variance left  0.95 (own-beta  1.24)  trend  -0.70 %/yr  p_boot 0.788  beta 1.25  r_annual +0.18
+    NO3 | sc         variance left  0.88 (own-beta  1.14)  trend  -0.97 %/yr  p_boot 0.668  beta 1.25  r_annual +0.38
+    NO3 | cl+sc      variance left  0.88 (own-beta  0.88)  trend  -0.96 %/yr  p_boot 0.612  beta 1.20
+    NO3 | cl_2band   variance left  0.95 (own-beta  1.24)  trend  -0.70 %/yr  p_boot 0.796  beta 1.25  r_annual +0.18
+    NO3 | sc_2band   variance left  0.88 (own-beta  1.15)  trend  -0.91 %/yr  p_boot 0.678  beta 1.25  r_annual +0.38
+    NO3 | cl+sc_2band variance left  0.89 (own-beta  0.89)  trend  -1.01 %/yr  p_boot 0.568  beta 1.20
+    control  cl own trend  -0.02 %/yr  p_boot 0.994  beta 1.10 [0.85, 1.65]
+    control  sc own trend  +0.29 %/yr  p_boot 0.744  beta 1.10 [0.85, 1.60]
+  [with_si: 190 months; NO3 alone beta 1.20, trend -0.67 %/yr p 0.768]
+    NO3 | si         variance left  0.75 (own-beta  0.58)  trend  -1.14 %/yr  p_boot 0.468  beta 1.15  r_annual +0.52
+    NO3 | cl+sc+si   variance left  0.61 (own-beta  0.47)  trend  -1.43 %/yr  p_boot 0.336  beta 1.15
+    NO3 | si_2band   variance left  0.76 (own-beta  0.59)  trend  -1.54 %/yr  p_boot 0.362  beta 1.15  r_annual +0.52
+    NO3 | cl+sc+si_2band variance left  0.63 (own-beta  0.63)  trend  -1.65 %/yr  p_boot 0.328  beta 1.20
+    control  si own trend  +1.03 %/yr  p_boot 0.316  beta 0.95 [0.60, 2.40]
+  [with_q: 181 months; NO3 alone beta 1.20, trend -0.58 %/yr p 0.776]
+    NO3 | q          variance left  1.00 (own-beta  1.29)  trend  -0.58 %/yr  p_boot 0.800  beta 1.25  r_annual +0.23
+    NO3 | cl+sc+q    variance left  0.82 (own-beta  0.63)  trend  -1.10 %/yr  p_boot 0.498  beta 1.15
+    NO3 | q_2band    variance left  0.98 (own-beta  0.98)  trend  -0.77 %/yr  p_boot 0.712  beta 1.20  r_annual +0.23
+    NO3 | cl+sc+q_2band variance left  0.84 (own-beta  0.84)  trend  -1.35 %/yr  p_boot 0.518  beta 1.20
+    control   q own trend  +0.19 %/yr  p_boot 0.952  beta 1.20 [0.95, 1.85]
+
+USGS-08313000: 237 months, 20.0 yr from 1960-01-01; NO3 beta 0.80 [0.60, 2.65], trend -4.09 %/yr (p_boot 0.150)
+    NO3 | cl         variance left  0.99 (own-beta  1.21)  trend  -4.32 %/yr  p_boot 0.152  beta 0.85  r_annual +0.08
+    NO3 | sc         variance left  1.00 (own-beta  1.00)  trend  -3.88 %/yr  p_boot 0.168  beta 0.80  r_annual +0.22
+    NO3 | cl+sc      variance left  0.95 (own-beta  1.14)  trend  -3.87 %/yr  p_boot 0.190  beta 0.85
+    NO3 | cl_2band   variance left  1.02 (own-beta  1.25)  trend  -3.99 %/yr  p_boot 0.208  beta 0.85  r_annual +0.08
+    NO3 | sc_2band   variance left  1.07 (own-beta  1.07)  trend  -4.10 %/yr  p_boot 0.148  beta 0.80  r_annual +0.22
+    NO3 | cl+sc_2band variance left  1.01 (own-beta  1.27)  trend  -4.10 %/yr  p_boot 0.168  beta 0.85
+    control  cl own trend  -0.88 %/yr  p_boot 0.504  beta 0.90 [0.65, 1.60]
+    control  sc own trend  -0.69 %/yr  p_boot 0.350  beta 0.90 [0.65, 1.45]
+  [with_si: 237 months; NO3 alone beta 0.80, trend -4.09 %/yr p 0.150]
+    NO3 | si         variance left  1.06 (own-beta  1.06)  trend  -4.28 %/yr  p_boot 0.140  beta 0.80  r_annual +0.19
+    NO3 | cl+sc+si   variance left  1.01 (own-beta  1.25)  trend  -3.14 %/yr  p_boot 0.284  beta 0.85
+    NO3 | si_2band   variance left  1.75 (own-beta  1.75)  trend  -3.11 %/yr  p_boot 0.382  beta 0.80  r_annual +0.19
+    NO3 | cl+sc+si_2band variance left  1.90 (own-beta  2.30)  trend  -3.10 %/yr  p_boot 0.430  beta 0.85
+    control  si own trend  -1.58 %/yr  p_boot 0.018  beta 0.90 [0.60, 1.35]
+
+USGS-11447650: 205 months, 19.8 yr from 1996-02-20; NO3 beta 0.95 [0.70, 1.80], trend -3.65 %/yr (p_boot 0.268)
+    NO3 | cl         variance left  0.98 (own-beta  0.98)  trend  -4.61 %/yr  p_boot 0.188  beta 0.95  r_annual -0.11
+    NO3 | sc         variance left  0.98 (own-beta  0.98)  trend  -4.75 %/yr  p_boot 0.170  beta 0.95  r_annual -0.21
+    NO3 | cl+sc      variance left  0.98 (own-beta  0.98)  trend  -4.79 %/yr  p_boot 0.142  beta 0.95
+    NO3 | cl_2band   variance left  1.12 (own-beta  1.12)  trend  -4.02 %/yr  p_boot 0.214  beta 0.95  r_annual -0.11
+    NO3 | sc_2band   variance left  1.16 (own-beta  1.16)  trend  -3.46 %/yr  p_boot 0.320  beta 0.95  r_annual -0.21
+    NO3 | cl+sc_2band variance left  1.17 (own-beta  1.17)  trend  -3.35 %/yr  p_boot 0.328  beta 0.95
+    control  cl own trend  +2.41 %/yr  p_boot 0.086  beta 0.90 [0.70, 1.95]
+    control  sc own trend  +1.47 %/yr  p_boot 0.062  beta 0.85 [0.60, 1.90]
+  [with_si: 141 months; NO3 alone beta 0.70, trend -4.09 %/yr p 0.036]
+    NO3 | si         variance left  0.93 (own-beta  0.93)  trend  -4.83 %/yr  p_boot 0.024  beta 0.70  r_annual -0.02
+    NO3 | cl+sc+si   variance left  0.98 (own-beta  0.78)  trend  -4.70 %/yr  p_boot 0.012  beta 0.65
+    NO3 | si_2band   variance left  1.03 (own-beta  0.68)  trend  -3.62 %/yr  p_boot 0.020  beta 0.60  r_annual -0.02
+    NO3 | cl+sc+si_2band variance left  1.32 (own-beta  0.73)  trend  -3.04 %/yr  p_boot 0.044  beta 0.55
+    control  si own trend  +0.42 %/yr  p_boot 0.358  beta 0.95 [0.50, 2.90]
+  [with_q: 202 months; NO3 alone beta 1.00, trend -4.13 %/yr p 0.270]
+    NO3 | q          variance left  1.01 (own-beta  0.77)  trend  -4.45 %/yr  p_boot 0.176  beta 0.95  r_annual +0.15
+    NO3 | cl+sc+q    variance left  0.99 (own-beta  0.99)  trend  -5.26 %/yr  p_boot 0.172  beta 1.00
+    NO3 | q_2band    variance left  1.14 (own-beta  0.88)  trend  -3.10 %/yr  p_boot 0.374  beta 0.95  r_annual +0.15
+    NO3 | cl+sc+q_2band variance left  1.17 (own-beta  1.17)  trend  -3.56 %/yr  p_boot 0.390  beta 1.00
+    control   q own trend  -4.78 %/yr  p_boot 0.220  beta 1.10 [0.85, 1.45]
+
+USGS-14211720: 195 months, 19.9 yr from 2003-01-15; NO3 beta 0.90 [0.65, 2.70], trend +0.90 %/yr (p_boot 0.346)
+    NO3 | cl         variance left  0.92 (own-beta  0.92)  trend  +0.20 %/yr  p_boot 0.804  beta 0.90  r_annual +0.47
+    NO3 | sc         variance left  0.72 (own-beta  0.66)  trend  +0.60 %/yr  p_boot 0.446  beta 0.85  r_annual +0.61
+    NO3 | cl+sc      variance left  0.92 (own-beta  0.92)  trend  +0.22 %/yr  p_boot 0.800  beta 0.90
+    NO3 | cl_2band   variance left  1.06 (own-beta  1.06)  trend  +0.18 %/yr  p_boot 0.842  beta 0.90  r_annual +0.47
+    NO3 | sc_2band   variance left  0.69 (own-beta  0.58)  trend  +0.38 %/yr  p_boot 0.580  beta 0.80  r_annual +0.61
+    NO3 | cl+sc_2band variance left  0.86 (own-beta  0.71)  trend  +1.02 %/yr  p_boot 0.192  beta 0.80
+    control  cl own trend  +1.43 %/yr  p_boot 0.110  beta 0.90 [0.65, 1.95]
+    control  sc own trend  +0.43 %/yr  p_boot 0.352  beta 0.90 [0.60, 2.00]
+  [with_q: 124 months; NO3 alone beta 0.80, trend +2.43 %/yr p 0.092]
+    NO3 | q          variance left  0.99 (own-beta  0.99)  trend  +2.44 %/yr  p_boot 0.080  beta 0.80  r_annual -0.04
+    NO3 | cl+sc+q    variance left  0.98 (own-beta  1.21)  trend  +1.43 %/yr  p_boot 0.270  beta 0.85
+    NO3 | q_2band    variance left  1.00 (own-beta  1.26)  trend  +2.41 %/yr  p_boot 0.108  beta 0.85  r_annual -0.04
+    NO3 | cl+sc+q_2band variance left  1.85 (own-beta  2.16)  trend  +2.18 %/yr  p_boot 0.196  beta 0.85
+    control   q own trend  -0.60 %/yr  p_boot 0.656  beta 0.65 [0.00, 2.90]
+
+=== Cross-site: variance left by controls entered as measured (left_*) ===
+    site  beta0   tr0   p0  left_cl  left_sc  left_cl+sc  left_si  left_cl+sc+si  left_q  left_cl+sc+q
+01434025   1.70 -0.29 0.95     0.79     0.93        0.87     1.02           0.87     NaN           NaN
+01463500   0.80  1.79 0.04     0.78     0.65        0.68     0.99           0.69     NaN           NaN
+01646580   1.05 -1.70 0.44     0.94     0.99        0.93     0.92           0.87    0.74          0.31
+04193500   1.00 -0.21 0.98     0.69     0.96        0.74      NaN            NaN    0.46          0.55
+05465500   1.40  2.26 0.84     0.85     0.96        0.65     0.69           0.59    0.76          0.63
+06805500   1.00  3.86 0.33     0.49     0.95        0.42     1.01           0.73    0.51          0.54
+06934500   0.90  1.65 0.55     1.00     0.96        0.98     0.38           0.35    0.76          0.62
+07022000   1.20  2.04 0.52     1.00     1.00        1.00     0.70           0.82    0.94          0.78
+07373420   1.20 -0.67 0.77     0.95     0.88        0.88     0.75           0.61    1.00          0.82
+08313000   0.80 -4.09 0.15     0.99     1.00        0.95     1.06           1.01     NaN           NaN
+11447650   0.95 -3.65 0.27     0.98     0.98        0.98     0.93           0.98    1.01          0.99
+14211720   0.90  0.90 0.35     0.92     0.72        0.92      NaN            NaN    0.99          0.98
+
+=== Cross-site: variance left by two-band controls (measured + 12-month running mean) ===
+    site  left_cl_2band  left_sc_2band  left_cl+sc_2band  left_si_2band  left_cl+sc+si_2band  left_q_2band  left_cl+sc+q_2band
+01434025           0.86           0.96              1.00           1.08                 0.88           NaN                 NaN
+01463500           0.98           0.84              0.91           1.00                 0.97           NaN                 NaN
+01646580           0.95           1.00              0.94           0.92                 0.92          0.70                0.38
+04193500           0.81           0.97              0.79            NaN                  NaN          0.48                0.61
+05465500           0.87           0.95              0.66           0.69                 0.58          0.76                0.60
+06805500           0.42           1.15              0.54           1.23                 1.09          0.55                0.71
+06934500           0.84           0.64              0.67           0.38                 0.30          0.61                0.24
+07022000           1.00           0.98              1.00           0.59                 0.75          0.69                0.65
+07373420           0.95           0.88              0.89           0.76                 0.63          0.98                0.84
+08313000           1.02           1.07              1.01           1.75                 1.90           NaN                 NaN
+11447650           1.12           1.16              1.17           1.03                 1.32          1.14                1.17
+14211720           1.06           0.69              0.86            NaN                  NaN          1.00                1.85
+
+=== Controls' own trends (%/yr) and Monte Carlo p ===
+    site  cl_tr  cl_p  sc_tr  sc_p  si_tr  si_p  q_tr  q_p
+01434025  -1.80  0.27  -1.90  0.00  -1.39  0.11   NaN  NaN
+01463500   2.66  0.16   1.26  0.11  -0.11  0.99   NaN  NaN
+01646580   1.01  0.47   0.18  0.69   1.35  0.44 -0.28 0.94
+04193500   0.97  0.63   0.42  0.49    NaN   NaN -1.63 0.73
+05465500  -1.18  0.62  -0.20  0.57   3.25  0.72  2.06 0.72
+06805500   0.56  0.74   0.91  0.20   0.66  0.04 -0.52 0.91
+06934500   0.06  0.94  -0.29  0.75   0.22  0.82 -0.15 0.98
+07022000   0.55  0.53   0.01  0.96   1.50  0.36  1.17 0.73
+07373420  -0.02  0.99   0.29  0.74   1.03  0.32  0.19 0.95
+08313000  -0.88  0.50  -0.69  0.35  -1.58  0.02   NaN  NaN
+11447650   2.41  0.09   1.47  0.06   0.42  0.36 -4.78 0.22
+14211720   1.43  0.11   0.43  0.35    NaN   NaN -0.60 0.66
+
+Medians: left_cl 0.93, left_sc 0.96, left_cl+sc 0.90, left_cl_2band 0.95, left_sc_2band 0.97, left_cl+sc_2band 0.90, left_si 0.93, left_cl+sc+si 0.77, left_si_2band 0.96, left_cl+sc+si_2band 0.90, left_q 0.76, left_cl+sc+q 0.63, left_q_2band 0.70, left_cl+sc+q_2band 0.65

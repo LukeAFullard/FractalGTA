@@ -1,0 +1,82 @@
+Exact detectability of signal shapes in fractal wandering (matched filter / GLS at known covariance).
+
+For a signal of known shape s(t) and size A added to Gaussian noise with covariance V, after
+removing nuisance terms X (intercept + 2 annual harmonics), the most powerful test of A = 0 has
+noncentrality d = A sqrt(s' P s), P = V^-1 - V^-1 X (X' V^-1 X)^-1 X' V^-1, and two-sided 5%
+power Phi(d - 1.96) + Phi(-d - 1.96). This is a ceiling: it assumes beta and the noise level are
+known. A test that looks for a linear trend when the real signal has another shape has
+noncentrality d_lin = A (r' P s) / sqrt(r' P r), r the ramp.
+
+V is the covariance the simulation studies sample from: power-law spectrum f^-beta between
+1 / (10 x window) and the 1/24-day grid Nyquist, standardised to unit expected sample variance
+over the observed times, plus white noise SD 0.3. Times: 12-yr jittered monthly mask with gaps
+(make_mask("m12")), averaged over NMASK draws; and 24-yr records built the same way.
+
+Shapes (each with a total size of 1 in units of the wandering SD; t in years from record start, T = span):
+  linear     straight trend over the whole record (the usual test)
+  step       sudden shift at mid-record
+  ramp4_8    no change until year 4, linear rise to full size at year 8, then flat
+  pulse3     shift lasting 3 years in mid-record, then back
+  ttd_step   input step at year 4 delivered through a gamma travel-time distribution (shape 0.5,
+             mean 3 yr): the catchment's lagged response to a known management change
+Output: d per unit size, power at sizes 1 and 2, size for 80% power, and power of the
+linear-trend test applied to each shape.
+
+Second table (scan): a step whose date is NOT known in advance. The statistic is the largest
+|z| over candidate step dates at every observation between 15% and 85% of the record (same known
+covariance); its 5% critical value comes from NSCAN draws of the exact null correlation of the z's.
+Power is for a true step at mid-record, at year 3.5 (30% of a 12-yr record), and at year 9.
+
+
+=== 12-yr monthly record, wandering SD 1, white noise SD 0.3, 20 masks ===
+beta     shape  d/unit  pow@1  pow@2  size80 vs_lin   linTest@1 linTest@2
+ 0.5    linear   3.075  0.868  1.000    0.91   1.00       0.868     1.000
+ 0.5      step   5.191  0.999  1.000    0.54   1.69       0.994     1.000
+ 0.5   ramp4_8   4.614  0.996  1.000    0.61   1.50       0.991     1.000
+ 0.5    pulse3   4.478  0.994  1.000    0.63   1.46       0.052     0.056
+ 0.5  ttd_step   3.809  0.968  1.000    0.74   1.24       0.953     1.000
+ 1.0    linear   1.156  0.211  0.637    2.42   1.00       0.211     0.637
+ 1.0      step   2.261  0.618  0.995    1.24   1.96       0.323     0.850
+ 1.0   ramp4_8   1.688  0.393  0.922    1.66   1.46       0.315     0.840
+ 1.0    pulse3   2.631  0.749  1.000    1.06   2.28       0.050     0.050
+ 1.0  ttd_step   1.415  0.293  0.808    1.98   1.22       0.244     0.716
+ 1.6    linear   0.509  0.080  0.175    5.50   1.00       0.080     0.175
+ 1.6      step   1.943  0.493  0.973    1.44   3.82       0.087     0.202
+ 1.6   ramp4_8   0.769  0.120  0.337    3.64   1.51       0.088     0.206
+ 1.6    pulse3   2.725  0.778  1.000    1.03   5.35       0.050     0.050
+ 1.6  ttd_step   0.685  0.105  0.278    4.09   1.35       0.079     0.171
+ 2.2    linear   0.394  0.068  0.124    7.11   1.00       0.068     0.124
+ 2.2      step   2.843  0.811  1.000    0.99   7.21       0.065     0.111
+ 2.2   ramp4_8   0.724  0.112  0.305    3.87   1.84       0.067     0.118
+ 2.2    pulse3   4.111  0.984  1.000    0.68  10.43       0.050     0.050
+ 2.2  ttd_step   0.728  0.113  0.307    3.85   1.85       0.064     0.106
+
+=== 24-yr monthly record, wandering SD 1, white noise SD 0.3, 20 masks ===
+beta     shape  d/unit  pow@1  pow@2  size80 vs_lin   linTest@1 linTest@2
+ 0.5    linear   4.161  0.986  1.000    0.67   1.00       0.986     1.000
+ 0.5      step   7.184  1.000  1.000    0.39   1.73       1.000     1.000
+ 0.5   ramp4_8   5.765  1.000  1.000    0.49   1.39       0.996     1.000
+ 0.5    pulse3   4.963  0.999  1.000    0.56   1.19       0.050     0.051
+ 0.5  ttd_step   5.182  0.999  1.000    0.54   1.25       0.994     1.000
+ 1.0    linear   1.212  0.228  0.679    2.31   1.00       0.228     0.679
+ 1.0      step   2.564  0.727  0.999    1.09   2.11       0.351     0.884
+ 1.0   ramp4_8   1.870  0.464  0.962    1.50   1.54       0.267     0.761
+ 1.0    pulse3   2.773  0.792  1.000    1.01   2.29       0.050     0.050
+ 1.0  ttd_step   1.653  0.380  0.911    1.69   1.36       0.255     0.738
+ 1.6    linear   0.509  0.080  0.174    5.51   1.00       0.080     0.174
+ 1.6      step   2.431  0.681  0.998    1.15   4.78       0.089     0.211
+ 1.6   ramp4_8   0.939  0.156  0.467    2.98   1.85       0.084     0.189
+ 1.6    pulse3   3.199  0.892  1.000    0.88   6.29       0.050     0.050
+ 1.6  ttd_step   0.851  0.136  0.398    3.29   1.67       0.082     0.184
+ 2.2    linear   0.392  0.068  0.123    7.15   1.00       0.068     0.123
+ 2.2      step   3.733  0.962  1.000    0.75   9.53       0.067     0.120
+ 2.2   ramp4_8   1.040  0.180  0.548    2.69   2.65       0.067     0.120
+ 2.2    pulse3   5.069  0.999  1.000    0.55  12.94       0.050     0.050
+ 2.2  ttd_step   1.011  0.173  0.524    2.77   2.58       0.067     0.120
+
+=== Step at an UNKNOWN date: scan over 15-85% of the record (oracle covariance), 10 masks ===
+yrs beta crit|z|  mid@1  mid@2 y3.5@1 y3.5@2   y9@1   y9@2
+ 12  0.5    2.86  0.996  1.000  0.984  1.000  0.985  1.000
+ 12  1.0    3.20  0.346  0.942  0.325  0.936  0.329  0.935
+ 12  1.6    3.43  0.128  0.654  0.141  0.757  0.133  0.699
+ 12  2.2    3.43  0.326  0.892  0.380  0.993  0.359  0.950
