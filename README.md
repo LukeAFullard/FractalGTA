@@ -118,7 +118,7 @@ print(assessment.summary())
 
 `estimate_scaling` pairs the primary calibrated `REML–Bochner GP` estimator (`estimate_reml_bochner_gp`, with optional Student-t `robust=True` / `robust_t_df=4.0` for flood spikes) with the fast `Regularized SF` inversion cross-check (`estimate_regularized_sf`) and returns unified triage diagnostics (`ScalingAssessment`).
 
-For beta itself use `estimate_beta` (also run inside `estimate_scaling`). It returns a likelihood-ratio interval and a `status` (`resolved` / `weak` / `unresolved`); most 10–15 yr monthly records with unknown measurement noise are `unresolved` for beta ≤ 1. See [`docs/fgta_scaling_beta.md`](docs/fgta_scaling_beta.md) and the audit [`docs/fgta_scaling_audit.md`](docs/fgta_scaling_audit.md).
+For beta itself use `estimate_beta` (also run inside `estimate_scaling`). It returns a likelihood-ratio interval and a `status` (`resolved` / `weak` / `unresolved`); most 10–15 yr monthly records with unknown measurement noise are `unresolved` for beta ≤ 1. For trends under uncertain persistence use `trend_test` (GLS trend with the p-value as a function of beta) and `realized_change` (calibrated realized change between two windows); classical Seasonal Kendall / OLS p-values flag false trends in about half of persistent (beta ≥ 1) records. See [`docs/fgta_trend_inference.md`](docs/fgta_trend_inference.md). See [`docs/fgta_scaling_beta.md`](docs/fgta_scaling_beta.md) and the audit [`docs/fgta_scaling_audit.md`](docs/fgta_scaling_audit.md).
 
 - **Plain-English Scientist's Guide:** [`docs/fgta_scaling_guide.md`](docs/fgta_scaling_guide.md) (for non-statistician hydrologists & water-quality scientists)
 - **Quick-Start & API Overview:** [`docs/fgta_scaling.md`](docs/fgta_scaling.md)

@@ -95,6 +95,13 @@ Only two things narrow the interval for a single site:
 Pooling sites to borrow precision is deliberately not offered. It would replace missing data
 with an assumption that the sites share beta.
 
+## What this means for trend analysis
+
+Trend testing does not need a sharp beta. See [`fgta_trend_inference.md`](fgta_trend_inference.md):
+- `trend_test` accounts for persistence.
+- `realized_change` gives a calibrated estimate of how much the level actually changed, and is
+  insensitive to beta.
+
 ## Alternatives considered
 
 - **Periodogram, Lomb-Scargle and multitaper slope fits.** They have aliasing and leakage biases

@@ -109,4 +109,83 @@ decisions.
   series' own natural swings cannot be attributed from one record.
 - That is a statement about mechanism (question 1). Question 2 is answered below.
 
-RESULTS_CHANGE_PLACEHOLDER
+## `realized_change`
+
+**Target.** D = mean over the late window of [trend + x(t)] minus the same mean over the early
+window.
+- This is the deseasonalized level the stream actually had, without white measurement noise.
+- The default windows are the first and last quarter of the record; any windows can be given.
+
+**Estimate.** Universal kriging with the slope as a fixed effect. The unbiasedness constraint
+covers the trend part of D, so it does not matter whether the change came from the trend or from
+the wandering.
+
+**Output.**
+- A plug-in 95% interval at the REML beta.
+- A robust interval: the union of the 95% intervals over the 99% beta set.
+- `change_by_beta` and `se_by_beta`: the estimate and SE at every beta.
+
+### Calibration (300 replicates per cell)
+
+**How it was checked.** The latent path was simulated on the daily grid of both windows as well
+as at the sample times, so the true D was known in every replicate. The raw output is
+`benchmarks/exploratory/scaling_audit/realized_change_300rep.csv.gz`, and the table is
+`realized_change_300rep.txt`.
+
+| record | beta | DELTA | SD of true D | RMSE of estimate | coverage (plug-in / robust) | change reported (robust CI excludes 0) |
+|---|---|---|---|---|---|---|
+| 12 yr monthly | 0.3 | 0 | 0.05 | 0.24 | 93% / 95% | 4.7% |
+| 12 yr monthly | 0.3 | 1 | 0.05 | 0.24 | 94% / 94% | 89% |
+| 12 yr monthly | 0.6 | 0 | 0.16 | 0.22 | 95% / 96% | 7.3% |
+| 12 yr monthly | 0.6 | 1 | 0.15 | 0.24 | 94% / 95% | 87% |
+| 12 yr monthly | 1.0 | 0 | 0.61 | 0.21 | 94% / 97% | 51% |
+| 12 yr monthly (OU) | 1.0 | 0 | 0.62 | 0.20 | 96% / 98% | 52% |
+| 12 yr monthly | 1.0 | 1 | 0.60 | 0.22 | 96% / 97% | 69% |
+| 12 yr monthly | 1.6 | 0 | 1.32 | 0.12 | 95% / 97% | 90% |
+| 12 yr monthly | 1.6 | 1 | 1.28 | 0.13 | 93% / 97% | 86% |
+| 12 yr monthly | 2.2 | 0 | 1.57 | 0.09 | 96% / 97% | 96% |
+| 12 yr monthly | 2.2 | 1 | 1.59 | 0.09 | 95% / 96% | 95% |
+| 30 yr monthly | 0.6 | 0 | 0.13 | 0.13 | 98% / 99% | 9% |
+| 30 yr monthly | 1.0 | 0 | 0.57 | 0.11 | 97% / 99% | 65% |
+| 30 yr monthly | 1.6 | 0 | 1.30 | 0.06 | 96% / 97% | 96% |
+
+### What the results say
+
+**Calibration.** The intervals are calibrated at every beta: 93–98% for the plug-in and 94–99%
+for the robust interval. Unlike the trend test, the robust version costs almost nothing. The
+estimate barely depends on beta, so the union of intervals is hardly wider than the plug-in
+interval.
+
+**Power is high where it matters.**
+- **Persistent series** (beta ≥ 1.6): the natural swings are large (SD of D about 1.3–1.6) and
+  the estimate is sharp (RMSE 0.06–0.13). A real change is reported in 86–96% of records.
+- **Weakly persistent series** (beta ≤ 0.6): a trend-driven change of 0.75 process SDs is
+  reported in 87–89% of records. That matches the oracle trend test and beats the plug-in trend
+  test (60–63%). Without a trend, the rate of reported changes is 5–9%, close to nominal.
+
+**DELTA = 0 is not a false-positive case at beta ≥ 1.** At beta = 1.6 with DELTA = 0, a change
+is reported in 90% of records. These are not false positives: the level really did move by about
+1.3 SDs in a typical record, because of persistence. The estimand is what happened, and it
+happened.
+
+## Recommendation for water-quality trend analysis
+
+1. **Do not use Seasonal Kendall or OLS p-values on persistent series** (beta ≥ 1 is typical for
+   stream solutes). They report a false trend in about half to nine-tenths of records.
+2. **To say whether the water has changed, use `realized_change`** with the robust interval.
+   It is calibrated whatever beta is, and its power is high. This answers "is there a problem?":
+   "the mean over 2021–24 is 0.4 ± 0.1 higher than over 2010–13" is a valid statement whether the
+   rise came from a trend or from persistence.
+3. **To say whether a deterministic trend is driving it**, which is the question that decides
+   whether it will continue, use `trend_test.p_plugin` and report `significant_up_to_beta`.
+   - Expect low power on persistent series. That is a real limit of one record (the oracle has
+     it too), not a defect of the test.
+   - Attributing the trend needs mechanism: covariates (flow, land use, inputs), Stage 1
+     attribution, or several records analysed together with that assumption stated.
+
+## Reproducing
+
+- `benchmarks/exploratory/scaling_audit/trend_power.py NREP OUT.csv WORKERS`, then
+  `trend_power_analyze.py OUT.csv`.
+- `benchmarks/exploratory/scaling_audit/change_validate.py NREP OUT.csv WORKERS`.
+
