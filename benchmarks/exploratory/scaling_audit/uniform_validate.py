@@ -3,12 +3,16 @@
 Modes
   python uniform_validate.py grid L SEED R OUT.csv
       False-trend rate by direct simulation at every point of a fine (beta, f) grid: beta 0-2 in
-      steps of 0.05 and 31 nugget fractions (the 16 test-grid values and their logit midpoints),
+      steps of 0.05 and 61 nugget fractions (the 31 calibration-grid values and their logit
+      midpoints),
       R trend-free series each, drawn from trend_test's own model. One test construction (seed
       SEED) for emw_ceiling.py's design of length L.
   python uniform_validate.py refine L SEED R IN.csv OUT.csv
       The 40 points with the highest rate in IN.csv, again with R fresh series each (removes the
       selection bias of taking the largest of many noisy rates).
+  python uniform_validate.py villain SEED R OUT.csv
+      The least favourable nulls at which study 10 tested trend_test's p_decision (including the
+      random walk hidden in white noise), R trend-free series each.
   python uniform_validate.py worlds SEED OUT.csv
       Power and false-trend rate in the 18 worlds of emw_ceiling.py (2000 series each), for caps
       2 and 1.5, next to the ceiling.
@@ -57,7 +61,7 @@ def null_draws(prep, beta, f, n, rng, slope=0.0):
 
 def fine_points():
     betas = np.round(np.arange(0.0, 2.0 + 1e-9, 0.05), 4)
-    u = np.linspace(special.logit(F_MIN), special.logit(F_MAX), 2 * U.N_F_NODES - 1)
+    u = np.linspace(special.logit(F_MIN), special.logit(F_MAX), 2 * U.N_F_CHECK - 1)
     fs = special.expit(u)
     return [(b, f, bool(abs(b * 10 - round(b * 10)) < 1e-9 and k % 2 == 0)) for b in betas for k, f in enumerate(fs)]
 
@@ -108,6 +112,28 @@ def worlds(seed, outp):
                     T = prep.stat_z(null_draws(prep, r.beta0, r.f0, 2000, rng, slope=s), cap)
                     rows.append(dict(seed=seed, L=L, cap=cap, beta0=r.beta0, rate=rate, f0=r.f0,
                                      power=float(np.mean(T >= cv))))
+        print(L, "done", flush=True)
+    pd.DataFrame(rows).to_csv(outp, index=False)
+
+
+def villain(seed, R, outp):
+    """The least favourable nulls of study 10, where trend_test's p_decision was tested (200
+    records each; up to 16% false trends): R trend-free series at each, same test construction as
+    `grid`."""
+    o = pd.read_csv(_os.path.join(HERE, "emw_ours.csv.gz"))
+    o = o[o.kind == "lfd"]
+    pdec = o.groupby(["L", "beta0", "f0"]).p_decision.apply(lambda s: float((s < 0.05).mean()))
+    rows = []
+    for L in (10, 20, 40):
+        prep = prepared(L, seed)
+        cv = prep.caps[2.0]["cv"]
+        for k, ((LL, b, f), pd_rate) in enumerate(pdec.items()):
+            if LL != L:
+                continue
+            rng = np.random.default_rng([seed, L, 20_000 + k])
+            T = prep.stat_z(null_draws(prep, b, f, R, rng), 2.0)
+            rows.append(dict(L=L, seed=seed, beta=b, f=f, n=R, rate=float(np.mean(T >= cv)),
+                             p_decision_rate=pd_rate, p_decision_n=200))
         print(L, "done", flush=True)
     pd.DataFrame(rows).to_csv(outp, index=False)
 
@@ -165,6 +191,8 @@ if __name__ == "__main__":
         grid(int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
     elif mode == "refine":
         refine(int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5], sys.argv[6])
+    elif mode == "villain":
+        villain(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
     elif mode == "worlds":
         worlds(int(sys.argv[2]), sys.argv[3])
     elif mode == "reclen":

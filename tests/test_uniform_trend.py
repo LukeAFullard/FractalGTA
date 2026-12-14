@@ -97,3 +97,12 @@ def test_covariates_and_validation():
         uniform_trend_test(t, y, beta_max=0.0)
     with pytest.raises(ValueError):
         uniform_trend_test(t, y, mdt_power=0.01)
+
+
+def test_robust_removes_a_gross_outlier():
+    t, y = _record(10, 8)
+    y = y.copy()
+    y[40] += 30.0 * np.std(y)
+    r = uniform_trend_test(t, y, robust=True, n_per_node=10, tipping=False, random_state=0)
+    assert 40 in r.diagnostics["rejected_index"]
+    assert r.n_obs == t.size - len(r.diagnostics["rejected_index"])

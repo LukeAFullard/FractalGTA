@@ -65,20 +65,25 @@ from typing import Any
 import numpy as np
 from scipy import linalg, special, stats
 
-from .beta_inference import F_MAX, F_MIN
+from .beta_inference import F_MAX, F_MIN, estimate_beta
 from .reml_bochner_gp import _build_workspace
 from .trend_inference import TREND_BETA_MAX, _A_unnormalised
 from .types import DAYS_PER_YEAR, _to_builtin, prepare_series
 
 __all__ = ["UniformTrendResult", "uniform_trend_test"]
 
-#: number of nugget fractions (logit-spaced over [F_MIN, F_MAX]) in the null grid. With 16, a
-#: 40-yr record had 6.2% false trends between grid values at beta 2 with little white noise
-#: (docs/fgta_trend_inference.md, study 11)
-N_F_NODES = 31
-#: trend-free draws per null-grid node with beta in [1, 1.5); 0.4 times that below 1 and twice
-#: that from 1.5, where neighbouring nodes overlap least
-DEFAULT_N_PER_NODE = 50
+#: nugget fractions (logit-spaced over [F_MIN, F_MAX]) of the grid on which the least favourable
+#: weights are fitted
+N_F_NODES = 16
+#: nugget fractions of the grid on which the test is calibrated: the N_F_NODES values and their
+#: logit midpoints. With calibration on the 16 alone, a 40-yr record had 6.2% false trends
+#: between them at beta 2 with little white noise; fitting the weights on 31 values instead cost
+#: 5-11 points of power at 20 yr (docs/fgta_trend_inference.md, study 11)
+N_F_CHECK = 2 * N_F_NODES - 1
+#: trend-free draws per node of the fitting grid with beta in [1, 1.5); 0.4 times that below 1 and
+#: twice that from 1.5, where neighbouring nodes overlap least. The calibration bank has half as
+#: many per node of its (twice as fine) grid
+DEFAULT_N_PER_NODE = 100
 #: draws are processed in blocks of about this many columns
 _BLOCK = 4096
 
@@ -204,7 +209,7 @@ class _Engine:
     the importance weight f0_k(u_i) / proposal(u_i) of draw i at node k (float32, K x N)."""
 
     def __init__(self, t, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative,
-                 n_per_node, rng):
+                 n_per_node, rng, nf=N_F_NODES):
         mrm = max_resolved_modes if max_resolved_modes is not None else int(np.clip(2.6 * t.size + 150, 520, 1400))
         self.ws = _build_workspace(t, np.zeros(t.size), harmonics=harmonics, period=period, include_trend=False,
                                    covariates=cov, f_cut_day=f_cut_day, max_resolved_modes=mrm)
@@ -212,7 +217,7 @@ class _Engine:
         self.m = m
         self.x = self.ws.Q.T @ (t - float(np.mean(t)))
         self.betas = _beta_grid(beta_max)
-        self.fs = special.expit(np.linspace(special.logit(F_MIN), special.logit(F_MAX), N_F_NODES))
+        self.fs = special.expit(np.linspace(special.logit(F_MIN), special.logit(F_MAX), nf))
         nb, nf = self.betas.size, self.fs.size
         self.K = nb * nf
         self.node_beta = np.repeat(self.betas, nf)
@@ -365,28 +370,55 @@ class _Calibrated:
         return float(self.Tsorted[lo - 1]) if lo > 0 else float("inf")
 
 
+#: if, with weights fitted on the N_F_NODES grid, the nugget midpoints force the false-trend rate
+#: at every fitting node below alpha minus this, the weights are refitted on the N_F_CHECK grid
+REFIT_MARGIN = 0.01
+
+
 class _Prepared:
-    """Least favourable weights (fitted on one bank of trend-free draws) and null distributions
-    for each cap (from a second, independent bank, so that the critical value is not tuned to the
-    noise the weights were fitted to)."""
+    """Least favourable weights for each cap and null distributions of the resulting statistic.
+
+    The weights are fitted on one bank of trend-free draws over the N_F_NODES grid; the critical
+    value and p-values come from a second, independent bank over the N_F_CHECK grid (the same
+    nodes and their nugget midpoints), so the critical value is not tuned to the noise the weights
+    were fitted to and the false-trend rate is bounded between the fitting nodes. In long records
+    neighbouring nugget values are easy to tell apart and the midpoints then force the rate at
+    the fitting nodes well below alpha (power is lost); the weights are then refitted on a third
+    bank over the N_F_CHECK grid. Every choice depends on the sampling times only."""
 
     def __init__(self, t, *, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative,
                  n_per_node, alpha, caps, rng):
-        fit = _Engine(t, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative,
-                      n_per_node, rng)
-        self.eng = eng = _Engine(t, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative,
-                                 n_per_node, rng)
+        args = (t, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative)
+        n_fine = max(4, n_per_node // 2)
+        fit = _Engine(*args, n_per_node, rng, nf=N_F_NODES)
+        self.eng = eng = _Engine(*args, n_fine, rng, nf=N_F_CHECK)
+        fine = None
+        # fitting node (i, j) is calibration node (i, 2 j)
+        to_cal = (np.arange(fit.betas.size)[:, None] * N_F_CHECK + 2 * np.arange(N_F_NODES)[None, :]).ravel()
         self.alpha = alpha
         self.caps = {}
         for cap in sorted(caps, reverse=True):
             bmask = eng.betas <= cap + 1e-9
-            Kc = eng.n_cols(cap)
-            loglam = np.full(eng.K, -np.inf)
-            loglam[:Kc] = _lfd(fit.P0T, special.logsumexp(fit.A1[:, bmask], axis=1) - fit.lprop, Kc, alpha)
+            Kc, Kf = eng.n_cols(cap), fit.n_cols(cap)
             base = special.logsumexp(eng.A1[:, bmask], axis=1) - eng.lprop
+            loglam = np.full(eng.K, -np.inf)
+            loglam[to_cal[:Kf]] = _lfd(fit.P0T, special.logsumexp(fit.A1[:, bmask], axis=1) - fit.lprop, Kf, alpha)
             T = _bank_stat(eng.P0T, base, Kc, loglam[:Kc])
             cal = _Calibrated(eng.P0T, T, Kc)
-            self.caps[round(float(cap), 4)] = dict(bmask=bmask, Kc=Kc, loglam=loglam, cal=cal, cv=cal.cv(alpha))
+            cv = cal.cv(alpha)
+            node_rate = float(np.max(eng.P0T[to_cal[:Kf]] @ (T >= cv).astype(np.float32))) / eng.N
+            grid = "coarse"
+            if node_rate < alpha - REFIT_MARGIN:
+                if fine is None:
+                    fine = _Engine(*args, n_fine, rng, nf=N_F_CHECK)
+                loglam = np.full(eng.K, -np.inf)
+                loglam[:Kc] = _lfd(fine.P0T, special.logsumexp(fine.A1[:, bmask], axis=1) - fine.lprop, Kc, alpha)
+                T = _bank_stat(eng.P0T, base, Kc, loglam[:Kc])
+                cal = _Calibrated(eng.P0T, T, Kc)
+                cv = cal.cv(alpha)
+                grid = "fine"
+            self.caps[round(float(cap), 4)] = dict(bmask=bmask, Kc=Kc, loglam=loglam, cal=cal, cv=cv, grid=grid,
+                                                   coarse_node_rate=node_rate)
 
     def stat(self, Q1, B1, cap):
         c = self.caps[round(float(cap), 4)]
@@ -411,6 +443,7 @@ def uniform_trend_test(
     alternative: dict | tuple[float, ...] = DEFAULT_ALTERNATIVE,
     n_per_node: int = DEFAULT_N_PER_NODE,
     mdt_power: float = 0.8,
+    robust: bool = False,
     f_cut_day: float = 0.5,
     max_resolved_modes: int | None = None,
     random_state: int | np.random.Generator | None = None,
@@ -439,6 +472,11 @@ def uniform_trend_test(
     n_per_node : int
         Trend-free draws per null-grid node with beta in [1, 1.5); 0.4 times that below 1 and
         twice that from 1.5 (about 50,000 draws per bank for beta_max = 2).
+    robust : bool
+        Remove outliers first with the leave-one-out rejection of `estimate_beta(robust=True)`
+        (as `trend_test`); indices into the time-sorted series are in
+        diagnostics["rejected_index"]. The removal depends on y, so the guarantee then rests on
+        the removed points being errors rather than part of the wandering.
     random_state : int or Generator, optional
         Seed for the trend-free draws.
 
@@ -454,6 +492,16 @@ def uniform_trend_test(
         raise ValueError("need alpha < mdt_power < 1")
     if not (0.0 < beta_max <= 3.0):
         raise ValueError("need 0 < beta_max <= 3")
+    rejected: list[int] = []
+    if robust:
+        eb = estimate_beta(t, vals, harmonics=harmonics, period=period, covariates=cov, robust=True,
+                           f_cut_day=f_cut_day, max_resolved_modes=max_resolved_modes)
+        rejected = [int(i) for i in eb.diagnostics.get("rejected_index", [])]
+        if rejected:
+            keep = np.ones(t.size, dtype=bool)
+            keep[rejected] = False
+            t, vals = t[keep], vals[keep]
+            cov = None if cov is None else cov[keep]
     rng = np.random.default_rng(random_state)
     caps = [float(beta_max)]
     if tipping or tipping_caps is not None:
@@ -520,8 +568,10 @@ def uniform_trend_test(
         runtime_sec=float(time.perf_counter() - t_start),
         diagnostics={
             "critical_value": cv,
+            "lfd_grid": {c: v["grid"] for c, v in prep.caps.items()},
             "n_draws": int(eng.N),
             "n_contrasts": int(eng.m),
+            "rejected_index": rejected,
             "least_favourable": [(float(eng.node_beta[cols][k]), float(eng.node_f[cols][k]), float(lam[k]))
                                  for k in top if lam[k] > 1e-3],
             "power_curve": curve,
