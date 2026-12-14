@@ -61,7 +61,12 @@ Raw outputs and tables are in `benchmarks/exploratory/scaling_audit/`:
 - `trend_stress_300rep.*` and `trend_power3_300rep.*` (study 4);
 - `two_slope_300rep.*` (study 5);
 - `record_length_200rep.*` (study 6);
-- `trend_nugget_fix_200rep.*` (study 7).
+- `trend_nugget_fix_200rep.*` (study 7);
+- `uniform_grid_L*`, `uniform_refine_L*`, `uniform_wap_L*`, `uniform_worlds_s*`,
+  `uniform_villain.csv`, `uniform_confirm_L20.csv` (study 11);
+- `robust_grid_L*`, `robust_refine_L*`, `robust_contam_L*`, `flow_uniform.csv.gz`,
+  `usgs_uniform.csv`, `usgs_nongaussian.csv` (study 12);
+- `uniform_summary.txt`: the tables of studies 11 and 12 (`uniform_summary.py`).
 
 ### 1. Classical tests are invalid for persistent series
 
@@ -740,9 +745,140 @@ points beyond 3 MAD):
   −0.01 SD/decade;
 - with `robust=True`, nothing was significant (smallest p 0.06).
 
-The model is Gaussian; skewed, outlier-prone records break it (study 12).
+The model is Gaussian. Skewed, outlier-prone records and `robust=True` are in study 12.
 
-<!-- study 12 -->
+### 12. Real records: skewed noise, outliers and flow
+
+`uniform_trend_test` assumes Gaussian noise. This study checks that on the 12 USGS nitrate
+records, measures what departures cost, adds an outlier-resistant version that keeps the
+guarantee (`robust=True`), and tests flow adjustment. Monthly data only, as in studies 3 and 9.
+
+**The records are not Gaussian** (`usgs_nongaussian.py`, `usgs_nongaussian.csv`). Residuals of
+the fitted model, compared with 400 series simulated from that same fitted Gaussian model through
+the same pipeline:
+- **Negative skewness in 10 of 12** (−0.7 to −3.3; p < 0.001). The outliers are low values:
+  dips, consistent with dilution, not upward pulses.
+- **Heavy tails in 11 of 12** (excess kurtosis 1.5–16). 0.5–3.7% of points lie beyond 3 SD.
+- **Volatility clustering in only 4 of 12** (01646580, 04193500, 06805500, 11447650; mean
+  autocorrelation of squared residuals 0.09–0.21). It is not a general feature.
+- Time-reversal asymmetry of the differences in about 7 of 12, with both signs.
+- Only the Mississippi record (07373420) looks Gaussian.
+
+**What dips cost.** In simulation (`robust_validate.py contam`), dips were added to series from
+the model: a share p of samples lowered by m(1 + |N(0,1)|) robust SDs of the month-to-month
+change ("dips5" = 5% of samples, m = 4; "dips10" = 10%, m = 3; "spikes5" = 5% with random sign).
+The plain test stays valid (at most 5.2% false trends), but **dips destroy its power**: they look
+like white noise, and white noise hides trends. At beta 0.5 and 1 SD/decade, 20 yr: 73% with
+Gaussian noise, 13% with dips at 5% of samples, 31% at 2%.
+
+**`robust=True`.**
+- Each point of the de-seasonalised series is compared with the median of its six nearest
+  neighbours. Points more than 4 robust SDs away (twice that at the two ends) are replaced by
+  that median.
+- Detection runs in rounds: points flagged in one round are left out of their neighbours'
+  medians in the next, and every point is checked again.
+- **The calibration bank is treated the same way**: each trend-free draw is cleaned by the same
+  rule before its statistic is computed. The importance weights are those of the draws
+  themselves, so the false-trend rate at every node is at most alpha under the model, exactly
+  as for the plain test.
+- With Gaussian noise it changes 0.03–0.1 points per record. Replaced points are listed in
+  `diagnostics["clipped_index"]`.
+
+**Validity with Gaussian noise** (`robust_grid_L*.csv.gz`, `robust_refine_L*.csv`): beta 0–2
+in steps of 0.1 × 61 nugget fractions, 1,000 series each; the 30 highest re-run with 10,000.
+
+| record | mean | max | points > 5.5% | refined max |
+|---|---|---|---|---|
+| 10 yr | 2.7% | 5.2% | 0 | 5.0% |
+| 20 yr | 2.1% | 5.5% | 0 | 4.9% |
+| 40 yr | 1.1% | 4.1% | 0 | 4.3% |
+
+**With dips** (`robust_contam_L*.csv`, 2,000 series per point). Dips are outside the model, so
+here the false-trend rate is measured, not guaranteed. Largest rate over 9 trend-free worlds
+(beta 0.5–2, nugget 0.0001–0.999):
+
+| case | plain 10 / 20 / 40 yr | robust 10 / 20 / 40 yr |
+|---|---|---|
+| Gaussian | 3.8 / 5.0 / 3.9% | 3.9 / 4.8 / 4.4% |
+| dips at 2% | 5.0 / 5.0 / 4.8% | 4.9 / 4.8 / 4.6% |
+| dips at 5% | 4.0 / 5.2 / 3.4% | 3.6 / 4.8 / 4.8% |
+| spikes at 5% | 4.1 / 4.8 / 3.7% | 4.8 / 4.4 / 5.0% |
+| dips at 10% | 4.5 / 4.7 / 3.8% | 3.7 / 4.7 / **7.6%** |
+
+The 7.6% is a random walk hidden in 82% white noise with 33 dips per 40-yr record. Dips at
+10% of samples are beyond what the USGS records show (0.5–3.7% of points beyond 3 SD).
+
+Power (trend 1 SD/decade unless stated), plain → robust:
+
+| world | Gaussian | dips 2% | dips 5% | dips 10% |
+|---|---|---|---|---|
+| beta 0.5, 10 yr | 9 → 10% | 4 → 9% | 2 → 8% | 3 → 5% |
+| beta 0.5, 20 yr | 73 → 73% | 31 → 72% | 13 → 64% | 11 → 43% |
+| beta 0.5, 40 yr | 100 → 100% | 94 → 100% | 74 → 100% | 71 → 99% |
+| beta 1, 20 yr | 27 → 27% | 14 → 30% | 9 → 30% | 7 → 23% |
+| beta 1, 40 yr | 84 → 85% | 58 → 86% | 43 → 86% | 39 → 82% |
+| beta 1, 0.5 SD/decade, 40 yr | 35 → 37% | 18 → 37% | 9 → 34% | 8 → 32% |
+| beta 1.6, 40 yr | 26 → 28% | 23 → 26% | 18 → 23% | 19 → 23% |
+
+With Gaussian noise the robust test loses nothing. With dips at 2–5% of samples it recovers
+almost all the power the dips took. At beta 1.6 there was little to recover.
+
+**What did not work.**
+- A single round of median-of-neighbours detection missed dips hidden by a second dip nearby
+  and pulled good points next to them down, "correcting" them into new dips. At 40 yr that gave
+  7–9% false trends with dips at 5% of samples and 13.6% at 10%.
+- Restoring the noise level at replaced points (random sign, resampled deviations) did not fix
+  that; the iterated detection did.
+- The earlier `robust=True` (now `robust="reject"`) removes points with `estimate_beta`'s
+  leave-one-out rule before the test. That removal is not part of the calibration.
+
+**Flow adjustment in simulation** (`flow_uniform.py`, `flow_uniform.csv.gz`; the setup of
+study 3 with a 0.3 SD white nugget; 20 yr; about 21 records per cell, so each rate has an SE of
+about 5–10 points). Trends and detectable trends (MDT) are in SD of the wandering per decade.
+Rejections at 5%, without → with log flow as a covariate:
+
+| cell | `p_decision` | uniform, cap 2 | uniform, cap 1.5 | median MDT, cap 2 |
+|---|---|---|---|---|
+| flow beta 1.6, residual 1.6, s 0.7, no trend | 0 → 0% | 0 → 0% | 0 → 0% | 4.1 → 3.0 |
+| same, 0.5 SD/decade | 5 → 5% | 0 → 0% | 5 → 10% | |
+| same, 1 SD/decade | 14 → 24% | 0 → 10% | 19 → 38% | |
+| residual beta 1.0, 1 SD/decade | 14 → 67% | 0 → 43% | 19 → 76% | 3.6 → 1.6 |
+| convex C–Q, 1 SD/decade | 14 → 52% | 10 → 43% | 10 → 43% | 3.5 → 2.6 |
+| flow beta 0.5, 1 SD/decade | 14 → 24% | 14 → 14% | 24 → 29% | 2.9 → 2.5 |
+| s 0.3, 1 SD/decade | 24 → 33% | 10 → 29% | 24 → 33% | 4.6 → 4.2 |
+| flow trending, concentration not (apart from flow) | FLOWTREND |
+
+- In the six trend-free cells all three tests rejected 0–14% of records (at most 3 of 21; the
+  binomial noise at 21 records), with or without flow.
+- Flow adjustment helps most when flow carries the persistent wandering and what is left is less
+  persistent (residual beta 1: 0% → 43% at cap 2). Then the smallest detectable trend halves.
+- It does not help when flow wandering is short-term (flow beta 0.5), as in study 3.
+- With flow trending, the flow-adjusted test asks a different question: is there a trend beyond
+  what flow explains? Here there was none, and the flow-adjusted test FLOWTRENDSENTENCE
+
+**The 12 USGS records** (`usgs_uniform.py`, `usgs_uniform.csv`; 20-yr windows, log10 nitrate;
+plain, `robust=True`, and the old rejection `robust="reject"`):
+- **No record has a trend at cap 2** with the robust test. The only p below 0.05 (04193500
+  with flow, p = 0.038) comes with an empty slope interval and an inconsistent cap curve: the
+  misfit warnings of study 11, not a trend. 04193500's cap curve stays inconsistent after
+  cleaning (15 points replaced), so outliers are not its only departure from the model.
+- **01463500** is closest: p = 0.061 (plain 0.051), significant if beta ≤ 0.8, slope +0.59
+  SD/decade, 95% interval −0.10 to 1.20. Cleaning made its cap curve consistent.
+- **The robust test treated 0–15 points per record** (0–8%), none on the Mississippi record.
+- **Smallest detectable trend, plain → robust:** 05465500 5.2 → 1.9 SD/decade, 06805500 1.9 →
+  1.1, 01646580 2.8 → 2.0, 06934500 2.5 → 1.8, 01434025 3.6 → 2.9. For 11447650 it rose, 2.0 →
+  4.2: without its spikes the record is estimated as more persistent (beta 0.9 → 1.4), and the
+  detectable trend at the fitted model is larger.
+- **Flow** (on the months with a flow measurement) lowered the detectable trend at most sites
+  (01646580 2.2 → 1.6, 04193500 2.0 → 1.6), but raised it at 05465500 (1.6 → 2.6).
+
+**Conclusions.**
+- Use `robust=True`. It costs nothing when the noise is Gaussian, it keeps the guarantee under
+  the model, and on records with dips at 2–5% of samples it recovers most of the power the dips
+  remove, with at most 5% false trends in the cases tested.
+- It does not handle dips at 10% of samples in 40-yr records dominated by white noise (7.6%).
+- Flow adjustment is worth trying when flow is persistent. Check `diagnostics["cap_curve_consistent"]`
+  and `ci_empty` on every record: a significant p without a consistent cap curve is not a trend.
 
 ## Summary: what one record can and cannot tell you
 
@@ -750,7 +886,19 @@ The model is Gaussian; skewed, outlier-prone records break it (study 12).
    "significant trends" are wandering. `kendall_false_trend_rate` says how often MK and SK
    would report a false trend on a given record (study 9). On 12 USGS nitrate records it was
    30–81%.
-2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_decision`.**
+2. **Decide with `uniform_trend_test(t, y, robust=True, random_state=<fixed>)`** (studies 11–12).
+   - Its false-trend rate is at most 5% at every beta up to the cap (2) and every nugget, by
+     construction under the model, checked by simulation between the grid points. With dips or
+     spikes at 2–5% of samples it stayed at or below 5% in the cases tested; with dips at 10% of
+     samples in 40-yr records dominated by white noise it reached 7.6%.
+   - `robust=True` costs nothing with Gaussian noise and recovers most of the power that dips
+     take from the plain test (beta 1, 1 SD/decade, 40 yr, dips at 5%: 43% to 86%).
+   - Its power is 0–24 points below the per-world ceilings and below `p_decision` in many
+     worlds, because it never trades validity for power.
+   - Read `beta_tipping` and `p_by_cap` as a sensitivity analysis. Treat a significant p with
+     `cap_curve_consistent` False or an empty slope interval as a misfit, not a trend.
+3. **`trend_test(..., n_boot=499, robust=True)` and `p_decision`** gives more power in some
+   worlds at the price of validity:
    - Its false-positive rate is 0–8% in most synthetic cases tested where the spectrum
      follows one power law out to the record length, including many dominated by white noise
      (studies 6–7). It is not bounded by 5% everywhere: 10.5–11% in the worst worlds of study 7,
@@ -765,19 +913,19 @@ The model is Gaussian; skewed, outlier-prone records break it (study 12).
    - If the spectrum steepens beyond about a year, the earlier `p_boot` gave 14–21% false trends
      at 12–20 yr, falling to 7% at 40 yr (study 6, run before the study 7 fix). Neither the
      record nor a two-slope model can detect that case.
-3. **Report `slope_ci95`, `significant_up_to_beta` and `mdt_test`** together with
-   `estimate_beta`'s interval. `mdt_test` is the smallest trend the record could have detected
+4. **Report `slope_ci95`, `significant_up_to_beta` and `mdt_test`** (with `uniform_trend_test`:
+   `slope_ci`, `beta_tipping` and `mdt`) together with `estimate_beta`'s interval. `mdt_test` is the smallest trend the record could have detected
    (study 8): "no significant trend" means little unless it is small compared with the trends
    that matter. If prior knowledge (longer nearby records, physics) says long-term persistence
    may be stronger than the record shows, read the p-value at that beta from `p_by_beta` (pass a
    wider `beta_grid` for beta above 2).
-4. **Record length is the main lever, and it is slow** (study 6).
+5. **Record length is the main lever, and it is slow** (study 6).
    - For beta about 1, a trend of 1 SD of natural variability per decade is detected 58% of the
      time with 30 yr of monthly data and 85% with 40 yr. With 10–20 yr it is 13–35%.
    - For beta about 0.5, the same trend is detected 39% of the time with 10 yr, 69% with 20 yr
      and 90% with 40 yr.
    - For beta about 1.6, even 40 yr gives about a third.
-5. **Other sources of power** are information outside the record
+6. **Other sources of power** are information outside the record
    ([`fgta_trend_levers.md`](fgta_trend_levers.md)):
    - **Covariates that explain the long-term wandering** (`covariates=`). Discharge does this in
      study 3. Same-bottle constituents (chloride, conductance, silica) do it in principle, but on

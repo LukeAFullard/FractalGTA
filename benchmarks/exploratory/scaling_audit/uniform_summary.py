@@ -75,6 +75,24 @@ def reclen():
     print(a.to_string(float_format=lambda v: f"{v:.3f}"))
 
 
+def robust():
+    print("\n== Study 12: robust=True, Gaussian false-trend rate (cap 2) ==")
+    for L in (10, 20, 40):
+        g = rd(f"robust_grid_L{L}.csv.gz")
+        r = rd(f"robust_refine_L{L}.csv")
+        print(f"  {L} yr: grid of {len(g)} points, mean {g.rate.mean():.4f}, max {g.rate.max():.4f}, "
+              f"points > 0.055: {(g.rate > 0.055).sum()}; refined max (n={r.n.iloc[0]}) {r.rate.max():.4f}")
+    d = pd.concat([rd(f"robust_contam_L{L}.csv") for L in (10, 20, 40)])
+    print("\n== Study 12: contamination; largest false-trend rate over the trend-free points ==")
+    print(d[d.rate == 0].groupby(["case", "L"])[["plain", "robust"]].max().unstack("L")
+          .to_string(float_format=lambda v: f"{v:.3f}"))
+    print("\npower at the worlds (trend 0.5 / 1 SD per decade):")
+    w = d[d.rate > 0].pivot_table(index=["beta", "rate", "case"], columns="L", values=["plain", "robust"])
+    print(w.to_string(float_format=lambda v: f"{v:.2f}"))
+    print("\npoints treated per series:")
+    print(d.groupby(["case", "L"]).clipped_per_series.mean().unstack().to_string(float_format=lambda v: f"{v:.2f}"))
+
+
 def flow():
     print("\n== Study 12: flow adjustment (simulation, 20 yr) ==")
     d = rd("flow_uniform.csv.gz")
@@ -91,13 +109,17 @@ def flow():
     print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print("\n== Study 12: 12 USGS nitrate records ==")
     u = rd("usgs_uniform.csv")
-    cols = ["site", "subset", "flow", "n", "beta_hat", "f_hat", "p_uniform", "beta_tipping", "slope_sd_dec",
-            "ci_lo_sd_dec", "ci_hi_sd_dec", "mdt_sd_dec", "p_decision", "mdt_test_sd_dec"]
+    cols = ["site", "subset", "flow", "robust", "n", "n_clipped", "beta_hat", "f_hat", "p_uniform", "beta_tipping",
+            "cap_consistent", "ci_empty", "slope_sd_dec", "ci_lo_sd_dec", "ci_hi_sd_dec", "mdt_sd_dec", "p_decision",
+            "mdt_test_sd_dec"]
+    u = u.sort_values(["site", "subset", "flow", "robust"])
     print(u[cols].to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    print("\n== Study 12: non-Gaussian diagnostics of the USGS records ==")
+    print(rd("usgs_nongaussian.csv").to_string(index=False, float_format=lambda v: f"{v:.3f}"))
 
 
 if __name__ == "__main__":
-    for f in (validity, power, reclen, flow):
+    for f in (validity, power, robust, flow):
         try:
             f()
         except FileNotFoundError as e:
