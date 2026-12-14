@@ -205,6 +205,12 @@ def test_trend_test_default_beta_cap_and_smallest_detectable_trend():
     if np.isfinite(rb.mdt_test):
         assert abs(np.interp(rb.mdt_test, pc["slope_per_yr"], pc["power"]) - 0.8) < 0.02
     assert "Smallest trend" in rb.summary()
+    # units: rescaling y rescales the detectable trends and leaves the power curve unchanged
+    rc = trend_test(t, 7.0 * y, n_boot=99, random_state=4)
+    assert np.allclose(rc.diagnostics["power_curve"]["power"], pc["power"])
+    assert abs(rc.mdt_known_beta / rb.mdt_known_beta - 7.0) < 1e-6
+    if np.isfinite(rb.mdt_test):
+        assert abs(rc.mdt_test / rb.mdt_test - 7.0) < 1e-6
     d = rb.to_dict()
     assert d["mdt_test"] == rb.mdt_test and d["mdt_known_beta"] == rb.mdt_known_beta
 
@@ -233,3 +239,37 @@ def test_nugget_integrated_p_reduces_to_t_test_and_is_wider_when_f_uncertain():
     r = trend_test(t, y)
     assert r.diagnostics["p_profile_by_beta"].shape == r.p_by_beta.shape
     assert np.all((r.p_by_beta > 0) & (r.p_by_beta <= 1))
+
+
+# kendall_false_trend_rate
+# ---------------------------------------------------------------------------------------------
+
+def test_kendall_false_trend_rate_white_noise_and_persistent():
+    from scipy import stats
+    from fgta_scaling import kendall_false_trend_rate
+
+    rng = np.random.default_rng(7)
+    t = make_irregular_mask("med_10yr_gapped", rng)
+    # white noise: the classical tests are valid, so the predicted false-trend rate is near alpha
+    y = rng.standard_normal(t.size)
+    r = kendall_false_trend_rate(t, y, n_sim=1000, random_state=1)
+    assert r.beta_mle <= 0.5
+    assert abs(r.mk_false_rate_at_mle - 0.05) < 0.025 and abs(r.sk_false_rate_at_mle - 0.05) < 0.025
+    # the record's own MK p-value is the classical tie-corrected one
+    n = t.size
+    S = np.sum(np.triu(np.sign(y[None, :] - y[:, None]), 1))
+    z = (S - np.sign(S)) / np.sqrt(n * (n - 1) * (2 * n + 5) / 18.0)
+    assert abs(r.p_mk - 2 * stats.norm.sf(abs(z))) < 1e-12
+    assert r.beta_mle in set(r.betas.tolist()) and r.betas.size <= 5
+    assert np.all((r.mk_p_calibrated > 0) & (r.mk_p_calibrated <= 1))
+    # reproducible
+    r2 = kendall_false_trend_rate(t, y, n_sim=1000, random_state=1)
+    assert np.array_equal(r.mk_false_rate, r2.mk_false_rate)
+    # strongly persistent series: the classical tests report many false trends
+    t2, y2, _ = _series("med_10yr_gapped", 1.6, 8)
+    r3 = kendall_false_trend_rate(t2, y2, n_sim=400, random_state=2)
+    assert r3.sk_false_rate_at_mle > 0.2 and r3.mk_false_rate.max() > 0.3
+    assert "Seasonal Kendall reports a trend" in r3.summary()
+    assert r3.to_dict()["n_sim"] == 400
+    with pytest.raises(ValueError):
+        kendall_false_trend_rate(t, y, alpha=0.6)

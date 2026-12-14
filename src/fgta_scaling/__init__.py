@@ -25,6 +25,7 @@ Diagnostic & Benchmark Utilities
 """
 
 from .beta_inference import BetaEstimate, estimate_beta
+from .kendall_check import KendallCheck, kendall_false_trend_rate
 from .mad_haar import compute_mad_haar_curve, estimate_mad_haar
 from .multitaper_nufft import compute_irregular_multitaper_psd, estimate_multitaper_nufft
 from .psd_models import (
@@ -57,6 +58,8 @@ __all__ = [
     "estimate_beta",
     "TrendResult",
     "trend_test",
+    "KendallCheck",
+    "kendall_false_trend_rate",
     "BilinearScalingResult",
     "BochnerQuadratureGrid",
     "DAYS_PER_YEAR",

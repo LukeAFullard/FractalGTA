@@ -373,6 +373,7 @@ def trend_test(
     slope_b = np.empty(nb)
     se_b = np.empty(nb)
     f_hat = np.empty(nb)
+    sigma_b = np.empty(nb)
     ll_all = np.empty((nb, n_nugget))
     ll0_all = np.empty((nb, n_nugget))  # log-likelihood with the slope fixed at 0 (tail included)
     tstat_all = np.empty((nb, n_nugget))
@@ -396,6 +397,7 @@ def trend_test(
         tstat = bhat / np.sqrt(var)
         j = int(np.argmax(ll))
         prof[i], slope_b[i], se_b[i], f_hat[i] = ll[j], bhat[j], np.sqrt(var[j]), fn[j]
+        sigma_b[i] = np.sqrt(rss[j] / dof)  # REML scale of the fit (the Monte Carlo draws have scale 1)
         ll_all[i] = ll
         tstat_all[i] = tstat
         # null (slope = 0): V = Lambda + c x x' with c the tail factor; the trend is not projected out
@@ -444,9 +446,10 @@ def trend_test(
     if n_boot > 0:
         rng = np.random.default_rng(random_state)
         p_obs = float(p_b[i_hat])
-        deltas = _MDT_SE_MULTIPLES * se_b[i_hat]  # slope per day added to the simulated series
+        deltas = _MDT_SE_MULTIPLES * se_b[i_hat]  # slope per day, in units of y
+        # the simulated series have unit scale, so the slopes are added in units of sigma-hat
         bp_free = _simulate_best_p(cache, i_hat, int(np.argmax(ll_all[i_hat])), x, fn, jac, dof,
-                                   int(n_boot), rng, deltas)
+                                   int(n_boot), rng, deltas / sigma_b[i_hat])
         bp_null = _simulate_best_p(cache, int(i0), int(j0), x, fn, jac, dof, int(n_boot), rng, deltas[:1])[0]
         p_boot = float((1 + np.sum(bp_free[0] <= p_obs)) / (n_boot + 1))
         p_boot_null = float((1 + np.sum(bp_null <= p_obs)) / (n_boot + 1))
