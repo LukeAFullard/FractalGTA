@@ -1,0 +1,15 @@
+kendall_validate.py, 100 trend-free records per cell (seeds 32_000_000+), n_sim=400. actual = share of records
+with classical p < 0.05; pred = mean predicted false-trend rate at beta-hat (range = mean of the min and
+max over the 95% beta interval); *_cal_rej = share with calibrated p < 0.05 at beta-hat; sk_calmax_rej =
+share with the largest calibrated SK p over the interval < 0.05.
+
+         cell  L   n  beta_hat  mk_actual  mk_pred mk_pred_range  sk_actual  sk_pred sk_pred_range  mk_cal_rej  sk_cal_rej  sk_calmax_rej
+len_b0.5_r0.0 10 100     0.400      0.080    0.122     0.03-0.16      0.060    0.139     0.04-0.18       0.050       0.020          0.010
+len_b0.5_r0.0 20 100     0.475      0.050    0.130     0.03-0.19      0.080    0.156     0.04-0.23       0.010       0.030          0.020
+len_b0.5_r0.0 40 100     0.450      0.040    0.121     0.03-0.21      0.040    0.157     0.05-0.25       0.010       0.000          0.000
+len_b1.0_r0.0 10 100     1.100      0.460    0.437     0.15-0.64      0.460    0.464     0.18-0.66       0.080       0.090          0.020
+len_b1.0_r0.0 20 100     1.050      0.570    0.561     0.31-0.78      0.640    0.600     0.36-0.80       0.090       0.080          0.010
+len_b1.0_r0.0 40 100     1.025      0.660    0.672     0.51-0.84      0.720    0.708     0.56-0.85       0.100       0.090          0.010
+len_b1.6_r0.0 10 100     1.575      0.710    0.664     0.44-0.79      0.780    0.734     0.56-0.83       0.160       0.160          0.020
+len_b1.6_r0.0 20 100     1.600      0.770    0.796     0.66-0.87      0.820    0.835     0.74-0.89       0.120       0.110          0.010
+len_b1.6_r0.0 40 100     1.650      0.850    0.876     0.82-0.92      0.870    0.894     0.85-0.93       0.090       0.080          0.000
