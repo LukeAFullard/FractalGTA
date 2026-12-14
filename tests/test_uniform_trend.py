@@ -105,6 +105,20 @@ def test_robust_removes_a_gross_outlier():
     t, y = _record(10, 8)
     y = y.copy()
     y[40] += 30.0 * np.std(y)
-    r = uniform_trend_test(t, y, robust=True, n_per_node=10, tipping=False, random_state=0)
+    r = uniform_trend_test(t, y, robust="reject", n_per_node=10, tipping=False, random_state=0)
     assert 40 in r.diagnostics["rejected_index"]
     assert r.n_obs == t.size - len(r.diagnostics["rejected_index"])
+
+
+def test_robust_clipping_is_calibrated_and_ignores_a_dip():
+    t, y = _record(10, 8)
+    plain = uniform_trend_test(t, y, n_per_node=10, tipping=False, random_state=0)
+    y2 = y.copy()
+    y2[40] -= 30.0 * np.std(y)
+    r = uniform_trend_test(t, y2, robust=True, n_per_node=10, tipping=False, random_state=0)
+    assert r.diagnostics["clipped_index"] == [40]
+    assert r.n_obs == t.size
+    # the clipped record is close to the clean one, so the p-value is too
+    assert abs(r.p_value - plain.p_value) < 0.15
+    # the robust critical value comes from the clipped bank
+    assert np.isfinite(r.diagnostics["critical_value"])

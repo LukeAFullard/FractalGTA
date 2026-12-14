@@ -163,6 +163,9 @@ class UniformTrendResult:
         if self.diagnostics.get("ci_empty", False):
             lines.append("  WARNING: the slope interval is empty: no slope makes this record look like the model. "
                          "Treat the p-value as a misfit signal, not a trend.")
+        if self.diagnostics.get("clipped_index"):
+            lines.append(f"  robust: {len(self.diagnostics['clipped_index'])} outlying points replaced by their neighbours' line"
+                         " (calibrated)")
         if self.mdt is not None:
             lines.append(f"  smallest trend detected with {self.mdt_power:.0%} power at the fitted model: {self.mdt:.4g} per yr")
         return "\n".join(lines)
@@ -228,7 +231,7 @@ class _Engine:
     the importance weight f0_k(u_i) / proposal(u_i) of draw i at node k (float32, K x N)."""
 
     def __init__(self, t, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative,
-                 n_per_node, rng, nf=N_F_NODES):
+                 n_per_node, rng, nf=N_F_NODES, keep_draws=False):
         mrm = max_resolved_modes if max_resolved_modes is not None else int(np.clip(2.6 * t.size + 150, 520, 1400))
         self.ws = _build_workspace(t, np.zeros(t.size), harmonics=harmonics, period=period, include_trend=False,
                                    covariates=cov, f_cut_day=f_cut_day, max_resolved_modes=mrm)
@@ -256,6 +259,7 @@ class _Engine:
         self.P0T = np.empty((self.K, self.N), dtype=np.float32)
         self.A1 = np.empty((self.N, nb))
         self.lprop = np.full(self.N, -np.inf)
+        self.Z = np.empty((m, self.N), dtype=np.float32) if keep_draws else None
         col = 0
         for i, (e, st) in enumerate(zip(self.ents, self.stats)):        # one block per beta
             Zb = []
@@ -265,6 +269,8 @@ class _Engine:
                           + np.sqrt(st.c[j]) * self.x[:, None] * rng.standard_normal(n)[None, :])
             Zb = np.concatenate(Zb, axis=1)
             sl = slice(col, col + Zb.shape[1])
+            if keep_draws:
+                self.Z[:, sl] = Zb
             for l, (el, stl) in enumerate(zip(self.ents, self.stats)):
                 Q1, B1 = stl.quad(el["E"].T @ Zb)
                 ld = stl.logdens(Q1, B1)                                    # nf x n
@@ -313,10 +319,14 @@ class _Engine:
 
     def stat(self, Q1, B1, bmask, loglam):
         """T for series with node quadratic forms Q1, B1 (nb, nf, n)."""
+        return self.stats_many(Q1, B1, [(bmask, loglam)])[0]
+
+    def stats_many(self, Q1, B1, specs):
+        """T for each (bmask, loglam) in specs, sharing the node densities."""
         l0 = np.concatenate([st.logdens(Q1[i], B1[i]) for i, st in enumerate(self.stats)], axis=0)   # K x n
         a1 = np.stack([self._alt_sum(st, Q1[i], B1[i]) for i, st in enumerate(self.stats)])           # nb x n
         a1 = a1 + self.alt_logw_beta[:, None]
-        return special.logsumexp(a1[bmask], axis=0) - special.logsumexp(l0 + loglam[:, None], axis=0)
+        return [special.logsumexp(a1[bm], axis=0) - special.logsumexp(l0 + ll[:, None], axis=0) for bm, ll in specs]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -389,6 +399,48 @@ class _Calibrated:
         return float(self.Tsorted[lo - 1]) if lo > 0 else float("inf")
 
 
+#: outlier threshold of the robust test, in robust SDs of the second difference (see `_clip`). With
+#: Gaussian noise it changes almost no record and the power is that of the plain test; with
+#: dilution dips at 2-5% of samples it recovered most of the power the dips cost
+#: (docs/fgta_trend_inference.md, study 12)
+ROBUST_K = 4.0
+
+
+#: the end points' prediction (median of the next four points) is about twice as far off as an
+#: interior one, so their threshold is twice as wide
+_CLIP_END_FACTOR = 2.0
+
+
+def _clip(Y, t, k, mode="interp"):
+    """Outlier treatment of the (time-sorted) columns of Y. Each point is predicted by the median of
+    its four nearest neighbours in sample order (two on each side where possible; one outlier
+    among them does not move it), d is the deviation from that prediction and sd is 1.4826
+    times the column's median |d| over interior points. Points with |d| > k sd (2 k sd at the two
+    ends) are treated: mode "interp" puts them on their prediction, "wins" moves them back to the
+    threshold. Returns the treated copy and the mask of treated points."""
+    Y = np.array(Y, dtype=np.float64, copy=True)
+    if Y.ndim == 1:
+        Y = Y[:, None]
+    n = Y.shape[0]
+    mask = np.zeros(Y.shape, dtype=bool)
+    if n < 7:
+        return Y, mask
+    nb = np.empty((n, 4), dtype=int)
+    for i in range(n):
+        lo = min(max(i - 2, 0), n - 5)
+        nb[i] = [j for j in range(lo, lo + 5) if j != i][:4]
+    pred = np.median(Y[nb], axis=1)
+    d = Y - pred
+    fac = np.ones((n, 1))
+    fac[[0, -1]] = _CLIP_END_FACTOR
+    sd = 1.4826 * np.median(np.abs(d[2:-2]), axis=0)
+    thr = k * fac * np.where(sd > 0, sd, np.inf)[None, :]
+    bad = np.abs(d) > thr
+    Y[bad] = (pred if mode == "interp" else pred + np.sign(d) * thr)[bad]
+    mask[bad] = True
+    return Y, mask
+
+
 #: if, with weights fitted on the N_F_NODES grid, the nugget midpoints force the false-trend rate
 #: at every fitting node below alpha minus this, the weights are refitted on the N_F_CHECK grid
 REFIT_MARGIN = 0.01
@@ -406,11 +458,13 @@ class _Prepared:
     bank over the N_F_CHECK grid. Every choice depends on the sampling times only."""
 
     def __init__(self, t, *, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative,
-                 n_per_node, alpha, caps, rng):
+                 n_per_node, alpha, caps, rng, clip_k=None):
         args = (t, harmonics, period, cov, f_cut_day, max_resolved_modes, beta_max, alternative)
         n_fine = max(4, n_per_node // 2)
         fit = _Engine(*args, n_per_node, rng, nf=N_F_NODES)
-        self.eng = eng = _Engine(*args, n_fine, rng, nf=N_F_CHECK)
+        self.eng = eng = _Engine(*args, n_fine, rng, nf=N_F_CHECK, keep_draws=clip_k is not None)
+        self.t = t
+        self.clip_k = clip_k
         fine = None
         # fitting node (i, j) is calibration node (i, 2 j)
         to_cal = (np.arange(fit.betas.size)[:, None] * N_F_CHECK + 2 * np.arange(N_F_NODES)[None, :]).ravel()
@@ -438,13 +492,41 @@ class _Prepared:
                 grid = "fine"
             self.caps[round(float(cap), 4)] = dict(bmask=bmask, Kc=Kc, loglam=loglam, cal=cal, cv=cv, grid=grid,
                                                    coarse_node_rate=node_rate)
+        if clip_k is not None:
+            # the robust statistic is T of the clipped series; its null distribution comes from the
+            # same bank, each draw clipped the same way (the importance weights are those of the
+            # draws themselves, so the calibration is exact at every node as for the plain test)
+            keys = list(self.caps)
+            specs = [(self.caps[c]["bmask"], self.caps[c]["loglam"]) for c in keys]
+            Ts = [[] for _ in keys]
+            for a in range(0, eng.N, _BLOCK):
+                Q1, B1 = eng.node_quad(self.clipz(eng.Z[:, a:a + _BLOCK].astype(np.float64)))
+                for lst, T in zip(Ts, eng.stats_many(Q1, B1, specs)):
+                    lst.append(T)
+            for c, lst in zip(keys, Ts):
+                d = self.caps[c]
+                d["cv_plain"] = d["cv"]
+                d["cal"] = _Calibrated(eng.P0T, np.concatenate(lst), d["Kc"])
+                d["cv"] = d["cal"].cv(alpha)
+            eng.Z = None
+
+    def clipz(self, Z, return_mask=False):
+        """Contrast vectors with outliers of the time-domain residual Q z replaced (`_clip`);
+        identity when the test is not robust."""
+        if self.clip_k is None:
+            return (Z, None) if return_mask else Z
+        Q = self.eng.ws.Q
+        Yc, mask = _clip(Q @ Z.reshape(self.eng.m, -1), self.t, self.clip_k)
+        Zc = Q.T @ Yc
+        Zc = Zc[:, 0] if Z.ndim == 1 else Zc
+        return (Zc, mask) if return_mask else Zc
 
     def stat(self, Q1, B1, cap):
         c = self.caps[round(float(cap), 4)]
         return self.eng.stat(Q1, B1, c["bmask"], c["loglam"])
 
     def stat_z(self, Z, cap):
-        Q1, B1 = self.eng.node_quad(Z)
+        Q1, B1 = self.eng.node_quad(self.clipz(Z))
         return self.stat(Q1, B1, cap)
 
 
@@ -462,7 +544,7 @@ def uniform_trend_test(
     alternative: dict | tuple[float, ...] = DEFAULT_ALTERNATIVE,
     n_per_node: int = DEFAULT_N_PER_NODE,
     mdt_power: float = 0.8,
-    robust: bool = False,
+    robust: bool | str = False,
     f_cut_day: float = 0.5,
     max_resolved_modes: int | None = None,
     random_state: int | np.random.Generator | None = None,
@@ -491,11 +573,16 @@ def uniform_trend_test(
     n_per_node : int
         Trend-free draws per null-grid node with beta in [1, 1.5); 0.4 times that below 1 and
         twice that from 1.5 (about 50,000 draws per bank for beta_max = 2).
-    robust : bool
-        Remove outliers first with the leave-one-out rejection of `estimate_beta(robust=True)`
-        (as `trend_test`); indices into the time-sorted series are in
-        diagnostics["rejected_index"]. The removal depends on y, so the guarantee then rests on
-        the removed points being errors rather than part of the wandering.
+    robust : bool or "reject"
+        True: outlier-resistant version that keeps the guarantee. Points of the deseasonalised
+        series that sit more than `ROBUST_K` robust SDs off the line through their neighbours are
+        replaced by that line (`_clip`), and the critical value and p-values come from the same
+        trend-free series clipped the same way, so the false-trend rate is still at most alpha
+        under the model. Replaced points (indices into the time-sorted series) are in
+        diagnostics["clipped_index"]. "reject": the leave-one-out rejection of
+        `estimate_beta(robust=True)` (as `trend_test`), then the plain test; that removal is
+        not part of the calibration, so the guarantee then rests on the removed points being
+        errors.
     random_state : int or Generator, optional
         Seed for the trend-free draws. Different seeds give slightly different (each valid)
         tests; a p-value near alpha can move across it. Fix the seed before looking at the data.
@@ -512,8 +599,10 @@ def uniform_trend_test(
         raise ValueError("need alpha < mdt_power < 1")
     if not (0.0 < beta_max <= 3.0):
         raise ValueError("need 0 < beta_max <= 3")
+    if robust not in (False, True, "reject"):
+        raise ValueError("robust must be False, True or 'reject'")
     rejected: list[int] = []
-    if robust:
+    if isinstance(robust, str):
         eb = estimate_beta(t, vals, harmonics=harmonics, period=period, covariates=cov, robust=True,
                            f_cut_day=f_cut_day, max_resolved_modes=max_resolved_modes)
         rejected = [int(i) for i in eb.diagnostics.get("rejected_index", [])]
@@ -529,9 +618,12 @@ def uniform_trend_test(
         caps += sorted({round(float(c), 4) for c in extra if 0.0 < c < beta_max - 1e-9}, reverse=True)
     prep = _Prepared(t, harmonics=harmonics, period=period, cov=cov, f_cut_day=f_cut_day,
                      max_resolved_modes=max_resolved_modes, beta_max=float(beta_max), alternative=alternative,
-                     n_per_node=int(n_per_node), alpha=alpha, caps=caps, rng=rng)
+                     n_per_node=int(n_per_node), alpha=alpha, caps=caps, rng=rng,
+                     clip_k=ROBUST_K if robust is True else None)
     eng = prep.eng
-    z = eng.ws.Q.T @ vals
+    z_raw = eng.ws.Q.T @ vals
+    z, cmask = prep.clipz(z_raw, return_mask=True)
+    clipped = [] if cmask is None else [int(i) for i in np.nonzero(cmask[:, 0])[0]]
     Q1, B1 = eng.node_quad(z)
     a_all = eng.a_all()
     p_by_cap = {c: prep.caps[c]["cal"].p(float(prep.stat(Q1, B1, c)[0])) for c in prep.caps}
@@ -564,6 +656,8 @@ def uniform_trend_test(
     cv = main["cv"]
 
     def accept(s0):
+        if prep.clip_k is not None:                     # clip the series the hypothesis leaves trend-free
+            return prep.stat_z(z_raw - s0 * eng.x, beta_max)[0] < cv
         return prep.stat(Q1 - 2.0 * s0 * B1 + s0 * s0 * a_all, B1 - s0 * a_all, beta_max)[0] < cv
 
     ci = _invert(accept, slope_hat, se0)
@@ -597,6 +691,8 @@ def uniform_trend_test(
             "n_draws": int(eng.N),
             "n_contrasts": int(eng.m),
             "rejected_index": rejected,
+            "clipped_index": clipped,
+            "robust": robust,
             "least_favourable": [(float(eng.node_beta[cols][k]), float(eng.node_f[cols][k]), float(lam[k]))
                                  for k in top if lam[k] > 1e-3],
             "power_curve": curve,
@@ -627,10 +723,13 @@ def _mdt(prep, cap, i_hat, f_hat, sigma_hat, se, cv, power, rng, n=400):
         + np.sqrt(st.c[0]) * eng.x[:, None] * rng.standard_normal(n)[None, :]
     mult = np.array([0.0, 1, 2, 3, 4, 5, 6, 8, 10, 15])
     deltas = mult * se / sigma_hat                    # draws have unit scale
-    Q1, B1 = eng.node_quad(Z)
-    a_all = eng.a_all()
-    pw = np.array([float(np.mean(prep.stat(Q1 + 2.0 * d * B1 + d * d * a_all, B1 + d * a_all, cap) >= cv))
-                   for d in deltas])
+    if prep.clip_k is not None:
+        pw = np.array([float(np.mean(prep.stat_z(Z + d * eng.x[:, None], cap) >= cv)) for d in deltas])
+    else:
+        Q1, B1 = eng.node_quad(Z)
+        a_all = eng.a_all()
+        pw = np.array([float(np.mean(prep.stat(Q1 + 2.0 * d * B1 + d * d * a_all, B1 + d * a_all, cap) >= cv))
+                       for d in deltas])
     slopes = deltas * sigma_hat
     above = np.nonzero(pw >= power)[0]
     if above.size == 0:
