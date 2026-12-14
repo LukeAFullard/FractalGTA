@@ -16,7 +16,8 @@ the Monte Carlo p with null series drawn from the slope-free fit (p_boot) and fr
 null-restricted fit (p_boot_null), p_decision (p_boot_null when the fitted nugget fraction is
 >= 0.2), p_robust (Berger-Boos) and p_marginal (beta- and f-integrated), the beta confidence
 set, the fitted nugget fraction at beta-hat and the null-restricted beta.
-Usage: python trend_nugget_fix.py NREP OUT.csv WORKERS
+Usage: python trend_nugget_fix.py NREP OUT.csv WORKERS   (env CELLS=name,name to run a subset;
+       env BMAX caps the beta grid)
 """
 import os as _os, sys as _sys
 
@@ -75,7 +76,9 @@ def one(task):
     spec, seed = task
     rng = np.random.default_rng(seed)
     t, y = draw(spec, rng)
-    r = trend_test(t, y, n_boot=NB, random_state=rng)
+    bmax = os.environ.get("BMAX")  # optional cap on the beta grid (prior knowledge)
+    grid = None if bmax is None else np.round(np.arange(0.0, float(bmax) + 1e-4, 0.05), 4)
+    r = trend_test(t, y, n_boot=NB, random_state=rng, beta_grid=grid)
     k = int(np.argmin(np.abs(r.beta_grid - spec["beta"])))
     i = int(np.argmin(np.abs(r.beta_grid - r.beta_mle)))
     pp = r.diagnostics["p_profile_by_beta"]
@@ -91,9 +94,10 @@ def summarise(d, alpha=0.05):
     rows = []
     for c, g in d.groupby("cell", sort=False):
         r = dict(cell=c, n=len(g))
-        for k in ("p_old_plugin", "p_new_plugin", "p_boot", "p_boot_null", "p_decision", "p_old_true", "p_new_true",
-                  "p_robust", "p_marginal"):
-            r[k.replace("p_", "")] = float((g[k] < alpha).mean())
+        for k in ("p_old_plugin", "p_new_plugin", "p_boot", "p_boot_null", "p_decision", "p_boot_lr", "p_old_true",
+                  "p_new_true", "p_robust", "p_marginal"):
+            if k in g:
+                r[k.replace("p_", "")] = float((g[k] < alpha).mean())
         r["beta_hat"] = g.beta_hat.median()
         r["beta_null"] = g.beta_null.median()
         r["f_hat"] = g.f_hat.median()
@@ -104,14 +108,16 @@ def summarise(d, alpha=0.05):
 
 if __name__ == "__main__":
     nrep, outp, workers = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
-    todo = [(c, 41_000_000 + 1000 * i + k) for i, c in enumerate(cells()) for k in range(nrep)]
+    only = [c for c in os.environ.get("CELLS", "").split(",") if c]  # optional subset of cell names
+    todo = [(c, 41_000_000 + 1000 * i + k) for i, c in enumerate(cells()) for k in range(nrep)
+            if not only or c["name"] in only]
     done = set()
-    if os.path.exists(outp):
+    if os.path.exists(outp) and os.path.getsize(outp) > 0:
         with open(outp) as f:
             done = {int(r["seed"]) for r in csv.DictReader(f)}
     todo = [x for x in todo if x[1] not in done]
     print(f"{len(todo)} tasks", flush=True)
-    t0, header = time.time(), not os.path.exists(outp)
+    t0, header = time.time(), not (os.path.exists(outp) and os.path.getsize(outp) > 0)
     with Pool(workers) as p, open(outp, "a", newline="") as f:
         w = None
         for i, row in enumerate(p.imap_unordered(one, todo, chunksize=2)):

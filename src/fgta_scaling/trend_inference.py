@@ -71,6 +71,13 @@ then be explained as wandering. It rejected 0-6% in every case tested, but it al
 part of a real trend as persistence and so has less power (15% against 35% for a 2-SD trend at
 beta 1 in a 12-yr monthly record). `p_decision` uses `p_boot_null` when the fitted nugget
 fraction is at least NOISE_DOMINATED_F (0.2), else `p_boot`.
+
+At low beta monthly data cannot separate weak persistence from white noise either, so the
+switch also fires in about half of weakly persistent records. There `p_boot_null` explains a
+trend as near-random-walk wandering. At beta 0.5 `p_decision` found a 1 SD/decade trend 45% of
+the time in 40 yr, against 86% for `p_boot` (which is valid there). Capping `beta_grid` at 2
+restored 92% without raising false trends in any case tested. Do that when a bound beta < 2 can
+be justified from outside the record (docs/fgta_trend_inference.md, study 7).
 """
 
 from __future__ import annotations
@@ -251,8 +258,10 @@ def trend_test(
         false trends at 5% in simulations with 65-90% white noise); `p_boot_null` stays valid
         (0-6%) but has less power, because a real trend is then partly explained as
         persistence. `p_decision` picks `p_boot_null` when the fitted nugget fraction is at
-        least NOISE_DOMINATED_F. The eigendecompositions do not depend on the data and are
-        reused, so each version costs about as much as the fit itself.
+        least NOISE_DOMINATED_F. For weakly persistent records this costs much power unless
+        `beta_grid` is capped (see the module docstring). The eigendecompositions do not
+        depend on the data and are reused, so each version costs about as much as the fit
+        itself.
     random_state : int or Generator, optional
         Seed for the Monte Carlo null simulations.
     robust : bool

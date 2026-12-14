@@ -2,9 +2,9 @@
 
 [`fgta_trend_inference.md`](fgta_trend_inference.md) established the baseline.
 - `trend_test` keeps false trends near 5%.
-- For beta about 1, a straight-line trend of 1 SD of natural variability per decade needs about
-  30–40 yr of monthly data to be detected reliably.
-- For beta about 1.6, even 40 yr is not enough.
+- For beta about 1, a straight-line trend of 1 SD of natural variability per decade is detected
+  57% of the time with 30 yr of monthly data and 83% with 40 yr.
+- For beta about 1.6, even 40 yr gives about a third.
 
 This document tests three ideas for getting more power from the same kind of data:
 
@@ -108,7 +108,7 @@ to the same signal:
   else that changed then, such as a laboratory method, a sampling location or the river gauge.
   A scan over unknown dates will find such artefacts as readily as real changes.
 - **These are ceilings.** In practice beta and the noise level are estimated, which costs power
-  as it does for `trend_test`: 42% Monte Carlo vs 64% oracle at beta 1, 2 SD. A step test would
+  as it does for `trend_test`: 29.5% (`p_decision`) vs 64% oracle at beta 1, 2 SD. A step test would
   need the same Monte Carlo calibration. This is not yet implemented in `fgta_scaling`.
 
 ## 2. Same-bottle controls: simulation

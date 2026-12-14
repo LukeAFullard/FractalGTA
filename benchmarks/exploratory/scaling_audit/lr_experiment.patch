@@ -1,0 +1,105 @@
+Negative result, kept for reproducibility (not part of the package).
+
+Profile likelihood-ratio statistic for slope = 0, 2 (max ML log-lik with slope free - max with
+slope 0) over the (beta, f) grid, calibrated by the same null-restricted replicates as
+p_boot_null and reported as diagnostics["p_boot_lr"]. Apply to src/fgta_scaling/trend_inference.py
+with `git apply`, then record r.diagnostics["p_boot_lr"] in trend_nugget_fix.py and
+record_length.py. Results: lr_experiment_nugfix_100rep.csv.gz, lr_experiment_reclen_100rep.csv.gz
+(summary in docs/fgta_trend_inference.md, study 7). Valid (0-3% false trends) but no more powerful
+than p_boot_null; at beta 0.5 less powerful than p_decision.
+
+diff --git a/src/fgta_scaling/trend_inference.py b/src/fgta_scaling/trend_inference.py
+index 04a5896..3c2e048 100644
+--- a/src/fgta_scaling/trend_inference.py
++++ b/src/fgta_scaling/trend_inference.py
+@@ -303,6 +303,7 @@ def trend_test(
+     f_hat = np.empty(nb)
+     ll_all = np.empty((nb, n_nugget))
+     ll0_all = np.empty((nb, n_nugget))  # log-likelihood with the slope fixed at 0 (tail included)
++    ll1_all = np.empty((nb, n_nugget))  # ML (not REML) log-likelihood with the slope free, same terms
+     tstat_all = np.empty((nb, n_nugget))
+     p_b = np.empty(nb)
+     cache = []  # per beta: (E, mu, ux, invlam, sumlog, a, tail_var_factor) for Monte Carlo reuse
+@@ -330,6 +331,7 @@ def trend_test(
+         ctail = (1.0 - fn) * tau / s_ref
+         q0 = np.maximum(c - ctail * bz ** 2 / (1.0 + ctail * a), 1e-300)
+         ll0_all[i] = -0.5 * (np.sum(np.log(lam), axis=1) + np.log1p(ctail * a) + m0 * np.log(q0 / m0))
++        ll1_all[i] = -0.5 * (np.sum(np.log(lam), axis=1) + np.log1p(ctail * a) + m0 * np.log(rss / m0))
+         p_b[i] = _p_nugget_integrated(ll, tstat, jac, dof)
+         if n_boot > 0:
+             cache.append((E, mu, ux, 1.0 / lam, np.sum(np.log(lam), axis=1), a, (1.0 - fn) * tau / s_ref))
+@@ -359,13 +361,14 @@ def trend_test(
+         up_to = float(grid_b[k - 1])
+ 
+     i0, j0 = np.unravel_index(int(np.argmax(ll0_all)), ll0_all.shape)
+-    p_boot = p_boot_null = None
++    lr_obs = float(2.0 * (np.max(ll1_all) - np.max(ll0_all)))
++    p_boot = p_boot_null = p_boot_lr = None
+     if n_boot > 0:
+         rng = np.random.default_rng(random_state)
+         p_boot = _monte_carlo_p(cache, i_hat, int(np.argmax(ll_all[i_hat])), x, fn, jac, dof,
+                                 float(p_b[i_hat]), int(n_boot), rng)
+-        p_boot_null = _monte_carlo_p(cache, int(i0), int(j0), x, fn, jac, dof,
+-                                     float(p_b[i_hat]), int(n_boot), rng)
++        p_boot_null, p_boot_lr = _monte_carlo_p(cache, int(i0), int(j0), x, fn, jac, dof,
++                                                float(p_b[i_hat]), int(n_boot), rng, lr_obs=lr_obs)
+ 
+     tq = float(stats.t.ppf(0.975, dof))
+     s_hat, se_hat = slope_b[i_hat] * DAYS_PER_YEAR, se_b[i_hat] * DAYS_PER_YEAR
+@@ -394,6 +397,7 @@ def trend_test(
+         diagnostics={"nugget_fraction_by_beta": f_hat, "p_profile_by_beta": p_profile,
+                      "noise_dominated": bool(f_hat[i_hat] >= NOISE_DOMINATED_F),
+                      "beta_null": float(grid_b[i0]), "nugget_fraction_null": float(fn[j0]),
++                     "lr_stat": lr_obs, "p_boot_lr": p_boot_lr,
+                      "n_contrasts": m0, "rejected_index": rejected,
+                      "beta_set_open_high": bool(in_set[-1]), "beta_set_open_low": bool(in_set[0]),
+                      "chi2_cut": cut, "ci95_beta_cut": CHI2_1_95},
+@@ -412,11 +416,14 @@ def _p_nugget_integrated(ll, tstat, jac, dof):
+     return np.minimum(1.0, 2.0 * np.minimum(prob, 1.0 - prob))
+ 
+ 
+-def _monte_carlo_p(cache, i_sim, j_sim, x, fn, jac, dof, p_obs, n_boot, rng) -> float:
++def _monte_carlo_p(cache, i_sim, j_sim, x, fn, jac, dof, p_obs, n_boot, rng, lr_obs=None):
+     """Parametric-bootstrap calibration of the plug-in p-value (see `trend_test`, n_boot).
+ 
+     Null series are drawn at beta index `i_sim` and nugget index `j_sim` (with the low-frequency
+     tail); the whole procedure (beta estimation, nugget-integrated p at beta-hat) is repeated.
++    With `lr_obs`, the same replicates also calibrate the profile likelihood-ratio statistic
++    2 (max ML log-lik with slope free - max with slope 0), maximised over (beta, f); returns
++    (p, p_lr) then.
+     """
+     E, mu, _ux, _il, _sl, _a, tailf = cache[i_sim]
+     f = fn[j_sim]
+@@ -425,6 +432,9 @@ def _monte_carlo_p(cache, i_sim, j_sim, x, fn, jac, dof, p_obs, n_boot, rng) ->
+     Z = E @ (np.sqrt(lam_hat)[:, None] * G) + np.sqrt(max(tailf[j_sim], 0.0)) * x[:, None] * rng.standard_normal(n_boot)[None, :]
+     best_ll = np.full(n_boot, -np.inf)
+     best_p = np.ones(n_boot)
++    m = dof + 1
++    max1 = np.full(n_boot, -np.inf)
++    max0 = np.full(n_boot, -np.inf)
+     for E_b, _mu, ux, invlam, sumlog, a, tailf_b in cache:
+         W = E_b.T @ Z                                   # (m, B)
+         C = (W * W).T @ invlam.T                        # (B, nf)
+@@ -432,6 +442,11 @@ def _monte_carlo_p(cache, i_sim, j_sim, x, fn, jac, dof, p_obs, n_boot, rng) ->
+         bhat = BZ / a[None, :]
+         rss = np.maximum(C - BZ * bhat, 1e-300)
+         ll = -0.5 * (sumlog[None, :] + np.log(a)[None, :] + dof * np.log(rss / dof))
++        if lr_obs is not None:
++            base = sumlog[None, :] + np.log1p(tailf_b * a)[None, :]
++            q0 = np.maximum(C - tailf_b[None, :] * BZ ** 2 / (1.0 + tailf_b * a)[None, :], 1e-300)
++            max1 = np.maximum(max1, np.max(-0.5 * (base + m * np.log(rss / m)), axis=1))
++            max0 = np.maximum(max0, np.max(-0.5 * (base + m * np.log(q0 / m)), axis=1))
+         llj = np.max(ll, axis=1)
+         better = llj > best_ll
+         if not np.any(better):
+@@ -439,5 +454,9 @@ def _monte_carlo_p(cache, i_sim, j_sim, x, fn, jac, dof, p_obs, n_boot, rng) ->
+         tt = bhat[better] / np.sqrt(rss[better] / dof * (1.0 / a[None, :] + tailf_b[None, :]))
+         best_ll[better] = llj[better]
+         best_p[better] = _p_nugget_integrated(ll[better], tt, jac, dof)
+-    return float((1 + np.sum(best_p <= p_obs)) / (n_boot + 1))
++    p = float((1 + np.sum(best_p <= p_obs)) / (n_boot + 1))
++    if lr_obs is None:
++        return p
++    lr = 2.0 * (max1 - max0)
++    return p, float((1 + np.sum(lr >= lr_obs - 1e-9)) / (n_boot + 1))
+ 

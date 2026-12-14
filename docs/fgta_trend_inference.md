@@ -206,23 +206,25 @@ without fixing the case it was meant for. It is not offered in the package.
 - The rate is in SD per decade, where SD is the standard deviation of the persistent component
   over 40 yr (excluding measurement noise and the seasonal cycle). As an example, with a
   log-concentration SD of 0.3, 1 SD/decade is about 35% per decade.
-- `trend_test(n_boot=199)`, 200 replicates per cell (Monte Carlo SE about 1.5 points at 5% and
-  3.5 points at 50%).
-- Results are in `record_length_200rep.txt`.
+- `trend_test(n_boot=199)`.
+- The power table is from a re-run after the study 7 fix: 100 replicates per cell, the same seeds
+  as the first 100 of the original run (Monte Carlo SE about 2 points at 5% and 5 points at 50%).
+  It is in `record_length_fixed_100rep.txt`. The original 200-replicate run of the earlier
+  version is in `record_length_200rep.txt`.
 
-**Power of the Monte Carlo-calibrated test** (in brackets: oracle with beta known):
+**Power** as `p_decision` / `p_boot` (in brackets: oracle with beta known):
 
 | beta | rate (SD/decade) | 10 yr | 15 yr | 20 yr | 30 yr | 40 yr |
 |---|---|---|---|---|---|---|
-| 0.5 | 0 (false trends) | 5.0% | 5.0% | 5.0% | 4.0% | 5.0% |
-| 0.5 | 0.5 | 19% (27%) | 49% (69%) | 69% (95%) | 80% (100%) | 84% (100%) |
-| 0.5 | 1.0 | 59% (77%) | 76% (100%) | 82% (100%) | 88% (100%) | 89% (100%) |
-| 1.0 | 0 (false trends) | 3.5% | 3.0% | 5.0% | 5.5% | 3.0% |
-| 1.0 | 0.5 | 8% (15%) | 12% (16%) | 17% (25%) | 29% (47%) | 48% (71%) |
-| 1.0 | 1.0 | 15% (29%) | 26% (43%) | 41% (69%) | 72% (97%) | **94%** (100%) |
-| 1.6 | 0 (false trends) | 5.0% | 5.5% | 5.5% | 7.0% | 7.5% |
-| 1.6 | 0.5 | 9% (11%) | 5% (8%) | 4% (7%) | 7% (10%) | 11% (17%) |
-| 1.6 | 1.0 | 13% (18%) | 20% (24%) | 16% (27%) | 27% (36%) | 33% (42%) |
+| 0.5 | 0 (false trends) | 2 / 5% | 2 / 5% | 2 / 4% | 0 / 1% | 3 / 7% |
+| 0.5 | 0.5 | 10 / 19% (22%) | 28 / 49% (65%) | 32 / 60% (92%) | 37 / 75% (100%) | 47 / 78% (100%) |
+| 0.5 | 1.0 | 28 / 52% (75%) | 38 / 70% (100%) | 47 / 80% (100%) | 45 / 87% (100%) | 45 / 86% (100%) |
+| 1.0 | 0 (false trends) | 3 / 4% | 3 / 3% | 4 / 4% | 3 / 3% | 3 / 3% |
+| 1.0 | 0.5 | 3 / 6% (12%) | 6 / 10% (13%) | 9 / 11% (21%) | 26 / 28% (42%) | 47 / 52% (76%) |
+| 1.0 | 1.0 | 9 / 13% (26%) | 17 / 20% (39%) | 33 / 36% (70%) | 57 / 73% (97%) | **83** / 88% (100%) |
+| 1.6 | 0 (false trends) | 6 / 6% | 5 / 5% | 5 / 6% | 6 / 6% | 8 / 8% |
+| 1.6 | 0.5 | 6 / 6% (8%) | 5 / 5% (8%) | 5 / 6% (6%) | 6 / 5% (10%) | 9 / 9% (16%) |
+| 1.6 | 1.0 | 7 / 8% (16%) | 19 / 20% (20%) | 15 / 17% (27%) | 24 / 25% (35%) | 37 / 37% (39%) |
 
 **Precision of beta itself** (median width of the 99% likelihood-ratio set; 2.9 means
 undetermined):
@@ -233,23 +235,31 @@ undetermined):
 | 1.0 | 2.6 | 2.2 | 1.95 | 1.4 | 1.1 |
 | 1.6 | 1.7 | 1.5 | 1.2 | 0.9 | 0.8 |
 
-**The steep-long-term case improves with length.** False trends with the single-slope Monte Carlo
-test fall from 21% at 20 yr to 7.3% at 40 yr. By 40 yr the long timescales dominate the
+**The steep-long-term case improves with length** (original run, earlier version; not re-run).
+False trends with the single-slope Monte Carlo test fall from 21% at 20 yr to 7.3% at 40 yr. By 40 yr the long timescales dominate the
 likelihood and beta-hat moves to the long-term slope (median 1.8). The two-slope model is no
 better: 24% and 15%.
 
 **What the record-length results say.**
-- **Weak persistence (beta about 0.5).** A trend of 1 SD/decade is detected about 60–75% of the
-  time with 10–15 yr, and 0.5 SD/decade needs about 20 yr for roughly 70%. Beta itself is never
-  determined, even at 40 yr, but the test stays valid.
-- **Typical stream solutes (beta about 1).** About **30 yr** gives 72% power for 1 SD/decade, and
-  **40 yr** gives 94%. Below 20 yr the power is under about 40%. A trend of 0.5 SD/decade needs
-  more than 40 yr.
+- **Weak persistence (beta about 0.5).**
+  - `p_boot` detects 1 SD/decade 52–86% of the time; `p_decision` only 28–47%, and no better at
+    40 yr than at 20 yr.
+  - The reason: in 48–65% of these records the fitted nugget fraction is at least 0.2, although
+    the white noise is small (SD 0.3 against a wandering SD of 1). At low beta, monthly samples cannot separate weak
+    persistence from white noise. `p_decision` then uses `p_boot_null`, which has almost no power
+    here: its null fit explains the trend as strong persistence.
+  - The record cannot rule that explanation out: the beta set spans the whole grid even at 40 yr.
+    This is the price of the protection added in study 7 (see there).
+  - Beta itself is never determined, even at 40 yr. Both tests stay valid.
+- **Typical stream solutes (beta about 1).**
+  - 1 SD/decade: `p_decision` gives 57% at **30 yr** and 83% at **40 yr** (`p_boot` 73% and 88%).
+    Below 20 yr the power is at most about a third.
+  - 0.5 SD/decade: under 50% even at 40 yr.
+  - The earlier version gave 72% and 94% at 30 and 40 yr (`record_length_200rep.txt`).
 - **Strong persistence (beta about 1.6).** Even 40 yr gives only about a third power for
-  1 SD/decade (the oracle gets 42%). Here a single record cannot separate trends of this size
-  from wandering within decades.
-- **Validity holds at every length.** False-trend rates are 3–7.5%. The Monte Carlo calibration
-  matters at beta 1.6, where the plug-in reaches 8.5–10.5%.
+  1 SD/decade (the oracle gets 39%). Here a single record cannot separate trends of this size
+  from wandering within decades. The study 7 fix changes nothing here.
+- **Validity holds at every length.** False-trend rates are 0–8% with `p_decision`.
 
 ### 7. When white noise dominates: a calibration flaw and its fix
 
@@ -324,23 +334,75 @@ the other studies, with white noise SD 0.3.)
   - So read the power figures of studies 2–6 as upper bounds, optimistic by roughly 5–12
     points at beta 1 and by a few points at beta 1.6.
 
+**The price is larger for weakly persistent records** (found in the study 6 re-run).
+- At beta 0.5, `p_decision` detects a 1 SD/decade trend only 28–47% of the time, against
+  52–86% for `p_boot`, and no better at 40 yr than at 20 yr.
+- `p_boot` is valid there: 1–7% false trends.
+- The cause is that the switch fires in 47–65% of beta 0.5 and beta 1 records, although the
+  white noise is small (SD 0.3 against a wandering SD of 1). At low beta, monthly samples cannot separate weak
+  persistence from white noise, so the fitted nugget fraction is often large.
+- `p_boot_null` then has almost no power, because its null fit explains the trend as strong
+  persistence plus noise. The record cannot rule that out: at beta 0.5 the beta set spans the
+  whole grid even at 40 yr.
+- The fitted beta cannot tell these records from the bad case either. In the worst world
+  (f = 0.9), 13 of the 15 false rejections by `p_boot` come from records fitted as pure white
+  noise (beta-hat 0).
+
+**Two remedies tried.**
+1. **A likelihood-ratio statistic: no gain** (`lr_experiment.patch`, `lr_experiment_*`).
+   - The statistic is 2 × (max log-likelihood with slope free − max with slope 0) over beta and
+     f, calibrated by the same null-restricted replicates. It is the textbook parametric
+     bootstrap test and needs no switching rule.
+   - It is valid: 0–3% false trends.
+   - Power for a 2-SD trend at beta 1 is 21% (`p_decision` 32%, `p_boot_null` 20%). At beta 0.5
+     it finds a 1 SD/decade trend 2–39% of the time, below `p_decision`.
+   - Not adopted.
+2. **An upper bound on beta from outside knowledge: most of the power comes back.** With
+   `beta_grid` capped at 2.0, the null fit can no longer turn a trend into near-random-walk
+   wandering.
+
+   | case (100 replicates) | uncapped | capped at 2.0 |
+   |---|---|---|
+   | beta 0.5, 1 SD/decade, 10 / 20 / 40 yr | 28 / 47 / 45% | 39 / 69 / 92% |
+   | beta 0.5, no trend, 10–40 yr | 0–3% | 0–3% |
+   | beta 1.0, 1 SD/decade, 10 / 20 / 40 yr | 9 / 33 / 83% | 12 / 35 / 85% |
+   | beta 1.6, 10–40 yr: false trends / power for 1 SD/decade | 5–8% / 7–37% | 5–8% / 7–37% |
+   | worst worlds (beta 1.6, f = 0.65 / 0.9; synthetic, wandering var 0.05), false trends | 11 / 7 / 8% | 11 / 7 / 8% |
+   | beta 2.2, no trend (the cap is wrong) | 4.5% (200 replicates) | 3% (plug-in 16%) |
+
+   (`beta_cap_*` files; `p_decision`; the worst-world and beta 2.2 rows are 12-yr records.)
+
+   - The cap is a prior assumption, not something the record can check. Beta 2 is a random
+     walk; a bounded concentration cannot wander like that for decades. Longer nearby records
+     of the same constituent can also support it.
+   - With a wrong cap the Monte Carlo p-values held in the one case tested, but the plug-in
+     p-value did not, and nothing guarantees the rest.
+
 ## Summary: what one record can and cannot tell you
 
 1. **Never use Seasonal Kendall or OLS p-values on series with beta ≥ 1.** Most of their
    "significant trends" are wandering.
-2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_decision`.** Its
-   false-positive rate is 2.5–7% in every synthetic case tested where the spectrum follows one
-   power law out to the record length, including records dominated by white noise (study 7).
-   If the spectrum steepens beyond about a year, the earlier `p_boot` gave 14–21% at
-   12–20 yr, falling to 7% at 40 yr (study 6, run before the study 7 fix). Neither the record
-   nor a two-slope model can detect that case.
+2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_decision`.**
+   - Its false-positive rate is 0–8% in every synthetic case tested where the spectrum follows
+     one power law out to the record length, including records dominated by white noise
+     (studies 6–7).
+   - It is conservative for weakly persistent records. At beta about 0.5 it finds about half the
+     trends `p_boot` finds, at any record length.
+   - **If you can justify that beta is below 2,** pass `beta_grid=np.arange(0, 2.0001, 0.05)`.
+     Grounds are concentrations that cannot wander like a random walk for decades, or longer
+     nearby records. In the cases tested this restores most of that power (45% → 92% at 40 yr)
+     and changes nothing else (study 7). The record itself cannot confirm the bound.
+   - If the spectrum steepens beyond about a year, the earlier `p_boot` gave 14–21% false trends
+     at 12–20 yr, falling to 7% at 40 yr (study 6, run before the study 7 fix). Neither the
+     record nor a two-slope model can detect that case.
 3. **Report `slope_ci95` and `significant_up_to_beta`** together with `estimate_beta`'s interval.
    If prior knowledge (longer nearby records, physics) says long-term persistence may be stronger
    than the record shows, read the p-value at that beta from `p_by_beta`.
-4. **Record length is the main lever.** For beta about 1, a trend of 1 SD of natural variability
-   per decade needs about 30–40 yr of monthly data to be detected reliably (72–94%). With
-   10–20 yr it is detected 15–41% of the time. For beta about 1.6, even 40 yr is not enough for
-   trends of that size.
+4. **Record length is the main lever, and it is slow** (study 6).
+   - For beta about 1, a trend of 1 SD of natural variability per decade is detected 57% of the
+     time with 30 yr of monthly data and 83% with 40 yr. With 10–20 yr it is 9–33%.
+   - For beta about 1.6, even 40 yr gives about a third.
+   - For beta about 0.5, `p_decision` stays below 50% at any length (item 2).
 5. **Other sources of power** are information outside the record
    ([`fgta_trend_levers.md`](fgta_trend_levers.md)):
    - **A known change date.** A shift at a known date is far easier to tell from wandering than

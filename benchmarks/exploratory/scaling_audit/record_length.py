@@ -13,6 +13,9 @@ Usage: python record_length.py NREP_LEN NREP_TWO OUT_PREFIX WORKERS   (env CELLS
 """
 import os as _os, sys as _sys
 
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    _os.environ.setdefault(_v, "1")  # one BLAS thread per worker process; set before numpy loads
+
 _ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", ".."))
 _sys.path[:0] = [_os.path.join(_ROOT, "src"), _ROOT, _os.path.dirname(__file__)]
 
@@ -28,7 +31,7 @@ from two_slope_trend import trend_test_two_slope
 from validate_estimate_beta import YR
 
 LENGTHS = (10, 15, 20, 30, 40)
-BGRID = np.round(np.arange(0.0, 2.9001, 0.1), 4)
+BGRID = np.round(np.arange(0.0, float(os.environ.get("BMAX", 2.9)) + 1e-4, 0.1), 4)  # env BMAX caps the grid
 HI2 = np.round(np.arange(0.0, 2.8001, 0.4), 4)
 LO2 = np.round(np.arange(0.0, 2.8001, 0.2), 4)
 
@@ -86,12 +89,12 @@ if __name__ == "__main__":
         for k in range(n_len if c["group"] == "len" else n_two):
             todo.append((c, 31_000_000 + 1000 * i + k))
     done = set()
-    if os.path.exists(outp):
+    if os.path.exists(outp) and os.path.getsize(outp) > 0:
         with open(outp) as f:
             done = {int(r["seed"]) for r in csv.DictReader(f)}
     todo = [x for x in todo if x[1] not in done]
     print(f"{len(todo)} tasks", flush=True)
-    t0, header = time.time(), not os.path.exists(outp)
+    t0, header = time.time(), not (os.path.exists(outp) and os.path.getsize(outp) > 0)
     with Pool(workers) as p, open(outp, "a", newline="") as f:
         w = None
         for i, rows in enumerate(p.imap_unordered(one, todo, chunksize=1)):
