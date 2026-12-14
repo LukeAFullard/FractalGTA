@@ -68,10 +68,11 @@ Real nitrate records are not Gaussian: most of the 12 USGS records have strong n
 (dilution dips) and heavy tails. A few dips cost the plain test most of its power: they look
 like white noise, and white noise hides trends (20-yr design, beta 0.5, 1 SD per decade: 72%
 power clean, 10% with dips at 5% of samples). The robust test replaces each point that sits
-more than `ROBUST_K` robust SDs from the median of its four nearest neighbours by that median
-(`_clip`), and calibrates on the trend-free bank with every draw treated the same way, so the
+more than `ROBUST_K` robust SDs from the median of its six nearest neighbours by that median
+(`_clip`, in rounds that leave flagged points out), and calibrates on the trend-free bank with every draw treated the same way, so the
 bound on false trends under the model holds exactly as for the plain test; with Gaussian noise
-it touches about one record in 25 and its power is the plain test's. With dips at 2-5% of
+it treats about 0.03 (white noise) to 0.1 (random walk) points per 20-yr record and its power is
+the plain test's. With dips at 2-5% of
 samples it recovered most of the lost power; dips are outside the model, so its false-trend
 rate there is only measured, not guaranteed: at most about 6% with dips at 5% of samples and
 up to 8% at 10% (docs/fgta_trend_inference.md, study 12).
@@ -87,6 +88,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import time
+import warnings
 from typing import Any
 
 import numpy as np
@@ -420,39 +422,58 @@ class _Calibrated:
 ROBUST_K = 4.0
 
 
-#: the end points' prediction (median of the next four points) is about twice as far off as an
-#: interior one, so their threshold is twice as wide
+#: neighbours on each side used to predict a point (the 2 * _CLIP_HALF nearest in sample order)
+_CLIP_HALF = 3
+#: an end point's prediction (median of the next points on one side) is further off than an
+#: interior one, so its threshold is this many times wider
 _CLIP_END_FACTOR = 2.0
+#: rounds of detection; flagged points are left out of their neighbours' medians in the next
+#: round and every point is re-checked. One round missed dips hidden by a second dip nearby and
+#: pulled good points next to them down ("corrected" them into new dips): at 40 yr that gave
+#: 7.5% false trends with dips at 5% of samples (three rounds: 4.3%; study 12)
+_CLIP_ROUNDS = 5
 
 
-def _clip(Y, t, k, mode="interp"):
+def _clip(Y, t, k):
     """Outlier treatment of the (time-sorted) columns of Y. Each point is predicted by the median of
-    its four nearest neighbours in sample order (two on each side where possible; one outlier
-    among them does not move it), d is the deviation from that prediction and sd is 1.4826
-    times the column's median |d| over interior points. Points with |d| > k sd (2 k sd at the two
-    ends) are treated: mode "interp" puts them on their prediction, "wins" moves them back to the
-    threshold. Returns the treated copy and the mask of treated points."""
+    its 2 _CLIP_HALF nearest neighbours in sample order, leaving out neighbours flagged in the
+    previous round; d is the deviation from that prediction and sd is 1.4826 times the column's
+    median |d| over interior points in the first round. Points with |d| > k sd (_CLIP_END_FACTOR
+    times wider at the two ends) are flagged; the rounds stop when the flags no longer change.
+    Flagged points are put on their prediction. Returns the treated copy and the mask."""
     Y = np.array(Y, dtype=np.float64, copy=True)
     if Y.ndim == 1:
         Y = Y[:, None]
     n = Y.shape[0]
-    mask = np.zeros(Y.shape, dtype=bool)
-    if n < 7:
-        return Y, mask
-    nb = np.empty((n, 4), dtype=int)
+    h = _CLIP_HALF
+    flag = np.zeros(Y.shape, dtype=bool)
+    if n < 2 * h + 3:
+        return Y, flag
+    nb = np.empty((n, 2 * h), dtype=int)
     for i in range(n):
-        lo = min(max(i - 2, 0), n - 5)
-        nb[i] = [j for j in range(lo, lo + 5) if j != i][:4]
-    pred = np.median(Y[nb], axis=1)
-    d = Y - pred
+        lo = min(max(i - h, 0), n - 2 * h - 1)
+        nb[i] = [j for j in range(lo, lo + 2 * h + 1) if j != i]
     fac = np.ones((n, 1))
     fac[[0, -1]] = _CLIP_END_FACTOR
-    sd = 1.4826 * np.median(np.abs(d[2:-2]), axis=0)
-    thr = k * fac * np.where(sd > 0, sd, np.inf)[None, :]
-    bad = np.abs(d) > thr
-    Y[bad] = (pred if mode == "interp" else pred + np.sign(d) * thr)[bad]
-    mask[bad] = True
-    return Y, mask
+    thr = None
+    pred = np.median(Y[nb], axis=1)
+    for _ in range(_CLIP_ROUNDS):
+        if flag.any():
+            vals = np.where(flag[nb], np.nan, Y[nb])
+            with np.errstate(all="ignore"), warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                pm = np.nanmedian(vals, axis=1)
+            pred = np.where(np.isnan(pm), pred, pm)
+        d = Y - pred
+        if thr is None:
+            sd = 1.4826 * np.median(np.abs(d[h:-h]), axis=0)
+            thr = k * fac * np.where(sd > 0, sd, np.inf)[None, :]
+        new = np.abs(d) > thr
+        if np.array_equal(new, flag):
+            break
+        flag = new
+    Y[flag] = pred[flag]
+    return Y, flag
 
 
 #: if, with weights fitted on the N_F_NODES grid, the nugget midpoints force the false-trend rate
