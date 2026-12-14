@@ -11,7 +11,8 @@ s is the share of the wandering carried by flow. `rate` is in SDs of the wanderi
 
 Each record is tested with and without log flow as a linear covariate, by trend_test
 (p_decision, n_boot=499) and uniform_trend_test (caps 2 and 1.5).
-Usage: python flow_uniform.py NREP OUT.csv WORKERS
+Usage: python flow_uniform.py NREP OUT.csv WORKERS [CELL_PREFIX]
+    CELL_PREFIX: run only the cells whose name starts with it
 """
 import os as _os, sys as _sys
 
@@ -98,7 +99,9 @@ def summarise(d, alpha=0.05):
 
 if __name__ == "__main__":
     nrep, outp, workers = int(sys.argv[1]), sys.argv[2], int(sys.argv[3])
-    todo = [(c, 61_000_000 + 1000 * i + k) for i, c in enumerate(cells()) for k in range(nrep)]
+    prefix = sys.argv[4] if len(sys.argv) > 4 else ""
+    todo = [(c, 61_000_000 + 1000 * i + k) for i, c in enumerate(cells()) for k in range(nrep)
+            if c["name"].startswith(prefix)]
     done = set()
     if os.path.exists(outp) and os.path.getsize(outp) > 0:
         done = set(pd.read_csv(outp).seed)
