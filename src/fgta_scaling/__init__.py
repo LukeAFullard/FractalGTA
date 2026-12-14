@@ -5,6 +5,9 @@ Primary API
 - ``trend_test`` -> ``TrendResult``: linear-trend test whose p-values account for uncertain
   persistence (plug-in, beta-integrated and Berger-Boos robust), with the p-value as a function
   of beta.
+- ``uniform_trend_test`` -> ``UniformTrendResult``: linear-trend test whose false-trend rate is
+  at most alpha for every beta up to a cap (default 2) and every nugget fraction, with the
+  tipping-point beta, a slope interval valid over the same set and the smallest detectable trend.
 - ``estimate_beta`` -> ``BetaEstimate``: single-slope beta with a likelihood-ratio interval,
   posterior, and a status saying whether the record determines beta (recommended for beta).
 - ``estimate_scaling`` -> ``ScalingAssessment``: recommended production workflow
@@ -42,6 +45,7 @@ from .regularized_sf import compute_empirical_sf, estimate_regularized_sf
 from .reml_bochner_gp import estimate_reml_bochner_gp
 from .synthetic import make_irregular_mask, simulate_continuous_psd
 from .trend_inference import TrendResult, trend_test
+from .uniform_trend import UniformTrendResult, uniform_trend_test
 from .types import (
     DAYS_PER_YEAR,
     BilinearScalingResult,
@@ -58,6 +62,8 @@ __all__ = [
     "estimate_beta",
     "TrendResult",
     "trend_test",
+    "UniformTrendResult",
+    "uniform_trend_test",
     "KendallCheck",
     "kendall_false_trend_rate",
     "BilinearScalingResult",
