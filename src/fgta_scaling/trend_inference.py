@@ -67,10 +67,13 @@ persistence plus less noise; the REML beta then comes out too low and null serie
 that fit have too little low-frequency wandering. `p_boot` (slope-free fit) rejected 10-18% of
 trend-free series with 65-90% white noise. `p_boot_null` draws the null series from the fit
 with the slope fixed at 0, as recommended for bootstrap tests; a trend-like excursion must
-then be explained as wandering. It rejected 0-6% in every case tested, but it also explains
-part of a real trend as persistence and so has less power (15% against 35% for a 2-SD trend at
-beta 1 in a 12-yr monthly record). `p_decision` uses `p_boot_null` when the fitted nugget
-fraction is at least NOISE_DOMINATED_F (0.2), else `p_boot`.
+then be explained as wandering. It rejected 0-7.5% in nearly every case tested (10.5% for a
+random walk hidden in 82% white noise), but it also explains part of a real trend as
+persistence and so has less power (15% against 35% for a 2-SD trend at beta 1 in a 12-yr
+monthly record). `p_decision` uses `p_boot_null` when the fitted nugget
+fraction is at least NOISE_DOMINATED_F (0.2), else `p_boot`. The switch is not watertight:
+for a random walk hidden in 82-93% white noise `p_decision` rejected 10.5-16% of trend-free
+series (docs/fgta_trend_inference.md, study 10).
 
 Beta cap
 --------
@@ -313,9 +316,9 @@ def trend_test(
         maximum-likelihood fit with the slope fixed at 0 (the null imposed). They agree when
         the persistent wandering dominates the white noise. When the white noise is large, beta
         is poorly identified and is underestimated, and `p_boot` is anti-conservative (10-18%
-        false trends at 5% in simulations with 65-90% white noise); `p_boot_null` stays valid
-        (0-6%) but has less power, because a real trend is then partly explained as
-        persistence. `p_decision` picks `p_boot_null` when the fitted nugget fraction is at
+        false trends at 5% in simulations with 65-90% white noise); `p_boot_null` mostly stays
+        valid (0-7.5%; 10.5% in the worst case found) but has less power, because a real trend
+        is then partly explained as persistence. `p_decision` picks `p_boot_null` when the fitted nugget fraction is at
         least NOISE_DOMINATED_F. For weakly persistent records this costs much power unless
         `beta_grid` is capped, as it is by default (see the module docstring). The same
         simulations, with trends added, give `mdt_test`. The eigendecompositions do not depend

@@ -311,8 +311,10 @@ the sub-sample where they were measured.)
 4. **What did not work:**
    - controls that respond to the same driver on a different timescale;
    - giving each control's slow part its own coefficient.
-5. **A calibration flaw in `trend_test` was found and fixed along the way.** False trends rose
-   to 10–17% when white noise dominated. See study 7 of `fgta_trend_inference.md`.
+5. **A calibration flaw in `trend_test` was found and partly fixed along the way.** False trends
+   rose to 10–17% when white noise dominated; after the fix the worst cases give 10–11%, and a
+   random walk hidden in 82–93% white noise gives 15–16% (studies 7 and 10 of
+   `fgta_trend_inference.md`).
 
 **Untested ideas that follow from these results:**
 - **A known-date step test** with Monte Carlo calibration, built like `trend_test`.

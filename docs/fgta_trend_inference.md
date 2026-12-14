@@ -28,7 +28,7 @@ The trend is a fixed effect in the REML-Bochner model used by `estimate_beta`:
 | `p_plugin` | p-value at the REML beta (the same likelihood as `estimate_beta`) |
 | `p_decision` (`n_boot=499`) | **The recommended decision p-value**: `p_boot_null` if the fitted nugget fraction is at least 0.2 (`diagnostics["noise_dominated"]`), otherwise `p_boot` (study 7). |
 | `p_boot` | Monte Carlo-calibrated p-value. It simulates trend-free series from the fitted model (beta, nugget and the low-frequency random-trend part) and repeats the whole procedure on each, including estimating beta. It is the "how often does wandering like this produce a slope this steep" test. The per-beta eigendecompositions do not depend on the data and are reused, so 499 simulations cost about one fit. Valid when the wandering dominates the white noise; anti-conservative when the white noise is large (study 7). |
-| `p_boot_null` | The same, with the null series drawn from the fit with the slope fixed at 0. Valid in every case tested, with less power (study 7). |
+| `p_boot_null` | The same, with the null series drawn from the fit with the slope fixed at 0. Less power (study 7). False trends 0–7.5% in nearly every case tested, but 10.5% for a random walk hidden in 82% white noise (study 10). |
 | `p_by_beta`, `significant_up_to_beta` | the sensitivity curve, e.g. "significant for any beta up to 1.4" |
 | `slope_per_yr`, `slope_ci95` | trend rate and its interval at the REML beta |
 | `mdt_known_beta`, `mdt_beta_hi`, `mdt_test` | **The smallest trend the record could have detected** (80% power at the 5% level): if beta were known; at the most persistent beta the data allow; and for the Monte Carlo test actually used (`n_boot`). A non-significant result with a large `mdt_test` means the record could not have answered the question (study 8). |
@@ -257,7 +257,8 @@ better: 24% and 15%.
 - **Strong persistence (beta about 1.6).** Even 40 yr gives only about a third power for
   1 SD/decade (the oracle gets 39%). Here a single record cannot separate trends of this size
   from wandering within decades.
-- **Validity holds at every length.** False-trend rates are 0–7% with `p_decision`.
+- **In these worlds false trends stay at 0–7% at every length** with `p_decision`. That is not
+  a guarantee: study 10 finds trend-free worlds where `p_decision` reports 10–16%.
 
 ### 7. When white noise dominates: a calibration flaw and its fix
 
@@ -313,8 +314,9 @@ the other studies, with white noise SD 0.3.)
 
 **What this changes.**
 - **`p_decision` is the decision p-value.** It keeps false trends at or below 7% in all
-  synthetic cells. It reaches about 10% only in model worlds where 65–90% of the monthly
-  variance is white noise.
+  synthetic cells. It reaches about 10% in model worlds where 65–90% of the monthly variance is
+  white noise. Study 10 later found a worse world: a random walk (beta 2) hidden in 82–93% white
+  noise, where it reports 10.5–16%.
 - **The rule cannot catch every bad case.** At f = 0.9 a quarter of records fit with no nugget
   at all and a low beta. They look like weakly persistent series, which no data-based rule can
   tell apart. Where white noise is known to dominate (flashy constituents, monthly grab samples
@@ -535,8 +537,80 @@ Müller & Watson (2015, *Econometrica* 83, 771–811, Lemma 1) give a way to ans
 - The oracle is the GLS t-test at the true beta and nugget.
 - The ceiling reported is the smaller of the bound and the oracle (the oracle is itself a bound).
 
-**Results:** the bound has been computed; the comparison with `trend_test` in the same worlds is
-running.
+**Results** (`emw_summary.txt`). Power in % for `p < 0.05`, 200 records per cell for
+`trend_test` (Monte Carlo SE 2–3.5 points). Each cell: **ceiling** / `p_decision` (oracle).
+
+| beta | rate (SD/decade) | 10 yr | 20 yr | 40 yr |
+|---|---|---|---|---|
+| 0.5 | 0.5 | **11** / 10.5 (32) | **42** / 43 (98) | **99.5** / 78 (100) |
+| 0.5 | 1.0 | **27** / 32.5 (84) | **94.5** / 70.5 (100) | **100** / 93.5 (100) |
+| 1.0 | 0.5 | **7** / 10 (9) | **15** / 15 (24) | **57** / 47.5 (72) |
+| 1.0 | 1.0 | **13** / 11.5 (23) | **36.5** / 33.5 (71) | **94** / 90 (100) |
+| 1.6 | 0.5 | **6** / 4.5 (6.5) | **9** / 10 (9) | **15** / 11 (16) |
+| 1.6 | 1.0 | **8** / 9 (11) | **20** / 15.5 (21) | **35** / 32 (48) |
+
+These are model worlds, not the spectral synthesis of study 6, so the `p_decision` figures
+differ somewhat from study 6's.
+
+**What limits every valid test.** The weighting Λ found by the EMW iteration (the "least
+favourable" nulls) shows which trend-free worlds a valid test must not mistake for a trend:
+- **beta 0.5: a random walk hidden in white noise.** All the weight is on beta 2 with 61–97%
+  white noise. In the beta 0.5 worlds the fitted nugget fraction is 0.94–1.0, and a trend in
+  such a record looks like a random walk that the noise hides. A higher cap can only lower the
+  ceiling (a larger null set); a lower one raises it (below).
+- **beta 1: somewhat stronger persistence than the truth** (beta 1.1–1.8, 35–61% white noise).
+- **beta 1.6: worlds close to the truth** (beta 1.5–1.9, 6–16% white noise). Here the ceiling
+  is within 3 points of the oracle except for 1 SD/decade at 40 yr (35% against 48%): not
+  knowing beta costs little, because the trend itself is hard to see.
+
+**The cap matters for weak persistence only.** With beta capped at 1.5 instead of 2:
+- beta 0.5: 13 / 58 / 100% at 10 / 20 / 40 yr for 0.5 SD/decade (cap 2: 11 / 42 / 99.5), and
+  38 / 99 / 100% for 1 SD/decade (cap 2: 27 / 94.5 / 100);
+- beta 1: within 4 points of cap 2.
+
+The cap is an assumption about the constituent, not something the record can check (study 7).
+
+**How close `trend_test` comes.**
+- **beta 1 and 1.6: within 0–10 points of the ceiling** (largest gap 9.5 points, beta 1,
+  0.5 SD/decade, 40 yr). The low power of study 6 at these betas is the data, not the method: at
+  beta 1 with 20 yr of monthly data, no valid test detects a 1 SD/decade trend more than about
+  37% of the time.
+- **beta 0.5 at 20–40 yr: up to 24 points below the ceiling** (70.5% against 94.5% for
+  1 SD/decade at 20 yr; 78% against 99.5% for 0.5 SD/decade at 40 yr). Here a valid test
+  could have more power.
+- **In a few cells `p_decision` is above the ceiling** (beta 0.5, 1 SD/decade, 10 yr: 32.5%
+  against 27%; beta 1, 0.5 SD/decade, 10 yr: 10% against 7%). Part of that is Monte Carlo noise,
+  but a valid test cannot beat the ceiling, and `p_decision` is not valid everywhere:
+
+**False trends at the least favourable nulls** (trend-free records drawn at every point with
+weight ≥ 0.15; 200 each):
+- At most points: `p_decision` 2.5–8.5%.
+- **A random walk (beta 2) hidden in 82–93% white noise: 10.5% (10 yr), 15–16% (20 yr) and 7.5%
+  (40 yr).** `p_boot` reaches 21% there and `p_boot_null` 10.5%. The fitted beta is 0.75–1.6
+  (median), so the null series drawn from the fit wander too little; in 21–40% of the 10–20-yr
+  records the fitted nugget fraction is below 0.2, and the switch then picks `p_boot`.
+- In the worlds matched to study 6 (no trend): `p_decision` 2–7.5%.
+- The oracle t-test rejects 2.5–8% in the same records, so the Monte Carlo noise of these rates
+  is about ±3 points.
+
+**The EMW test itself.** Its power is within 1 point of the bound in every world, so the bound
+is nearly tight. It is not a usable test as computed here: it is built for each world's own
+beta, nugget and trend size, which a real record does not know, and it is checked for size only
+at the grid points. Off the grid (300 midpoints, 200 draws each) it rejected 0.1–1.7% on
+average, but single points reached 10–12% in the beta 1.6 worlds; a point at exactly 5% would
+show up to about 11% by chance, so its size between grid points is uncertain and a usable
+version needs a finer grid or a margin. It would also have to average over alternatives, and
+would lose some power.
+
+**What this says.**
+- For typical and strong persistence, the low power of monthly records is a property of the
+  data. No valid test can do more than about 10 points better than `trend_test`.
+- For weak persistence a valid test could find more trends at 20–40 yr. `p_decision` mostly
+  follows `p_boot_null` there (the switch fires in 57–67% of these records).
+- `trend_test`'s false-trend rate is not bounded by 5% everywhere. The worst case found is a
+  random walk hidden in mostly white noise (15–16% at 20 yr). For each world a test exists that
+  is valid at every grid null and reaches the ceiling (the EMW test), so the leak is not forced
+  by the data. A usable version of that test is a candidate for the package.
 
 ## Summary: what one record can and cannot tell you
 
@@ -545,9 +619,12 @@ running.
    would report a false trend on a given record (study 9). On 12 USGS nitrate records it was
    30–81%.
 2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_decision`.**
-   - Its false-positive rate is 0–8% in every synthetic case tested where the spectrum follows
-     one power law out to the record length, including records dominated by white noise
-     (studies 6–7).
+   - Its false-positive rate is 0–8% in most synthetic cases tested where the spectrum
+     follows one power law out to the record length, including many dominated by white noise
+     (studies 6–7). It is not bounded by 5% everywhere: 10.5–11% in the worst worlds of study 7,
+     and 15–16% for a random walk hidden in 82–93% white noise in 20-yr records (study 10).
+   - For beta 1 and 1.6 its power is within 0–10 points of the most any valid test could have;
+     for beta 0.5 at 20–40 yr it is up to 24 points below (study 10).
    - **Beta is capped at 2 by default.** Without the cap, weakly persistent records lost about
      half their power: at beta 0.5 and 40 yr a 1 SD/decade trend was found 45% of the time,
      against 92% with the cap, and nothing else changed in the cases tested (study 7). The cap

@@ -33,6 +33,7 @@ Modes:
       (n_boot=199, default grid) on series drawn from the model worlds themselves (rate 0
       included) and, if OUT_PREFIX_ceiling.csv exists, trend-free series at the support points
       (weight >= 0.15) of the least favourable distributions for cap 2
+  python emw_ceiling.py summary OUT_PREFIX            -> OUT_PREFIX_summary.txt (needs ceiling and ours)
 """
 import os as _os, sys as _sys
 
@@ -418,6 +419,53 @@ def ours(nrep, prefix, workers):
     print("ours finished", flush=True)
 
 
+def summary(prefix):
+    ceil = pd.read_csv(prefix + "_ceiling.csv")
+    path = prefix + "_ours.csv.gz" if os.path.exists(prefix + "_ours.csv.gz") else prefix + "_ours.csv"
+    d = pd.read_csv(path)
+    rej = lambda v: (v < ALPHA).mean()
+    out = []
+    pr = out.append
+    pr("EMW (2015) power ceiling vs trend_test in trend_test's own model worlds")
+    pr(f"alpha {ALPHA}; trend_test n_boot=199, default beta grid 0-2; {d.seed.size} series\n")
+    pr("Power (% of records with p < 0.05). ceiling = min(EMW bound, oracle); 'emw test' = power of the")
+    pr("EMW test itself (critical value raised until size <= 5% at every grid point)\n")
+    m = d[(d.kind == "matched") & (d.rate > 0)].groupby(["beta0", "rate", "L"]).agg(
+        n=("seed", "size"), decision=("p_decision", rej), boot=("p_boot", rej), boot_null=("p_boot_null", rej),
+        oracle_mc=("p_oracle", rej), noise_dom=("noise_dom", "mean")).reset_index()
+    rows = []
+    for r in m.itertuples():
+        c2 = ceil[(ceil.beta0 == r.beta0) & (ceil.rate == r.rate) & (ceil.L == r.L) & (ceil.cap == 2.0)].iloc[0]
+        c15 = ceil[(ceil.beta0 == r.beta0) & (ceil.rate == r.rate) & (ceil.L == r.L) & (ceil.cap == 1.5)]
+        # the noncentral t sf underflows to NaN for ncp > 11 (beta0 0.5, 40 yr): the oracle power is 1 there
+        orc = 1.0 if np.isnan(c2.oracle) else c2.oracle
+        rows.append(dict(beta0=r.beta0, rate=r.rate, L=r.L, f0=c2.f0, oracle=orc,
+                         ceil_cap2=min(c2.bound, orc), emw_test_cap2=c2.emw_power,
+                         ceil_cap15=(min(c15.bound.iloc[0], orc) if len(c15) else np.nan),
+                         p_decision=r.decision, p_boot=r.boot, p_boot_null=r.boot_null, n=r.n,
+                         share_noise_dom=r.noise_dom))
+    pr(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    pr("\nFalse trends in the matched worlds (rate 0):\n")
+    z = d[(d.kind == "matched") & (d.rate == 0)].groupby(["beta0", "L", "f0"]).agg(
+        n=("seed", "size"), p_decision=("p_decision", rej), p_boot=("p_boot", rej),
+        p_boot_null=("p_boot_null", rej), oracle=("p_oracle", rej)).reset_index()
+    pr(z.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    pr("\nLeast favourable distributions (cap 2), weight >= 0.15, and the size of the EMW test off the grid:\n")
+    for r in ceil[ceil.cap == 2.0].itertuples():
+        pts = [x for x in r.lfd.split(";") if float(x.split(":")[1]) >= 0.15]
+        pr(f"beta0 {r.beta0} rate {r.rate} L {r.L}: {'; '.join(pts)}   off-grid size mean {r.chk_mean_size:.3f} max {r.chk_max_size:.3f}")
+    pr("\nFalse trends of trend_test at the LFD support points (beta, f), trend-free:\n")
+    lf = d[d.kind == "lfd"].groupby(["beta0", "f0", "L"]).agg(
+        n=("seed", "size"), p_decision=("p_decision", rej), p_boot=("p_boot", rej),
+        p_boot_null=("p_boot_null", rej), oracle=("p_oracle", rej), share_noise_dom=("noise_dom", "mean"),
+        beta_hat_median=("beta_hat", "median")).reset_index().rename(columns={"beta0": "beta"})
+    pr(lf.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    txt = "\n".join(out) + "\n"
+    with open(prefix + "_summary.txt", "w") as f:
+        f.write(txt)
+    print(txt)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "calib":
@@ -426,3 +474,5 @@ if __name__ == "__main__":
         ceiling(sys.argv[2], int(sys.argv[3]))
     elif mode == "ours":
         ours(int(sys.argv[2]), sys.argv[3], int(sys.argv[4]))
+    elif mode == "summary":
+        summary(sys.argv[2])
