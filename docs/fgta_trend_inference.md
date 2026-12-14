@@ -846,7 +846,7 @@ Rejections at 5%, without → with log flow as a covariate:
 | convex C–Q, 1 SD/decade | 14 → 52% | 10 → 43% | 10 → 43% | 3.5 → 2.6 |
 | flow beta 0.5, 1 SD/decade | 14 → 24% | 14 → 14% | 24 → 29% | 2.9 → 2.5 |
 | s 0.3, 1 SD/decade | 24 → 33% | 10 → 29% | 24 → 33% | 4.6 → 4.2 |
-| flow trending, concentration not (apart from flow) | FLOWTREND |
+| flow trending 1 SD/decade, concentration only through flow (100 records) | 4 → 6% | 1 → 4% | 4 → 6% | 3.7 → 2.6 |
 
 - In the six trend-free cells all three tests rejected 0–14% of records (at most 3 of 21; the
   binomial noise at 21 records), with or without flow.
@@ -854,7 +854,9 @@ Rejections at 5%, without → with log flow as a covariate:
   persistent (residual beta 1: 0% → 43% at cap 2). Then the smallest detectable trend halves.
 - It does not help when flow wandering is short-term (flow beta 0.5), as in study 3.
 - With flow trending, the flow-adjusted test asks a different question: is there a trend beyond
-  what flow explains? Here there was none, and the flow-adjusted test FLOWTRENDSENTENCE
+  what flow explains? Here there was none, and the flow-adjusted tests rejected 4–6% of 100
+  records: the earlier 3 of 20 was noise. Without flow the flow-driven trend was rarely found
+  (1–4%).
 
 **The 12 USGS records** (`usgs_uniform.py`, `usgs_uniform.csv`; 20-yr windows, log10 nitrate;
 plain, `robust=True`, and the old rejection `robust="reject"`):
