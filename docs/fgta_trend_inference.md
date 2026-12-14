@@ -65,7 +65,7 @@ Raw outputs and tables are in `benchmarks/exploratory/scaling_audit/`:
 - `uniform_grid_L*`, `uniform_refine_L*`, `uniform_wap_L*`, `uniform_worlds_s*`,
   `uniform_villain.csv`, `uniform_confirm_L20.csv` (study 11);
 - `robust_grid_L*`, `robust_refine_L*`, `robust_contam_L*`, `flow_uniform.csv.gz`,
-  `usgs_uniform.csv`, `usgs_nongaussian.csv` (study 12);
+  `usgs_uniform.csv`, `usgs_nongaussian.csv`, `usgs_transform_*.csv` (study 12);
 - `uniform_summary.txt`: the tables of studies 11 and 12 (`uniform_summary.py`).
 
 ### 1. Classical tests are invalid for persistent series
@@ -874,11 +874,28 @@ plain, `robust=True`, and the old rejection `robust="reject"`):
 - **Flow** (on the months with a flow measurement) lowered the detectable trend at most sites
   (01646580 2.2 → 1.6, 04193500 2.0 → 1.6), but raised it at 05465500 (1.6 → 2.6).
 
+**Two further checks on the records** (`usgs_transform.py`, `usgs_transform_diag.csv`,
+`usgs_transform_sqrt.csv`):
+- **Much of the skew comes from the log scale.** On the square-root scale most records'
+  residuals are close to Gaussian (05465500: skewness −1.36 and kurtosis 6.4 on log10, 0.00 and
+  0.4 on square root; 06934500: −3.3 and 16 against −0.5 and 2.3). The log scale stretches
+  low values into dips. 01434025 and 11447650 stay heavy-tailed on every scale.
+- **But the square-root scale gives no more power.** `robust=True` treated fewer points (0–5
+  per record against 0–15 on log10), yet the smallest detectable trend was the same or larger
+  than with log10 and `robust=True` (05465500: 2.7 against 1.9 SD/decade; 06805500: 1.9 against
+  1.1), and no record became significant. Log10 with `robust=True` stays the choice. (A trend
+  on the square-root scale is also a different quantity: absolute, not relative, change.)
+- **Seasonal variance is not constant.** In 10 of 12 records the residual variance of the
+  noisiest quarter is 4–20 times that of the quietest (p ≤ 0.04 against simulation from the
+  fitted model, which has the same variance all year). The test does not use this. A model
+  with a seasonal nugget could weight the quiet season more; it has not been built.
+
 **Conclusions.**
 - Use `robust=True`. It costs nothing when the noise is Gaussian, it keeps the guarantee under
   the model, and on records with dips at 2–5% of samples it recovers most of the power the dips
   remove, with at most 5% false trends in the cases tested.
 - It does not handle dips at 10% of samples in 40-yr records dominated by white noise (7.6%).
+- Unused so far: the seasonal pattern of the noise variance (a large effect in 10 of 12 records).
 - Flow adjustment is worth trying when flow is persistent. Check `diagnostics["cap_curve_consistent"]`
   and `ci_empty` on every record: a significant p without a consistent cap curve is not a trend.
 

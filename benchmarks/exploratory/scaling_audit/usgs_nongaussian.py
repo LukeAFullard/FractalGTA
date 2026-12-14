@@ -48,29 +48,34 @@ def resid(ws, e, f, c, z):
     Pd = np.sqrt(np.einsum("ij,ij->i", ws.Q @ np.linalg.inv(V), ws.Q))
     return R / Pd, V
 
-ddir = sys.argv[1]; rows = []
-for i, p in enumerate(sorted(p for p in glob.glob(os.path.join(ddir, "USGS-*.csv")) if not p.endswith(".si_q.csv"))):
-    site, w = UC.load_site(p, 20)
-    if w is None: continue
-    t, y = w.t.values, np.log10(w["no3"].values.astype(float))
-    ws = _build_workspace(t, y, harmonics=2, period=365.25, include_trend=False, covariates=None, f_cut_day=0.5,
-                          max_resolved_modes=int(np.clip(2.6 * t.size + 150, 520, 1400)))
-    x = ws.Q.T @ (t - t.mean()); z = ws.Q.T @ y
-    _, b, f, bh, e = fit(ws, x, z)
-    z0 = z - bh * x
-    c = (1 - f) * e["tail"]
-    r, V = resid(ws, e, f, c, z0)
-    obs = stats_of(r)
-    L = np.linalg.cholesky(V); g = np.random.default_rng(i); sims = []
-    for _ in range(400):
-        zs = L @ g.standard_normal(ws.m)
-        # same pipeline: refit slope at the same (beta, f)
-        Vi_x = np.linalg.solve(V, x); bs = (Vi_x @ zs) / (Vi_x @ x)
-        rs, _ = resid(ws, e, f, c, zs - bs * x); sims.append(stats_of(rs))
-    S = pd.DataFrame(sims)
-    row = dict(site=site, n=t.size, beta=b, f=round(f, 3))
-    for k, v in obs.items():
-        row[k] = round(v, 3)
-        row[f"p_{k}"] = round(float(np.mean(np.abs(S[k] - S[k].mean()) >= abs(v - S[k].mean()))), 3)
-    rows.append(row); print(row, flush=True)
-pd.DataFrame(rows).to_csv(sys.argv[2], index=False)
+def main(ddir, outp):
+    rows = []
+    for i, p in enumerate(sorted(p for p in glob.glob(os.path.join(ddir, "USGS-*.csv")) if not p.endswith(".si_q.csv"))):
+        site, w = UC.load_site(p, 20)
+        if w is None: continue
+        t, y = w.t.values, np.log10(w["no3"].values.astype(float))
+        ws = _build_workspace(t, y, harmonics=2, period=365.25, include_trend=False, covariates=None, f_cut_day=0.5,
+                              max_resolved_modes=int(np.clip(2.6 * t.size + 150, 520, 1400)))
+        x = ws.Q.T @ (t - t.mean()); z = ws.Q.T @ y
+        _, b, f, bh, e = fit(ws, x, z)
+        z0 = z - bh * x
+        c = (1 - f) * e["tail"]
+        r, V = resid(ws, e, f, c, z0)
+        obs = stats_of(r)
+        L = np.linalg.cholesky(V); g = np.random.default_rng(i); sims = []
+        for _ in range(400):
+            zs = L @ g.standard_normal(ws.m)
+            # same pipeline: refit slope at the same (beta, f)
+            Vi_x = np.linalg.solve(V, x); bs = (Vi_x @ zs) / (Vi_x @ x)
+            rs, _ = resid(ws, e, f, c, zs - bs * x); sims.append(stats_of(rs))
+        S = pd.DataFrame(sims)
+        row = dict(site=site, n=t.size, beta=b, f=round(f, 3))
+        for k, v in obs.items():
+            row[k] = round(v, 3)
+            row[f"p_{k}"] = round(float(np.mean(np.abs(S[k] - S[k].mean()) >= abs(v - S[k].mean()))), 3)
+        rows.append(row); print(row, flush=True)
+    pd.DataFrame(rows).to_csv(outp, index=False)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
