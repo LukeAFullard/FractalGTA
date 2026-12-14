@@ -395,8 +395,53 @@ would detect with 80% probability at the 5% level (`mdt_power`, `alpha`):
 The power curve behind `mdt_test` is in `diagnostics["power_curve"]`. It reuses the Monte Carlo
 draws of `p_boot` (a slope only shifts the projected data linearly), so it adds little time.
 
-**Validation** (`mdt_validate.py`): being re-run after a units fix to the power curve (the
-slopes added to the Monte Carlo series were not scaled by the fitted noise level).
+**Validation** (`mdt_validate.py`, `mdt_validate_100rep.*`). These are the study 6 records, with
+default settings and 100 per cell. For each record, the power its own curve predicts at the true
+slope was averaged over the 100 records. That average was then compared with how often the test
+actually found the trend.
+
+| beta | rate (SD/decade) | predicted / found, 10 yr | 20 yr | 40 yr |
+|---|---|---|---|---|
+| 0.5 | 0.5 | 17 / 11% | 43 / 43% | 77 / 72% |
+| 0.5 | 1.0 | 32 / 39% | 71 / 69% | 90 / 90% |
+| 1.0 | 0.5 | 10 / 4% | 16 / 9% | 47 / 46% |
+| 1.0 | 1.0 | 19 / 13% | 40 / 35% | 82 / 85% |
+| 1.6 | 0.5 | 8 / 5% | 10 / 6% | 15 / 10% |
+| 1.6 | 1.0 | 12 / 6% | 21 / 17% | 42 / 35% |
+
+With no trend the curves predict 4–7% at slope 0, against 0–7% found.
+
+**What a trend-free record reports** (medians over the no-trend cells, in SD of natural
+variability per decade):
+
+| beta | `mdt_known_beta`, 10 / 20 / 40 yr | `mdt_beta_hi` | `mdt_test` |
+|---|---|---|---|
+| 0.5 | 1.0 / 0.35 / 0.13 | 1.0 / 0.37 / 0.14 | 1.9 / 0.68 / 0.23 |
+| 1.0 | 2.7 / 1.3 / 0.56 | 5.0 / 2.9 / 1.3 | 5.4 / 2.0 / 0.71 |
+| 1.6 | 4.0 / 2.5 / 1.5 | 5.9 / 4.3 / 2.6 | 6.7 / 3.5 / 1.9 |
+
+**What the validation says.**
+- `mdt_test` is roughly right. The predicted power is within 7 points of what was found in every
+  cell but one (beta 0.5, 15 yr, 1 SD/decade: 9 points too cautious). It leans optimistic, by
+  3–7 points in 11 of the 12 trend cells shown, so the reported detectable trend is somewhat too
+  small. Treat it as a lower estimate.
+- The test's detectable trend is 1.2–2 times the textbook value `mdt_known_beta`. That is the
+  cost of not knowing beta and the nugget.
+- At beta ≥ 1 and 20–40 yr, `mdt_beta_hi` is above `mdt_test`, so it is a cautious upper value
+  there; at 10 yr it is below.
+  At beta 0.5 it equals `mdt_known_beta`: the records there are fitted as mostly white noise,
+  where beta hardly changes the slope's standard error.
+- At beta 0.5, 1–39% of records with a trend reported `mdt_test = inf`: their power did not
+  reach 80% within 15 standard errors. These are records where the null-restricted calibration
+  explains the trend as a random walk (study 7). The share is under 5% in the other cells.
+- Example: a trend-free 20-yr monthly record at beta 1 reports that it would detect a trend of
+  about 2 SD per decade, and with 40 yr about 0.7 SD per decade.
+- The first run of this validation had a units error in the power curve (the slopes added to
+  the Monte Carlo series were not scaled by the fitted noise level). It went unnoticed because
+  these simulated series have a scale near 1. It was found on a USGS record with log10 SD 0.14,
+  where the power never rose. A unit test now checks that rescaling y rescales the detectable
+  trends and leaves the power curve unchanged.
+
 
 ### 9. What would Mann–Kendall or Seasonal Kendall say about this record?
 
