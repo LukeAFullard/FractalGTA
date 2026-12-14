@@ -62,6 +62,20 @@ other than a trend: outliers, skewed or heavy-tailed noise, steps. On one USGS n
 slope of about 0, and nothing was significant once outliers were removed. `summary()` flags both
 signs.
 
+Outlier-resistant version (robust=True)
+---------------------------------------
+Real nitrate records are not Gaussian: most of the 12 USGS records have strong negative skew
+(dilution dips) and heavy tails. A few dips cost the plain test most of its power: they look
+like white noise, and white noise hides trends (20-yr design, beta 0.5, 1 SD per decade: 72%
+power clean, 10% with dips at 5% of samples). The robust test replaces each point that sits
+more than `ROBUST_K` robust SDs from the median of its four nearest neighbours by that median
+(`_clip`), and calibrates on the trend-free bank with every draw treated the same way, so the
+bound on false trends under the model holds exactly as for the plain test; with Gaussian noise
+it touches about one record in 25 and its power is the plain test's. With dips at 2-5% of
+samples it recovered most of the lost power; dips are outside the model, so its false-trend
+rate there is only measured, not guaranteed: at most about 6% with dips at 5% of samples and
+up to 8% at 10% (docs/fgta_trend_inference.md, study 12).
+
 Slope interval and smallest detectable trend
 --------------------------------------------
 The same test applied to z - s0 x tests "slope = s0", so inverting it gives a slope interval
