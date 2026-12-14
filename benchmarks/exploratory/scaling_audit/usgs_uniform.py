@@ -3,8 +3,9 @@
 The records of usgs_controls.py / usgs_kendall.py (20-yr windows, one sample per calendar month,
 log10 nitrate). Flow is the instantaneous discharge measured with the sample (00061), log10; it is
 missing on some sample days, so the flow comparison uses the months that have it, and the test
-without flow is repeated on exactly those months. For each: uniform_trend_test (cap 2, tipping
-curve), and trend_test's decision p-value for comparison. Slopes and detectable trends are in SD of
+without flow is repeated on exactly those months. For each, without and with outlier removal
+(robust): uniform_trend_test (cap 2, tipping curve, misfit flags), and trend_test's decision
+p-value for comparison. Slopes and detectable trends are in SD of
 the log10 series per decade.
 
 Usage:
@@ -24,11 +25,13 @@ import usgs_controls as U  # also puts the package source on sys.path
 from fgta_scaling import trend_test, uniform_trend_test
 
 
-def run(site, label, t, y, cov, seed):
+def run(site, label, t, y, cov, seed, robust):
     sd = float(np.std(y))
-    u = uniform_trend_test(t, y, covariates=cov, random_state=seed)
-    r = trend_test(t, y, covariates=cov, n_boot=499, random_state=seed + 1)
-    return dict(site=site, subset=label, flow=cov is not None, n=t.size, sd_log10=sd,
+    u = uniform_trend_test(t, y, covariates=cov, robust=robust, random_state=seed)
+    r = trend_test(t, y, covariates=cov, n_boot=499, robust=robust, random_state=seed + 1)
+    return dict(site=site, subset=label, flow=cov is not None, robust=robust, n=t.size,
+                n_used=u.n_obs, sd_log10=sd, cap_consistent=u.diagnostics["cap_curve_consistent"],
+                ci_empty=u.diagnostics["ci_empty"],
                 beta_hat=u.beta_mle, f_hat=u.nugget_fraction, p_uniform=u.p_value,
                 beta_tipping=u.beta_tipping, **{f"p_cap{c}": p for c, p in u.p_by_cap.items()},
                 slope_sd_dec=10 * u.slope_per_yr / sd, ci_lo_sd_dec=10 * u.slope_ci[0] / sd,
@@ -46,13 +49,14 @@ if __name__ == "__main__":
         if w is None:
             continue
         t, y = w.t.values, np.log10(w["no3"].values.astype(float))
-        rows.append(run(site, "all", t, y, None, 7000 + i))
         q = w["q"].values.astype(float)
         ok = np.isfinite(q) & (q > 0)
-        if ok.sum() >= 0.6 * t.size:
-            lq = np.log10(q[ok])
-            rows.append(run(site, "with_q", t[ok], y[ok], None, 7100 + i))
-            rows.append(run(site, "with_q", t[ok], y[ok], lq[:, None], 7200 + i))
+        for rob in (False, True):
+            rows.append(run(site, "all", t, y, None, 7000 + i, rob))
+            if ok.sum() >= 0.6 * t.size:
+                lq = np.log10(q[ok])
+                rows.append(run(site, "with_q", t[ok], y[ok], None, 7100 + i, rob))
+                rows.append(run(site, "with_q", t[ok], y[ok], lq[:, None], 7200 + i, rob))
         print(site, len(rows), flush=True)
     d = pd.DataFrame(rows)
     d.to_csv(outp, index=False)

@@ -45,9 +45,22 @@ Tipping-point beta
 ------------------
 The cap beta_max is an assumption about the constituent that the record cannot check, and it
 matters most for weakly persistent records. The same machinery is run with caps from
-beta_max down to 0.8 (`TIPPING_CAPS`), each with its own least favourable weights. `beta_tipping` is the largest cap at which the trend is significant: "the
-trend is significant unless beta can be as high as ..." Each cap's test is valid for its own null
-set; read the curve as a sensitivity analysis, and decide with the cap chosen in advance.
+beta_max down to 0.8 (`TIPPING_CAPS`), each with its own least favourable weights.
+`beta_tipping` is the largest cap such that the trend is significant at that cap and at every
+lower cap tried: "the trend is significant unless beta can be as high as ..." Each cap's test is
+valid for its own null set; read the curve as a sensitivity analysis, and decide with the cap
+chosen in advance.
+
+Warning signs of a record the model does not describe
+-----------------------------------------------------
+For a trend the evidence can only weaken as the cap rises (more persistence explains more of it).
+Each cap has its own test, so the curve is not exactly monotone, but a record that is significant
+at a cap and clearly not at a lower one (`diagnostics["cap_curve_consistent"]` False), or whose
+slope interval is empty (no slope makes it look like any null), is being rejected for something
+other than a trend: outliers, skewed or heavy-tailed noise, steps. On one USGS nitrate record
+(skewness -1.2, 16% of points beyond 3 MAD) p was 0.03 at cap 1.4 and 0.88 at cap 1.0 with a
+slope of about 0, and nothing was significant once outliers were removed. `summary()` flags both
+signs.
 
 Slope interval and smallest detectable trend
 --------------------------------------------
@@ -141,9 +154,15 @@ class UniformTrendResult:
             f" {100 * (1 - self.alpha):.0f}% interval valid for any beta <= {self.beta_max:g}: [{ci[0]:+.4g}, {ci[1]:+.4g}]",
         ]
         if self.beta_tipping is None:
-            lines.append("  not significant at any cap tried")
+            lines.append("  not significant at every cap tried")
         else:
             lines.append(f"  significant for every cap tried up to beta = {self.beta_tipping:g} (tipping point)")
+        if not self.diagnostics.get("cap_curve_consistent", True):
+            lines.append("  WARNING: significant at some cap but not at a lower one; the rejection is probably not a "
+                         "trend (outliers, skewed noise, steps?). Check the record; try robust=True.")
+        if self.diagnostics.get("ci_empty", False):
+            lines.append("  WARNING: the slope interval is empty: no slope makes this record look like the model. "
+                         "Treat the p-value as a misfit signal, not a trend.")
         if self.mdt is not None:
             lines.append(f"  smallest trend detected with {self.mdt_power:.0%} power at the fitted model: {self.mdt:.4g} per yr")
         return "\n".join(lines)
@@ -478,7 +497,8 @@ def uniform_trend_test(
         diagnostics["rejected_index"]. The removal depends on y, so the guarantee then rests on
         the removed points being errors rather than part of the wandering.
     random_state : int or Generator, optional
-        Seed for the trend-free draws.
+        Seed for the trend-free draws. Different seeds give slightly different (each valid)
+        tests; a p-value near alpha can move across it. Fix the seed before looking at the data.
 
     Returns
     -------
@@ -517,8 +537,11 @@ def uniform_trend_test(
     p_by_cap = {c: prep.caps[c]["cal"].p(float(prep.stat(Q1, B1, c)[0])) for c in prep.caps}
     main = prep.caps[round(float(beta_max), 4)]
     p_value = p_by_cap[round(float(beta_max), 4)]
-    sig_caps = [c for c, p in p_by_cap.items() if p <= alpha]
-    beta_tipping = max(sig_caps) if sig_caps else None
+    caps_up = sorted(p_by_cap)
+    sig = [p_by_cap[c] <= alpha for c in caps_up]
+    n_lead = next((k for k, v in enumerate(sig) if not v), len(sig))
+    beta_tipping = caps_up[n_lead - 1] if n_lead > 0 else None
+    cap_curve_consistent = not any(sig[n_lead:])
 
     # REML fit (slope free) over the node grid in beta and a fine nugget grid, for the slope estimate
     fn = special.expit(np.linspace(special.logit(F_MIN), special.logit(F_MAX), 241))
@@ -569,6 +592,8 @@ def uniform_trend_test(
         diagnostics={
             "critical_value": cv,
             "lfd_grid": {c: v["grid"] for c, v in prep.caps.items()},
+            "cap_curve_consistent": bool(cap_curve_consistent),
+            "ci_empty": bool(np.isnan(ci[0])),
             "n_draws": int(eng.N),
             "n_contrasts": int(eng.m),
             "rejected_index": rejected,

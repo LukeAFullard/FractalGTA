@@ -39,7 +39,7 @@ def power():
     w = pd.concat([rd(f) for f in sorted(os.listdir(HERE)) if f.startswith("uniform_worlds_s")])
     nseed = w.seed.nunique()
     c = rd("emw_ceiling.csv")
-    c["ceiling"] = np.minimum(c.bound, c.oracle)
+    c["ceiling"] = np.fmin(c.bound, c.oracle)
     o = rd("emw_ours.csv.gz")
     o = o[o.kind == "matched"]
     pdec = o.groupby(["beta0", "L", "rate"]).p_decision.apply(lambda s: float((s < 0.05).mean())).rename("p_decision")

@@ -610,7 +610,139 @@ would lose some power.
 - `trend_test`'s false-trend rate is not bounded by 5% everywhere. The worst case found is a
   random walk hidden in mostly white noise (15–16% at 20 yr). For each world a test exists that
   is valid at every grid null and reaches the ceiling (the EMW test), so the leak is not forced
-  by the data. A usable version of that test is a candidate for the package.
+  by the data. A usable version is `uniform_trend_test` (study 11).
+
+### 11. A test valid for every beta and nugget: `uniform_trend_test`
+
+Study 10 showed that `p_decision` is not valid everywhere and that, for each world, a test exists
+that is. `uniform_trend_test` is one such test that works for any record: it does not need to
+know the world.
+
+```python
+from fgta_scaling import uniform_trend_test
+r = uniform_trend_test(t_days, log_conc, random_state=0)       # beta capped at 2
+print(r.summary())
+r.p_value, r.beta_tipping, r.p_by_cap, r.slope_ci, r.mdt
+```
+
+**How it works** (details in the module docstring).
+- **Scale-free.** It uses only the direction of the de-seasonalised record, so the units of y
+  and the variance drop out. Under the model every density it needs is in closed form.
+- **The alternative** is an average over trends of 0.5, 1 and 2 SD of the series per decade,
+  beta uniform on [0, cap] and the nugget fraction uniform on [0, 1].
+- **The null** is every beta in [0, cap] with every nugget fraction. The test weights the null
+  worlds that are hardest to tell from a trend ("least favourable", Elliott, Müller & Watson
+  2015). The weights are fitted by their iteration on 50,000 trend-free draws over 27 beta values
+  × 16 nugget fractions.
+- **Calibration** is on an independent bank of 50,000 draws over the same betas and 31 nugget
+  fractions (the 16 and their midpoints). The critical value is the smallest one at which the
+  false-trend rate is at most 5% at every one of these 837 points. The p-value is the largest
+  over the points of the probability of a statistic at least as large as the record's.
+- **Tipping point.** The same is done for caps 1.8, 1.6, …, 0.8. `beta_tipping` is the largest
+  cap at which the trend is significant at that cap and at every lower cap tried.
+- **Slope interval** by inverting the test: it holds for every beta up to the cap and every
+  nugget. `mdt` is the smallest trend the test detects with 80% power at the fitted beta and
+  nugget.
+- Everything except the final statistic depends only on the sampling times and covariates, not
+  on y.
+
+**What did not work on the way** (each found by the simulations below, then fixed):
+- **Fitting the weights and calibrating on the same draws:** the weights adapt to that bank's
+  noise. The true false-trend rate reached 7.1–7.5% at single points of a 20-yr record. Hence
+  the independent calibration bank.
+- **Calibrating on the 16 nugget values only:** at 40 yr, beta 2 and little white noise
+  (nugget 0.012–0.1), the rate was 4.2% at the 16 values and 5.4–6.2% between them (10,000
+  series each). Long records tell neighbouring nugget values apart sharply. Hence the 31-value
+  calibration grid.
+- **Fitting the weights on 31 nugget values at every length:** valid, but it cost 3–11 points
+  of power at 20 yr (beta 0.5, 0.5 SD/decade: 14% against 25%). Hence the weights are fitted on
+  16 values. They are refitted on 31 only when the in-between points force the 16 below 4%. In
+  these designs that happened at 40 yr, not at 10–20 yr.
+
+**Validity** (`uniform_validate.py`, `uniform_summary.txt`). The records were drawn from the
+test's own model, on study 10's sampling designs, with cap 2:
+- **2,501 null points per length:** beta 0–2 in steps of 0.05 × 61 nugget fractions (the
+  calibration grid and the points halfway between). 1,000 trend-free series at each; then the
+  40 points with the highest rate re-run with 10,000 fresh series.
+
+| record | mean rate | highest of 2,501 (1,000 series) | highest of the 40 re-run (10,000 series) |
+|---|---|---|---|
+| 10 yr | 2.6% | 5.7% | **5.0%** |
+| 20 yr | 2.0% | 5.9% | **5.4%**; 4.7% with 40,000 more series |
+| 40 yr | 1.1% | 4.7% | **3.9%** |
+
+  The highest of 2,501 rates of 1,000 series each is expected to reach about 7% even if every
+  true rate were 5%. The re-runs remove that selection effect except for the largest of 40
+  (about +0.4 points), which is why the worst 20-yr point was run again.
+- **The least favourable nulls of study 10** (where `p_decision` was tested, 10,000 series each):
+  2.0–4.4%. A random walk hidden in 82–93% white noise gives 3.5–4.4% at 20 yr, where
+  `p_decision` gave 15–16%.
+
+**Power** in the worlds of study 10 (3 test constructions × 2,000 series per cell). Each cell:
+**uniform test** / ceiling / `p_decision`, %:
+
+| beta | SD/decade | 10 yr | 20 yr | 40 yr |
+|---|---|---|---|---|
+| 0.5 | 0.5 | **5.7** / 11 / 10.5 | **19.7** / 42 / 43 | **88.5** / 99.5 / 78 |
+| 0.5 | 1.0 | **12** / 27 / 32.5 | **70.7** / 94.5 / 70.5 | **100** / 100 / 93.5 |
+| 1.0 | 0.5 | **3.9** / 7 / 10 | **9.4** / 15 / 15 | **35.4** / 57 / 47.5 |
+| 1.0 | 1.0 | **6.6** / 13 / 11.5 | **26.7** / 36.5 / 33.5 | **81.8** / 94 / 90 |
+| 1.6 | 0.5 | **4.9** / 6 / 4.5 | **6.0** / 9 / 10 | **7.4** / 15 / 11 |
+| 1.6 | 1.0 | **6.3** / 8 / 9 | **11.1** / 20 / 15.5 | **23.9** / 35 / 32 |
+
+False trends in the same worlds without a trend: 0.3–4.1% (`p_decision` 2–7.5%).
+
+**The construction is random.** The trend-free draws behind the weights and the critical value
+are random, so two constructions (`random_state`) give slightly different tests:
+- Power differed between the 3 constructions by 1 point (SD) in a typical cell, and by up to
+  3 points at beta 0.5 (16–22% at 0.5 SD/decade, 20 yr).
+- Each construction is valid.
+- A record's p-value near 0.05 can move across 0.05 with the seed. Fix `random_state` before
+  looking at the data, and report it.
+
+**With the cap at 1.5** (`p_by_cap[1.5]`), in %:
+- beta 0.5, 0.5 SD/decade: 10 / 48.8 / 99.8 at 10 / 20 / 40 yr. The ceiling at that cap is
+  13 / 58 / 100.
+- beta 0.5, 1 SD/decade: 27 / 96.7 / 100.
+- beta 1, 1 SD/decade: 8.5 / 32.4 / 90.3. The ceiling is 13 / 38 / 97.
+
+**How far from the best possible.**
+- **Against the per-world ceilings: 0–24 points below.** The gaps are largest at beta 0.5 for
+  20 yr (22–24 points) and beta 1 for 40 yr (12–21). Each ceiling belongs to a test built for
+  that one world. One test for all worlds cannot reach every ceiling at once.
+- **Against the bound for the test's own target (EMW Lemma 1):** the alternatives it averages
+  over (`uniform_wap.py`, 8,000 draws, SE 0.3–0.6 points):
+
+  | record | test | bound |
+  |---|---|---|
+  | 10 yr | 10.5% | 12.4% |
+  | 20 yr | 30.1% | 32.5% |
+  | 40 yr | 52.0% | 59.5% |
+
+  With twice the draws, 40 yr gives 54.0% against 58.6%. The 40-yr gap is partly Monte Carlo
+  noise in the weights, which more draws (`n_per_node`) reduce at the cost of time.
+- **Against `p_decision`.**
+  - **Ahead** for beta 0.5 at 40 yr: 88.5% against 78%, and 100% against 93.5%.
+  - **Level** for beta 0.5 at 1 SD/decade, 20 yr.
+  - **Behind** everywhere else:
+    - by 0–7 points at beta 1 and 1.6 for 10–20 yr;
+    - by 4–12 points at beta 1 and 1.6 for 40 yr;
+    - by 5–23 points at beta 0.5 for 10–20 yr (12% against 32.5% at 1 SD/decade, 10 yr).
+
+  Part of `p_decision`'s extra power is its invalidity: 15–16% false trends at the worst nulls.
+
+**Warning signs.** Each cap has its own test, so p need not be monotone in the cap. A record that
+is significant at one cap and clearly not at a lower one, or whose slope interval is empty, is
+being rejected for something that is not a trend. `summary()` flags both (`diagnostics`
+`cap_curve_consistent`, `ci_empty`). On one USGS nitrate record (04193500; skewness −1.2, 16% of
+points beyond 3 MAD):
+- p was 0.70 / 0.08 / 0.03 / 0.41 / 0.88 at caps 2 / 1.6 / 1.4 / 1.2 / 1.0, with a slope of
+  −0.01 SD/decade;
+- with `robust=True`, nothing was significant (smallest p 0.06).
+
+The model is Gaussian; skewed, outlier-prone records break it (study 12).
+
+<!-- study 12 -->
 
 ## Summary: what one record can and cannot tell you
 

@@ -63,6 +63,8 @@ def test_detects_strong_trend_and_reports_tipping_point():
     assert r.p_value < 0.01 and r.significant
     assert r.beta_tipping == 2.0
     assert r.slope_ci[0] > 0
+    assert r.diagnostics["cap_curve_consistent"] and not r.diagnostics["ci_empty"]
+    assert "WARNING" not in r.summary()
     # a trend-free random walk: not significant with beta up to 2
     t2, y2 = _record(12, 4, rw=0.5)
     r2 = uniform_trend_test(t2, y2, n_per_node=20, tipping=False, random_state=1)
