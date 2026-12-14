@@ -31,6 +31,8 @@ The trend is a fixed effect in the REML-Bochner model used by `estimate_beta`:
 | `p_boot_null` | The same, with the null series drawn from the fit with the slope fixed at 0. Valid in every case tested, with less power (study 7). |
 | `p_by_beta`, `significant_up_to_beta` | the sensitivity curve, e.g. "significant for any beta up to 1.4" |
 | `slope_per_yr`, `slope_ci95` | trend rate and its interval at the REML beta |
+| `mdt_known_beta`, `mdt_beta_hi`, `mdt_test` | **The smallest trend the record could have detected** (80% power at the 5% level): if beta were known; at the most persistent beta the data allow; and for the Monte Carlo test actually used (`n_boot`). A non-significant result with a large `mdt_test` means the record could not have answered the question (study 8). |
+| `beta_grid` | beta values considered; **0 to 2 by default** (study 7). Pass a wider grid if stronger persistence is plausible; it costs power. |
 | `robust=True` | removes outliers first (the leave-one-out rejection of `estimate_beta`) |
 | `covariates` | nuisance regressors such as log flow, removed exactly |
 | `p_robust`, `p_marginal` | Berger–Boos worst case and the beta-integrated p-value. Valid, but almost powerless at beta ≥ 1 (below); kept for transparency only |
@@ -40,6 +42,7 @@ from fgta_scaling import trend_test
 r = trend_test(t_days, log_conc, n_boot=499, robust=True, random_state=0)
 print(r.summary())
 r.p_decision, r.slope_per_yr, r.slope_ci95, r.significant_up_to_beta
+r.mdt_test  # smallest trend (per yr) this record could have detected 80% of the time
 ```
 
 ## Simulation studies
@@ -357,7 +360,7 @@ the other studies, with white noise SD 0.3.)
    - Power for a 2-SD trend at beta 1 is 21% (`p_decision` 32%, `p_boot_null` 20%). At beta 0.5
      it finds a 1 SD/decade trend 2–39% of the time, below `p_decision`.
    - Not adopted.
-2. **An upper bound on beta from outside knowledge: most of the power comes back.** With
+2. **An upper bound on beta: most of the power comes back. Adopted as the default.** With
    `beta_grid` capped at 2.0, the null fit can no longer turn a trend into near-random-walk
    wandering.
 
@@ -373,10 +376,31 @@ the other studies, with white noise SD 0.3.)
    (`beta_cap_*` files; `p_decision`; the worst-world and beta 2.2 rows are 12-yr records.)
 
    - The cap is a prior assumption, not something the record can check. Beta 2 is a random
-     walk; a bounded concentration cannot wander like that for decades. Longer nearby records
-     of the same constituent can also support it.
+     walk; a bounded concentration cannot wander like that for decades. Published spectral
+     slopes of stream solute concentrations are mostly 0.5–1.5, and the twelve USGS nitrate
+     records used in `fgta_trend_levers.md` gave 0.8–1.7. Longer nearby records of the same
+     constituent can also support it.
+   - When a record's 95% beta interval reaches the cap, `summary()` says that the data do not
+     rule out beta at 2, so the cap is doing work there.
    - With a wrong cap the Monte Carlo p-values held in the one case tested, but the plug-in
      p-value did not, and nothing guarantees the rest.
+
+### 8. How small a trend could the record have detected?
+
+A p-value above 0.05 does not say whether there is no trend or whether the record could not have
+seen one. Every result therefore reports the smallest trend (absolute slope per year) the record
+would detect with 80% probability at the 5% level (`mdt_power`, `alpha`):
+
+| output | how it is computed | what it means |
+|---|---|---|
+| `mdt_known_beta` | (t₀.₉₇₅ + z₀.₈) × slope SE at beta-hat | the floor: what this record could do if beta and the noise were known |
+| `mdt_beta_hi` | the same at the top of the 95% beta interval | the floor if persistence is as strong as the data allow |
+| `mdt_test` (`n_boot`) | slopes of 0–15 SE are added to the Monte Carlo series from the slope-free fit; each is tested with the same statistic; power is the share whose p-value falls below the 5% quantile of the null p-values used by `p_decision` | the detectable trend of the test actually used, including the cost of estimating beta and the nugget |
+
+The power curve behind `mdt_test` is in `diagnostics["power_curve"]`. It reuses the Monte Carlo
+draws of `p_boot` (a slope only shifts the projected data linearly), so it adds little time.
+
+**Validation** (`mdt_validate.py`): pending.
 
 ## Summary: what one record can and cannot tell you
 
@@ -386,29 +410,29 @@ the other studies, with white noise SD 0.3.)
    - Its false-positive rate is 0–8% in every synthetic case tested where the spectrum follows
      one power law out to the record length, including records dominated by white noise
      (studies 6–7).
-   - It is conservative for weakly persistent records. At beta about 0.5 it finds about half the
-     trends `p_boot` finds, at any record length.
-   - **If you can justify that beta is below 2,** pass `beta_grid=np.arange(0, 2.0001, 0.05)`.
-     Grounds are concentrations that cannot wander like a random walk for decades, or longer
-     nearby records. In the cases tested this restores most of that power (45% → 92% at 40 yr)
-     and changes nothing else (study 7). The record itself cannot confirm the bound.
+   - **Beta is capped at 2 by default.** Without the cap, weakly persistent records lost about
+     half their power: at beta 0.5 and 40 yr a 1 SD/decade trend was found 45% of the time,
+     against 92% with the cap, and nothing else changed in the cases tested (study 7). The cap
+     is an assumption the record cannot confirm. `summary()` flags records whose beta interval
+     reaches it; if stronger persistence is plausible, pass a wider `beta_grid`.
    - If the spectrum steepens beyond about a year, the earlier `p_boot` gave 14–21% false trends
      at 12–20 yr, falling to 7% at 40 yr (study 6, run before the study 7 fix). Neither the
      record nor a two-slope model can detect that case.
-3. **Report `slope_ci95` and `significant_up_to_beta`** together with `estimate_beta`'s interval.
-   If prior knowledge (longer nearby records, physics) says long-term persistence may be stronger
-   than the record shows, read the p-value at that beta from `p_by_beta`.
+3. **Report `slope_ci95`, `significant_up_to_beta` and `mdt_test`** together with
+   `estimate_beta`'s interval. `mdt_test` is the smallest trend the record could have detected
+   (study 8): "no significant trend" means little unless it is small compared with the trends
+   that matter. If prior knowledge (longer nearby records, physics) says long-term persistence
+   may be stronger than the record shows, read the p-value at that beta from `p_by_beta` (pass a
+   wider `beta_grid` for beta above 2).
 4. **Record length is the main lever, and it is slow** (study 6).
-   - For beta about 1, a trend of 1 SD of natural variability per decade is detected 57% of the
-     time with 30 yr of monthly data and 83% with 40 yr. With 10–20 yr it is 9–33%.
+   - For beta about 1, a trend of 1 SD of natural variability per decade is detected 59% of the
+     time with 30 yr of monthly data and 85% with 40 yr. With 10–20 yr it is 12–35%.
+   - For beta about 0.5, the same trend is detected 39% of the time with 10 yr, 69% with 20 yr
+     and 92% with 40 yr.
    - For beta about 1.6, even 40 yr gives about a third.
-   - For beta about 0.5, `p_decision` stays below 50% at any length (item 2).
+   - (Default capped grid, `p_decision`, 100 replicates; `beta_cap_100rep.txt`.)
 5. **Other sources of power** are information outside the record
    ([`fgta_trend_levers.md`](fgta_trend_levers.md)):
-   - **A known change date.** A shift at a known date is far easier to tell from wandering than
-     a straight line. At beta 1.6, 80% power needs a 1.4-SD step but a 5.5-SD line (both with
-     beta known). The straight-line test itself finds such a step only 20% of the time.
-     `fgta_scaling` has no calibrated step test yet.
    - **Covariates that explain the long-term wandering** (`covariates=`). Discharge does this in
      study 3. Same-bottle constituents (chloride, conductance, silica) do it in principle, but on
      12 USGS records they left 90–96% of the trend-masking variance at the median, and 63% with

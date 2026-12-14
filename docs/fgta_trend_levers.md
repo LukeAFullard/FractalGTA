@@ -8,7 +8,9 @@
 
 This document tests three ideas for getting more power from the same kind of data:
 
-1. **Test the shape the change is expected to have**, not a straight line.
+1. **Test the shape the change is expected to have**, not a straight line. (Scope: `fgta_scaling`
+   is about gradual trends. Part 1 is kept because it shows why a straight line is the hardest
+   change to separate from wandering; it is not a recommendation to test for steps.)
 2. **Use constituents measured in the same bottle as controls.** If chloride, conductance or
    silica wander with nitrate because the same catchment state drives them, regressing nitrate on
    them should remove part of the wandering and leave the trend.

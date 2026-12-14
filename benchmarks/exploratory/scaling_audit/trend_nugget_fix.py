@@ -17,7 +17,8 @@ null-restricted fit (p_boot_null), p_decision (p_boot_null when the fitted nugge
 >= 0.2), p_robust (Berger-Boos) and p_marginal (beta- and f-integrated), the beta confidence
 set, the fitted nugget fraction at beta-hat and the null-restricted beta.
 Usage: python trend_nugget_fix.py NREP OUT.csv WORKERS   (env CELLS=name,name to run a subset;
-       env BMAX caps the beta grid)
+       env BMAX sets the top of the beta grid; trend_test now caps it at 2 by default, so BMAX=2.9
+       reproduces the uncapped runs in trend_nugget_fix_200rep.txt)
 """
 import os as _os, sys as _sys
 

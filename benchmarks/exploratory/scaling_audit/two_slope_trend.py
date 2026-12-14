@@ -20,7 +20,7 @@ from scipy import linalg, special, stats
 
 from fgta_scaling.beta_inference import CHI2_1_95, F_MAX, F_MIN, estimate_beta
 from fgta_scaling.reml_bochner_gp import _build_workspace
-from fgta_scaling.trend_inference import _A_from_psd, _monte_carlo_p
+from fgta_scaling.trend_inference import _A_from_psd
 from fgta_scaling.types import DAYS_PER_YEAR, prepare_series
 
 @dataclass(frozen=True)
@@ -189,3 +189,36 @@ def trend_test_two_slope(
         p_by_beta_lo=p_lo, loglik_grid=prof_n, beta_hi_grid=g_hi.copy(),
         diagnostics={"rejected_index": rejected, "n_contrasts": m0},
     )
+
+
+def _monte_carlo_p(cache, i_hat, j_hat, x, fn, dof, p_obs, n_boot, rng) -> float:
+    """Parametric-bootstrap calibration of the profiled-nugget plug-in p-value.
+
+    Local copy of the package's original helper (before the nugget-integration fix of
+    trend_test), so that this frozen negative-result study stays self-consistent: its own
+    p-values profile the nugget.
+    """
+    E, mu, _ux, _il, _sl, _a, tailf = cache[i_hat]
+    f = fn[j_hat]
+    lam_hat = (1.0 - f) * mu + f
+    G = rng.standard_normal((mu.size, n_boot))
+    Z = E @ (np.sqrt(lam_hat)[:, None] * G) + np.sqrt(max(tailf[j_hat], 0.0)) * x[:, None] * rng.standard_normal(n_boot)[None, :]
+    best_ll = np.full(n_boot, -np.inf)
+    best_t = np.zeros(n_boot)
+    for E_b, _mu, ux, invlam, sumlog, a, tailf_b in cache:
+        W = E_b.T @ Z
+        C = (W * W).T @ invlam.T
+        BZ = (W * ux[:, None]).T @ invlam.T
+        bhat = BZ / a[None, :]
+        rss = np.maximum(C - BZ * bhat, 1e-300)
+        ll = -0.5 * (sumlog[None, :] + np.log(a)[None, :] + dof * np.log(rss / dof))
+        j = np.argmax(ll, axis=1)
+        r = np.arange(n_boot)
+        llj = ll[r, j]
+        var = rss[r, j] / dof * (1.0 / a[j] + tailf_b[j])
+        tj = bhat[r, j] / np.sqrt(var)
+        better = llj > best_ll
+        best_ll[better] = llj[better]
+        best_t[better] = tj[better]
+    p_star = 2.0 * stats.t.sf(np.abs(best_t), dof)
+    return float((1 + np.sum(p_star <= p_obs)) / (n_boot + 1))

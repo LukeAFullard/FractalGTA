@@ -178,6 +178,37 @@ def test_trend_test_monte_carlo_calibration_is_reproducible_and_bounded():
 
 
 
+def test_trend_test_default_beta_cap_and_smallest_detectable_trend():
+    from scipy import stats
+    from fgta_scaling.trend_inference import TREND_BETA_MAX, trend_test
+
+    t, y, _ = _series("med_10yr_gapped", 1.0, 31)
+    r = trend_test(t, y)
+    # beta is capped at 2 by default; a wider grid can still be passed
+    assert r.beta_grid.max() == TREND_BETA_MAX == 2.0 and r.beta_grid.min() == 0.0
+    assert trend_test(t, y, beta_grid=np.arange(0, 2.91, 0.1)).beta_grid.max() > 2.8
+    # with beta known, the smallest trend detected 80% of the time at the 5% level is
+    # (t_{0.975,dof} + z_{0.8}) slope standard errors; the beta-interval version is never smaller
+    i = int(np.argmin(np.abs(r.beta_grid - r.beta_mle)))
+    k = stats.t.ppf(0.975, r.diagnostics["n_contrasts"] - 1) + stats.norm.ppf(0.8)
+    assert abs(r.mdt_known_beta / (k * r.se_by_beta[i]) - 1) < 1e-9
+    assert r.mdt_beta_hi >= r.mdt_known_beta * (1 - 1e-12)
+    assert r.mdt_test is None and r.mdt_power == 0.8
+    with pytest.raises(ValueError):
+        trend_test(t, y, mdt_power=0.04)
+    # Monte Carlo power curve: starts near alpha at zero slope, never decreases much, and the
+    # reported detectable trend is where it crosses the requested power
+    rb = trend_test(t, y, n_boot=99, random_state=4)
+    pc = rb.diagnostics["power_curve"]
+    assert pc["slope_per_yr"][0] == 0.0 and pc["power"][0] <= 0.2
+    assert np.all(np.diff(pc["power"]) >= -0.1)
+    if np.isfinite(rb.mdt_test):
+        assert abs(np.interp(rb.mdt_test, pc["slope_per_yr"], pc["power"]) - 0.8) < 0.02
+    assert "Smallest trend" in rb.summary()
+    d = rb.to_dict()
+    assert d["mdt_test"] == rb.mdt_test and d["mdt_known_beta"] == rb.mdt_known_beta
+
+
 def test_nugget_integrated_p_reduces_to_t_test_and_is_wider_when_f_uncertain():
     from scipy import stats
     from fgta_scaling.trend_inference import _p_nugget_integrated, trend_test
