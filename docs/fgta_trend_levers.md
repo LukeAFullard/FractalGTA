@@ -3,7 +3,7 @@
 [`fgta_trend_inference.md`](fgta_trend_inference.md) established the baseline.
 - `trend_test` keeps false trends near 5%.
 - For beta about 1, a straight-line trend of 1 SD of natural variability per decade is detected
-  57% of the time with 30 yr of monthly data and 83% with 40 yr.
+  58% of the time with 30 yr of monthly data and 85% with 40 yr.
 - For beta about 1.6, even 40 yr gives about a third.
 
 This document tests three ideas for getting more power from the same kind of data:

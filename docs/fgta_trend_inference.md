@@ -210,27 +210,28 @@ without fixing the case it was meant for. It is not offered in the package.
   over 40 yr (excluding measurement noise and the seasonal cycle). As an example, with a
   log-concentration SD of 0.3, 1 SD/decade is about 35% per decade.
 - `trend_test(n_boot=199)`.
-- The power table is from a re-run after the study 7 fix: 100 replicates per cell, the same seeds
-  as the first 100 of the original run (Monte Carlo SE about 2 points at 5% and 5 points at 50%).
-  It is in `record_length_fixed_100rep.txt`. The original 200-replicate run of the earlier
-  version is in `record_length_200rep.txt`.
+- The power table uses the default settings (beta capped at 2; study 7): 100 replicates per cell,
+  `mdt_validate_100rep.*`. In brackets: the same seeds with beta allowed up to 2.9
+  (`record_length_fixed_100rep.txt`) and the oracle (GLS at the true beta). Monte Carlo SE about
+  2 points at 5% and 5 points at 50%. The original 200-replicate run of an earlier version is in
+  `record_length_200rep.txt`.
 
-**Power** as `p_decision` / `p_boot` (in brackets: oracle with beta known):
+**Power** of `p_decision` (in brackets: uncapped; oracle):
 
 | beta | rate (SD/decade) | 10 yr | 15 yr | 20 yr | 30 yr | 40 yr |
 |---|---|---|---|---|---|---|
-| 0.5 | 0 (false trends) | 2 / 5% | 2 / 5% | 2 / 4% | 0 / 1% | 3 / 7% |
-| 0.5 | 0.5 | 10 / 19% (22%) | 28 / 49% (65%) | 32 / 60% (92%) | 37 / 75% (100%) | 47 / 78% (100%) |
-| 0.5 | 1.0 | 28 / 52% (75%) | 38 / 70% (100%) | 47 / 80% (100%) | 45 / 87% (100%) | 45 / 86% (100%) |
-| 1.0 | 0 (false trends) | 3 / 4% | 3 / 3% | 4 / 4% | 3 / 3% | 3 / 3% |
-| 1.0 | 0.5 | 3 / 6% (12%) | 6 / 10% (13%) | 9 / 11% (21%) | 26 / 28% (42%) | 47 / 52% (76%) |
-| 1.0 | 1.0 | 9 / 13% (26%) | 17 / 20% (39%) | 33 / 36% (70%) | 57 / 73% (97%) | **83** / 88% (100%) |
-| 1.6 | 0 (false trends) | 6 / 6% | 5 / 5% | 5 / 6% | 6 / 6% | 8 / 8% |
-| 1.6 | 0.5 | 6 / 6% (8%) | 5 / 5% (8%) | 5 / 6% (6%) | 6 / 5% (10%) | 9 / 9% (16%) |
-| 1.6 | 1.0 | 7 / 8% (16%) | 19 / 20% (20%) | 15 / 17% (27%) | 24 / 25% (35%) | 37 / 37% (39%) |
+| 0.5 | 0 (false trends) | 1% (2) | 3% (2) | 3% (2) | 0% (0) | 4% (3) |
+| 0.5 | 0.5 | 11% (10; 22) | 30% (28; 65) | 43% (32; 92) | 69% (37; 100) | 72% (47; 100) |
+| 0.5 | 1.0 | 39% (28; 75) | 63% (38; 100) | 69% (47; 100) | 82% (45; 100) | 90% (45; 100) |
+| 1.0 | 0 (false trends) | 2% (3) | 3% (3) | 4% (4) | 3% (3) | 3% (3) |
+| 1.0 | 0.5 | 4% (3; 12) | 7% (6; 13) | 9% (9; 21) | 24% (26; 42) | 46% (47; 76) |
+| 1.0 | 1.0 | 13% (9; 26) | 22% (17; 39) | 35% (33; 70) | 58% (57; 97) | **85%** (83; 100) |
+| 1.6 | 0 (false trends) | 6% (6) | 4% (5) | 7% (5) | 5% (6) | 7% (8) |
+| 1.6 | 0.5 | 5% (6; 8) | 7% (5; 8) | 6% (5; 6) | 5% (6; 10) | 10% (9; 16) |
+| 1.6 | 1.0 | 6% (7; 16) | 19% (19; 20) | 17% (15; 27) | 29% (24; 35) | 35% (37; 39) |
 
-**Precision of beta itself** (median width of the 99% likelihood-ratio set; 2.9 means
-undetermined):
+**Precision of beta itself** (uncapped run; median width of the 99% likelihood-ratio set; 2.9
+means undetermined):
 
 | beta | 10 yr | 15 yr | 20 yr | 30 yr | 40 yr |
 |---|---|---|---|---|---|
@@ -245,24 +246,18 @@ better: 24% and 15%.
 
 **What the record-length results say.**
 - **Weak persistence (beta about 0.5).**
-  - `p_boot` detects 1 SD/decade 52–86% of the time; `p_decision` only 28–47%, and no better at
-    40 yr than at 20 yr.
-  - The reason: in 48–65% of these records the fitted nugget fraction is at least 0.2, although
-    the white noise is small (SD 0.3 against a wandering SD of 1). At low beta, monthly samples cannot separate weak
-    persistence from white noise. `p_decision` then uses `p_boot_null`, which has almost no power
-    here: its null fit explains the trend as strong persistence.
-  - The record cannot rule that explanation out: the beta set spans the whole grid even at 40 yr.
-    This is the price of the protection added in study 7 (see there).
-  - Beta itself is never determined, even at 40 yr. Both tests stay valid.
+  - With the default cap, `p_decision` detects 1 SD/decade 39% of the time at 10 yr, 69% at
+    20 yr and 90% at 40 yr. Allowing beta up to 2.9 cut this to 28–47%, no better at 40 yr than
+    at 20 yr (study 7 explains why).
+  - Beta itself is never determined, even at 40 yr. The tests stay valid.
 - **Typical stream solutes (beta about 1).**
-  - 1 SD/decade: `p_decision` gives 57% at **30 yr** and 83% at **40 yr** (`p_boot` 73% and 88%).
-    Below 20 yr the power is at most about a third.
+  - 1 SD/decade: 58% at **30 yr** and 85% at **40 yr**. Below 20 yr the power is at most about a
+    third.
   - 0.5 SD/decade: under 50% even at 40 yr.
-  - The earlier version gave 72% and 94% at 30 and 40 yr (`record_length_200rep.txt`).
 - **Strong persistence (beta about 1.6).** Even 40 yr gives only about a third power for
   1 SD/decade (the oracle gets 39%). Here a single record cannot separate trends of this size
-  from wandering within decades. The study 7 fix changes nothing here.
-- **Validity holds at every length.** False-trend rates are 0–8% with `p_decision`.
+  from wandering within decades.
+- **Validity holds at every length.** False-trend rates are 0–7% with `p_decision`.
 
 ### 7. When white noise dominates: a calibration flaw and its fix
 
@@ -400,12 +395,110 @@ would detect with 80% probability at the 5% level (`mdt_power`, `alpha`):
 The power curve behind `mdt_test` is in `diagnostics["power_curve"]`. It reuses the Monte Carlo
 draws of `p_boot` (a slope only shifts the projected data linearly), so it adds little time.
 
-**Validation** (`mdt_validate.py`): pending.
+**Validation** (`mdt_validate.py`): being re-run after a units fix to the power curve (the
+slopes added to the Monte Carlo series were not scaled by the fitted noise level).
+
+### 9. What would Mann–Kendall or Seasonal Kendall say about this record?
+
+Study 1 shows that the classical tests report false trends in most persistent records. How often
+depends on beta, the share of white noise, the sampling dates and the length. So no rule of
+thumb answers it for a given record. `kendall_false_trend_rate(t, y)` answers it by simulation.
+1. It fits `trend_test`'s model (REML, slope free).
+2. At beta-hat and at points across the 95% beta interval, it draws trend-free series with the
+   record's own dates, fitted mean and seasonal cycle, and fitted persistence and nugget.
+3. It applies Mann–Kendall (MK, all samples in time order) and Seasonal Kendall (SK, 12 equal
+   parts of the year) to each series.
+
+It reports:
+- the false-trend rate at 5%;
+- a calibrated p-value for the record's own MK/SK statistic (the share of trend-free series
+  with a statistic at least as extreme).
+
+```python
+from fgta_scaling import kendall_false_trend_rate
+k = kendall_false_trend_rate(t_days, log_conc, random_state=0)
+print(k.summary())
+```
+
+**Validation** (`kendall_validate.py`, `kendall_validate_100rep.*`). These are trend-free records
+from the study 6 generator, which is not the fitted model: 100 per cell, `n_sim=400`. The table
+compares the share of records where MK/SK reported a trend with the mean rate predicted from
+each record alone.
+
+| beta | record | MK found / predicted | SK found / predicted |
+|---|---|---|---|
+| 0.5 | 10 / 20 / 40 yr | 8 / 12%, 5 / 13%, 4 / 12% | 6 / 14%, 8 / 16%, 4 / 16% |
+| 1.0 | 10 / 20 / 40 yr | 46 / 44%, 57 / 56%, 66 / 67% | 46 / 46%, 64 / 60%, 72 / 71% |
+| 1.6 | 10 / 20 / 40 yr | 71 / 66%, 77 / 80%, 85 / 88% | 78 / 73%, 82 / 84%, 87 / 89% |
+
+- At beta 1 and 1.6 the predicted rates match within 5 points.
+- At beta 0.5 they are 5–12 points too high. These records' white noise is often fitted as
+  weak persistence. The check then errs towards warning.
+- The calibrated p-value at beta-hat is **not a valid trend test**: below 0.05 in 1–16% of
+  these trend-free records (16% at beta 1.6, 10 yr). That is the plug-in problem of study 2.
+  The largest calibrated p across the beta interval was below 0.05 in 0–2%: valid but
+  conservative. For a decision use `trend_test`; this function says how much a classical
+  result can be trusted.
+
+**Twelve USGS nitrate records** (`usgs_kendall.py`, `usgs_kendall_20yr.csv`). These are the
+records and 20-yr monthly windows of `fgta_trend_levers.md` part 3, log10 nitrate, with
+`n_sim=2000`. The false-trend rate is given at beta-hat, with the range over the 95% beta
+interval in brackets. SK calibrated p is at beta-hat, with its largest value over the interval.
+The detectable trend is `mdt_test` in SD of the log10 series per decade.
+
+| site | beta (95% interval) | MK p | MK false-trend rate | SK p | SK false-trend rate | SK calibrated p | `p_decision` | detectable trend |
+|---|---|---|---|---|---|---|---|---|
+| 01434025 | 1.70 (0.85–2.00) | 0.629 | 77% (42–84%) | 0.379 | 80% (46–85%) | 0.906 (≤ 0.94) | 0.960 | 3.5 |
+| 01463500 | 0.80 (0.60–1.35) | <0.001 | 44% (19–65%) | <0.001 | 45% (22–66%) | 0.016 (≤ 0.17) | 0.040 | 1.0 |
+| 01646580 | 1.05 (0.90–1.45) | 0.036 | 60% (47–78%) | 0.426 | 63% (50–78%) | 0.836 (≤ 0.91) | 0.394 | 1.8 |
+| 04193500 | 1.00 (0.75–1.30) | 0.569 | 58% (32–74%) | 0.468 | 61% (36–76%) | 0.840 (≤ 0.90) | 0.966 | 1.7 |
+| 05465500 | 1.40 (1.20–1.60) | 0.872 | 79% (68–85%) | 0.610 | 81% (71–85%) | 0.943 (≤ 0.96) | 0.802 | 3.6 |
+| 06805500 | 1.00 (0.40–2.00) | 0.010 | 34% (4–71%) | 0.002 | 38% (9–71%) | 0.174 (≤ 0.57) | 0.388 | 1.5 |
+| 06934500 | 0.90 (0.70–1.50) | 0.113 | 50% (26–69%) | 0.057 | 51% (29–69%) | 0.526 (≤ 0.70) | 0.540 | 1.4 |
+| 07022000 | 1.20 (1.05–1.50) | 0.199 | 68% (55–80%) | 0.508 | 73% (63–81%) | 0.899 (≤ 0.93) | 0.484 | 2.1 |
+| 07373420 | 1.20 (1.05–1.45) | 0.481 | 71% (57–80%) | 0.030 | 72% (60–79%) | 0.692 (≤ 0.78) | 0.728 | 2.2 |
+| 08313000 | 0.80 (0.65–2.00) | 0.005 | 47% (26–81%) | <0.001 | 48% (28–81%) | 0.169 (≤ 0.66) | 0.136 | 1.2 |
+| 11447650 | 0.95 (0.75–1.35) | 0.064 | 50% (26–65%) | 0.005 | 57% (36–69%) | 0.412 (≤ 0.56) | 0.258 | 1.5 |
+| 14211720 | 0.90 (0.70–2.00) | 0.153 | 30% (12–75%) | 0.017 | 49% (29–83%) | 0.393 (≤ 0.79) | 0.348 | 0.9 |
+
+- On trend-free series like these, MK reports a trend 30–79% of the time (median 54%) and SK
+  38–81% (median 59%).
+- SK calls 6 of the 12 records significant and MK 4. After calibration at beta-hat one remains
+  (01463500), which is also the only one `p_decision` finds. None stays below 0.05 across its
+  beta interval.
+- With 20 yr of monthly data these records could detect a trend of 0.9–3.6 SD per decade
+  (median 1.6).
+
+### 10. The ceiling: how much power can any valid test have?
+
+The power in study 6 is low for persistent records. Is that the method, or the data? Elliott,
+Müller & Watson (2015, *Econometrica* 83, 771–811, Lemma 1) give a way to answer it.
+- Take any weighting Λ of the null hypotheses: no trend, with any beta in [0, 2], any nugget
+  fraction and any scale.
+- The most powerful test of the Λ-averaged null against the trend has power at least that of
+  every test whose false-trend rate is at most 5% at every one of those nulls.
+- With Λ close to "least favourable", this upper bound is nearly tight. The same Λ also gives an
+  actual test that shows how much of the bound is reachable.
+
+**Setup** (`emw_ceiling.py`; `emw_worlds.csv`, `emw_ceiling.csv`, `emw_ours.csv.gz`).
+- The worlds are `trend_test`'s own model, matched to the study 6 cells. The nugget fraction and
+  scale are the medians of the REML fit at the true beta on 40 trend-free records of the cell.
+  The trend is 0.5 or 1 SD per decade, and there is one sampling design per length.
+- Tests that do not depend on the units of y are considered; `trend_test` is one.
+- Null grid: beta 0–2 in steps of 0.1 × 16 nugget fractions from 0.0001 to 0.999.
+- 200 null draws per grid point (importance sampling) and 12,000 draws under the trend.
+- The oracle is the GLS t-test at the true beta and nugget.
+- The ceiling reported is the smaller of the bound and the oracle (the oracle is itself a bound).
+
+**Results:** the bound has been computed; the comparison with `trend_test` in the same worlds is
+running.
 
 ## Summary: what one record can and cannot tell you
 
 1. **Never use Seasonal Kendall or OLS p-values on series with beta ≥ 1.** Most of their
-   "significant trends" are wandering.
+   "significant trends" are wandering. `kendall_false_trend_rate` says how often MK and SK
+   would report a false trend on a given record (study 9). On 12 USGS nitrate records it was
+   30–81%.
 2. **Use `trend_test(..., n_boot=499, robust=True)` and decide on `p_decision`.**
    - Its false-positive rate is 0–8% in every synthetic case tested where the spectrum follows
      one power law out to the record length, including records dominated by white noise
@@ -425,12 +518,11 @@ draws of `p_boot` (a slope only shifts the projected data linearly), so it adds 
    may be stronger than the record shows, read the p-value at that beta from `p_by_beta` (pass a
    wider `beta_grid` for beta above 2).
 4. **Record length is the main lever, and it is slow** (study 6).
-   - For beta about 1, a trend of 1 SD of natural variability per decade is detected 59% of the
-     time with 30 yr of monthly data and 85% with 40 yr. With 10–20 yr it is 12–35%.
+   - For beta about 1, a trend of 1 SD of natural variability per decade is detected 58% of the
+     time with 30 yr of monthly data and 85% with 40 yr. With 10–20 yr it is 13–35%.
    - For beta about 0.5, the same trend is detected 39% of the time with 10 yr, 69% with 20 yr
-     and 92% with 40 yr.
+     and 90% with 40 yr.
    - For beta about 1.6, even 40 yr gives about a third.
-   - (Default capped grid, `p_decision`, 100 replicates; `beta_cap_100rep.txt`.)
 5. **Other sources of power** are information outside the record
    ([`fgta_trend_levers.md`](fgta_trend_levers.md)):
    - **Covariates that explain the long-term wandering** (`covariates=`). Discharge does this in
