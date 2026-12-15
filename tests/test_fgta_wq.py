@@ -1,0 +1,75 @@
+import numpy as np
+import pytest
+
+from fgta_wq import (FractalEngine, decompose, estimate_beta, ewma, harmonics, simulate_daily, signal_test,
+                     trend_column)
+from fgta_wq.covariance import cov_matrix, lag_matrix
+from fgta_wq.engine import contrast_basis
+
+
+def _series(n_years=12, beta=1.0, seed=0, nug=0.3):
+    rng = np.random.default_rng(seed)
+    nd = int(n_years * 365.25)
+    t = np.unique(np.rint(15 + np.arange(n_years * 12) * 30.44 + rng.uniform(-8, 8, n_years * 12)).astype(int))
+    x = simulate_daily(beta, nd, rng)[t]
+    y = x / x.std() + nug * rng.standard_normal(t.size)
+    return t.astype(float), y
+
+
+def _dense_reml(t, y, X0, X1, beta, eta, sc):
+    X = np.column_stack([X0, X1])
+    U = contrast_basis(X)
+    K = cov_matrix(beta, lag_matrix(t)) / sc
+    C = U.T @ (K + eta * np.eye(t.size)) @ U
+    z = U.T @ y
+    m = U.shape[1]
+    return -0.5 * np.linalg.slogdet(C)[1] - 0.5 * m * np.log(z @ np.linalg.solve(C, z) / m)
+
+
+def test_engine_matches_dense_reml():
+    t, y = _series()
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 1)])
+    x1 = trend_column(t)
+    eng = FractalEngine(t, y, X0, x1[:, None], betas=np.array([0.5, 1.0, 1.5]), eta_grid=np.array([0.1, 1.0]))
+    ll, *_ = eng.loglik_grid(eng._rotate(eng.z[:, None]), True)
+    dense = np.array([[_dense_reml(t, y, X0, x1, b, e, eng.sc[i]) for e in eng.etas] for i, b in enumerate(eng.betas)])
+    d1 = ll[..., 0] - ll[0, 0, 0]
+    d2 = dense - dense[0, 0]
+    assert np.allclose(d1, d2, atol=1e-6)
+
+
+def test_ewma_matches_loop():
+    x = np.random.default_rng(1).standard_normal(500)
+    a = np.exp(-1 / 30.0)
+    ref = np.empty_like(x); ref[0] = x[0]
+    for i in range(1, x.size):
+        ref[i] = a * ref[i - 1] + (1 - a) * x[i]
+    assert np.allclose(ewma(x, 30.0), ref)
+
+
+def test_beta_recovered_roughly():
+    t, y = _series(n_years=25, beta=1.0, seed=3, nug=0.2)
+    X = np.column_stack([np.ones_like(t), trend_column(t), harmonics(t, 2)])
+    f = estimate_beta(t, y, X)
+    assert 0.6 < f.beta < 1.5
+    assert f.beta_ci95[0] <= f.beta <= f.beta_ci95[1]
+
+
+def test_decomposition_sums_and_recovers_covariate():
+    rng = np.random.default_rng(5)
+    t, e = _series(n_years=20, beta=0.9, seed=5)
+    z = rng.standard_normal(t.size)
+    y = 2.0 + 0.8 * z + 0.05 * trend_column(t) + e
+    d = decompose(t, y, {"flow": z[:, None]})
+    assert np.allclose(sum(d.components.values()), y)
+    c, s, _ = d.coef["flow"]
+    assert abs(c[0] - 0.8) < 4 * s[0]
+
+
+def test_signal_test_runs_and_detects_large_trend():
+    t, e = _series(n_years=20, beta=0.8, seed=7)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    y = e + 0.15 * trend_column(t)
+    r = signal_test(t, y, X0, trend_column(t), B=99, rng=0)
+    assert r.p_boot < 0.05
+    assert r.ci95[0] < 0.15 < r.ci95[1]

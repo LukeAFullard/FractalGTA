@@ -1,0 +1,129 @@
+"""Additive decomposition of an irregular water-quality record:
+
+    y(t) = level + seasonal(t) + flow(t) + sponge(t) + trend(t) + fractal(t) + noise(t)
+
+* seasonal : annual / semi-annual harmonics
+* flow     : same-day discharge terms (the WRTDS-like 'climatic' influence)
+* sponge   : antecedent-storage filters of daily discharge (e.g. 90 d and 3 yr memories)
+* trend    : linear time trend
+* fractal  : persistent 1/f^beta component not explained by the above (kriging / BLUP estimate)
+* noise    : white nugget (assay, sub-daily and grab-to-grab variability)
+
+Covariate blocks are estimated jointly by GLS under the REML-fitted 1/f^beta + nugget covariance,
+so persistence does not leak into the coefficients the way it does with OLS. Any user block (e.g.
+rainfall, temperature) can be added by name.
+
+Caveat on interpretation: blocks that vary slowly (the 3-yr sponge, the trend, the fractal part)
+compete for the same low-frequency variance. Their split is estimated with uncertainty (returned)
+and changes if a block is added or removed. Always report the raw series alongside.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy.linalg import cho_factor, cho_solve
+
+from .covariance import cov_matrix, lag_matrix
+from .design import harmonics, trend_column
+from .engine import FractalEngine, FitResult
+
+
+@dataclass
+class Decomposition:
+    t: np.ndarray
+    y: np.ndarray
+    components: dict            # name -> (n,) at sample times; sums to y
+    component_se: dict          # name -> (n,) pointwise SE of the regression components
+    coef: dict                  # block name -> (coefficients, SEs, column names)
+    fit: FitResult
+    variance_share: dict        # var(component) / var(y)
+    daily: dict = field(default=None)   # same components on a daily grid (if requested)
+
+    def table(self) -> str:
+        lines = [f"beta = {self.fit.beta:.2f} (95% CI {self.fit.beta_ci95[0]:.2f}-{self.fit.beta_ci95[1]:.2f}), "
+                 f"nugget fraction = {self.fit.nugget_fraction:.2f}"]
+        for k, v in self.variance_share.items():
+            lines.append(f"  {k:9s} var share {v:6.1%}")
+        for k, (c, s, names) in self.coef.items():
+            lines.append("  " + k + ": " + ", ".join(f"{n}={ci:+.3g}±{si:.2g}" for n, ci, si in zip(names, c, s)))
+        return "\n".join(lines)
+
+
+def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = None, n_harmonics: int = 2,
+              trend: bool = True, daily: dict | None = None, nugget_prior=None, **engine_kw) -> Decomposition:
+    """Fit the joint REML-GLS model and split y into additive components.
+
+    blocks : ordered dict name -> (n, k) covariate matrix at the sample times, e.g.
+             {"flow": feats["flow"], "sponge": feats["sponge"]}.
+    daily  : optional {"day": int days, name: (n_days, k) matrix for each block} to also return a
+             daily reconstruction (regression components + kriged fractal part).
+    """
+    t = np.asarray(t_days, float)
+    y = np.asarray(y, float)
+    n = t.size
+    blocks = dict(blocks or {})
+    cols, slices, names = [np.ones((n, 1))], {}, {}
+    j = 1
+
+    def add(name, M, nm):
+        nonlocal j
+        M = np.atleast_2d(np.asarray(M, float).T).T
+        cols.append(M); slices[name] = slice(j, j + M.shape[1]); names[name] = nm; j += M.shape[1]
+
+    if n_harmonics:
+        add("seasonal", harmonics(t, n_harmonics), [f"h{i}" for i in range(2 * n_harmonics)])
+    for name, M in blocks.items():
+        M = np.atleast_2d(np.asarray(M, float).T).T
+        add(name, M, (block_names or {}).get(name, [f"{name}{i}" for i in range(M.shape[1])]))
+    if trend:
+        add("trend", trend_column(t), ["per_yr"])
+    X = np.column_stack(cols)
+
+    eng = FractalEngine(t, y, X, None, **engine_kw)
+    fit = eng.fit(False, nugget_prior=nugget_prior)
+    K = cov_matrix(eng.betas[fit.bi], lag_matrix(t), eng.M) / eng.sc[fit.bi]
+    Sig = K + (fit.eta + 1e-9) * np.eye(n)
+    cf = cho_factor(Sig)
+    SiX = cho_solve(cf, X)
+    XtSiX = X.T @ SiX
+    b = np.linalg.solve(XtSiX, SiX.T @ y)
+    r = y - X @ b
+    cov_b = fit.sigma2 * np.linalg.inv(XtSiX)
+    alpha = cho_solve(cf, r)
+    fractal = K @ alpha
+    noise = r - fractal
+
+    comps, ses, coef = {}, {}, {}
+    level = b[0]
+    centers = {}
+    for name, sl in slices.items():
+        Xb = X[:, sl]
+        c = Xb.mean(axis=0) if name != "trend" else np.zeros(Xb.shape[1])
+        centers[name] = c
+        comps[name] = (Xb - c) @ b[sl]
+        level += c @ b[sl]
+        ses[name] = np.sqrt(np.einsum("ij,jk,ik->i", Xb - c, cov_b[sl, sl], Xb - c))
+        coef[name] = (b[sl], np.sqrt(np.diag(cov_b[sl, sl])), names[name])
+    comps = {"level": np.full(n, level), **comps, "fractal": fractal, "noise": noise}
+    total = sum(comps.values())
+    assert np.allclose(total, y), "decomposition does not sum to y"
+    vy = np.var(y)
+    share = {k: float(np.var(v) / vy) for k, v in comps.items() if k != "level"}
+
+    out_daily = None
+    if daily is not None:
+        dd = np.asarray(daily["day"], float)
+        dcomp = {"level": np.full(dd.size, level)}
+        if "seasonal" in slices:
+            dcomp["seasonal"] = (harmonics(dd, n_harmonics) - centers["seasonal"]) @ b[slices["seasonal"]]
+        for name in blocks:
+            if name in daily:
+                dcomp[name] = (np.atleast_2d(daily[name].T).T - centers[name]) @ b[slices[name]]
+        if trend:
+            dcomp["trend"] = ((dd - t.mean()) / 365.25) * b[slices["trend"]][0]
+        Kd = cov_matrix(eng.betas[fit.bi], lag_matrix(dd, t), eng.M) / eng.sc[fit.bi]
+        dcomp["fractal"] = Kd @ alpha
+        out_daily = {"day": dd, **dcomp}
+    return Decomposition(t, y, comps, ses, coef, fit, share, out_daily)

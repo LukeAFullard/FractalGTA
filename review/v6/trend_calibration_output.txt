@@ -1,0 +1,2 @@
+DGP            trend  plug-in rej  bootstrap rej (95% MC CI)   CI95 cover  median beta
+pure_b05         0.0        5.7%        0.0% (0.0%-0.0%)      91.0%   0.61

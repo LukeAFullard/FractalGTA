@@ -1,0 +1,34 @@
+"""fgta_wq: fractal (1/f^beta) beta estimation, calibrated trend tests and flow/sponge decomposition
+for irregular monthly water-quality grab samples (with optional daily discharge).
+
+Main entry points
+-----------------
+estimate_beta(t, y, X)            alias-exact REML beta with profile CI (optionally QA-anchored nugget)
+signal_test(t, y, X0, x1, B)      parametric-bootstrap-calibrated test of a trend / step / interaction
+decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fractal + noise
+flow_features(...)                same-day flow and antecedent-storage ('sponge') covariates
+"""
+
+from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
+from .decompose import Decomposition, decompose
+from .design import ewma, flow_features, harmonics, trend_column
+from .engine import FitResult, FractalEngine
+from .preprocess import rank_gaussian, tobit_impute
+from .trend import SignalTest, confidence_category, pct_per_decade, signal_test
+
+
+def estimate_beta(t_days, y, X, nugget_prior=None, **engine_kw) -> FitResult:
+    """REML estimate of beta given the full mean design X (intercept, season, trend, covariates).
+
+    nugget_prior : optional (variance, log_sd): log-normal prior on the nugget variance in data
+        units, e.g. from QA field duplicates. Duplicates usually capture only part of the nugget
+        (not sub-daily variability), so use a generous log_sd (0.5-1.0).
+    """
+    return FractalEngine(t_days, y, X, None, **engine_kw).fit(False, nugget_prior=nugget_prior)
+
+
+__all__ = [
+    "BETA_GRID_DEFAULT", "M_DEFAULT", "acf_row", "simulate_daily", "Decomposition", "decompose", "ewma",
+    "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine", "rank_gaussian",
+    "tobit_impute", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "estimate_beta",
+]

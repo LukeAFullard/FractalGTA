@@ -1,0 +1,62 @@
+"""Alias-exact daily-bandlimited 1/f^beta covariance on exact irregular lags.
+
+The covariance of a daily-resolution process with spectrum S(f) = f^-beta on
+f in [1/M, 0.5] day^-1 is tabulated once by inverse FFT on an M-day grid and
+looked up at the exact integer-day separation of every sample pair. Point
+sampling of a continuous river therefore aliases exactly as in the model; no
+spectral estimator or interpolation is involved.
+
+M (the "outer scale", default 65,536 d ~ 179 yr) sets the lowest modelled
+frequency. For beta < 1 it is irrelevant; for beta >= 1 it is a modelling
+assumption about how far the power law extends below the record length, and it
+matters for how much apparent trend persistence can produce.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+M_DEFAULT = 65536
+BETA_GRID_DEFAULT = np.round(np.arange(0.0, 2.2001, 0.05), 3)
+
+_CACHE: dict[tuple[float, int], np.ndarray] = {}
+
+
+def acf_row(beta: float, M: int = M_DEFAULT) -> np.ndarray:
+    """Autocovariance R(lag) for lag = 0..M-1 days (unnormalised, circular)."""
+    key = (float(np.round(beta, 6)), int(M))
+    if key not in _CACHE:
+        f = np.fft.rfftfreq(M, d=1.0)
+        S = np.zeros_like(f)
+        S[1:] = f[1:] ** (-beta)
+        _CACHE[key] = np.fft.irfft(S, n=M)
+    return _CACHE[key]
+
+
+def lag_matrix(t_days: np.ndarray, t2_days: np.ndarray | None = None) -> np.ndarray:
+    """Integer-day absolute separations."""
+    t_days = np.asarray(t_days, dtype=float)
+    t2 = t_days if t2_days is None else np.asarray(t2_days, dtype=float)
+    return np.rint(np.abs(t_days[:, None] - t2[None, :])).astype(np.int64)
+
+
+def cov_matrix(beta: float, lags: np.ndarray, M: int = M_DEFAULT) -> np.ndarray:
+    if lags.max() >= M // 2:
+        raise ValueError(f"Record span {lags.max()} d exceeds half the outer scale M={M}; increase M.")
+    return acf_row(beta, M)[lags]
+
+
+def simulate_daily(beta: float, n_days: int, rng: np.random.Generator, M: int = M_DEFAULT) -> np.ndarray:
+    """Draw a daily series with exactly the model covariance (window of a circular realisation).
+
+    Returned on the model's own scale (not standardised), so that sampled values have
+    covariance acf_row(beta)[lag] up to a common constant.
+    """
+    f = np.fft.rfftfreq(M, d=1.0)
+    S = np.zeros_like(f)
+    S[1:] = f[1:] ** (-beta)
+    z = (rng.standard_normal(f.size) + 1j * rng.standard_normal(f.size)) * np.sqrt(S / 2.0)
+    z[0] = 0.0
+    x = np.fft.irfft(z, n=M) * np.sqrt(M)
+    start = int(rng.integers(0, M - n_days))
+    return x[start : start + n_days]

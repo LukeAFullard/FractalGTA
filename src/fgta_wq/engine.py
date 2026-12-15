@@ -1,0 +1,245 @@
+"""Contrast-space REML / GLS engine for y = X0 b0 + X1 theta + e,  e ~ sigma^2 (K_beta + eta I).
+
+All heavy work (one eigendecomposition of U0' K_beta U0 per beta on the grid) depends only on
+the sample times and the nuisance design X0, never on y. Fitting, profiling and parametric
+bootstrap refits are then cheap vector operations, which is what makes a properly calibrated
+(bootstrap) trend test affordable for every series.
+
+Notation
+--------
+U0      orthonormal basis of the contrasts orthogonal to X0 (must contain an intercept)
+z       U0' y                      (m0,)
+A       U0' X1                     (m0, k)   columns estimated / tested by GLS
+lam, V  eigenpairs of U0' K U0 / sc, trace-normalised so mean(lam) = 1
+eta     nugget-to-signal ratio on that normalised scale
+sigma2  signal scale; the nugget variance in data units is sigma2 * eta
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, cov_matrix, lag_matrix
+
+ETA_GRID_DEFAULT = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])
+
+
+def contrast_basis(X: np.ndarray) -> np.ndarray:
+    q, r = np.linalg.qr(X, mode="complete")
+    rank = int(np.sum(np.abs(np.diag(r)) > 1e-10 * max(1.0, np.abs(r).max())))
+    if rank < X.shape[1]:
+        raise ValueError("Design matrix X0 is rank deficient; drop collinear columns.")
+    return q[:, X.shape[1]:]
+
+
+@dataclass
+class FitResult:
+    beta: float                      # REML estimate (quadratically interpolated on the grid)
+    beta_ci95: tuple                 # profile-likelihood 95% interval
+    beta_post_mean: float            # flat-prior posterior mean over the (beta, eta) grid
+    beta_post_ci90: tuple
+    beta_at_bound: bool
+    eta: float
+    sigma2: float
+    nugget_var: float                # data units
+    nugget_fraction: float           # nugget / (nugget + mean contrast signal variance)
+    theta: np.ndarray                # GLS coefficients of X1 at the grid optimum
+    cov_theta: np.ndarray
+    df: int
+    loglik: float
+    bi: int = field(repr=False, default=0)          # grid indices of the optimum
+    ei: int = field(repr=False, default=0)
+    profile: np.ndarray = field(repr=False, default=None)  # profile loglik over beta grid
+
+
+class FractalEngine:
+    def __init__(self, t_days, y, X0, X1=None, betas=BETA_GRID_DEFAULT, eta_grid=ETA_GRID_DEFAULT,
+                 M: int = M_DEFAULT):
+        self.t = np.asarray(t_days, dtype=float)
+        self.y = np.asarray(y, dtype=float)
+        self.X0 = np.asarray(X0, dtype=float)
+        self.X1 = None if X1 is None else np.atleast_2d(np.asarray(X1, dtype=float).T).T
+        self.betas = np.asarray(betas, dtype=float)
+        self.etas = np.asarray(eta_grid, dtype=float)
+        self.M = M
+        self.n = self.t.size
+        self.U0 = contrast_basis(self.X0)
+        self.m0 = self.U0.shape[1]
+        self.k = 0 if self.X1 is None else self.X1.shape[1]
+        self.z = self.U0.T @ self.y
+        self.A = None if self.k == 0 else self.U0.T @ self.X1
+        lags = lag_matrix(self.t)
+        self.lam, self.V, self.sc = [], [], []
+        for b in self.betas:
+            K = cov_matrix(b, lags, M)
+            C = self.U0.T @ K @ self.U0
+            C = 0.5 * (C + C.T)
+            sc = np.trace(C) / self.m0
+            lam, V = np.linalg.eigh(C / sc)
+            self.lam.append(np.maximum(lam, 1e-12))
+            self.V.append(V)
+            self.sc.append(sc)
+        self.lam = np.array(self.lam)                       # (nb, m0)
+        self.V = np.array(self.V)                           # (nb, m0, m0)
+        self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])  # (nb, m0, k)
+        # integration weights for posterior averaging: uniform prior on beta and on the nugget
+        # FRACTION f = eta/(1+eta) (not on log eta, which would pile prior mass on huge nuggets)
+        f = self.etas / (1.0 + self.etas)
+        edges = np.concatenate([[0.0], 0.5 * (f[1:] + f[:-1]), [1.0]])
+        self.log_w_eta = np.log(np.maximum(np.diff(edges), 1e-300))
+
+    # ------------------------------------------------------------------ likelihood
+    def _rotate(self, Z):
+        """Z: (m0, B) contrast vectors -> (nb, m0, B) in each beta's eigenbasis."""
+        return np.matmul(self.V.transpose(0, 2, 1), Z[None, :, :])
+
+    def loglik_grid(self, Zt, use_X1=True, nugget_prior=None):
+        """REML log-likelihood on the (beta, eta) grid for rotated contrasts Zt (nb, m0, B).
+
+        Returns ll (nb, ne, B), plus theta (nb, ne, B, k), Ginv (nb, ne, k, k), rss/df (nb, ne, B).
+        """
+        nb, m0, B = Zt.shape
+        k = self.k if use_X1 else 0
+        ne = self.etas.size
+        ll = np.empty((nb, ne, B))
+        s2 = np.empty((nb, ne, B))
+        theta = np.zeros((nb, ne, B, max(k, 1)))
+        Ginv_all = np.zeros((nb, ne, max(k, 1), max(k, 1)))
+        df = m0 - k
+        for bi in range(nb):
+            W = 1.0 / (self.lam[bi][:, None] + self.etas[None, :])        # (m0, ne)
+            logdet = -np.sum(np.log(W), axis=0)                           # (ne,)
+            zz = np.einsum("ie,ib->eb", W, Zt[bi] ** 2)                   # (ne, B)
+            if k > 0:
+                At = self.At[bi]
+                G = np.einsum("ik,ie,il->ekl", At, W, At)                 # (ne, k, k)
+                h = np.einsum("ik,ie,ib->ebk", At, W, Zt[bi])             # (ne, B, k)
+                Ginv = np.linalg.inv(G)
+                th = np.einsum("ekl,ebl->ebk", Ginv, h)
+                rss = zz - np.einsum("ebk,ebk->eb", h, th)
+                logdetG = np.linalg.slogdet(G)[1]
+                theta[bi] = th
+                Ginv_all[bi] = Ginv
+            else:
+                rss = zz
+                logdetG = np.zeros(ne)
+            rss = np.maximum(rss, 1e-300)
+            if nugget_prior is None:
+                ll[bi] = (-0.5 * logdet - 0.5 * logdetG)[:, None] - 0.5 * df * np.log(rss / df)
+                s2[bi] = rss / df
+            else:
+                mu, sd = np.log(nugget_prior[0]), nugget_prior[1]
+                leta = np.log(np.maximum(self.etas, 1e-300))[:, None]
+                u = np.log(rss / df)                                     # start at profiled sigma2
+                for _ in range(30):                                      # Newton on log sigma2
+                    g = -0.5 * df + 0.5 * rss * np.exp(-u) - (u + leta - mu) / sd**2
+                    H = -0.5 * rss * np.exp(-u) - 1.0 / sd**2
+                    u = u - g / H
+                lp = -0.5 * ((u + leta - mu) / sd) ** 2
+                ll[bi] = (-0.5 * logdet - 0.5 * logdetG)[:, None] - 0.5 * df * u - 0.5 * rss * np.exp(-u) + lp
+                ll[bi][self.etas == 0.0, :] = -np.inf
+                s2[bi] = np.exp(u)
+        return ll, theta[..., :k], Ginv_all[..., :k, :k], s2
+
+    # ------------------------------------------------------------------ fitting
+    def fit(self, use_X1=True, nugget_prior=None, z=None) -> FitResult:
+        z = self.z if z is None else z
+        Zt = self._rotate(z[:, None])
+        ll, th, Ginv, s2 = self.loglik_grid(Zt, use_X1, nugget_prior)
+        ll, s2 = ll[..., 0], s2[..., 0]
+        bi, ei = np.unravel_index(np.argmax(ll), ll.shape)
+        prof = ll.max(axis=1)
+        k = self.k if use_X1 else 0
+        # quadratic interpolation of the beta profile
+        b_hat = self.betas[bi]
+        if 0 < bi < len(self.betas) - 1:
+            y0, y1, y2 = prof[bi - 1 : bi + 2]
+            den = y0 - 2 * y1 + y2
+            if den < 0:
+                off = 0.5 * (y0 - y2) / den
+                b_hat = self.betas[bi] + np.clip(off, -0.5, 0.5) * (self.betas[1] - self.betas[0])
+        cut = prof.max() - 1.92
+        ok = np.where(prof >= cut)[0]
+        lo_i, hi_i = ok.min(), ok.max()
+        lo = self.betas[lo_i] if lo_i == 0 else np.interp(cut, [prof[lo_i - 1], prof[lo_i]], self.betas[lo_i - 1 : lo_i + 1])
+        hi = self.betas[hi_i] if hi_i == len(self.betas) - 1 else np.interp(cut, [prof[hi_i + 1], prof[hi_i]], [self.betas[hi_i + 1], self.betas[hi_i]])
+        Wp = np.exp(ll - ll.max())
+        wb = Wp.sum(axis=1) / Wp.sum()
+        pm = float(np.sum(wb * self.betas))
+        cdf = np.cumsum(wb)
+        p90 = (float(np.interp(0.05, cdf, self.betas)), float(np.interp(0.95, cdf, self.betas)))
+        sig2 = float(s2[bi, ei])
+        eta = float(self.etas[ei])
+        theta = th[bi, ei, 0] if k else np.zeros(0)
+        cov = sig2 * Ginv[bi, ei] if k else np.zeros((0, 0))
+        return FitResult(
+            beta=float(b_hat), beta_ci95=(float(lo), float(hi)), beta_post_mean=pm, beta_post_ci90=p90,
+            beta_at_bound=bool(bi in (0, len(self.betas) - 1)), eta=eta, sigma2=sig2,
+            nugget_var=sig2 * eta, nugget_fraction=eta / (1.0 + eta), theta=theta, cov_theta=cov,
+            df=self.m0 - k, loglik=float(ll[bi, ei]), bi=int(bi), ei=int(ei), profile=prof,
+        )
+
+    # ------------------------------------------------------------------ simulation
+    def simulate_contrasts(self, bi, eta, sigma2, theta=None, B=1, rng=None):
+        """Draw B contrast vectors z* = A theta + V_b diag(sqrt(sigma2 (lam+eta))) eps."""
+        rng = np.random.default_rng() if rng is None else rng
+        eps = rng.standard_normal((self.m0, B))
+        Z = self.V[bi] @ (np.sqrt(sigma2 * (self.lam[bi] + eta))[:, None] * eps)
+        if theta is not None and self.k:
+            Z += (self.A @ np.asarray(theta))[:, None]
+        return Z
+
+    def posterior_weights(self, ll):
+        """Normalised posterior weights over the (beta, eta) grid; ll (nb, ne, B) -> (nb, ne, B)."""
+        lw = ll + self.log_w_eta[None, :, None]
+        lw = lw - lw.max(axis=(0, 1), keepdims=True)
+        w = np.exp(lw)
+        return w / w.sum(axis=(0, 1), keepdims=True)
+
+    def refit_tstats(self, Z, j=0, chunk=100, stat="bma"):
+        """Refit the H1 model on each column of Z.
+
+        stat="map": GLS at the REML grid optimum.  stat="bma": posterior-averaged coefficient and
+        SD over the (beta, eta) grid (law of total variance), which is far more stable where the
+        REML surface is a flat beta-nugget ridge (low beta, large nugget).
+        Returns columns (theta_j, se_j, t_j, beta) with beta the MAP or posterior-mean beta.
+        """
+        out = []
+        for c0 in range(0, Z.shape[1], chunk):
+            Zt = self._rotate(Z[:, c0 : c0 + chunk])
+            ll, th, Ginv, s2 = self.loglik_grid(Zt, True)
+            nb, ne, B = ll.shape
+            se_all = np.sqrt(s2 * Ginv[:, :, j, j][:, :, None])        # (nb, ne, B)
+            thj_all = th[..., j]                                        # (nb, ne, B)
+            if stat == "map":
+                flat = ll.reshape(nb * ne, B).argmax(axis=0)
+                bi, ei = np.unravel_index(flat, (nb, ne))
+                thj = thj_all[bi, ei, np.arange(B)]
+                se = se_all[bi, ei, np.arange(B)]
+                bb = self.betas[bi]
+            else:
+                w = self.posterior_weights(ll)
+                thj = np.sum(w * thj_all, axis=(0, 1))
+                se = np.sqrt(np.maximum(np.sum(w * (se_all ** 2 + thj_all ** 2), axis=(0, 1)) - thj ** 2, 1e-300))
+                bb = np.sum(w.sum(axis=1) * self.betas[:, None], axis=0)
+            out.append(np.column_stack([thj, se, thj / se, bb]))
+        return np.vstack(out)
+
+    def simulate_posterior(self, B, rng=None, use_X1=False, z=None):
+        """Draw B contrast vectors, each from (beta, eta, sigma2[, theta]) sampled from the grid
+        posterior of the observed data (H0 if use_X1=False). Integrates over nuisance uncertainty
+        instead of plugging in one REML point."""
+        rng = np.random.default_rng() if rng is None else rng
+        z = self.z if z is None else z
+        ll, th, _, s2 = self.loglik_grid(self._rotate(z[:, None]), use_X1)
+        w = self.posterior_weights(ll)[..., 0].ravel()
+        nb, ne = ll.shape[:2]
+        picks = rng.choice(nb * ne, size=B, p=w / w.sum())
+        Z = np.empty((self.m0, B))
+        for c, p in enumerate(picks):
+            bi, ei = divmod(int(p), ne)
+            Z[:, c] = self.simulate_contrasts(bi, self.etas[ei], s2[bi, ei, 0],
+                                              th[bi, ei, 0] if (use_X1 and self.k) else None, 1, rng)[:, 0]
+        return Z

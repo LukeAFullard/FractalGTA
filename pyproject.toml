@@ -19,7 +19,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/fgta_stage1", "src/fgta_scaling"]
+packages = ["src/fgta_stage1", "src/fgta_scaling", "src/fgta_wq"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
