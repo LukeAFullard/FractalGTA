@@ -1,0 +1,27 @@
+== setting: doc
+  NULL   base   rej=  2.8%  (95% CI  1.7- 4.4, n=600)  median SE=0.295  df=13
+  NULL   joint  rej= 10.7%  (95% CI  8.4-13.3, n=600)  median SE=0.111  df=11
+  NULL   naive  rej=  2.7%  (95% CI  1.6- 4.2, n=600)  median SE=0.087  df=13
+         median beta-hat base=1.80 joint=1.80
+  1.0SD  base   rej=  4.0%  (95% CI  2.2- 6.7, n=300)  median SE=0.297  df=13
+  1.0SD  joint  rej= 18.7%  (95% CI 14.6-23.4, n=300)  median SE=0.106  df=11
+  1.0SD  naive  rej=  8.7%  (95% CI  5.9-12.2, n=300)  median SE=0.088  df=13
+         median beta-hat base=1.80 joint=1.70
+== setting: realistic
+  NULL   base   rej=  5.7%  (95% CI  4.0- 7.7, n=600)  median SE=0.069  df=13
+  NULL   joint  rej=  6.8%  (95% CI  5.0- 9.1, n=600)  median SE=0.049  df=11
+  NULL   naive  rej=  3.2%  (95% CI  2.0- 4.8, n=600)  median SE=0.038  df=13
+         median beta-hat base=1.40 joint=1.10
+  1.0SD  base   rej= 11.3%  (95% CI  8.1-15.3, n=300)  median SE=0.069  df=13
+  1.0SD  joint  rej= 14.0%  (95% CI 10.4-18.3, n=300)  median SE=0.049  df=11
+  1.0SD  naive  rej=  7.3%  (95% CI  4.8-10.7, n=300)  median SE=0.041  df=13
+         median beta-hat base=1.30 joint=1.00
+== setting: flowtrend
+  NULL   base   rej= 10.3%  (95% CI  8.1-13.0, n=600)  median SE=0.062  df=13
+  NULL   joint  rej=  9.3%  (95% CI  7.2-11.9, n=600)  median SE=0.055  df=11
+  NULL   naive  rej=  1.2%  (95% CI  0.5- 2.3, n=600)  median SE=0.040  df=13
+         median beta-hat base=1.30 joint=1.00
+  1.0SD  base   rej=  3.7%  (95% CI  2.0- 6.3, n=300)  median SE=0.060  df=13
+  1.0SD  joint  rej= 21.3%  (95% CI 17.0-26.2, n=300)  median SE=0.054  df=11
+  1.0SD  naive  rej=  4.0%  (95% CI  2.2- 6.7, n=300)  median SE=0.042  df=13
+         median beta-hat base=1.30 joint=1.00

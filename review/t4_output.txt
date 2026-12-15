@@ -1,0 +1,7 @@
+null       step-only 1-df rej=  7.4%   joint 3-df rej=  8.8%   (n=500)
+doc        step-only 1-df rej= 28.2%   joint 3-df rej= 84.0%   (n=500)
+steponly   step-only 1-df rej= 30.0%   joint 3-df rej= 22.4%   (n=500)
+drift      step-only 1-df rej=  6.8%   joint 3-df rej= 28.4%   (n=500)
+driftbeta  step-only 1-df rej=  8.4%   joint 3-df rej= 11.0%   (n=500)
+flipS      step-only 1-df rej= 12.0%   joint 3-df rej= 23.2%   (n=500)
+flipF      step-only 1-df rej=  9.2%   joint 3-df rej= 70.8%   (n=500)

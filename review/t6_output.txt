@@ -1,0 +1,5 @@
+Gauged storage (USGS)    baseline  8.0% ->   9.5% with real median SE change -18.8%   (synthetic gate claimed 90% with SE -79%: implied 66%)
+Ungauged twins (LAWA)    baseline 10.0% ->  11.6% with real median SE change -12.7%   (synthetic gate claimed 42% with SE -55%: implied 30%)
+NZ 7d storm rain         baseline 10.0% ->  11.2% with real median SE change -10.6%
+
+To go from 8% to 80% power needs SE reduced by 82%
