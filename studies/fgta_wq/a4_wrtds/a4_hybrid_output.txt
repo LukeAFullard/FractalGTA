@@ -1,0 +1,27 @@
+# Hybrids on 77 series (log10 RMSE; skill = 1 - MSE/MSE_WRTDS)
+
+## fold_random: replica vs EGRET WRTDS predictions, median r = 0.997
+method             median skill  best in beats WRTDS-K beats fgta s+k
+WRTDS                    +0.000     2/77           29%           18%
+WRTDS-K                  +0.033     2/77            0%           18%
+fgta sponge+krig         +0.100     3/77           82%            0%
+wrtdspy                  +0.003     0/77           31%           19%
+wrtdspy+1/f              +0.100    10/77           90%           48%
+rich+sponge+krig         +0.158    60/77           95%           94%
+(ablation) rich, linear trend  +0.162; beats WRTDS-K 95%, beats fgta s+k 92%, beats full rich 64%
+(ablation) rich, no sponge     +0.126; beats WRTDS-K 91%, beats fgta s+k 73%, beats full rich 19%
+90% coverage: rich+sponge+krig 0.91, wrtdspy+1/f 0.92
+median skill by species (vs WRTDS): DO hyb +0.03 / rich +0.06; DOC hyb +0.21 / rich +0.30; NH4 hyb +0.08 / rich +0.10; NO3 hyb +0.19 / rich +0.21; SRP hyb +0.14 / rich +0.16; SSC hyb +0.07 / rich +0.12; TP hyb +0.13 / rich +0.24; TURB hyb +0.08 / rich +0.20
+
+## fold_year: replica vs EGRET WRTDS predictions, median r = 0.994
+method             median skill  best in beats WRTDS-K beats fgta s+k
+WRTDS                    +0.000     6/77           78%           31%
+WRTDS-K                  -0.008     1/77            0%           29%
+fgta sponge+krig         +0.052     9/77           71%            0%
+wrtdspy                  -0.010     0/77           44%           34%
+wrtdspy+1/f              +0.011    10/77           70%           40%
+rich+sponge+krig         +0.098    51/77           81%           77%
+(ablation) rich, linear trend  +0.107; beats WRTDS-K 86%, beats fgta s+k 88%, beats full rich 81%
+(ablation) rich, no sponge     +0.026; beats WRTDS-K 71%, beats fgta s+k 42%, beats full rich 26%
+90% coverage: rich+sponge+krig 0.91, wrtdspy+1/f 0.90
+median skill by species (vs WRTDS): DO hyb +0.00 / rich +0.05; DOC hyb +0.07 / rich +0.31; NH4 hyb -0.02 / rich +0.03; NO3 hyb +0.07 / rich +0.04; SRP hyb +0.02 / rich +0.14; SSC hyb +0.01 / rich +0.07; TP hyb +0.02 / rich +0.24; TURB hyb +0.01 / rich +0.16

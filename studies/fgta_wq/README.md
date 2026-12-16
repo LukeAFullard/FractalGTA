@@ -40,7 +40,9 @@ studies/fgta_wq/
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)
 │   ├── a4_wrtds.R                 EGRET side: WRTDS fits, flow-normalised trend, CV predictions (WRTDS, WRTDS-K)
 │   ├── a4_compare.py              prep / wrtds / fgta / score stages; held-out skill and trend agreement
-│   └── a4_output.txt, a4_rows.csv, a4_trend_rows.csv
+│   ├── a4_output.txt, a4_rows.csv, a4_trend_rows.csv
+│   ├── a4_hybrid.py               WRTDS replica + 1/f, rich fgta mean, ablations (run / ablate / score stages)
+│   └── a4_hybrid_output.txt, a4_hybrid_rows.csv
 └── figures/                       PNGs used in the guide
 ```
 
@@ -61,6 +63,9 @@ python studies/fgta_wq/a4_wrtds/a4_compare.py prep WORK CACHE_DIR
 python studies/fgta_wq/a4_wrtds/a4_compare.py wrtds WORK $(which Rscript) 4
 python studies/fgta_wq/a4_wrtds/a4_compare.py fgta WORK CACHE_DIR 2
 python studies/fgta_wq/a4_wrtds/a4_compare.py score WORK > studies/fgta_wq/a4_wrtds/a4_output.txt
+python studies/fgta_wq/a4_wrtds/a4_hybrid.py run WORK CACHE_DIR 4
+python studies/fgta_wq/a4_wrtds/a4_hybrid.py ablate WORK CACHE_DIR 4
+python studies/fgta_wq/a4_wrtds/a4_hybrid.py score WORK > studies/fgta_wq/a4_wrtds/a4_hybrid_output.txt
 ```
 
 Set `OMP_NUM_THREADS=1`: the studies run in parallel processes, and threaded BLAS oversubscribes the cores.

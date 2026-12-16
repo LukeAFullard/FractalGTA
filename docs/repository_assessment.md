@@ -152,8 +152,10 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
      It is the best of five methods in 44 and 48 of 77 series, and beats WRTDS-K in 82% and 71%.
    - WRTDS-K's 90% intervals cover only 84–86%; fgta's cover 91%.
    - Flow-normalised trends agree (Spearman 0.81). The WRTDS trend lies inside the fgta 95% CI in 76 of 77 series.
-   - The parametric fgta mean model alone is worse than the WRTDS surface. Next idea: a hybrid, with the WRTDS
-     surface as the mean and the 1/f residual covariance.
+   - The parametric fgta mean model alone is worse than the WRTDS surface. The hybrid follow-up (guide §4a.1) found
+     that a richer parametric flow model (cubic log Q, season- and time-varying C–Q, sponge) with the 1/f residual
+     reaches +16% / +11% and is the best method in 60 and 51 of 77 series. The WRTDS surface + 1/f hybrid does not
+     help for whole held-out years.
 5. **Misspecification-robust noise family: done (roadmap A2),** guide §3.2a. Broken-power-law and 2-OU shapes in
    the average, with a posterior null, give ≤ 7% on every simulated DGP (2-OU 10% → 5%), at about half the power.
    Offered as a sensitivity check. A low-frequency-steepening spectrum remains unidentifiable from monthly grabs.

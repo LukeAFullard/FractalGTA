@@ -354,7 +354,7 @@ share of series where the method beats WRTDS-K; 90% prediction-interval coverage
     WRTDS-K adds nothing over WRTDS for whole held-out years, because its AR(1) correlation (ρ = 0.9 per day) has
     decayed by then; a 1/f residual still carries information a year away.
   - The sponge covariates turn a small deficit into a clear gain for whole years.
-  - A natural next step is a hybrid: the WRTDS surface as the mean model with the fgta 1/f residual covariance.
+  - The hybrid follow-up below shows that a richer *parametric* flow model closes this gap and more.
 - **Calibrated intervals:**
   - fgta 90% prediction intervals cover 91% of held-out grabs, and WRTDS's cover 88–90%.
   - **WRTDS-K's intervals are too narrow (84–86%).** AR(1) kriging is over-confident between samples, which matters
@@ -369,6 +369,49 @@ share of series where the method beats WRTDS-K; 90% prediction-interval coverage
   coverage of each method) and `a4_trend_rows.csv`.
 - Reproduce: `a4_compare.py prep`, `wrtds` (needs R with EGRET), `fgta`, `score`. The WRTDS stage takes about
   8 CPU-minutes per series.
+
+### 4a.1 Hybrids: a flexible mean with the 1/f residual
+
+`a4_hybrid.py` scores three more models on the same folds and held-out grabs:
+- **WRTDS replica + 1/f.** A Python copy of the WRTDS surface, whose predictions correlate 0.994–0.997 with
+  EGRET's, plus its jackknife residuals kriged under the fitted 1/f covariance. This is WRTDS-K with the 1/f
+  covariance in place of AR(1).
+- **Rich fgta mean.** The fgta GLS with a more flexible but still parametric mean:
+  - season (2 harmonics);
+  - log Q, (log Q)², (log Q)³;
+  - log Q × season (1 harmonic), log Q × time;
+  - a 4-df natural spline of time;
+  - the sponge (S90, S1095);
+  - plus the kriged 1/f residual.
+- **Ablations of the rich mean:** a linear trend in place of the spline, and no sponge.
+
+| method (skill vs WRTDS, median over 77 series) | random: skill | best of 6 | beats WRTDS-K | year: skill | best of 6 | beats WRTDS-K |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| WRTDS-K | +3.3% | 2 | — | −0.8% | 1 | — |
+| fgta: sponge + kriged 1/f (§4a) | +10.0% | 3 | 82% | +5.2% | 9 | 71% |
+| WRTDS replica + kriged 1/f | +10.0% | 10 | 90% | +1.1% | 10 | 70% |
+| **rich fgta mean + sponge + kriged 1/f** | **+15.8%** | **60** | **95%** | **+9.8%** | **51** | **81%** |
+| ablation: rich, linear trend instead of spline | +16.2% | | 95% | +10.7% | | 86% |
+| ablation: rich, no sponge | +12.6% | | 91% | +2.6% | | 71% |
+
+- **The rich fgta model is the best predictor in 60 of 77 series for random gaps and 51 of 77 for whole held-out
+  years.** Its 90% intervals cover 91%. It beats the §4a fgta model in 94% and 77% of series.
+  - Gains over WRTDS are largest for DOC (+30%), TP (+24%) and turbidity (+16–20%) in both designs.
+- **Swapping the WRTDS surface into the 1/f model helps for gap filling but not for whole years.** Its +10% for
+  random gaps equals the §4a fgta model, but it gives only +1% for held-out years.
+  - The local surface has no sponge and cannot carry flow-history information across a missing year.
+  - The 1/f residual alone recovers little of that.
+- **The ablations locate the gain:**
+  - The time spline is unnecessary: a linear trend does as well (+16% / +11%), and better in 64% / 81% of series.
+  - The gain comes from the flexible flow terms: a curved C–Q relation, season-dependent C–Q and C–Q drift.
+  - Without the sponge, the whole-year skill falls from +11% to +3%. The sponge is what carries information
+    across a missing year.
+- **Consequence for trend reporting:** the linear-trend version is a valid `signal_test` design. Its trend column
+  is the flow-adjusted trend at median flow (log Q is standardised), so the extra flow terms can go straight into
+  the flow-adjusted and sponge-normalised trend designs. Before making it the default, rerun the A1 placebo test
+  with this design and compare the 77 trend estimates (roadmap next step).
+- Outputs: `a4_hybrid_output.txt` and `a4_hybrid_rows.csv`. Reproduce with `a4_hybrid.py run`, then `ablate`,
+  then `score`, using the A4 work directory; this takes about 1.5 CPU-hours.
 
 ## 5. Testing a pre-specified change (roadmap B1)
 
@@ -590,6 +633,9 @@ test is the one whose null holds (regional mean zero).
    claims. It closes the two-pool OU gap (10% → 5%) at about half the power.
 7. **Regional pooling with cross-site correlation** (`regional_test`) for any regional trend or change claim.
    Never use an independent-sites meta-analysis on sites that share weather: 28–43% false positives.
+8. **A richer parametric flow model** (cubic log Q, log Q × season, log Q × time, sponge, linear trend) for
+   prediction, gap filling and, once placebo-checked, flow-adjusted trends. It is the best held-out predictor in
+   most series (§4a.1). Do not bolt the WRTDS surface onto the 1/f model: it adds nothing for whole missing years.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

@@ -15,7 +15,11 @@ than makes up for it. Two ways to combine the winners, scored on the same folds 
 The replica ignores censoring (training values are Tobit-imputed as in a4_compare.py) and is checked against
 EGRET's own WRTDS predictions in the score output.
 
-Usage:  python a4_hybrid.py run WORKDIR CACHE [jobs]     then   python a4_hybrid.py score WORKDIR
+Ablation (which part of the rich mean matters): rich with a linear trend in place of the time spline (the design a
+trend test can use), and rich without the sponge.
+
+Usage:  python a4_hybrid.py run WORKDIR CACHE [jobs]; python a4_hybrid.py ablate WORKDIR CACHE [jobs];
+        python a4_hybrid.py score WORKDIR
 """
 from __future__ import annotations
 
@@ -123,6 +127,46 @@ def run_one(args):
     return sdir.name
 
 
+def ablate_one(args):
+    """Which part of the rich mean carries its gain? Same folds, two cut-down designs:
+    rich_lin   the time spline replaced by a linear trend (the design a trend test can use)
+    rich_nosp  rich without the sponge covariates S90, S1095"""
+    sdir, cache = args
+    if (sdir / "hybrid_ablate.csv").exists():
+        return sdir.name
+    lab, sp = sdir.name.rsplit("_", 1)
+    w, q = next((w, q) for w, q, l in ac.ru.SITES if l == lab)
+    g, t, y, feats, _, _ = ac.ru.load_series(w, q, sp, cache)
+    samp = pd.read_csv(sdir / "sample.csv")
+    y_raw = np.log10(g["value"].to_numpy())
+    cens = g["censored"].to_numpy()
+    lq = feats["flow"][:, 0]
+    tt = (t - ac.T0) / 365.25
+    H2, H1 = harmonics(t, 2), harmonics(t, 1)
+    S = ns_basis(tt, list(np.quantile(tt, [0.25, 0.5, 0.75])), (tt.min() - 0.1, tt.max() + 0.1))
+    q3 = lq ** 3
+    base = [np.ones(t.size), H2, feats["flow"], (q3 - q3.mean()) / q3.std(), lq[:, None] * H1, lq * tt]
+    designs = {"rich_lin": np.column_stack(base + [tt, feats["sponge"]]),
+               "rich_nosp": np.column_stack(base + [S])}
+    Xf = np.column_stack([np.ones(t.size), H2, feats["flow"], tt[:, None]])
+    out = []
+    for scheme in ("fold_random", "fold_year"):
+        for k in sorted(samp[scheme].unique()):
+            te = samp[scheme].to_numpy() == k
+            tr = ~te
+            ytr = y_raw[tr]
+            if cens[tr].any():
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    ytr = fw.tobit_impute(ytr, cens[tr], Xf[tr][:, [0, 1, 2, 3, 4, 5, 7]])
+            d = {"scheme": scheme, "fold": k, "date": samp["date"][te].to_numpy()}
+            for nm, X in designs.items():
+                d[nm] = fw.predict(t[tr], ytr, X[tr], t[te], X[te]).mean
+            out.append(pd.DataFrame(d))
+    pd.concat(out).to_csv(sdir / "hybrid_ablate.csv", index=False)
+    return sdir.name
+
+
 def score(work: Path):
     rows = []
     for sdir in sorted(p for p in work.iterdir() if p.is_dir()):
@@ -132,10 +176,14 @@ def score(work: Path):
         lab, sp = sdir.name.rsplit("_", 1)
         m = pd.read_csv(files[0]).merge(pd.read_csv(files[1]), on=["scheme", "fold", "date"]) \
             .merge(pd.read_csv(files[2]), on=["scheme", "fold", "date"])
+        if (sdir / "hybrid_ablate.csv").exists():
+            m = m.merge(pd.read_csv(sdir / "hybrid_ablate.csv"), on=["scheme", "fold", "date"])
         m = m[m.remark.fillna("") != "<"]
         y = np.log10(m.value).to_numpy()
         P = {"WRTDS": m.yHat / LN10, "WRTDS-K": m.kLog / LN10, "fgta sponge+krig": m.sponge_krig,
              "wrtdspy": m.wrtdspy, "wrtdspy+1/f": m.wrtdspy_1f, "rich+sponge+krig": m.rich_krig}
+        if "rich_lin" in m:
+            P.update({"rich, linear trend": m.rich_lin, "rich, no sponge": m.rich_nosp})
         for scheme in ("fold_random", "fold_year"):
             s = (m.scheme == scheme).to_numpy()
             r = dict(site=lab, species=sp, scheme=scheme, n=int(s.sum()),
@@ -158,6 +206,11 @@ def score(work: Path):
             sk = 1 - S[f"rmse {mth}"] ** 2 / S["rmse WRTDS"] ** 2
             print(f"{mth:18s} {sk.median():+12.3f} {np.sum(best == mth):5d}/{len(S):<3d} "
                   f"{np.mean(S[f'rmse {mth}'] < S['rmse WRTDS-K']):12.0%} {np.mean(S[f'rmse {mth}'] < S['rmse fgta sponge+krig']):13.0%}")
+        for mth in [c[5:] for c in S.columns if c.startswith("rmse ") and c[5:] not in meths]:
+            sk = 1 - S[f"rmse {mth}"] ** 2 / S["rmse WRTDS"] ** 2
+            print(f"{'(ablation) ' + mth:30s} {sk.median():+.3f}; beats WRTDS-K {np.mean(S[f'rmse {mth}'] < S['rmse WRTDS-K']):.0%}"
+                  f", beats fgta s+k {np.mean(S[f'rmse {mth}'] < S['rmse fgta sponge+krig']):.0%}"
+                  f", beats full rich {np.mean(S[f'rmse {mth}'] < S['rmse rich+sponge+krig']):.0%}")
         print(f"90% coverage: rich+sponge+krig {S.cov90_rich.median():.2f}, wrtdspy+1/f {S.cov90_hyb.median():.2f}")
         print("median skill by species (vs WRTDS): " + "; ".join(
             f"{sp} hyb {np.median(1 - g['rmse wrtdspy+1/f']**2 / g['rmse WRTDS']**2):+.2f} / rich "
@@ -166,12 +219,12 @@ def score(work: Path):
 
 if __name__ == "__main__":
     stage, work = sys.argv[1], Path(sys.argv[2])
-    if stage == "run":
+    if stage in ("run", "ablate"):
         cache = Path(sys.argv[3])
         jobs = int(sys.argv[4]) if len(sys.argv) > 4 else 3
         dirs = sorted(p for p in work.iterdir() if p.is_dir())
         with ProcessPoolExecutor(jobs) as ex:
-            for nm in ex.map(run_one, [(d, cache) for d in dirs]):
+            for nm in ex.map(run_one if stage == "run" else ablate_one, [(d, cache) for d in dirs]):
                 print(nm, flush=True)
     else:
         score(work)
