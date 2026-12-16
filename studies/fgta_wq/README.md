@@ -37,7 +37,8 @@ studies/fgta_wq/
 │   └── regional_usgs_output.txt, regional_usgs_rows.csv, regional_usgs_sites.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)
 │   ├── a4_wrtds.R                 EGRET side: WRTDS fits, flow-normalised trend, CV predictions (WRTDS, WRTDS-K)
-│   └── a4_compare.py              prep / wrtds / fgta / score stages; held-out skill and trend agreement
+│   ├── a4_compare.py              prep / wrtds / fgta / score stages; held-out skill and trend agreement
+│   └── a4_output.txt, a4_rows.csv, a4_trend_rows.csv
 └── figures/                       PNGs used in the guide
 ```
 
@@ -48,6 +49,16 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 cd studies/fgta_wq/validation && python trend_calibration.py 300 199
 python studies/fgta_wq/usgs/run_usgs_fgta_wq.py OUTDIR 299 CACHE_DIR
 python studies/fgta_wq/usgs/plot_usgs_fgta_wq.py OUTDIR studies/fgta_wq/figures Choptank:NO3 Potomac:DOC
+```
+
+A4 needs R with EGRET. In this study R 4 came from conda-forge (`r-base`, plus `r-sf`, `r-dataretrieval`,
+`r-survival`, `r-fields`, `r-truncnorm`, `r-foreach`, `r-lubridate`), and EGRET 3.0.12 from CRAN:
+
+```bash
+python studies/fgta_wq/a4_wrtds/a4_compare.py prep WORK CACHE_DIR
+python studies/fgta_wq/a4_wrtds/a4_compare.py wrtds WORK $(which Rscript) 4
+python studies/fgta_wq/a4_wrtds/a4_compare.py fgta WORK CACHE_DIR 2
+python studies/fgta_wq/a4_wrtds/a4_compare.py score WORK > studies/fgta_wq/a4_wrtds/a4_output.txt
 ```
 
 Set `OMP_NUM_THREADS=1`: the studies run in parallel processes, and threaded BLAS oversubscribes the cores.

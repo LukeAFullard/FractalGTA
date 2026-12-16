@@ -13,6 +13,8 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Trend assessment | `signal_test(t, y, X0, trend_column(t), B=499)` | Slope, bootstrap-calibrated p-value, bootstrap-t 95% CI, P(direction), LAWA-style category. Works for any single signal: a known-date step, or a before/after slope-flip column. |
 | Decomposition | `decompose(t, y, {"flow": F, "sponge": S})` | `level + seasonal + flow + sponge + trend + fractal + noise`, at the sample dates and on a daily grid, with variance shares and coefficient SEs. |
 | Human-caused change | `change_tests(t, y, X0, {"upgrade": step_column(t, t0), ...})` | Several **pre-specified** tests at once: steps or ramps at known dates, driver series, changes in the concentration–discharge (C–Q) slope. All calibrated, sharing one engine. See §5. |
+| Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
+| Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095))` | Same-day log Q (+ Q²), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
 Times are integer days (any epoch). Concentrations should be on a log scale.
@@ -264,6 +266,58 @@ confounded with trend, even when its variance share is small. Per-site figures s
 (routine filled, storm hollow) with the daily reconstruction, then each component on its own axis:
 `decomposition_Choptank_NO3.png`, `decomposition_Potomac_DOC.png`, `decomposition_Susquehanna_TP.png`
 and `decomposition_James_SSC.png`.
+
+## 4a. Head-to-head with WRTDS and WRTDS-K (roadmap A4)
+
+`studies/fgta_wq/a4_wrtds/` runs EGRET 3.0.12 (WRTDS and WRTDS-K, the USGS reference tools) and `fgta_wq` on the
+same 77 series. Every sample is held out once, in two cross-validation designs:
+- **random:** 5 folds of random samples. This is gap filling: neighbouring samples are close in time, the use case
+  WRTDS-K was built for.
+- **year:** 5 folds of whole calendar years. Every held-out year sits between training years, so a prediction must
+  come from the mean model and the long-memory residual, not from close neighbours.
+
+All methods are scored in log10 on the 44,682 held-out uncensored samples. WRTDS-K is scored by its log-space
+conditional mean, from a copy of `EGRET::WRTDSKalman` that also averages log concentration over its Monte Carlo
+iterations. `fgta_wq.predict` is universal kriging under the fitted 1/f covariance. DO is modelled in log10 here.
+
+Held-out skill (median over series of 1 − MSE / MSE_WRTDS; "best" = lowest RMSE of the five methods; "beats K" =
+share of series where the method beats WRTDS-K; 90% prediction-interval coverage):
+
+| method | random: skill | best | beats K | cov90 | year: skill | best | beats K | cov90 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| WRTDS | 0 | 10/77 | 29% | 0.90 | 0 | 17/77 | 78% | 0.88 |
+| WRTDS-K (AR(1) residual kriging) | +3.3% | 12/77 | — | **0.84** | −0.8% | 6/77 | — | 0.86 |
+| fgta: level, season, logQ, logQ², trend (no kriging) | −11.7% | 0/77 | 13% | 0.94 | −7.1% | 4/77 | 29% | 0.93 |
+| fgta: same + kriged 1/f residual | +6.5% | 11/77 | 69% | 0.91 | −2.4% | 2/77 | 44% | 0.91 |
+| **fgta: + sponge (S90, S1095) + kriged 1/f** | **+10.0%** | **44/77** | **82%** | 0.91 | **+5.2%** | **48/77** | **71%** | 0.91 |
+
+- **The full fgta_wq model is the best predictor of held-out grabs in both designs.** Against WRTDS-K its median
+  skill is +6% (interquartile range +1.5 to +15%) for random gaps and +6% (−2 to +18%) for whole held-out years.
+  - The biggest gains are for flow-history-driven constituents. For DOC it is +29% over WRTDS in both designs. For
+    whole years, TP gains +17% and turbidity +12%.
+  - For DO, NH4 and SSC the methods are close (≤ 7%).
+- **Where the gain comes from:**
+  - The parametric mean model alone (the same covariates as WRTDS) is *worse* than WRTDS's flexible weighted
+    surface, by 7–12%.
+  - Kriging the residual with the 1/f covariance beats WRTDS-K's AR(1) kriging in 69% of series for random gaps.
+    WRTDS-K adds nothing over WRTDS for whole held-out years, because its AR(1) correlation (ρ = 0.9 per day) has
+    decayed by then; a 1/f residual still carries information a year away.
+  - The sponge covariates turn a small deficit into a clear gain for whole years.
+  - A natural next step is a hybrid: the WRTDS surface as the mean model with the fgta 1/f residual covariance.
+- **Calibrated intervals:**
+  - fgta 90% prediction intervals cover 91% of held-out grabs, and WRTDS's cover 88–90%.
+  - **WRTDS-K's intervals are too narrow (84–86%).** AR(1) kriging is over-confident between samples, which matters
+    for WRTDS-K daily-load uncertainty.
+- **Trend agreement** (WRTDS flow-normalised concentration trend vs fgta flow-adjusted trend, both per decade):
+  - Spearman correlation 0.81 (0.85 with the sponge-normalised trend), with the same sign in 81% of series.
+  - The WRTDS trend lies inside the fgta 95% CI in 76 of 77 series.
+  - All 12 series where fgta finds p < 0.05 have the same sign in WRTDS.
+  - The 15 sign disagreements are all far from significant in fgta (p ≥ 0.33). They are mostly turbidity and SSC,
+    where WRTDS reports declines of 9–21%/decade that the fgta intervals show cannot be told apart from 1/f wander.
+- Outputs: `a4_output.txt` (summary and per-series trend table), `a4_rows.csv` (per series and design: RMSE and
+  coverage of each method) and `a4_trend_rows.csv`.
+- Reproduce: `a4_compare.py prep`, `wrtds` (needs R with EGRET), `fgta`, `score`. The WRTDS stage takes about
+  8 CPU-minutes per series.
 
 ## 5. Testing a pre-specified change (roadmap B1)
 

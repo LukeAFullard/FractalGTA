@@ -147,10 +147,13 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
 3. **Regional partial pooling: done (roadmap B2),** as `fgta_wq.regional_test` (guide §5a). The cross-site
    correlation proved decisive: ignoring it gives 28–43% false regional trends in simulation, and on the Chesapeake
    sites it would have declared regional SRP and NH4 declines that the calibrated pooling does not support.
-4. **Head-to-head with WRTDS-K / EGRET on the same USGS sites.**
-   - Leave-out-sample prediction skill of the daily reconstruction vs WRTDS-K.
-   - Agreement of flow-normalised trends.
-   - This puts the decomposition on the standard the community already trusts.
+4. **Head-to-head with WRTDS-K / EGRET: done (roadmap A4),** guide §4a. On 77 USGS series, 44,682 held-out grabs:
+   - fgta_wq (sponge + kriged 1/f) has median skill +10% over WRTDS for random gaps and +5% for whole held-out years.
+     It is the best of five methods in 44 and 48 of 77 series, and beats WRTDS-K in 82% and 71%.
+   - WRTDS-K's 90% intervals cover only 84–86%; fgta's cover 91%.
+   - Flow-normalised trends agree (Spearman 0.81). The WRTDS trend lies inside the fgta 95% CI in 76 of 77 series.
+   - The parametric fgta mean model alone is worse than the WRTDS surface. Next idea: a hybrid, with the WRTDS
+     surface as the mean and the 1/f residual covariance.
 5. **Misspecification-robust noise family.** Average over 1/f^β, bilinear (from `fgta_scaling`) and 2-OU spectra.
    This closes the 9% FPR gap.
 6. **Loads.** Multiply the daily reconstruction by Q and propagate uncertainty by conditional simulation, giving
@@ -207,7 +210,8 @@ a finding a miscalibrated test could not support, because its false-positive rat
 
 There is a clear publishable core and a short list of things to finish first:
 1. the misspecification fix for 2-OU noise;
-2. a head-to-head with WRTDS-K/EGRET on shared sites (A4, in progress);
+2. ~~a head-to-head with WRTDS-K/EGRET on shared sites~~ done (A4): better held-out prediction than WRTDS-K and
+   agreeing trends;
 3. tightening the regional pooled test (now about 7–9% at moderate coherence) to nominal.
 
 The message to lead with is not "more trends found". It is **"standard tests report false trends at 5–12× the
