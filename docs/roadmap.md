@@ -39,4 +39,7 @@ false trends at 5–12× nominal on β ≈ 1 records; here is a calibrated alter
 | Step | Status | Result |
 | :--- | :--- | :--- |
 | A1 | **done: passed** | 924 placebo tests on 77 real series. `fgta_wq` bootstrap 5.0% (95% CI 3.5–6.7, clustered by series), p-values uniform. CAR(1) 8.1%, WRTDS-style block bootstrap 11.0%, OLS 17.2% (29% for trend-like placebos). SSC 10% is driven by one series (Choptank SSC, where all methods over-reject); the other SSC series give 7.4%. `studies/fgta_wq/usgs/placebo_calibration_output.txt` |
-| next | A3 (β reconciliation) and B1 (pre-specified change tests) | A1 shows the noise model holds on real rivers, so A2 (misspecification) drops in urgency |
+| A1 rerun | passed | With the A3 prior: 5.3% (3.8–6.9) |
+| A3 | **done: passed** | Cause: a flat nugget-fraction prior with 22% of its mass piled on the cap lets the posterior slide along the β–nugget ridge. New default Beta(1.2, 3) prior on f (as in `fgta_scaling`), plus correct median read-off. All-β RMSE 0.253 → 0.204 and bias at β = 1 +0.19 → +0.08 on the same data. Beats the `fgta_scaling` GP overall (0.215 vs 0.251). Trend calibration unchanged (3.0–9.3%) |
+| B1 | **done** | `fgta_wq.changes`: `step_column`, `ramp_column`, `driver_column`, `cq_drift`, `cq_step`, `change_tests`. C–Q tests calibrated (3–5% under null). A drift-protected dated test stops a gradual drift being misattributed to a date (18% → 4.3%). First real-data use: the C–Q slope drifted in 31/77 series (3.9 expected by chance; 38/77 in a robust model, same signs). TP, SRP and DOC slopes steepen and DO slopes fall. See guide §5 |
+| next | B2 (regional pooling) or A4 (WRTDS-K head-to-head) | B2 is the larger power gain; A4 needs R + EGRET |

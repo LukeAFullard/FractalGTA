@@ -15,7 +15,10 @@ studies/fgta_wq/
 │   ├── decomposition_recovery.py  decomposition: R² of each recovered component against the truth
 │   ├── benchmark_vs_standard.py   trend test vs OLS, WRTDS-style block bootstrap, Seasonal Kendall,
 │   │                              Hamed–Rao MK, CAR(1) GLS and fgta_stage1; β vs fgta_stage1 and fgta_scaling
-│   └── step_vs_trend_power.py     power of a known-date step test vs a linear-trend test
+│   ├── step_vs_trend_power.py     power of a known-date step test vs a linear-trend test
+│   ├── a3_beta_prior.py           roadmap A3: nugget-prior choice for β; fgta_scaling GP comparison
+│   │                              (pass 1 → a3_beta_prior_output.txt, --priors2 → a3_beta_prior2_output.txt)
+│   └── b1_change_tests.py         roadmap B1: calibration/power of C–Q drift and dated C–Q step tests
 ├── usgs/
 │   ├── usgs_data.py               USGS Samples API + NWIS daily-Q fetch and tidy (storm flags, QA replicates)
 │   ├── run_usgs_fgta_wq.py        β / trend / decomposition for 10 sites × 8 species (resumable)
@@ -23,7 +26,11 @@ studies/fgta_wq/
 │   ├── usgs_fgta_wq_results.csv   one row per series (77 rows)
 │   ├── placebo_calibration.py     roadmap A1: real-data false-positive rate via independent placebo covariates
 │   ├── placebo_calibration_output.txt
-│   └── placebo_rows.csv           one row per placebo test (924 rows)
+│   ├── placebo_rows.csv           one row per placebo test (924 rows)
+│   ├── cq_change_usgs.py          roadmap B1: has the C–Q slope drifted since 1995? (--robust adds cubic Q,
+│   │                              seasonal C–Q and a storm flag)
+│   ├── cq_change_usgs_output.txt, cq_change_usgs_robust_output.txt
+│   └── cq_change_rows.csv, cq_change_rows_robust.csv   one row per series
 └── figures/                       PNGs used in the guide
 ```
 
@@ -37,5 +44,7 @@ python studies/fgta_wq/usgs/plot_usgs_fgta_wq.py OUTDIR studies/fgta_wq/figures 
 ```
 
 Set `OMP_NUM_THREADS=1`: the studies run in parallel processes, and threaded BLAS oversubscribes the cores.
-Output files headed "generated at commit 0f24c80" predate the final nugget cap. The final settings are the ones
-used by `trend_calibration_output.txt`, `beta_point_estimates_output.txt` and `decomposition_recovery_output.txt`.
+Output files headed "generated at commit 0f24c80" predate the final nugget cap. The current defaults (A3 nugget prior Beta(1.2, 3))
+are used by `trend_calibration_output.txt`, `beta_point_estimates_output.txt`, `step_vs_trend_power_output.txt`,
+`b1_change_tests_output.txt`, the placebo files and the USGS results. `decomposition_recovery_output.txt` and the
+benchmark predate A3; the prior change moves β, not the decomposition fit, so they were not rerun.

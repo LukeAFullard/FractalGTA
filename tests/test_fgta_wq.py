@@ -85,3 +85,25 @@ def test_with_signal_matches_fresh_engine():
     fresh = FractalEngine(t, y, X0, x2[:, None], betas=np.array([0.5, 1.0, 1.5])).fit(True)
     assert np.isclose(reused.loglik, fresh.loglik) and np.allclose(reused.theta, fresh.theta)
     assert base.k == 1 and np.allclose(base.X1[:, 0], x1)       # original engine untouched
+
+
+def test_change_helpers_and_tests():
+    from fgta_wq import change_tests, cq_drift, cq_step, driver_column, ramp_column, step_column
+    t, y = _series(n_years=15, seed=5, nug=0.2)
+    t0 = t.min() + 0.5 * (t.max() - t.min())
+    s = step_column(t, t0)
+    assert s[0] == 0 and s[-1] == 1
+    r = ramp_column(t, t0, t0 + 365.25)
+    assert r.max() == pytest.approx(1.0) and r[0] == 0
+    np.testing.assert_allclose(step_column(t, np.datetime64("1970-01-01") + np.timedelta64(int(t0), "D")), s)
+    d = driver_column([t.min() - 400, t.max() + 400], [0.0, 1.0], t)
+    assert abs(d.mean()) < 1e-9 and np.corrcoef(d, t)[0, 1] > 0.999
+    q = np.sin(t / 50.0)
+    assert np.allclose(cq_drift(t, q), (q - q.mean()) * (t - t.mean()) / 365.25)
+    x1, nuis = cq_step(t, q, t0)
+    assert nuis.shape == (t.size, 1) and np.all(x1[t < t0] == 0)
+    X0 = np.column_stack([np.ones(t.size), harmonics(t, 2), q])
+    y2 = y + 2.0 * s                                   # large known-date step
+    tab = change_tests(t, y2, X0, {"step": s, "trend": trend_column(t), "cq_step": (x1, nuis)}, B=99, rng=1)
+    assert tab.names == ["step", "trend", "cq_step"]
+    assert tab.results[0].p_boot < 0.05 and "step" in tab.table()

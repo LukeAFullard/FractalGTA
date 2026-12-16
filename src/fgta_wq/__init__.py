@@ -7,8 +7,11 @@ estimate_beta(t, y, X)            alias-exact REML beta with profile CI (optiona
 signal_test(t, y, X0, x1, B)      parametric-bootstrap-calibrated test of a trend / step / interaction
 decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fractal + noise
 flow_features(...)                same-day flow and antecedent-storage ('sponge') covariates
+change_tests(t, y, X0, signals)   several pre-specified change tests (steps, ramps, drivers, C-Q changes)
 """
 
+from .changes import (ChangeTable, change_tests, cq_drift, cq_step, driver_column, ramp_column,
+                      step_column)
 from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
 from .decompose import Decomposition, decompose
 from .design import ewma, flow_features, harmonics, trend_column
@@ -31,4 +34,5 @@ __all__ = [
     "BETA_GRID_DEFAULT", "M_DEFAULT", "acf_row", "simulate_daily", "Decomposition", "decompose", "ewma",
     "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine", "rank_gaussian",
     "tobit_impute", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "estimate_beta",
+    "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
 ]

@@ -15,8 +15,9 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 
 | Item | Goal | Why |
 | :--- | :---: | :--- |
-| `src/fgta_wq/engine.py`, `estimate_beta` | 1 | Alias-exact REML on actual sample spacing, with posterior median and profile CI. All-β RMSE ≈ 0.25 at 25 yr and ≈ 0.20 at 30 yr; CI coverage 95–100%. Best estimator in the repository for β ≥ 1.5, tied overall with the `fgta_scaling` GP (§2.2), and about 30× faster (0.1 s vs 3 s per fit) |
-| `fgta_scaling.estimate_reml_bochner_gp` | 1 | The other good β estimator, run on identical data: mean RMSE 0.22 vs 0.23 for `fgta_wq`. It is clearly better at β ≈ 0.5 (0.14 vs 0.25) and worse at β ≈ 1.5 (0.27 vs 0.18). It also tests for bilinear spectral breaks and has a robust (Student-t) mode. Use it as the cross-check on every reported β |
+| `src/fgta_wq/engine.py`, `estimate_beta` | 1 | Alias-exact REML on actual sample spacing, with posterior median and profile CI. Since roadmap A3 (Beta(1.2, 3) nugget-fraction prior): all-β RMSE 0.204 at 25 yr (was 0.253), bias at β = 1 +0.08 (was +0.19); CI coverage 95–100%. Best estimator in the repository over β 0–1.5 and nugget 0–0.5 (0.215 vs 0.251 for the `fgta_scaling` GP on identical data), and about 30× faster |
+| `fgta_scaling.estimate_reml_bochner_gp` | 1 | The best estimator at β ≈ 0.5–0.75 (RMSE 0.11–0.16). Biased +0.25 to +0.48 at β ≤ 0.25 and poor with large nuggets, so second overall (A3). Its value is as a cross-check, and for bilinear-break testing and its robust (Student-t) mode. Its Beta(1.2, 3) nugget prior is what fixed `fgta_wq`'s bias |
+| `fgta_wq.changes` (`change_tests`, steps, ramps, drivers, C–Q changes) | 2 | Roadmap B1. Pre-specified change tests, all calibrated (3–7% under null). A known-date step is about 3.5–4× more detectable than a linear trend. The drift-protected C–Q test stops gradual drift being attributed to a date (18% → 4.3%) |
 | QA-replicate nugget anchor (`nugget_prior=`) | 1 | The biggest single gain in β accuracy: persistent-zone RMSE 0.14–0.19 instead of 0.18–0.26. 27 of 77 USGS series have replicates |
 | `src/fgta_wq/trend.py`, `signal_test` | 2 | Near nominal across fractal, storage-driven and heavy-tailed noise: 4–8% false positives (9% under 2-OU), CI coverage 89–95%. Every standard test gives 12–86% on the same data (§2.1). Fast enough for a 77-series study. Accepts any single test column: trend, known-date step, driver, C–Q interaction |
 | `fgta_stage1` frequentist Case A/B | 2 | An independent implementation with a different covariance (decoupled-roughness intrinsic variogram), and equally well calibrated: 2–8% false positives (10.5% under 2-OU), with similar power (18–21% vs 17%). Keep it as the reference cross-check, and as the only unknown-date step test (Case B) and Bayesian (credible-interval / Bayes-factor) route. Not the primary engine: about 4 s per fit, so a full bootstrap takes minutes to hours per series, and its β is unreliable at β ≈ 0.5 (RMSE 0.74) |
@@ -30,7 +31,6 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 
 | Item | Goal | Work needed |
 | :--- | :---: | :--- |
-| Reconcile the two β estimators | 1 | `fgta_wq` is biased +0.19 at β = 1 with a 25% nugget, and the GP does better at low β. Find out why (the GP's roughness / aliasing-tail model or its nugget prior), then either carry the fix into `fgta_wq` or report a combined estimate with the disagreement as a flag |
 | Misspecified noise | 2 | `signal_test` runs at 9% under two-pool OU storage noise. Add a 2-OU (or the `fgta_scaling` bilinear) spectrum to the posterior average, then re-run `trend_calibration.py` |
 | Regional pooling | 1, 2 | Single-site β is ±0.25 and single-site power is low (§2.3). Partial pooling across sites within a species, with cross-site correlation, is the largest remaining lever |
 | Censoring | 1, 2 | Tobit conditional-mean imputation is a stop-gap. Replace it with a censored likelihood, or bootstrap the imputation, for series with > 15% non-detects |
@@ -97,6 +97,10 @@ Only the two fractal-aware tests hold near 5%.
 
 ### 2.2 β estimators on identical simulated data
 
+> **Superseded for `fgta_wq` by roadmap A3.** The table below used the old flat nugget prior. With the
+> Beta(1.2, 3) default, on a wider design (β 0–1.5, nugget 0–0.5; `a3_beta_prior.py`), the all-β RMSE is
+> `fgta_wq` 0.215 against the `fgta_scaling` GP's 0.251. Details are in `docs/fgta_wq_guide.md` §3.1a.
+
 `benchmark_vs_standard.py`, pure 1/f DGPs with a 25% nugget, 25 yr monthly, trend in the mean model; 200 records each.
 
 | true β | `fgta_wq` (posterior median) | `fgta_scaling` REML-Bochner GP | `fgta_stage1` MLE |
@@ -137,7 +141,7 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
    step at a random date, as `x1`. The truth is then known to be zero, so the rejection rate measures calibration on real
    data. Naive tests are expected to fail badly here (spurious regression). This is the single most convincing piece
    of evidence the method could add.
-2. **Hypothesis-driven change tests.** Known-date steps and ramps, driver series (fertiliser, livestock, population
+2. **Hypothesis-driven change tests: done (roadmap B1).** Known-date steps and ramps, driver series (fertiliser, livestock, population
    served, point-source returns) and C–Q interaction terms, all through `signal_test`. §2.3 shows why: specifying
    the shape and date multiplies power. Add small helpers (`step_column`, `ramp_column`, `interaction_column`).
 3. **Regional partial pooling.** Pool β and trends within species across neighbouring sites, as an empirical-Bayes
@@ -193,11 +197,18 @@ levers raise power legitimately:
   not a new statistical theory. `fgta_stage1` reaches similar calibration with a more elaborate covariance, which
   confirms the idea rather than competing with it.
 
-**Worth pursuing?** Yes. The real-data placebo test has now passed: 5.0% false positives on 924 tests on real
-rivers, against 8–17% for the standard methods. There is a clear publishable core and a short list of things to finish first:
-2. the misspecification fix for 2-OU noise;
-3. a head-to-head with WRTDS-K/EGRET on shared sites;
-4. a regional pooling layer.
+**Worth pursuing?** Yes. The real-data placebo test has passed: 5.0% false positives on 924 tests on real
+rivers (5.3% with the A3 prior), against 8–17% for the standard methods. The β bias is fixed (A3).
+
+The first pre-specified real-data question (B1) shows what the calibrated machinery is for. On the same 77 series,
+the C–Q slope drifted in 31 series against 3.9 expected by chance. The drift is robust to C–Q curvature,
+seasonality and storm sampling, and points the same way within each species (TP and SRP mobilisation up). That is
+a finding a miscalibrated test could not support, because its false-positive rate would explain a large part of it.
+
+There is a clear publishable core and a short list of things to finish first:
+1. the misspecification fix for 2-OU noise;
+2. a head-to-head with WRTDS-K/EGRET on shared sites;
+3. a regional pooling layer.
 
 The message to lead with is not "more trends found". It is **"standard tests report false trends at 5–12× the
 nominal rate on water-quality records with β ≈ 1; here is a test that does not, a decomposition that says what

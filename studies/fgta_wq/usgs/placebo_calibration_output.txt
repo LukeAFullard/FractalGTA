@@ -1,7 +1,7 @@
 # 924 placebo tests on 77 real USGS series; target rejection rate 5%
 method                        all   b=0.5   b=1.0   b=1.5
-fgta_wq_boot     5.0% ( 3.5- 6.7)    6.2%    4.2%    4.5%
-fgta_wq_plug     5.3% ( 3.8- 6.9)    6.8%    4.9%    4.2%
+fgta_wq_boot     5.3% ( 3.8- 6.9)    6.5%    4.5%    4.9%
+fgta_wq_plug     5.2% ( 3.8- 6.8)    7.1%    4.9%    3.6%
 car1             8.1% ( 6.4- 9.8)    5.8%    9.1%    9.4%
 wbt             11.0% ( 9.0-13.2)    7.1%    9.7%   16.2%
 ols             17.2% (14.2-20.5)    7.5%   14.9%   29.2%
@@ -9,13 +9,13 @@ ols             17.2% (14.2-20.5)    7.5%   14.9%   29.2%
 # by species (all placebo betas pooled)
 species     n  fgta_wq_boot  fgta_wq_plug          car1           wbt           ols
 DO        120          1.7%          1.7%          9.2%          9.2%         15.0%
-DOC       120          5.0%          6.7%          6.7%         12.5%         16.7%
-NH4       108          4.6%          3.7%          5.6%          6.5%         10.2%
-NO3       120          5.8%          6.7%         10.8%         10.0%         17.5%
+DOC       120          6.7%          5.8%          6.7%         12.5%         16.7%
+NH4       108          4.6%          4.6%          5.6%          6.5%         10.2%
+NO3       120          5.8%          5.8%         10.8%         10.0%         17.5%
 SRP       120          4.2%          5.0%          8.3%         16.7%         31.7%
 SSC       120         10.0%          7.5%          8.3%         11.7%         14.2%
 TP        120          7.5%          8.3%         10.0%         15.8%         21.7%
-TURB       96          0.0%          2.1%          5.2%          4.2%          8.3%
+TURB       96          1.0%          2.1%          5.2%          4.2%          8.3%
 
-# fgta_wq bootstrap p-values vs Uniform(0,1): KS D=0.025 (p=0.578; placebos within a series are dependent, so read the KS p loosely)
-# p-value quantiles 5/10/25/50%: 0.050 0.100 0.265 0.515  (uniform: 0.05 0.10 0.25 0.50)
+# fgta_wq bootstrap p-values vs Uniform(0,1): KS D=0.022 (p=0.769; placebos within a series are dependent, so read the KS p loosely)
+# p-value quantiles 5/10/25/50%: 0.045 0.105 0.265 0.510  (uniform: 0.05 0.10 0.25 0.50)

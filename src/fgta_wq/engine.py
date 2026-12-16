@@ -27,6 +27,11 @@ ETA_GRID_WIDE = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])       # nugg
 # Default: nugget fraction capped at 0.8. Without a cap the REML surface has a flat ridge to
 # "tiny, very red signal + huge nugget" solutions that wreck beta and inflate trend SEs.
 ETA_GRID_DEFAULT = ETA_GRID_WIDE[ETA_GRID_WIDE <= 4.0]
+# Prior on the nugget fraction f = eta / (1 + eta): Beta(1.2, 3), as in fgta_scaling. A flat prior lets the
+# posterior slide along the beta-nugget ridge ("redder signal + bigger nugget"): +0.19 bias at beta = 1 with a
+# 25% nugget. Beta(1.2, 3) cuts all-beta RMSE from 0.239 to 0.222 over nugget fractions 0-0.6 and to 0.19-0.21
+# for nuggets <= 0.25 (studies/fgta_wq/validation/a3_beta_prior*.py). Pass nugget_frac_prior=None for flat.
+NUGGET_FRAC_PRIOR_DEFAULT = (1.2, 3.0)
 
 
 def contrast_basis(X: np.ndarray) -> np.ndarray:
@@ -60,7 +65,7 @@ class FitResult:
 
 class FractalEngine:
     def __init__(self, t_days, y, X0, X1=None, betas=BETA_GRID_DEFAULT, eta_grid=ETA_GRID_DEFAULT,
-                 M: int = M_DEFAULT):
+                 M: int = M_DEFAULT, nugget_frac_prior=NUGGET_FRAC_PRIOR_DEFAULT):
         self.t = np.asarray(t_days, dtype=float)
         self.y = np.asarray(y, dtype=float)
         self.X0 = np.asarray(X0, dtype=float)
@@ -88,11 +93,19 @@ class FractalEngine:
         self.lam = np.array(self.lam)                       # (nb, m0)
         self.V = np.array(self.V)                           # (nb, m0, m0)
         self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])  # (nb, m0, k)
-        # integration weights for posterior averaging: uniform prior on beta and on the nugget
-        # FRACTION f = eta/(1+eta) (not on log eta, which would pile prior mass on huge nuggets)
+        # integration weights for posterior averaging: uniform prior on beta; on the nugget FRACTION
+        # f = eta/(1+eta) a Beta(a, b) prior (flat if None) integrated over each grid bin. The last bin ends half a
+        # bin beyond the last grid point (it used to run to f = 1, which piled >20% of the prior mass on the cap).
+        self.nugget_frac_prior = nugget_frac_prior
         f = self.etas / (1.0 + self.etas)
-        edges = np.concatenate([[0.0], 0.5 * (f[1:] + f[:-1]), [1.0]])
-        self.log_w_eta = np.log(np.maximum(np.diff(edges), 1e-300))
+        last = min(1.0, f[-1] + 0.5 * (f[-1] - f[-2])) if f.size > 1 else 1.0
+        edges = np.concatenate([[0.0], 0.5 * (f[1:] + f[:-1]), [last]])
+        if nugget_frac_prior is None:
+            w = np.diff(edges)
+        else:
+            from scipy.stats import beta as beta_dist
+            w = np.diff(beta_dist.cdf(edges, *nugget_frac_prior))
+        self.log_w_eta = np.log(np.maximum(w, 1e-300))
 
     def with_signal(self, X1):
         """Return a shallow copy testing different signal column(s) X1, reusing the per-beta
@@ -184,9 +197,12 @@ class FractalEngine:
         Wp = np.exp(ll - ll.max() + self.log_w_eta[None, :])
         wb = Wp.sum(axis=1) / Wp.sum()
         pm = float(np.sum(wb * self.betas))
-        cdf = np.cumsum(wb)
-        p90 = (float(np.interp(0.05, cdf, self.betas)), float(np.interp(0.95, cdf, self.betas)))
-        pmed = float(np.interp(0.5, cdf, self.betas))
+        # posterior quantiles: each grid point's mass spread over its bin, CDF read at bin edges
+        h = self.betas[1] - self.betas[0] if self.betas.size > 1 else 0.0
+        cdf = np.concatenate([[0.0], np.cumsum(wb)])
+        bedges = np.concatenate([self.betas - h / 2, [self.betas[-1] + h / 2]])
+        p90 = (float(np.interp(0.05, cdf, bedges)), float(np.interp(0.95, cdf, bedges)))
+        pmed = float(np.interp(0.5, cdf, bedges))
         sig2 = float(s2[bi, ei])
         eta = float(self.etas[ei])
         theta = th[bi, ei, 0] if k else np.zeros(0)

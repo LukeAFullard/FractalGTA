@@ -1,7 +1,7 @@
 # 150 trials each; pure 1/f^1 + 25% nugget, 25 yr monthly; total change = 1 SD of y
 scenario           rejection rate (p_boot<0.05)
-step_null                           6.7% (MC SE 2.0)
-trend                              18.0% (MC SE 3.1)
-step_mid                           62.7% (MC SE 3.9)
-step_late                          64.7% (MC SE 3.9)
-step_as_trend                      14.7% (MC SE 2.9)
+step_null                           6.0% (MC SE 1.9)
+trend                              16.7% (MC SE 3.0)
+step_mid                           62.0% (MC SE 4.0)
+step_late                          63.3% (MC SE 3.9)
+step_as_trend                      15.3% (MC SE 2.9)

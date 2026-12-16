@@ -58,7 +58,9 @@ In a 1/f world, a human change is only distinguishable from natural wander if yo
 look like. An unspecified "is there any change?" has to compete against all the slow wander the river makes on its
 own. That is why power for a generic linear trend is low (about 17% for a 1-SD change over 25 years at β ≈ 1). A
 hypothesis with a shape and a date concentrates the evidence. Every option below runs through the same calibrated
-`signal_test`, which accepts any single test column `x1`.
+`signal_test`, which accepts any single test column `x1`. The helpers in `fgta_wq.changes` build the columns
+(`step_column`, `ramp_column`, `driver_column`, `cq_drift`, `cq_step`), and `change_tests` runs a planned set of
+them on one series (guide §5).
 
 1. **Start with the sponge-normalised trend, and report all three trends side by side** (§2), with bootstrap
    intervals and P(direction), not just p.
@@ -77,10 +79,12 @@ hypothesis with a shape and a date concentrates the evidence. Every option below
      attribution evidence than a time trend.
 3. **Look for a change in the C–Q relationship.** Point sources dilute: concentration falls as flow rises. Diffuse
    sources mobilise: concentration rises with flow. Removing a point source therefore flattens or reverses the C–Q
-   slope. Test `x1 = step(t₀) × logQ` (with the step in `X0`), or `x1 = (t − t̄) × logQ` for a gradual shift.
-   - The earlier review (review/T4) found two cautions. The interaction is reliably detectable on the fast (same-day Q)
-     part, not the slow part. And a *gradual* C–Q drift can masquerade as a step at the hypothesised date about 28% of
-     the time, so also fit the gradual version and report which one fits better.
+   slope. Use `cq_step(t, logQ, t₀)` (it returns the level step, which goes in `X0`) for a change at a date, or
+   `cq_drift(t, logQ)` for a gradual shift.
+   - A *gradual* C–Q drift masquerades as a change at the hypothesised date: 17% of the time with the calibrated
+     test in `b1_change_tests.py` (review T4 found 28% with a plug-in test). To attribute a change **to the date**,
+     put `cq_drift` in `X0` as well. That test stays at 4–5% under a pure drift, at the cost of lower power for a
+     real dated change.
 4. **Use a control.** Natural forcing (climate, regional deposition) is shared across neighbouring catchments, while
    management is local.
    - Fit the same model to unimpacted reference sites, or add the reference-site residual as a covariate (the
