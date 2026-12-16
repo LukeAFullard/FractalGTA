@@ -20,7 +20,10 @@ studies/fgta_wq/
 │   ├── usgs_data.py               USGS Samples API + NWIS daily-Q fetch and tidy (storm flags, QA replicates)
 │   ├── run_usgs_fgta_wq.py        β / trend / decomposition for 10 sites × 8 species (resumable)
 │   ├── plot_usgs_fgta_wq.py       β summary and per-series decomposition figures
-│   └── usgs_fgta_wq_results.csv   one row per series (77 rows)
+│   ├── usgs_fgta_wq_results.csv   one row per series (77 rows)
+│   ├── placebo_calibration.py     roadmap A1: real-data false-positive rate via independent placebo covariates
+│   ├── placebo_calibration_output.txt
+│   └── placebo_rows.csv           one row per placebo test (924 rows)
 └── figures/                       PNGs used in the guide
 ```
 

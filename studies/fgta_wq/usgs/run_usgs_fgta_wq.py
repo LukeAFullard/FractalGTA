@@ -43,6 +43,33 @@ WQ0, WQ1, Q0 = "1995-01-01", "2025-12-31", "1985-01-01"
 EPOCH = pd.Timestamp("1970-01-01")
 
 
+def load_series(wq_site, q_site, sp, cache):
+    """Fetch (cached) and prepare one series. Returns None if it fails the inclusion rules (N >= 100,
+    censoring <= 40%), else (samples table, t days, y (log10 unless DO, Tobit-imputed), flow features,
+    replicate log10 variance, number of replicate pairs)."""
+    pcode, use_log = SPECIES[sp]
+    raw = ud.fetch_samples(wq_site, pcode, WQ0, WQ1, cache)
+    if len(raw) == 0:
+        return None
+    g, rep_var, n_rep = ud.tidy_samples(raw)
+    if len(g) < 100 or g.censored.mean() > 0.4:
+        return None
+    qd = ud.fetch_daily_q(q_site, Q0, WQ1, cache)
+    qd["date"] = pd.to_datetime(qd["date"])
+    qday = ((qd["date"] - EPOCH).dt.days).to_numpy()
+    g["date"] = pd.to_datetime(g["date"])
+    g = g[(g.date >= qd.date.min()) & (g.date <= qd.date.max())].reset_index(drop=True)
+    t = ((g["date"] - EPOCH).dt.days).to_numpy().astype(float)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        feats = fw.flow_features(qday, qd["q"].to_numpy(), t.astype(int), taus=(90.0, 1095.0))
+    y = np.log10(g["value"].to_numpy()) if use_log else g["value"].to_numpy().astype(float)
+    if g.censored.any():
+        X = np.column_stack([np.ones(t.size), harmonics(t, 2), feats["flow"][:, :1], trend_column(t)])
+        y = fw.tobit_impute(y, g.censored.to_numpy(), X)
+    return g, t, y, feats, rep_var, n_rep
+
+
 def run_one(args):
     wq_site, q_site, label, sp, B, cache, outdir = args
     pcode, use_log = SPECIES[sp]
@@ -54,29 +81,14 @@ def run_one(args):
             return prev
         decomp_only = True
     try:
-        raw = ud.fetch_samples(wq_site, pcode, WQ0, WQ1, cache)
-        if len(raw) == 0:
+        data = load_series(wq_site, q_site, sp, cache)
+        if data is None:
             done.write_text(json.dumps(None))
             return None
-        g, rep_var, n_rep = ud.tidy_samples(raw)
-        if len(g) < 100 or g.censored.mean() > 0.4:
-            done.write_text(json.dumps(None))
-            return None
-        qd = ud.fetch_daily_q(q_site, Q0, WQ1, cache)
-        qd["date"] = pd.to_datetime(qd["date"])
-        qday = ((qd["date"] - EPOCH).dt.days).to_numpy()
-        g["date"] = pd.to_datetime(g["date"])
-        g = g[(g.date >= qd.date.min()) & (g.date <= qd.date.max())].reset_index(drop=True)
-        t = ((g["date"] - EPOCH).dt.days).to_numpy().astype(float)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            feats = fw.flow_features(qday, qd["q"].to_numpy(), t.astype(int), taus=(90.0, 1095.0))
-        y = np.log10(g["value"].to_numpy()) if use_log else g["value"].to_numpy().astype(float)
+        g, t, y, feats, rep_var, n_rep = data
         H = harmonics(t, 2)
         one = np.ones((t.size, 1))
         tr = trend_column(t)
-        if g.censored.any():
-            y = fw.tobit_impute(y, g.censored.to_numpy(), np.column_stack([one, H, feats["flow"][:, :1], tr]))
         designs = {
             "raw": np.column_stack([one, H]),
             "flow": np.column_stack([one, H, feats["flow"]]),

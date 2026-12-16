@@ -141,6 +141,34 @@ filters, the leftover storage signal goes into the slow band and the trend, whic
   1/f residual) is moderately accurate: they compete for the same low-frequency variance. The
   decomposition's own coefficient SEs are plug-in, so use `signal_test` for inference on the trend.
 
+### 3.4 Calibration on real rivers (placebo test, roadmap A1)
+
+`studies/fgta_wq/usgs/placebo_calibration.py`. On each of the 77 real USGS series, the test signal is an
+**independent synthetic daily 1/f^b series** (b = 0.5, 1.0, 1.5; 4 draws each) sampled on the real grab dates.
+It cannot be related to the river, so the true coefficient is zero and the rejection rate is the real-data
+false-positive rate. No ground truth is needed. Mean model: full sponge-normalised design including the trend.
+That makes 924 tests, with intervals that resample whole series.
+
+| test | all placebos | b = 0.5 | b = 1.0 | b = 1.5 (trend-like) |
+| :--- | :---: | :---: | :---: | :---: |
+| **`fgta_wq` bootstrap** | **5.0%** (3.5–6.7) | 6.2% | 4.2% | 4.5% |
+| `fgta_wq` plug-in | 5.3% (3.8–6.9) | 6.8% | 4.9% | 4.2% |
+| CAR(1) GLS (GAM-style errors) | 8.1% (6.4–9.8) | 5.8% | 9.1% | 9.4% |
+| OLS + 200-day block bootstrap (WRTDS-style) | 11.0% (9.0–13.2) | 7.1% | 9.7% | 16.2% |
+| OLS | 17.2% (14.2–20.5) | 7.5% | 14.9% | 29.2% |
+
+- The `fgta_wq` bootstrap p-values are uniform: 5/10/25/50% quantiles 0.050 / 0.100 / 0.265 / 0.515, KS D = 0.025.
+- Per-series rejection counts match the binomial expectation for a correct 5% test.
+- **The noise model holds on real rivers, not only in simulation.** The standard methods over-reject most for red,
+  trend-like signals, which is exactly the case that matters for trends.
+- By species, the `fgta_wq` bootstrap ranges from 0% (turbidity) to 10% (SSC). The SSC figure comes mainly from one
+  series, Choptank SSC, where every method over-rejects (OLS 6/12, CAR(1) 5/12, `fgta_wq` 4/12). The other nine SSC
+  series give 7.4%. Watch SSC, which is heavy-tailed and storm-dominated.
+- The standard tests' inflation here is milder than in the trend simulations (§3.2 note). A placebo shares only part
+  of its variance with the lowest frequencies, whereas a linear trend puts all of its variance there.
+- The plug-in test is also near nominal on these long records (median N = 625). The bootstrap's advantage shows
+  for trend columns and shorter records (§3.2).
+
 ## 4. Real data: 10 USGS rivers × 8 species, 1995–2025
 
 `studies/fgta_wq/usgs/run_usgs_fgta_wq.py` fetches USGS Samples-API grabs and NWIS daily Q, with Q from 1985 so the

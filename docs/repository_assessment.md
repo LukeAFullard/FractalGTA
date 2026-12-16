@@ -32,7 +32,6 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | :--- | :---: | :--- |
 | Reconcile the two β estimators | 1 | `fgta_wq` is biased +0.19 at β = 1 with a 25% nugget, and the GP does better at low β. Find out why (the GP's roughness / aliasing-tail model or its nugget prior), then either carry the fix into `fgta_wq` or report a combined estimate with the disagreement as a flag |
 | Misspecified noise | 2 | `signal_test` runs at 9% under two-pool OU storage noise. Add a 2-OU (or the `fgta_scaling` bilinear) spectrum to the posterior average, then re-run `trend_calibration.py` |
-| Real-data calibration | 2 | Simulation only shows calibration when the simulator is right. Run placebo tests on the 77 USGS series (§3, idea 1) |
 | Regional pooling | 1, 2 | Single-site β is ±0.25 and single-site power is low (§2.3). Partial pooling across sites within a species, with cross-site correlation, is the largest remaining lever |
 | Censoring | 1, 2 | Tobit conditional-mean imputation is a stop-gap. Replace it with a censored likelihood, or bootstrap the imputation, for series with > 15% non-detects |
 | Unknown-date step detection | 2 | Only `fgta_stage1` Case B does this, and it is slow (an hour or more for N ≈ 1,400). Port the sup-LR scan onto the `fgta_wq` grid engine and calibrate it with the same H1-null bootstrap |
@@ -132,7 +131,9 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
 
 ## 3. New things worth trying (ranked by value per effort)
 
-1. **Placebo calibration on real rivers.** On each USGS series, test an *independent* simulated 1/f covariate, or a
+1. **Placebo calibration on real rivers: done (roadmap A1), passed.** The `fgta_wq` bootstrap rejects 5.0% of 924
+   placebo tests on the 77 series, against CAR(1) 8.1%, block bootstrap 11.0% and OLS 17.2%
+   (`docs/fgta_wq_guide.md` §3.4). Original idea: On each USGS series, test an *independent* simulated 1/f covariate, or a
    step at a random date, as `x1`. The truth is then known to be zero, so the rejection rate measures calibration on real
    data. Naive tests are expected to fail badly here (spurious regression). This is the single most convincing piece
    of evidence the method could add.
@@ -192,8 +193,8 @@ levers raise power legitimately:
   not a new statistical theory. `fgta_stage1` reaches similar calibration with a more elaborate covariance, which
   confirms the idea rather than competing with it.
 
-**Worth pursuing?** Yes, with a clear publishable core and a short list of things to finish first:
-1. placebo calibration on real rivers (§3, idea 1);
+**Worth pursuing?** Yes. The real-data placebo test has now passed: 5.0% false positives on 924 tests on real
+rivers, against 8–17% for the standard methods. There is a clear publishable core and a short list of things to finish first:
 2. the misspecification fix for 2-OU noise;
 3. a head-to-head with WRTDS-K/EGRET on shared sites;
 4. a regional pooling layer.

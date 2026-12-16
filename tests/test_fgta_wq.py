@@ -73,3 +73,15 @@ def test_signal_test_runs_and_detects_large_trend():
     r = signal_test(t, y, X0, trend_column(t), B=99, rng=0)
     assert r.p_boot < 0.05
     assert r.ci95[0] < 0.15 < r.ci95[1]
+
+
+def test_with_signal_matches_fresh_engine():
+    t, y = _series(seed=3)
+    X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
+    x1 = trend_column(t)
+    x2 = (t > np.median(t)).astype(float)
+    base = FractalEngine(t, y, X0, x1[:, None], betas=np.array([0.5, 1.0, 1.5]))
+    reused = base.with_signal(x2[:, None]).fit(True)
+    fresh = FractalEngine(t, y, X0, x2[:, None], betas=np.array([0.5, 1.0, 1.5])).fit(True)
+    assert np.isclose(reused.loglik, fresh.loglik) and np.allclose(reused.theta, fresh.theta)
+    assert base.k == 1 and np.allclose(base.X1[:, 0], x1)       # original engine untouched

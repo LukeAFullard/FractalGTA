@@ -94,6 +94,18 @@ class FractalEngine:
         edges = np.concatenate([[0.0], 0.5 * (f[1:] + f[:-1]), [1.0]])
         self.log_w_eta = np.log(np.maximum(np.diff(edges), 1e-300))
 
+    def with_signal(self, X1):
+        """Return a shallow copy testing different signal column(s) X1, reusing the per-beta
+        eigendecompositions (which depend only on the sample times and X0). Use this to test several
+        signals (trend, steps, drivers, placebos) on one series at the cost of one engine build."""
+        import copy
+        e = copy.copy(self)
+        e.X1 = np.atleast_2d(np.asarray(X1, dtype=float).T).T
+        e.k = e.X1.shape[1]
+        e.A = e.U0.T @ e.X1
+        e.At = np.matmul(e.V.transpose(0, 2, 1), e.A[None, :, :])
+        return e
+
     # ------------------------------------------------------------------ likelihood
     def _rotate(self, Z):
         """Z: (m0, B) contrast vectors -> (nb, m0, B) in each beta's eigenbasis."""
