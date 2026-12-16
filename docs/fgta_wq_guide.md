@@ -2,8 +2,8 @@
 
 This guide covers `src/fgta_wq`. The module is rebuilt from the v5 Colab notebooks
 (`irregular_beta_estimation_benchmark`, `fractal_wq_storage_engine_v5`) and keeps only the parts that
-survived independent testing. Every number below comes from scripts in `review/v6/`
-(simulation) and `scripts/run_usgs_fgta_wq.py` (real USGS data). Section 5 lists what was dropped and why.
+survived independent testing. Every number below comes from scripts in `studies/fgta_wq/validation/`
+(simulation) and `studies/fgta_wq/usgs/run_usgs_fgta_wq.py` (real USGS data). Section 5 lists what was dropped and why.
 
 ## 1. What it does
 
@@ -82,7 +82,7 @@ What this means:
   not identified** without nugget information: the profile is flat to within about 1.5 log-likelihood
   units from β 0.4 to 2.2.
 - **QA field replicates are the single biggest accuracy gain.** USGS Samples data tag
-  `Quality Control Sample-*Replicate` activities, and `scripts/usgs_data.py` turns them into a nugget
+  `Quality Control Sample-*Replicate` activities, and `studies/fgta_wq/usgs/usgs_data.py` turns them into a nugget
   prior. Few sites have more than a handful of pairs. Even an anchor that captures only 40% of the
   nugget still helps.
 
@@ -138,12 +138,12 @@ filters, the leftover storage signal goes into the slow band and the trend, whic
 
 ## 4. Real data: 10 USGS rivers × 8 species, 1995–2025
 
-`scripts/run_usgs_fgta_wq.py` fetches USGS Samples-API grabs and NWIS daily Q, with Q from 1985 so the
+`studies/fgta_wq/usgs/run_usgs_fgta_wq.py` fetches USGS Samples-API grabs and NWIS daily Q, with Q from 1985 so the
 3-yr store has a 10-yr burn-in. It covers 10 sites: Choptank, Susquehanna, Patuxent, Potomac,
 Rappahannock, Pamunkey, Mattaponi, James, Appomattox and Kansas. Species are NO3, NH4, TP, SRP, SSC,
 TURB, DO and DOC. A series is used if N ≥ 100 and censoring ≤ 40%, which leaves 77 series with median
 N = 625. Storm-flagged grabs make up a median of 45% of samples (range 3–60%). Results:
-`review/v6/usgs/usgs_fgta_wq_results.csv`. Figures: `review/v6/figures/` (made by `scripts/plot_usgs_fgta_wq.py`).
+`studies/fgta_wq/usgs/usgs_fgta_wq_results.csv`. Figures: `studies/fgta_wq/figures/` (made by `studies/fgta_wq/usgs/plot_usgs_fgta_wq.py`).
 
 **β**
 

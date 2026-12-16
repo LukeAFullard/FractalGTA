@@ -101,7 +101,7 @@ optional daily discharge (`numpy` + `scipy` only):
 - `flow_features`: same-day log Q and causal storage filters (default 90 d and 3 yr) with burn-in checks
 
 Start with [`docs/fgta_wq_guide.md`](docs/fgta_wq_guide.md): usage, simulation benchmarks, the USGS trial, and a
-pursue / do-not-pursue list. Evidence scripts are in `review/v6/`; the USGS runner is `scripts/run_usgs_fgta_wq.py`.
+pursue / do-not-pursue list. Evidence scripts are in `studies/fgta_wq/validation/`; the USGS runner is `studies/fgta_wq/usgs/run_usgs_fgta_wq.py`.
 
 ## Scaling module (`fgta_scaling`)
 
