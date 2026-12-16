@@ -13,6 +13,9 @@ studies/fgta_wq/
 │   ├── trend_calibration.py       trend test: false-positive rate, power, CI coverage across 7 DGPs
 │   ├── trend_options.py, trend_options2.py   design choices for the bootstrap null (how option I was chosen)
 │   ├── decomposition_recovery.py  decomposition: R² of each recovered component against the truth
+│   ├── benchmark_vs_standard.py   trend test vs OLS, WRTDS-style block bootstrap, Seasonal Kendall,
+│   │                              Hamed–Rao MK, CAR(1) GLS and fgta_stage1; β vs fgta_stage1 and fgta_scaling
+│   └── step_vs_trend_power.py     power of a known-date step test vs a linear-trend test
 ├── usgs/
 │   ├── usgs_data.py               USGS Samples API + NWIS daily-Q fetch and tidy (storm flags, QA replicates)
 │   ├── run_usgs_fgta_wq.py        β / trend / decomposition for 10 sites × 8 species (resumable)

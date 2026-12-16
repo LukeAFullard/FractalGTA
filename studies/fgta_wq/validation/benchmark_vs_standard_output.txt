@@ -1,0 +1,23 @@
+# 200 trials per row; same datasets as trend_calibration.py. Rejection rate at 5% (trend=0: false-positive rate; trend=1: raw power).
+DGP           trend    OLS    WBT     SK  HR-MK   CAR1  s1-LR s1-wsb
+pure_b05        0.0  16.5%  14.5%  14.5%  18.0%  12.0%   2.0%   2.0%
+pure_b10        0.0  62.5%  48.5%  59.0%  38.5%  24.0%   6.5%   4.5%
+pure_b15        0.0  85.5%  66.5%  84.5%  52.0%  29.0%   7.5%   3.0%
+ou2             0.0  74.0%  56.0%  71.5%  42.0%  30.0%  10.5%  10.5%
+heavy_nugget    0.0  62.5%  48.0%  61.0%  40.0%  24.5%   6.0%   2.5%
+storage_dom     0.0  74.5%  60.5%  59.0%  32.5%  19.5%   5.0%   1.5%
+storage_mod     0.0  60.5%  43.0%  46.0%  28.5%  18.0%   7.0%   7.5%
+pure_b10        1.0  78.0%  71.5%  78.0%  66.0%  45.5%  21.0%  18.0%
+storage_mod     1.0  76.0%  65.5%  59.5%  45.5%  43.5%  20.5%  21.0%
+
+# beta accuracy on the pure 1/f DGPs (25% nugget, 25 yr monthly, trend in the mean model)
+DGP        estimator               median    bias   RMSE
+pure_b05   fgta_wq (post. median)    0.38   -0.07  0.246
+pure_b05   fgta_stage1 (MLE)         0.38   +0.15  0.740
+pure_b05   fgta_scaling (REML-GP)    0.58   +0.08  0.138
+pure_b10   fgta_wq (post. median)    1.15   +0.19  0.275
+pure_b10   fgta_stage1 (MLE)         0.95   +0.03  0.318
+pure_b10   fgta_scaling (REML-GP)    1.03   +0.08  0.259
+pure_b15   fgta_wq (post. median)    1.48   -0.01  0.179
+pure_b15   fgta_stage1 (MLE)         1.46   -0.01  0.289
+pure_b15   fgta_scaling (REML-GP)    1.47   +0.03  0.272

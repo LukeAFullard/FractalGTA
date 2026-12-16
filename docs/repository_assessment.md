@@ -1,0 +1,204 @@
+# Repository assessment against the three goals
+
+Assessed 2026-12-16 against three goals:
+
+1. **An accurate β**
+2. **A reliable trend assessment for fractal series**
+3. **A decomposition**: climate (WRTDS-like flow) + sponge + what is left
+
+Every verdict points to a reproducible script. Numbers come from `studies/fgta_wq/validation/` (simulation),
+`studies/fgta_wq/usgs/` (77 USGS series) and `review/` (the earlier test of the v5 methodology document).
+
+## 1. Verdicts
+
+### Keep: the main line
+
+| Item | Goal | Why |
+| :--- | :---: | :--- |
+| `src/fgta_wq/engine.py`, `estimate_beta` | 1 | Alias-exact REML on actual sample spacing, with posterior median and profile CI. All-β RMSE ≈ 0.25 at 25 yr and ≈ 0.20 at 30 yr; CI coverage 95–100%. Best estimator in the repository for β ≥ 1.5, tied overall with the `fgta_scaling` GP (§2.2), and about 30× faster (0.1 s vs 3 s per fit) |
+| `fgta_scaling.estimate_reml_bochner_gp` | 1 | The other good β estimator, run on identical data: mean RMSE 0.22 vs 0.23 for `fgta_wq`. It is clearly better at β ≈ 0.5 (0.14 vs 0.25) and worse at β ≈ 1.5 (0.27 vs 0.18). It also tests for bilinear spectral breaks and has a robust (Student-t) mode. Use it as the cross-check on every reported β |
+| QA-replicate nugget anchor (`nugget_prior=`) | 1 | The biggest single gain in β accuracy: persistent-zone RMSE 0.14–0.19 instead of 0.18–0.26. 27 of 77 USGS series have replicates |
+| `src/fgta_wq/trend.py`, `signal_test` | 2 | Near nominal across fractal, storage-driven and heavy-tailed noise: 4–8% false positives (9% under 2-OU), CI coverage 89–95%. Every standard test gives 12–86% on the same data (§2.1). Fast enough for a 77-series study. Accepts any single test column: trend, known-date step, driver, C–Q interaction |
+| `fgta_stage1` frequentist Case A/B | 2 | An independent implementation with a different covariance (decoupled-roughness intrinsic variogram), and equally well calibrated: 2–8% false positives (10.5% under 2-OU), with similar power (18–21% vs 17%). Keep it as the reference cross-check, and as the only unknown-date step test (Case B) and Bayesian (credible-interval / Bayes-factor) route. Not the primary engine: about 4 s per fit, so a full bootstrap takes minutes to hours per series, and its β is unreliable at β ≈ 0.5 (RMSE 0.74) |
+| `src/fgta_wq/decompose.py` | 3 | Additive, sums exactly, daily reconstruction. Same-day flow R² 0.99 and sponge 0.86–0.98 in simulation. Slow and fast 1/f parts separated |
+| `src/fgta_wq/design.py` (`flow_features`) | 2, 3 | Causal storage filters with a burn-in check. On real rivers the sponge cuts trend SEs by 35–47% for DOC, TP, SSC and turbidity |
+| Same-day flow always in the mean model when storm grabs are present | 1, 2 | 45% of USGS grabs are storm-targeted. With Q in the model, β on all grabs equals β on routine grabs (median difference −0.01) |
+| `review/` (T1–T7) | — | Independent record of what the v5 claims did and did not reproduce. Keep as the audit trail |
+| `tests/` (32 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
+
+### Needs more work
+
+| Item | Goal | Work needed |
+| :--- | :---: | :--- |
+| Reconcile the two β estimators | 1 | `fgta_wq` is biased +0.19 at β = 1 with a 25% nugget, and the GP does better at low β. Find out why (the GP's roughness / aliasing-tail model or its nugget prior), then either carry the fix into `fgta_wq` or report a combined estimate with the disagreement as a flag |
+| Misspecified noise | 2 | `signal_test` runs at 9% under two-pool OU storage noise. Add a 2-OU (or the `fgta_scaling` bilinear) spectrum to the posterior average, then re-run `trend_calibration.py` |
+| Real-data calibration | 2 | Simulation only shows calibration when the simulator is right. Run placebo tests on the 77 USGS series (§3, idea 1) |
+| Regional pooling | 1, 2 | Single-site β is ±0.25 and single-site power is low (§2.3). Partial pooling across sites within a species, with cross-site correlation, is the largest remaining lever |
+| Censoring | 1, 2 | Tobit conditional-mean imputation is a stop-gap. Replace it with a censored likelihood, or bootstrap the imputation, for series with > 15% non-detects |
+| Unknown-date step detection | 2 | Only `fgta_stage1` Case B does this, and it is slow (an hour or more for N ≈ 1,400). Port the sup-LR scan onto the `fgta_wq` grid engine and calibrate it with the same H1-null bootstrap |
+| Speed of `signal_test` at large N | 2 | B = 299 at N ≈ 700 takes minutes per series. Fine for a 77-series study, slow for a national one. Reuse eigendecompositions across sites with identical sampling, or use low-rank updates |
+| Decomposition uncertainty | 3 | Components carry plug-in SEs only. Add conditional-simulation bands for the slow parts and for daily loads |
+| Twins / reference-site normalisation (notebook) | 2 | Halves SE when references share forcing, but gives a 22.8% false-trend rate if references trend on their own (review T5). Needs a reference-trend screen before use |
+| STP regime-flip (notebook) | 2 | The C–Q interaction is a real anthropogenic signature. But a gradual drift is flagged as a dated flip 28% of the time (review T4). Needs a gradual-drift alternative, then calibration with `signal_test` |
+
+### Retire (or keep only as a benchmark comparator)
+
+| Item | Goal | Why |
+| :--- | :---: | :--- |
+| Plug-in p-values of any kind (notebook cosine-GLS, "full-sample REML-GLS", averaged BMA p-values, Birch and legacy-depletion tests) | 2 | 7–11% false positives at nominal 5% |
+| Standard tests on persistent data (OLS, WRTDS-style block bootstrap, Seasonal Kendall, Hamed–Rao MK, CAR(1)/GAM errors) | 2 | Over-reject on every fractal DGP (§2.1). Keep them only as comparators |
+| `fgta_stage1.flow_covariates` | 2, 3 | Superseded by `fgta_wq.flow_features` (adds storage filters and burn-in checks) |
+| `fgta_scaling` MAD-Haar and multitaper-NUFFT estimators | 1 | Benchmark comparators only. Spectral and wavelet β on monthly grabs are biased low by ~0.5 (review T2) |
+| Subsampling to `max_n` 200–280 with storm-pair priority (notebook) | 1, 2 | Unnecessary now that full fits are fast. It over-weights storm grabs |
+| Oracle QA anchor (notebook benchmark) | 1 | Centred on the true nugget, so its accuracy cannot be achieved with real duplicates |
+| 30-day and 90-day storage filters together | 2, 3 | r ≈ 0.99 in the trend band: one covariate, not two |
+
+### Housekeeping
+
+- `scripts/validate_usgs.py` and `scripts/benchmark_scaling.py` belong with `fgta_scaling`. Move them to
+  `studies/fgta_scaling/` with their outputs, mirroring `studies/fgta_wq/`.
+- `docs/fgta_end_to_end_plan_v5.md` still names `fgta_stage1` as the Stage 1 engine, with its benchmark gates
+  unrun. Add an amendment recording that `fgta_wq` now plays that role and which gates its studies meet.
+- `pyproject.toml` is still named `fgta-stage1`. Rename it when the package boundaries settle.
+
+## 2. Evidence
+
+### 2.1 Trend tests on identical simulated data
+
+`benchmark_vs_standard.py`: 200 records per row, generated exactly as in `trend_calibration.py` (25 yr, ~255 irregular
+monthly grabs). Every test gets the same mean model (season [+ same-day Q, Q², S90, S1095 for the storage DGPs]).
+The `fgta_wq` column is the bootstrap rate from `trend_calibration_output.txt` (300 records from the same generator
+and seeds; the first 200 are the ones used here). **Rows with trend 0 are false-positive rates; the target is 5%.**
+
+| DGP | trend | OLS | WRTDS-style block bootstrap | Seasonal Kendall | Hamed–Rao MK | CAR(1) GLS | `fgta_stage1` LR (χ²) | `fgta_stage1` bootstrap | **`fgta_wq`** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1/f, β = 0.5 | 0 | 16.5% | 14.5% | 14.5% | 18.0% | 12.0% | 2.0% | 2.0% | **8.0%** |
+| 1/f, β = 1.0 | 0 | 62.5% | 48.5% | 59.0% | 38.5% | 24.0% | 6.5% | 4.5% | **4.3%** |
+| 1/f, β = 1.5 | 0 | 85.5% | 66.5% | 84.5% | 52.0% | 29.0% | 7.5% | 3.0% | **6.3%** |
+| two-pool OU (misspecified) | 0 | 74.0% | 56.0% | 71.5% | 42.0% | 30.0% | 10.5% | 10.5% | **9.0%** |
+| 1/f + Student-t outliers | 0 | 62.5% | 48.0% | 61.0% | 40.0% | 24.5% | 6.0% | 2.5% | **3.7%** |
+| storage-dominated | 0 | 74.5% | 60.5% | 59.0% | 32.5% | 19.5% | 5.0% | 1.5% | **6.0%** |
+| storage-moderate | 0 | 60.5% | 43.0% | 46.0% | 28.5% | 18.0% | 7.0% | 7.5% | **6.0%** |
+| 1/f, β = 1.0 | 1 SD | 78.0% | 71.5% | 78.0% | 66.0% | 45.5% | 21.0% | 18.0% | **17.3%** |
+| storage-moderate | 1 SD | 76.0% | 65.5% | 59.5% | 45.5% | 43.5% | 20.5% | 21.0% | **17.0%** |
+
+Monte Carlo SE ≈ 1.5 points at 5% (200 records). Notes:
+- The block bootstrap mimics the WRTDS Bootstrap Test's 200-day blocks on a parametric fit; it is not EGRET itself.
+- The `fgta_stage1` bootstrap column is a warp-speed estimate of the size of its bootstrap test (one draw per record).
+- The high "power" of the standard tests in the last two rows is not usable. At their nominal 5% they also reject
+  24–86% of trendless records, so a rejection carries little information.
+
+**Reading:** ignoring persistence (OLS, Seasonal Kendall) gives false trends in 60–85% of records at β ≥ 1. The
+usual remedies are not enough:
+- short blocks (the WRTDS-style bootstrap): 49–67%;
+- rank-autocorrelation correction (Hamed–Rao): 39–52%;
+- continuous-time AR(1) errors, as in GAM trend packages: 24–30%.
+
+Only the two fractal-aware tests hold near 5%.
+
+### 2.2 β estimators on identical simulated data
+
+`benchmark_vs_standard.py`, pure 1/f DGPs with a 25% nugget, 25 yr monthly, trend in the mean model; 200 records each.
+
+| true β | `fgta_wq` (posterior median) | `fgta_scaling` REML-Bochner GP | `fgta_stage1` MLE |
+| :---: | :---: | :---: | :---: |
+| 0.5 | bias −0.07, RMSE 0.246 | bias +0.08, **RMSE 0.138** | bias +0.15, RMSE 0.740 |
+| 1.0 | bias +0.19, RMSE 0.275 | bias +0.08, **RMSE 0.259** | bias +0.03, RMSE 0.318 |
+| 1.5 | bias −0.01, **RMSE 0.179** | bias +0.03, RMSE 0.272 | bias −0.01, RMSE 0.289 |
+| mean RMSE | 0.233 | **0.223** | 0.449 |
+| time per fit | ≈ 0.1 s | ≈ 3 s | ≈ 2 s (one model) |
+
+There are two good β estimators, and each is stronger at a different end. Report both, and treat disagreement
+greater than the CI width as a reason to look harder at that series. `fgta_stage1`'s β is not reliable at low β. That
+does not hurt its trend test, which integrates over the noise parameters.
+
+### 2.3 What specifying the change buys (`step_vs_trend_power.py`)
+
+Pure 1/f¹ + 25% nugget, 25 yr of monthly grabs, 150 trials. The same total change (1 SD of y) is added, then
+tested with the calibrated `signal_test` (B = 199):
+
+| Truth | Tested as | Detected (p_boot < 0.05) |
+| :--- | :--- | :---: |
+| no change | step at mid-record | 6.7% (false positives) |
+| linear trend | linear trend | 18.0% |
+| step at mid-record | linear trend (wrong shape) | 14.7% |
+| step at mid-record | step at the known date | **62.7%** |
+| step at year 18 | step at the known date | **64.7%** |
+
+**Under 1/f noise, a change whose date and shape are specified in advance is about 3.5–4× more detectable than a
+generic linear trend.** A step has most of its energy above the lowest frequencies, where natural wander is weaker.
+A 25-year linear trend sits exactly where 1/f noise is strongest. This is the quantitative case for
+hypothesis-driven attribution (intervention dates, driver series), and against "is there any trend?" screening.
+
+## 3. New things worth trying (ranked by value per effort)
+
+1. **Placebo calibration on real rivers.** On each USGS series, test an *independent* simulated 1/f covariate, or a
+   step at a random date, as `x1`. The truth is then known to be zero, so the rejection rate measures calibration on real
+   data. Naive tests are expected to fail badly here (spurious regression). This is the single most convincing piece
+   of evidence the method could add.
+2. **Hypothesis-driven change tests.** Known-date steps and ramps, driver series (fertiliser, livestock, population
+   served, point-source returns) and C–Q interaction terms, all through `signal_test`. §2.3 shows why: specifying
+   the shape and date multiplies power. Add small helpers (`step_column`, `ramp_column`, `interaction_column`).
+3. **Regional partial pooling.** Pool β and trends within species across neighbouring sites, as an empirical-Bayes
+   or hierarchical model. Include the cross-site correlation of the persistent noise, or regional statements will be
+   overconfident.
+4. **Head-to-head with WRTDS-K / EGRET on the same USGS sites.**
+   - Leave-out-sample prediction skill of the daily reconstruction vs WRTDS-K.
+   - Agreement of flow-normalised trends.
+   - This puts the decomposition on the standard the community already trusts.
+5. **Misspecification-robust noise family.** Average over 1/f^β, bilinear (from `fgta_scaling`) and 2-OU spectra.
+   This closes the 9% FPR gap.
+6. **Loads.** Multiply the daily reconstruction by Q and propagate uncertainty by conditional simulation, giving
+   flux trends with honest intervals (relevant to TMDL reporting).
+7. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
+   "no significant trend" is never read as "no change".
+
+## 4. Is this cutting edge, and is it a more reliable way to report trends?
+
+**Is it more reliable? On the evidence, yes, clearly.**
+
+- On identical simulated records, every trend test in routine use reports false trends 12–86% of the time at a
+  nominal 5% whenever the noise is persistent (§2.1). That includes the WRTDS-style 200-day block bootstrap,
+  Seasonal Kendall, the "autocorrelation-corrected" Hamed–Rao MK and CAR(1)/GAM-style errors.
+  - At β ≈ 1, the median of real USGS series, even the best of them (CAR(1)) is at 24%.
+- The two fractal-aware tests in this repository stay near 5%:
+  - `fgta_wq.signal_test`: 4–8%, or 9% under the misspecified 2-OU noise;
+  - `fgta_stage1`: 1.5–7.5% (bootstrap), or 10.5% under 2-OU.
+- This is the practical meaning of Cohn & Lins (2005) and Kirchner & Neal (2013): with 1/f chemistry, standard
+  tests find "significant" trends far more often than they should. Here that is quantified on irregular monthly
+  grabs with flow covariates and storm-targeted sampling, and fixed with a test whose calibration is checked.
+
+**The honest price is power.** A calibrated test cannot find a generic 1-SD, 25-year linear trend more than about 17% of the
+time at β ≈ 1. The standard tests "find" it more often only because they also find trends that are not there. Two
+levers raise power legitimately:
+1. specifying the change (§2.3: about 3.5–4×);
+2. pooling sites and using the sponge for flow-driven constituents (−35 to −47% SE for DOC, TP, SSC and turbidity).
+
+**Is it cutting edge?** The ingredients are known; the combination is not routine practice.
+
+- *Known:* long-range dependence inflates trend significance (Hurst; Cohn & Lins 2005; Hamed 2008). 1/f scaling
+  of stream chemistry (Kirchner, Feng & Neal 2000; Kirchner & Neal 2013). Aliasing of sampled 1/f series (Kirchner 2005).
+  REML for intrinsic random functions (Kitanidis 1983). WRTDS, its bootstrap test (Hirsch et al. 2015) and its
+  AR(1) residual kriging, WRTDS-K (Zhang & Hirsch 2019).
+- *Not routine:* operational trend tools for grab samples model serial dependence as short memory: AR(1) in
+  WRTDS-K, 200-day blocks in the WRTDS bootstrap, CAR(1) in GAM trend packages. None of them combines
+  1. an exact band-limited 1/f covariance evaluated at the actual irregular sampling days,
+  2. REML with a bounded nugget,
+  3. a bootstrap that re-estimates the memory on every replicate,
+  4. flow and multi-year storage covariates, and
+  5. a kriged daily decomposition,
+  checked for calibration against the tools people use.
+- That makes it a defensible **applied-methods contribution** (a hydrology or environmental-statistics journal),
+  not a new statistical theory. `fgta_stage1` reaches similar calibration with a more elaborate covariance, which
+  confirms the idea rather than competing with it.
+
+**Worth pursuing?** Yes, with a clear publishable core and a short list of things to finish first:
+1. placebo calibration on real rivers (§3, idea 1);
+2. the misspecification fix for 2-OU noise;
+3. a head-to-head with WRTDS-K/EGRET on shared sites;
+4. a regional pooling layer.
+
+The message to lead with is not "more trends found". It is **"standard tests report false trends at 5–12× the
+nominal rate on water-quality records with β ≈ 1; here is a test that does not, a decomposition that says what
+drives each series, and a recipe (pre-specified changes, storage covariates, pooling) for getting power back
+honestly."**

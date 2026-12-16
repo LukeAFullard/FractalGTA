@@ -88,6 +88,11 @@ What this means:
 
 ### 3.2 Trend test calibration
 
+> Head-to-head on the same simulated records (`studies/fgta_wq/validation/benchmark_vs_standard.py`, details in
+> [`repository_assessment.md`](repository_assessment.md) §2.1). At β = 1 the false-positive rates are: OLS 62%,
+> WRTDS-style 200-day block bootstrap 49%, Seasonal Kendall 59%, Hamed–Rao MK 39%, CAR(1) GLS 24%,
+> `fgta_stage1` 4.5–6.5% and `fgta_wq` 4.3%.
+
 Design: 300 trials per scenario, B = 199, nominal α = 5% (`trend_calibration`, `trend_options*`).
 
 | Data-generating process | Plug-in REML-GLS t-test (old) | **fgta_wq bootstrap** | Bootstrap CI coverage |

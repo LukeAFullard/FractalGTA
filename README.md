@@ -100,7 +100,7 @@ optional daily discharge (`numpy` + `scipy` only):
 - `decompose`: level + seasonal + same-day flow + antecedent-storage "sponge" + trend + kriged 1/f residual + nugget, with a daily reconstruction
 - `flow_features`: same-day log Q and causal storage filters (default 90 d and 3 yr) with burn-in checks
 
-Start with [`docs/fgta_wq_guide.md`](docs/fgta_wq_guide.md): usage, simulation benchmarks, the USGS trial, and a
+Start with [`docs/fgta_wq_guide.md`](docs/fgta_wq_guide.md). [`docs/fgta_wq_decomposition.md`](docs/fgta_wq_decomposition.md) explains each decomposition component and how to test for human-caused change. [`docs/repository_assessment.md`](docs/repository_assessment.md) lists what to keep, develop or retire across the repository. The guide covers usage, simulation benchmarks, the USGS trial, and a
 pursue / do-not-pursue list. Evidence scripts are in `studies/fgta_wq/validation/`; the USGS runner is `studies/fgta_wq/usgs/run_usgs_fgta_wq.py`.
 
 ## Scaling module (`fgta_scaling`)
