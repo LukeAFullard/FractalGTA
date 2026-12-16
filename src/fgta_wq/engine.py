@@ -23,7 +23,10 @@ import numpy as np
 
 from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, cov_matrix, lag_matrix
 
-ETA_GRID_DEFAULT = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])
+ETA_GRID_WIDE = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])       # nugget fraction up to 0.97
+# Default: nugget fraction capped at 0.8. Without a cap the REML surface has a flat ridge to
+# "tiny, very red signal + huge nugget" solutions that wreck beta and inflate trend SEs.
+ETA_GRID_DEFAULT = ETA_GRID_WIDE[ETA_GRID_WIDE <= 4.0]
 
 
 def contrast_basis(X: np.ndarray) -> np.ndarray:
@@ -36,10 +39,10 @@ def contrast_basis(X: np.ndarray) -> np.ndarray:
 
 @dataclass
 class FitResult:
-    beta: float                      # REML estimate (quadratically interpolated on the grid)
-    beta_ci95: tuple                 # profile-likelihood 95% interval
-    beta_post_mean: float            # flat-prior posterior mean over the (beta, eta) grid
-    beta_post_ci90: tuple
+    beta: float                      # recommended point estimate = posterior median (most robust in benchmarks)
+    beta_ci95: tuple                 # profile-likelihood 95% interval (coverage 94-100% in benchmarks)
+    beta_map: float                  # REML maximum (quadratically interpolated); noisier at low beta
+    beta_post_ci90: tuple            # posterior 90% interval
     beta_at_bound: bool
     eta: float
     sigma2: float
@@ -52,6 +55,7 @@ class FitResult:
     bi: int = field(repr=False, default=0)          # grid indices of the optimum
     ei: int = field(repr=False, default=0)
     profile: np.ndarray = field(repr=False, default=None)  # profile loglik over beta grid
+    beta_post_mean: float = float("nan")
 
 
 class FractalEngine:
@@ -165,20 +169,21 @@ class FractalEngine:
         lo_i, hi_i = ok.min(), ok.max()
         lo = self.betas[lo_i] if lo_i == 0 else np.interp(cut, [prof[lo_i - 1], prof[lo_i]], self.betas[lo_i - 1 : lo_i + 1])
         hi = self.betas[hi_i] if hi_i == len(self.betas) - 1 else np.interp(cut, [prof[hi_i + 1], prof[hi_i]], [self.betas[hi_i + 1], self.betas[hi_i]])
-        Wp = np.exp(ll - ll.max())
+        Wp = np.exp(ll - ll.max() + self.log_w_eta[None, :])
         wb = Wp.sum(axis=1) / Wp.sum()
         pm = float(np.sum(wb * self.betas))
         cdf = np.cumsum(wb)
         p90 = (float(np.interp(0.05, cdf, self.betas)), float(np.interp(0.95, cdf, self.betas)))
+        pmed = float(np.interp(0.5, cdf, self.betas))
         sig2 = float(s2[bi, ei])
         eta = float(self.etas[ei])
         theta = th[bi, ei, 0] if k else np.zeros(0)
         cov = sig2 * Ginv[bi, ei] if k else np.zeros((0, 0))
         return FitResult(
-            beta=float(b_hat), beta_ci95=(float(lo), float(hi)), beta_post_mean=pm, beta_post_ci90=p90,
+            beta=pmed, beta_ci95=(float(lo), float(hi)), beta_map=float(b_hat), beta_post_ci90=p90,
             beta_at_bound=bool(bi in (0, len(self.betas) - 1)), eta=eta, sigma2=sig2,
             nugget_var=sig2 * eta, nugget_fraction=eta / (1.0 + eta), theta=theta, cov_theta=cov,
-            df=self.m0 - k, loglik=float(ll[bi, ei]), bi=int(bi), ei=int(ei), profile=prof,
+            df=self.m0 - k, loglik=float(ll[bi, ei]), bi=int(bi), ei=int(ei), profile=prof, beta_post_mean=pm,
         )
 
     # ------------------------------------------------------------------ simulation

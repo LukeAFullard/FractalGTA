@@ -7,10 +7,12 @@ For every series:
   * bootstrap-calibrated trend tests (B replicates) under the same three models.
   * a joint decomposition: level + seasonal + flow + sponge + trend + fractal + noise.
 
-Usage: python run_usgs_fgta_wq.py OUTDIR [B] [CACHE]
+Usage: python run_usgs_fgta_wq.py OUTDIR [B] [CACHE] [--redo-decomposition]
+(results are cached per series as row_*.json; --redo-decomposition recomputes only the decomposition)
 """
 from __future__ import annotations
 
+import json
 import os
 import zlib
 import sys
@@ -44,12 +46,21 @@ EPOCH = pd.Timestamp("1970-01-01")
 def run_one(args):
     wq_site, q_site, label, sp, B, cache, outdir = args
     pcode, use_log = SPECIES[sp]
+    done = outdir / f"row_{label}_{sp}.json"
+    decomp_only = False
+    if done.exists():                       # resumable: one result file per series
+        prev = json.loads(done.read_text())
+        if prev is None or not REDO_DECOMP or "error" in prev:
+            return prev
+        decomp_only = True
     try:
         raw = ud.fetch_samples(wq_site, pcode, WQ0, WQ1, cache)
         if len(raw) == 0:
+            done.write_text(json.dumps(None))
             return None
         g, rep_var, n_rep = ud.tidy_samples(raw)
         if len(g) < 100 or g.censored.mean() > 0.4:
+            done.write_text(json.dumps(None))
             return None
         qd = ud.fetch_daily_q(q_site, Q0, WQ1, cache)
         qd["date"] = pd.to_datetime(qd["date"])
@@ -74,7 +85,9 @@ def run_one(args):
         row = dict(site=label, species=sp, N=t.size, years=(t.max() - t.min()) / 365.25,
                    storm_frac=float(g.storm.mean()), cens_frac=float(g.censored.mean()), n_rep=n_rep)
         rng = np.random.default_rng(zlib.crc32(f"{label}{sp}".encode()))
-        for name, X0 in designs.items():
+        if decomp_only:
+            row = {k: v for k, v in prev.items() if not k.startswith("share_")}
+        for name, X0 in (designs.items() if not decomp_only else []):
             r = fw.signal_test(t, y, X0, tr, B=B, rng=rng)
             f = r.fit_h1
             row.update({f"beta_{name}": f.beta, f"beta_lo_{name}": f.beta_ci95[0], f"beta_hi_{name}": f.beta_ci95[1],
@@ -84,11 +97,11 @@ def run_one(args):
                         f"inc_{name}": r.p_increase >= 0.5})
         # routine-only beta (storm-targeted grabs removed), flow-adjusted model incl. trend
         m = ~g.storm.to_numpy()
-        if m.sum() >= 80:
+        if m.sum() >= 80 and not decomp_only:
             Xr = np.column_stack([designs["flow"], tr])[m]
             fr = fw.estimate_beta(t[m], y[m], Xr)
             row.update(beta_routine=fr.beta, beta_lo_routine=fr.beta_ci95[0], beta_hi_routine=fr.beta_ci95[1], N_routine=int(m.sum()))
-        if rep_var is not None and use_log:
+        if rep_var is not None and use_log and not decomp_only:
             fa = fw.estimate_beta(t, y, np.column_stack([designs["flow"], tr]), nugget_prior=(rep_var, 0.75))
             row.update(beta_qa=fa.beta, rep_var=rep_var)
         # decomposition
@@ -108,12 +121,17 @@ def run_one(args):
         np.savez_compressed(outdir / f"dec_{label}_{sp}.npz", t=t, y=y, storm=g.storm.to_numpy(),
                             **{f"c_{k}": v for k, v in dec.components.items()},
                             **{f"d_{k}": v for k, v in dec.daily.items()}, use_log=use_log)
+        row = {k: (v.item() if isinstance(v, np.generic) else v) for k, v in row.items()}
+        done.write_text(json.dumps(row))
         return row
     except Exception as e:  # keep the batch going; report failures
         return dict(site=label, species=sp, error=repr(e)[:300])
 
 
+REDO_DECOMP = "--redo-decomposition" in sys.argv
+
 if __name__ == "__main__":
+    sys.argv = [a for a in sys.argv if a != "--redo-decomposition"]
     outdir = Path(sys.argv[1]); outdir.mkdir(parents=True, exist_ok=True)
     B = int(sys.argv[2]) if len(sys.argv) > 2 else 299
     cache = Path(sys.argv[3]) if len(sys.argv) > 3 else outdir / "cache"

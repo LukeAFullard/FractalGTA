@@ -90,6 +90,19 @@ pytest -m "not slow"   # fast suite, about 1.5 minutes
 pytest -m slow         # N ≈ 1,400 burst-mask quadrature check, about 75 minutes
 ```
 
+## Water-quality module (`fgta_wq`)
+
+[`fgta_wq`](src/fgta_wq/__init__.py) is the validated successor of the v5 Colab notebooks for monthly grab samples with
+optional daily discharge (`numpy` + `scipy` only):
+
+- `estimate_beta`: alias-exact continuous-time REML β (posterior median + profile 95% CI, optional QA-replicate nugget anchor)
+- `signal_test`: trend / step / interaction test calibrated by parametric bootstrap (re-estimates β and nugget on every replicate)
+- `decompose`: level + seasonal + same-day flow + antecedent-storage "sponge" + trend + kriged 1/f residual + nugget, with a daily reconstruction
+- `flow_features`: same-day log Q and causal storage filters (default 90 d and 3 yr) with burn-in checks
+
+Start with [`docs/fgta_wq_guide.md`](docs/fgta_wq_guide.md): usage, simulation benchmarks, the USGS trial, and a
+pursue / do-not-pursue list. Evidence scripts are in `review/v6/`; the USGS runner is `scripts/run_usgs_fgta_wq.py`.
+
 ## Scaling module (`fgta_scaling`)
 
 The repository also provides [`fgta_scaling`](src/fgta_scaling/__init__.py) as a standalone sibling package (`numpy` + `scipy` only, zero runtime dependency on `fgta_stage1`) for estimating single-slope ($\beta$) and bilinear (convex or concave) spectral scaling directly from irregularly sampled records with no grid interpolation:

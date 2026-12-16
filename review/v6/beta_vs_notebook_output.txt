@@ -1,3 +1,4 @@
+# generated at commit 0f24c80 (WIP checkpoint: beta grid 0-2.2, nugget fraction up to 0.97); see git log
 All 6 Irregular beta Estimators + Alias-Exact Spectral-Integral ACF table ((41, 16000)) ready.
 All 6 Irregular beta Estimators + Alias-Exact Spectral-Integral ACF table ((41, 16000)) ready.
 All 6 Irregular beta Estimators + Alias-Exact Spectral-Integral ACF table ((41, 16000)) ready.

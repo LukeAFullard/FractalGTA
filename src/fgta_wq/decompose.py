@@ -6,8 +6,14 @@
 * flow     : same-day discharge terms (the WRTDS-like 'climatic' influence)
 * sponge   : antecedent-storage filters of daily discharge (e.g. 90 d and 3 yr memories)
 * trend    : linear time trend
-* fractal  : persistent 1/f^beta component not explained by the above (kriging / BLUP estimate)
-* noise    : white nugget (assay, sub-daily and grab-to-grab variability)
+* fractal_slow : multi-year part of the 1/f^beta residual (periods > `slow_cutoff_days`, default 1 yr),
+                 kriged (BLUP). This is the persistence that competes with trend and sponge.
+* fractal_fast : sub-annual part of the 1/f^beta residual (storm-to-storm, month-to-month variation)
+* noise        : white nugget (assay and grab-scale variability not shared between days)
+
+On real USGS data REML often puts the nugget near zero: a daily-resolution 1/f process already
+contains grab-scale scatter, so it lands in fractal_fast rather than noise. Read fractal_fast + noise
+together as "short-term residual".
 
 Covariate blocks are estimated jointly by GLS under the REML-fitted 1/f^beta + nugget covariance,
 so persistence does not leak into the coefficients the way it does with OLS. Any user block (e.g.
@@ -25,7 +31,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 
-from .covariance import cov_matrix, lag_matrix
+from .covariance import acf_row_band, cov_matrix, lag_matrix
 from .design import harmonics, trend_column
 from .engine import FractalEngine, FitResult
 
@@ -52,7 +58,8 @@ class Decomposition:
 
 
 def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = None, n_harmonics: int = 2,
-              trend: bool = True, daily: dict | None = None, nugget_prior=None, **engine_kw) -> Decomposition:
+              trend: bool = True, daily: dict | None = None, nugget_prior=None, slow_cutoff_days: float = 365.25,
+              **engine_kw) -> Decomposition:
     """Fit the joint REML-GLS model and split y into additive components.
 
     blocks : ordered dict name -> (n, k) covariate matrix at the sample times, e.g.
@@ -92,8 +99,12 @@ def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = 
     r = y - X @ b
     cov_b = fit.sigma2 * np.linalg.inv(XtSiX)
     alpha = cho_solve(cf, r)
-    fractal = K @ alpha
-    noise = r - fractal
+    bsel = eng.betas[fit.bi]
+    lags = lag_matrix(t)
+    K_slow = acf_row_band(bsel, 1.0 / slow_cutoff_days, eng.M)[lags] / eng.sc[fit.bi]
+    fractal_slow = K_slow @ alpha
+    fractal_fast = (K - K_slow) @ alpha
+    noise = r - fractal_slow - fractal_fast
 
     comps, ses, coef = {}, {}, {}
     level = b[0]
@@ -106,7 +117,8 @@ def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = 
         level += c @ b[sl]
         ses[name] = np.sqrt(np.einsum("ij,jk,ik->i", Xb - c, cov_b[sl, sl], Xb - c))
         coef[name] = (b[sl], np.sqrt(np.diag(cov_b[sl, sl])), names[name])
-    comps = {"level": np.full(n, level), **comps, "fractal": fractal, "noise": noise}
+    comps = {"level": np.full(n, level), **comps, "fractal_slow": fractal_slow, "fractal_fast": fractal_fast,
+             "noise": noise}
     total = sum(comps.values())
     assert np.allclose(total, y), "decomposition does not sum to y"
     vy = np.var(y)
@@ -123,7 +135,10 @@ def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = 
                 dcomp[name] = (np.atleast_2d(daily[name].T).T - centers[name]) @ b[slices[name]]
         if trend:
             dcomp["trend"] = ((dd - t.mean()) / 365.25) * b[slices["trend"]][0]
-        Kd = cov_matrix(eng.betas[fit.bi], lag_matrix(dd, t), eng.M) / eng.sc[fit.bi]
-        dcomp["fractal"] = Kd @ alpha
+        lag_d = lag_matrix(dd, t)
+        Kd = cov_matrix(bsel, lag_d, eng.M) / eng.sc[fit.bi]
+        Kd_slow = acf_row_band(bsel, 1.0 / slow_cutoff_days, eng.M)[lag_d] / eng.sc[fit.bi]
+        dcomp["fractal_slow"] = Kd_slow @ alpha
+        dcomp["fractal_fast"] = (Kd - Kd_slow) @ alpha
         out_daily = {"day": dd, **dcomp}
     return Decomposition(t, y, comps, ses, coef, fit, share, out_daily)

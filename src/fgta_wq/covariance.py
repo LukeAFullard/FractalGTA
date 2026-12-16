@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 
 M_DEFAULT = 65536
-BETA_GRID_DEFAULT = np.round(np.arange(0.0, 2.2001, 0.05), 3)
+BETA_GRID_DEFAULT = np.round(np.arange(-0.2, 2.0001, 0.05), 3)
 
 _CACHE: dict[tuple[float, int], np.ndarray] = {}
 
@@ -29,6 +29,19 @@ def acf_row(beta: float, M: int = M_DEFAULT) -> np.ndarray:
         f = np.fft.rfftfreq(M, d=1.0)
         S = np.zeros_like(f)
         S[1:] = f[1:] ** (-beta)
+        _CACHE[key] = np.fft.irfft(S, n=M)
+    return _CACHE[key]
+
+
+def acf_row_band(beta: float, f_max: float, M: int = M_DEFAULT) -> np.ndarray:
+    """Autocovariance of the low-frequency band f <= f_max (day^-1) of the same process.
+    acf_row(beta) - acf_row_band(beta, f_max) is the covariance of the complementary high band."""
+    key = (float(np.round(beta, 6)), int(M), float(f_max))
+    if key not in _CACHE:
+        f = np.fft.rfftfreq(M, d=1.0)
+        S = np.zeros_like(f)
+        sel = (f > 0) & (f <= f_max)
+        S[sel] = f[sel] ** (-beta)
         _CACHE[key] = np.fft.irfft(S, n=M)
     return _CACHE[key]
 

@@ -34,7 +34,7 @@ def trial(args):
     out = []
     for name, (bg, eg) in VARIANTS.items():
         f = fw.FractalEngine(t, y, X, None, betas=bg, eta_grid=eg).fit(False)
-        out += [f.beta_post_mean, f.beta, f.beta_post_ci90[0] <= b_true <= f.beta_post_ci90[1], f.beta_ci95[0] <= b_true <= f.beta_ci95[1]]
+        out += [f.beta_post_mean, f.beta_map, f.beta_post_ci90[0] <= b_true <= f.beta_post_ci90[1], f.beta_ci95[0] <= b_true <= f.beta_ci95[1]]
     return out
 
 if __name__ == "__main__":

@@ -57,7 +57,7 @@ def trial(args):
     f = fw.estimate_beta(t, y, X)
     fa = fw.estimate_beta(t, y, X, nugget_prior=(0.25, 0.5))          # true nugget var, wide prior
     fa40 = fw.estimate_beta(t, y, X, nugget_prior=(0.25 * 0.4, 0.5))  # duplicates see only 40%
-    return [nbr["beta_map"], nbr["beta_mean"], nba["beta_map"], f.beta, f.beta_post_mean, fa.beta, fa40.beta,
+    return [nbr["beta_map"], nbr["beta_mean"], nba["beta_map"], f.beta_map, f.beta_post_mean, fa.beta_map, fa40.beta_map,
             f.beta_ci95[0] <= b_true <= f.beta_ci95[1], f.beta_post_ci90[0] <= b_true <= f.beta_post_ci90[1],
             nbr["beta_ci90"][0] <= b_true <= nbr["beta_ci90"][1], t.size]
 
