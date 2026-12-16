@@ -86,6 +86,11 @@ class DecompositionBands:
             L.append(f"{lab} change {F['year'][0]}-{F['year'][-1]} (trend + C-Q drift, slow 1/f wander excluded): "
                      f"{ch[i50]:+.1f}% [90%: {ch[i5]:+.1f}, {ch[i95]:+.1f}] = {pd_[i50]:+.1f}%/decade "
                      f"[{pd_[i5]:+.1f}, {pd_[i95]:+.1f}]; P(decrease) = {F[f'p_{k}_decrease']:.2f}")
+            if F.get("window"):
+                cq, qq = F[f"{k}_cq_change_pct"], F[f"{k}_q_change_pct"]
+                L.append(f"  of which C-Q part (stationary FN): {cq[i50]:+.1f}% [{cq[i5]:+.1f}, {cq[i95]:+.1f}]; "
+                         f"flow-regime part ({2 * F['window'] + 1}-yr window): {qq[i50]:+.1f}% "
+                         f"[{qq[i5]:+.1f}, {qq[i95]:+.1f}]")
         return "\n".join(L)
 
 
@@ -96,12 +101,20 @@ def _water_years(day, epoch):
     return yr + (mo >= 10)
 
 
+def _fn_window_years(y, w, y_min, y_max):
+    """EGRET's generalised-FN window: water years y-w..y+w, shifted to keep 2w+1 years at the ends of the record."""
+    lo, hi = y - w, y + w
+    lo, hi = np.where(lo < y_min, y_min, lo), np.where(lo < y_min, y_min + 2 * w, hi)
+    lo, hi = np.where(hi > y_max, y_max - 2 * w, lo), np.where(hi > y_max, y_max, hi)
+    return np.maximum(lo, y_min), np.minimum(hi, y_max)
+
+
 def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = None, B: int = 200, rng=None,
                     n_harmonics: int = 2, trend: bool = True, slow_cutoff_days: float = 365.25,
                     theta: str = "posterior", q=None, log_base: float | None = 10.0, load_factor: float = 1.0,
                     nugget_in_load: bool = False, epoch: str = "1970-01-01", keep_draws: bool = False,
                     chunk: int = 25, flow_normalise: tuple = (), block_names: dict | None = None,
-                    **engine_kw) -> DecompositionBands:
+                    fn_window: int | None = None, **engine_kw) -> DecompositionBands:
     """Posterior bands for the daily decomposition (same model and components as `decompose`) and for loads.
 
     blocks : name -> (n, k) covariates at the sample times (as in `decompose`).
@@ -117,6 +130,12 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
              block_names (e.g. {"flow": feats["flow_names"], "sponge": feats["sponge_names"]}).
              Result in .fn: FN flux and concentration by water year (slow 1/f included, like WRTDS FNFlux), and the
              change between the first and last full water years of the smooth FN series (trend + C-Q drift only).
+    fn_window : None (stationary FN: every year of the grid) or EGRET's windowSide w: generalised flow normalisation,
+             where water year Y uses the flows of water years Y-w..Y+w only (a 2w+1-year window, shifted to keep its
+             full width at the ends of the grid). Use it when the flow regime itself changes. The FN series and the
+             change then include the effect of the changing flow distribution; .fn also gives the split of the
+             change into a C-Q part (the stationary-FN change: EGRET's CQTC) and a flow part (total / C-Q ratio:
+             EGRET's QTC, multiplicative here).
 
     Components (daily): level, seasonal, each block, trend, fractal_slow, fractal_fast, plus "slow" = trend +
     fractal_slow and "conc" = the latent daily log concentration; with q also "load". Regression components are
@@ -214,7 +233,17 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
             G[i_, :len(g_)], Gm[i_, :len(g_)] = g_, True
         Gcnt = Gm.sum(axis=1)
         tt_d = (dd - t.mean()) / 365.25
-        fn_store = {k: np.empty((nd, B), np.float32) for k in ("flux", "flux_s", "conc", "conc_s")}
+        fn_keys = ("flux", "flux_s", "conc", "conc_s")
+        fn_store = {k: np.empty((nd, B), np.float32) for k in fn_keys}
+        if fn_window:
+            wyd = _water_years(dd, epoch)
+            lo, hi = _fn_window_years(wyd[G], int(fn_window), wyd.min(), wyd.max())          # (nk, K) per target
+            ws = wyd[G]
+            Wm = (Gm[:, None, :] & Gm[:, :, None] & (ws[:, None, :] >= lo[:, :, None])
+                  & (ws[:, None, :] <= hi[:, :, None]))                                     # (nk, target, source)
+            Wcnt = np.maximum(Wm.sum(axis=2), 1)
+            Wq = Wm * (qd[G] * Gm)[:, None, :]
+            fn_store.update({k + "_st": np.empty((nd, B), np.float32) for k in fn_keys})
 
     col = 0
     for pk in np.unique(picks):
@@ -296,11 +325,16 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                 tg = G[Gm]                                                           # target day indices
                 common = np.exp(lb * base_c[tg] + ffac[None, :])
                 slowf = np.exp(lb * fsdraw[tg])
-                fq, fc = fq[Gm], fc[Gm]
-                fn_store["flux_s"][tg, sl_] = load_factor * common * fq
-                fn_store["conc_s"][tg, sl_] = common * fc
-                fn_store["flux"][tg, sl_] = load_factor * common * fq * slowf
-                fn_store["conc"][tg, sl_] = common * fc * slowf
+                sets = [("", fq[Gm], fc[Gm])]
+                if fn_window:
+                    fcw = (E * Wm[..., None]).sum(axis=2) / Wcnt[..., None]
+                    fqw = (E * Wq[..., None]).sum(axis=2) / Wcnt[..., None]
+                    sets = [("", fqw[Gm], fcw[Gm]), ("_st", sets[0][1], sets[0][2])]
+                for sfx, fq_, fc_ in sets:
+                    fn_store["flux_s" + sfx][tg, sl_] = load_factor * common * fq_
+                    fn_store["conc_s" + sfx][tg, sl_] = common * fc_
+                    fn_store["flux" + sfx][tg, sl_] = load_factor * common * fq_ * slowf
+                    fn_store["conc" + sfx][tg, sl_] = common * fc_ * slowf
             coefs[sl_] = bdraw.T
             thetas[sl_] = np.column_stack([np.full(m, beta), np.full(m, eta), sig2])
             col += m
@@ -334,16 +368,23 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
         yrs, cnt = np.unique(wy, return_counts=True)
         full = [yv for yv, c in zip(yrs, cnt) if c >= 365]
         if len(full) >= 2:
-            fn = {"year": np.array(full)}
+            fn = {"year": np.array(full), "window": fn_window or None}
             span = full[-1] - full[0]
+            yrmean = lambda key: np.array([fn_store[key][wy == yv].mean(axis=0, dtype=np.float64) for yv in full])
             for k in ("flux", "conc"):
-                A = np.array([fn_store[k][wy == yv].mean(axis=0, dtype=np.float64) for yv in full])        # (ny, B)
-                S = np.array([fn_store[k + "_s"][wy == yv].mean(axis=0, dtype=np.float64) for yv in full])
+                A, S = yrmean(k), yrmean(k + "_s")                                                         # (ny, B)
                 ratio = S[-1] / S[0]
                 fn[k] = _q(A, axis=1)
                 fn[k + "_smooth_rel"] = _q(S / S[0][None, :], axis=1)
                 fn[k + "_change_pct"] = _q(100 * (ratio - 1))
                 fn[k + "_change_per_decade_pct"] = _q(100 * (ratio ** (10.0 / span) - 1))
                 fn[f"p_{k}_decrease"] = float(np.mean(ratio < 1))
+                if fn_window:
+                    Sst = yrmean(k + "_s_st")
+                    r_cq = Sst[-1] / Sst[0]
+                    fn[k + "_stationary"] = _q(yrmean(k + "_st"), axis=1)
+                    fn[k + "_cq_change_pct"] = _q(100 * (r_cq - 1))                    # EGRET CQTC (as a ratio)
+                    fn[k + "_q_change_pct"] = _q(100 * (ratio / r_cq - 1))             # EGRET QTC (as a ratio)
+                    fn[f"p_{k}_cq_decrease"] = float(np.mean(r_cq < 1))
     return DecompositionBands(dd, PROBS, bands, mean, coef, annual, fit, B, thetas,
                               store if keep_draws else None, fn)

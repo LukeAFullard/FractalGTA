@@ -222,3 +222,13 @@ def test_decompose_bands_flow_normalisation():
     lo, hi = F["conc_change_pct"][1], F["conc_change_pct"][-2]
     assert lo < hi and 0.0 <= F["p_conc_decrease"] <= 1.0
     assert "FN flux change" in r.fn_table()
+    # generalised FN: a window wider than the grid equals the stationary FN; a narrow one gives the split
+    blk = dict(flow_normalise=("flow",), block_names={"flow": f["flow_names"]}, **kw)
+    wide = decompose_bands(t.astype(float), y, {"flow": f["flow"]}, {"day": dd, "flow": f["flow_daily"][dd]},
+                           fn_window=50, **blk)
+    assert np.allclose(wide.fn["flux"], F["flux"], rtol=1e-5) and np.allclose(wide.fn["flux_q_change_pct"], 0, atol=1e-3)
+    nar = decompose_bands(t.astype(float), y, {"flow": f["flow"]}, {"day": dd, "flow": f["flow_daily"][dd]},
+                          fn_window=3, **blk)
+    assert np.allclose(nar.fn["flux_stationary"], F["flux"], rtol=1e-5)
+    assert not np.allclose(nar.fn["flux"], F["flux"], rtol=1e-3)
+    assert "flow-regime part (7-yr window)" in nar.fn_table()

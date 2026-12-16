@@ -8,11 +8,17 @@ For the A4 series with a meaningful load (NO3, NH4, TP, SRP, SSC, DOC; not DO or
          design also flow-normalised flux / concentration (flow and sponge normalised): c1_fn.csv, c1_fn_change.csv.
   score  agreement of annual mean flux (kg/day) with WRTDS / WRTDS-K and band widths -> c1_loads_output.txt,
          c1_loads_rows.csv
+  egret_gfn / fgta_gfn / score_gfn   generalised flow normalisation (moving 15-yr flow window, windowSide 7):
+         EGRET runSeries on the full-record surface (c1_egret_gfn.R -> egret_gfn.csv) vs decompose_bands(fn_window=7)
+         (c1_gfn_change.csv): total FN change, its C-Q part (stationary FN) and flow-regime part -> c1_gfn_output.txt
 Usage:  python c1_loads_usgs.py egret WORK RSCRIPT [jobs]
         python c1_loads_usgs.py fgta WORK CACHE [jobs]
         python c1_loads_usgs.py fgta_plain WORK CACHE [jobs]   (design sensitivity: plain flow terms)
         python c1_loads_usgs.py score WORK
         python c1_loads_usgs.py score_fn WORK      (flow-normalised change vs WRTDS -> c1_fn_output.txt)
+        python c1_loads_usgs.py egret_gfn WORK RSCRIPT [jobs]
+        python c1_loads_usgs.py fgta_gfn WORK CACHE [jobs]
+        python c1_loads_usgs.py score_gfn WORK     (-> c1_gfn_output.txt, c1_gfn_rows.csv)
 """
 from __future__ import annotations
 
@@ -33,6 +39,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import a4_compare as ac  # noqa: E402
 import fgta_wq as fw  # noqa: E402
+from fgta_wq.bands import _water_years  # noqa: E402
 
 LOAD_SPECIES = ("NO3", "NH4", "TP", "SRP", "SSC", "DOC")
 KG_DAY = 2.446576          # mg/L x ft^3/s -> kg/day
@@ -111,6 +118,49 @@ def fgta_one(args, rich=True):
     np.savez_compressed(sdir / "c1_daily.npz", day=r.day, probs=np.array(r.probs),
                         **{k: r.bands[k].astype(np.float32) for k in keep},
                         t=t, y=y, theta=r.theta_draws)
+    return sdir.name
+
+
+GFN_W = 7
+
+
+def egret_gfn_one(args):
+    sdir, rscript = args
+    if not (sdir / "egret_gfn.csv").exists():
+        subprocess.run([rscript, str(HERE / "c1_egret_gfn.R"), str(sdir), str(GFN_W)], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return sdir.name
+
+
+def fgta_gfn_one(args):
+    """Same fit and draws as fgta_one (same seed), flow-normalised with a moving flow window."""
+    sdir, cache = args
+    if (sdir / "c1_gfn_change.csv").exists():
+        return sdir.name
+    t, y, feats, daily, qs = prep_series(sdir, cache, True)
+    r = fw.decompose_bands(t, y, {"flow": feats["flow"], "sponge": feats["sponge"]}, daily, B=200,
+                           rng=zlib.crc32(sdir.name.encode()), q=qs, log_base=10.0, load_factor=KG_DAY,
+                           flow_normalise=("flow", "sponge"), fn_window=GFN_W,
+                           block_names={"flow": feats["flow_names"], "sponge": feats["sponge_names"]})
+    F, i = r.fn, {p: r.probs.index(p) for p in (0.05, 0.5, 0.95)}
+    fn = pd.DataFrame({"water_year": F["year"]})
+    for k in ("flux", "conc"):
+        for p, nm in ((0.05, "lo"), (0.5, "med"), (0.95, "hi")):
+            fn[f"gfn_{k}_{nm}"] = F[k][i[p]]
+            fn[f"st_{k}_{nm}"] = F[f"{k}_stationary"][i[p]]
+    fn.to_csv(sdir / "c1_gfn.csv", index=False)
+    ch = {"site": sdir.name.rsplit("_", 1)[0], "species": sdir.name.rsplit("_", 1)[1],
+          "year0": int(F["year"][0]), "year1": int(F["year"][-1])}
+    for k in ("flux", "conc"):
+        for part in ("", "cq_", "q_"):
+            for p, nm in ((0.05, "lo"), (0.5, "med"), (0.95, "hi")):
+                ch[f"{k}_{part}change_{nm}"] = float(F[f"{k}_{part}change_pct"][i[p]])
+        ch[f"p_{k}_decrease"] = F[f"p_{k}_decrease"]
+    wy = _water_years(daily["day"], "1970-01-01")
+    lq = np.log(np.maximum(qs, 1e-9))
+    ch["mean_logq_last_first_window"] = float(lq[(wy > ch["year1"] - 2 * GFN_W - 1) & (wy <= ch["year1"])].mean()
+                                              - lq[(wy >= ch["year0"]) & (wy < ch["year0"] + 2 * GFN_W + 1)].mean())
+    pd.DataFrame([ch]).to_csv(sdir / "c1_gfn_change.csv", index=False)
     return sdir.name
 
 
@@ -230,6 +280,58 @@ def score_fn(work: Path):
     return "\n".join(out)
 
 
+def score_gfn(work: Path):
+    """Generalised FN change (moving flow window) and its split, fgta vs EGRET runSeries(windowSide = GFN_W)."""
+    from scipy.stats import spearmanr
+    rows = []
+    for sdir in series_dirs(work):
+        f1, f2 = sdir / "c1_gfn_change.csv", sdir / "egret_gfn.csv"
+        if not (f1.exists() and f2.exists()):
+            continue
+        c = pd.read_csv(f1).iloc[0].to_dict()
+        eg = pd.read_csv(f2)
+        g = lambda col, y: float(eg.loc[eg.water_year == y, col].iloc[0]) if (eg.water_year == y).any() else np.nan
+        y0, y1 = c["year0"], c["year1"]
+        for k in ("flux", "conc"):
+            tot = g(f"fn{k}_gfn", y1) / g(f"fn{k}_gfn", y0)
+            cq = g(f"fn{k}_st", y1) / g(f"fn{k}_st", y0)
+            c[f"egret_{k}_change"], c[f"egret_{k}_cq_change"] = 100 * (tot - 1), 100 * (cq - 1)
+            c[f"egret_{k}_q_change"] = 100 * (tot / cq - 1)
+        rows.append(c)
+    R = pd.DataFrame(rows)
+    R.to_csv(HERE / "c1_gfn_rows.csv", index=False)
+    out = [f"# Generalised flow normalisation ({2 * GFN_W + 1}-yr moving flow window, EGRET windowSide {GFN_W}); "
+           f"{len(R)} series; change = last vs first full water year.",
+           "# total = windowed FN change; C-Q part = stationary FN change; flow part = total / C-Q part "
+           "(EGRET's CQTC and QTC, as ratios)"]
+    for k in ("flux", "conc"):
+        for part, lab in (("", "total"), ("cq_", "C-Q part"), ("q_", "flow part")):
+            med, lo, hi = R[f"{k}_{part}change_med"], R[f"{k}_{part}change_lo"], R[f"{k}_{part}change_hi"]
+            e = R[f"egret_{k}_{part}change"]
+            ok = np.isfinite(e)
+            det = (lo > 0) | (hi < 0)
+            out.append(f"FN {k:4s} {lab:9s}: Spearman r with EGRET {spearmanr(med[ok], e[ok])[0]:.2f}; same sign "
+                       f"{np.mean(np.sign(med[ok]) == np.sign(e[ok])):.0%}; EGRET inside the fgta 90% band "
+                       f"{np.mean((e[ok] >= lo[ok]) & (e[ok] <= hi[ok])):.0%}; fgta band excludes 0 in "
+                       f"{int(det.sum())} ({int((det & (hi < 0)).sum())} down, {int((det & (lo > 0)).sum())} up), "
+                       f"EGRET same sign in {int((det & ok & (np.sign(med) == np.sign(e))).sum())}; median |change| "
+                       f"fgta {med.abs().median():.1f}%, EGRET {e.abs().median():.1f}%")
+    dq = R.mean_logq_last_first_window
+    out.append(f"\nflow regime: mean ln Q of the last minus the first {2 * GFN_W + 1}-yr window: median {dq.median():+.2f} "
+               f"(IQR {dq.quantile(.25):+.2f} to {dq.quantile(.75):+.2f}); Spearman r with the fgta flow part of FN "
+               f"flux {spearmanr(dq, R.flux_q_change_med)[0]:.2f}")
+    sw = np.sign(R.flux_change_med) != np.sign(R.flux_cq_change_med)
+    out.append(f"series where the windowed and stationary FN flux changes differ in sign: {int(sw.sum())}")
+    out.append("\n# series where the fgta 90% band for the flow part of the FN flux change excludes 0")
+    for _, r in R.iterrows():
+        if r.flux_q_change_lo > 0 or r.flux_q_change_hi < 0:
+            out.append(f"  {r.site:12s} {r.species:5s} {r.year0}-{r.year1}: total {r.flux_change_med:+6.1f}% "
+                       f"= C-Q {r.flux_cq_change_med:+6.1f}% x flow {r.flux_q_change_med:+6.1f}% "
+                       f"[{r.flux_q_change_lo:+.1f}, {r.flux_q_change_hi:+.1f}]   EGRET: total {r.egret_flux_change:+6.1f}%, "
+                       f"C-Q {r.egret_flux_cq_change:+6.1f}%, flow {r.egret_flux_q_change:+6.1f}%")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     stage, work = sys.argv[1], Path(sys.argv[2])
     if stage == "score":
@@ -238,9 +340,13 @@ if __name__ == "__main__":
     if stage == "score_fn":
         print(score_fn(work))
         sys.exit()
+    if stage == "score_gfn":
+        print(score_gfn(work))
+        sys.exit()
     arg = sys.argv[3]
     jobs = int(sys.argv[4]) if len(sys.argv) > 4 else 4
-    fn = {"egret": egret_one, "fgta": fgta_one, "fgta_plain": fgta_plain_one}[stage]
+    fn = {"egret": egret_one, "fgta": fgta_one, "fgta_plain": fgta_plain_one, "egret_gfn": egret_gfn_one,
+          "fgta_gfn": fgta_gfn_one}[stage]
     with ProcessPoolExecutor(jobs) as ex:
-        for nm in ex.map(fn, [(d, arg if stage == "egret" else Path(arg)) for d in series_dirs(work)]):
+        for nm in ex.map(fn, [(d, arg if stage.startswith("egret") else Path(arg)) for d in series_dirs(work)]):
             print(nm, flush=True)
