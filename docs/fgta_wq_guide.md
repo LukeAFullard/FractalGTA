@@ -349,12 +349,131 @@ This hypothesis is pre-specified and needs no date: `cq_drift` is tested on top 
 - Outputs: `cq_change_usgs_output.txt` and `cq_change_usgs_robust_output.txt`. Per-series rows:
   `cq_change_rows.csv` and `cq_change_rows_robust.csv`.
 
+## 5a. Regional pooling across sites (roadmap B2)
+
+A single 25-year record finds a 1-SD trend only about 17% of the time at β ≈ 1. Pooling sites raises power,
+but only if it is done honestly. Rivers in one region share weather: a wet decade moves every site at once, so
+their trend *errors* are correlated. A textbook meta-analysis treats the sites as independent and counts one
+regional wet decade as K separate pieces of evidence.
+
+`fgta_wq.regional_test` pools any common signal: a trend, a step, a driver, or a C–Q drift.
+
+```python
+sites = {name: (t_days, y, X0, x1) for name, ... in region}   # t on one calendar (days since 1970)
+r = fw.regional_test(sites, B=499)
+print(r.table())     # per-site rows (estimate, p, shrunken estimate, pooled beta) + three pooled estimates
+```
+
+How it works:
+- Each site keeps its own fitted 1/f^β + nugget model.
+- The fractal parts are joined with one cross-site coherence ρ. It is estimated from the correlation of the
+  sites' annual-mean residuals, then bias-corrected by simulation, because detrending and the nugget both pull the
+  raw correlation towards zero.
+- B joint draws of all sites' noise are simulated on one daily calendar and refitted site by site, exactly as in
+  `signal_test`. Four details keep the pooled null honest; each was found necessary in the simulation study below:
+  1. **Pool studentised estimates** (each draw's estimate divided by its own SE). Pooling raw estimates against
+     their raw bootstrap spread over-rejected (14% at nominal 5%, with independent sites), because that spread
+     depends on the uncertain fitted β.
+  2. **Simulate each site at its pooled β.** Single-site β estimates scatter more than the true βs, which
+     understates how correlated the sites' trend errors are.
+  3. **Give each draw its own coherence,** spread like the estimator's simulated error.
+  4. **Draw the between-site SD τ from its likelihood** for the random-effects null, not the (often zero) point
+     estimate.
+
+Three pooled estimates are reported:
+
+| estimate | question it answers | use |
+| :--- | :--- | :--- |
+| `random` | Is the regional **mean** change non-zero, allowing sites to differ (τ = between-site SD)? | **Headline** |
+| `common` | Is there a change at **any** site, with power aimed at a shared direction? GLS weights (`weight_common`) can be uneven or negative when sites differ | Test of "no change anywhere"; read the estimate only when τ ≈ 0 |
+| `naive` | Textbook independent inverse-variance meta-analysis | Comparison only: not calibrated |
+
+The per-site `shrunken` estimates are the random-effects (BLUP) estimates: each site borrows strength from the
+region. `beta_pooled` is each site's β under an empirical-Bayes normal prior across sites. `beta_mu` is the regional
+mean β, with an interval widened for correlated errors.
+
+**Calibration and power** (`studies/fgta_wq/validation/b2_regional_pooling.py`; 8 sites, 25 yr each, sampled on
+different days; 200 regions per row, B = 199). Rejection rate at 5%:
+
+| sites' noise | true change | common | random | naive | one site | common CI coverage |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| independent | none | 4.0% | 2.5% | 4.0% | 3.8% | 95% |
+| coherence 0.5 (βᵢ 0.7–1.3) | none | 8.5% | 7.0% | **28.5%** | 5.1% | 90% |
+| coherence 0.8 | none | 4.5% | 2.5% | **29.5%** | 4.6% | 95% |
+| *misspecified*: regional 1/f^1.4 + local 1/f^0.8 | none | 8.0% | 8.5% | **42.5%** | 7.3% | 91% |
+| storage catchments, regional Q (coherence 0.8) | none | 7.0% | 9.5% | **33.5%** | 4.9% | 91% |
+| coherence 0.5 | site trends ~ N(0, 0.5 SD), mean 0 | 14.0%¹ | 9.5% | 33.0% | 8.3% | — |
+| independent | 1 SD, all sites | **59.5%** | 54.5% | 64.5% | 14.1% | 93% |
+| coherence 0.5 | 0.5 SD, all sites | 10.5% | 11.0% | 41.0% | 6.6% | 93% |
+| coherence 0.5 | 1 SD, all sites | **32.0%** | 31.0% | 72.0% | 16.0% | 94% |
+| storage catchments | 1 SD, all sites | 23.5% | 26.0% | 65.0% | 15.3% | 93% |
+
+¹ Real site trends exist here, so the common test ("no change at any site") is right to reject. The random-effects
+test is the one whose null holds (regional mean zero).
+
+- **The textbook meta-analysis reports false regional trends 28–43% of the time** whenever the sites' noise is
+  correlated. The calibrated pooled tests run at 2.5–9.5% under every null, including the two settings the model
+  does not match. They are not exactly nominal: allow for about 7–9% when coherence is moderate, and treat a pooled
+  p between 0.01 and 0.05 as moderate evidence.
+- **Pooling buys most where sites are independent:** 60% power for a 1-SD trend, against 14% at one site.
+  - With coherence 0.5 it doubles power (16% → 32%). Shared weather is shared noise, so a correlated region carries
+    less independent information than its site count suggests.
+  - A 0.5-SD regional trend remains essentially undetectable at 8 sites.
+- Coherence estimates after bias correction: 0.49 (true 0.5) and 0.82 (true 0.8). The raw annual-mean correlation
+  was 0.36 and 0.61.
+- **β pooling** cuts per-site β RMSE from 0.20–0.22 to 0.14–0.16 when the true βs differ (U(0.7, 1.3)), and to 0.03
+  when they are equal. The interval for the regional mean β covers the truth in 99–100% of regions, so it is
+  conservative.
+
+**Chesapeake application** (`studies/fgta_wq/usgs/regional_usgs.py`, 9 tributary sites, B = 499):
+
+- **The sites' fractal noise is correlated:** coherence 0.14–0.63 (median 0.29). The naive meta-analysis is
+  therefore over-confident here. It declares regional declines that the calibrated pooling does not support:
+
+  | | naive meta-analysis | calibrated (random effects) |
+  | :--- | :--- | :--- |
+  | SRP, flow-adjusted | −14%/decade, p = 0.002 | −14%, 95% CI −32 to +12, p = 0.20 |
+  | SRP, sponge-normalised | −16%/decade, p < 0.001 | p = 0.11 |
+  | NH4, sponge-normalised | −9%/decade, p = 0.001 | p = 0.12 |
+  | SSC, sponge-normalised | p = 0.009 | p = 0.22 |
+
+  In each case the sites genuinely differ (for SRP, between-site SD τ ≈ 24%/decade), and shared weather is not
+  independent evidence.
+- **Regional trends:**
+  - **SSC** rises +12%/decade flow-adjusted (random effects 95% CI +0.6 to +24, p = 0.040; common p = 0.026).
+    After the sponge it is +6% (p = 0.22): part of the rise follows antecedent storage rather than a change in the
+    catchments.
+  - **DOC** rises +4.8%/decade flow-adjusted. The common test supports a shared rise (p = 0.014; p = 0.022 after the
+    sponge), but the random-effects mean interval still includes zero (−0.9 to +12, p = 0.10). Read it as likely,
+    not established.
+  - NO3, NH4, TP, SRP, TURB and DO show no regional mean trend.
+- **The C–Q drift found site by site in §5 is a regional pattern:**
+
+  | species | regional C–Q change (log10 C per SD log Q, per decade) | 95% CI | p (random effects) |
+  | :--- | :---: | :---: | :---: |
+  | TP | +0.045 | +0.018 to +0.073 | 0.004 |
+  | SRP | +0.055 | +0.016 to +0.095 | 0.016 |
+  | DOC | +0.020 | +0.009 to +0.031 | 0.006 |
+  | DO | −0.069 | −0.129 to −0.008 | 0.034 |
+
+  - NO3 is significant under the common test (p = 0.002) but not as a regional mean (p = 0.06): James carries much
+    of it.
+  - NH4, SSC and TURB show no regional C–Q drift.
+  - Given the pooled tests' 7–9% false-positive rate at this coherence, TP and DOC (p < 0.01) are the strongest
+    regional statements.
+- **Regional β** (sponge model): NH4, TP, SSC, TURB and DO 0.65–0.70, with between-site SD ≤ 0.15; NO3 and SRP
+  0.93–0.95; DOC 0.85, with a large between-site spread (0.37).
+  - For species with a small spread, the pooled per-site β is far more precise than the single-site ±0.25: in
+    simulation, pooling cut per-site β RMSE from about 0.21 to 0.14–0.16.
+- Outputs: `regional_usgs_output.txt`, `regional_usgs_rows.csv` (one row per species and test) and
+  `regional_usgs_sites.csv` (per-site estimates, shrunken estimates and weights).
+
 ## 6. Pursue / do not pursue
 
 **Pursue**
 1. **Alias-exact REML β** with posterior-median point estimate and profile CI, reported per site
-   *with* its interval. Pool within species guilds (the notebook's empirical-Bayes pooling) for regional
-   statements. Untested here, but it addresses the ±0.25 single-site noise directly.
+   *with* its interval. For regional statements, pool across sites with `regional_test` (§5a): pooled per-site β
+   RMSE falls from about 0.21 to 0.15.
 2. **QA-replicate nugget anchor** wherever replicates exist. This is the biggest available gain in β accuracy.
 3. **Bootstrap-calibrated REML-GLS trend test** (`signal_test`), reported three ways: raw, flow-adjusted
    (WRTDS-like) and sponge-normalised. Show the CI and P(direction), not just p.
@@ -363,6 +482,8 @@ This hypothesis is pre-specified and needs no date: `cq_drift` is tested on top 
 5. **One short filter plus the 3-yr filter**, fixed in advance. 30 d and 90 d filters are almost the same
    covariate in the trend band (r ≈ 0.99).
 6. **A 2-OU noise family inside the posterior average**, to close the remaining misspecification gap (9% FPR).
+7. **Regional pooling with cross-site correlation** (`regional_test`) for any regional trend or change claim.
+   Never use an independent-sites meta-analysis on sites that share weather: 28–43% false positives.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

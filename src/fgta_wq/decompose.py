@@ -142,3 +142,45 @@ def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = 
         dcomp["fractal_fast"] = (Kd - Kd_slow) @ alpha
         out_daily = {"day": dd, **dcomp}
     return Decomposition(t, y, comps, ses, coef, fit, share, out_daily)
+
+
+@dataclass
+class Prediction:
+    mean: np.ndarray            # kriged prediction (regression + BLUP of the 1/f residual)
+    sd: np.ndarray              # prediction SD of a new grab (includes the nugget and coefficient uncertainty)
+    regression: np.ndarray      # regression part only (what a model without residual kriging predicts)
+    sd_regression: np.ndarray   # prediction SD of the regression-only predictor
+    fit: FitResult
+
+
+def predict(t_days, y, X, t_new, X_new, nugget_prior=None, **engine_kw) -> Prediction:
+    """Universal-kriging prediction of new grabs at t_new from the REML-GLS fit of y on X.
+
+    X and X_new must be built the same way (same columns, same centring: e.g. time measured from a fixed origin, not
+    from each set's own mean). The 1/f residual is kriged from the training samples, so nearby samples inform the
+    prediction exactly as the fitted covariance says they should (the analogue of WRTDS-K's AR(1) residual kriging).
+    """
+    t = np.asarray(t_days, float)
+    y = np.asarray(y, float)
+    X = np.asarray(X, float)
+    tn = np.asarray(t_new, float)
+    Xn = np.atleast_2d(np.asarray(X_new, float))
+    eng = FractalEngine(t, y, X, None, **engine_kw)
+    fit = eng.fit(False, nugget_prior=nugget_prior)
+    bsel, sc = eng.betas[fit.bi], eng.sc[fit.bi]
+    K = cov_matrix(bsel, lag_matrix(t), eng.M) / sc
+    Sig = K + (fit.eta + 1e-9) * np.eye(t.size)
+    cf = cho_factor(Sig)
+    SiX = cho_solve(cf, X)
+    A = np.linalg.inv(X.T @ SiX)
+    b = A @ (SiX.T @ y)
+    k = cov_matrix(bsel, lag_matrix(tn, t), eng.M) / sc          # (n_new, n)
+    Sik = cho_solve(cf, k.T)                                     # (n, n_new)
+    reg = Xn @ b
+    mean = reg + Sik.T @ (y - X @ b)
+    c0 = cov_matrix(bsel, np.zeros((1, 1), np.int64), eng.M)[0, 0] / sc + fit.eta
+    u = Xn - Sik.T @ X                                           # universal-kriging correction
+    var_k = c0 - np.einsum("ij,ji->i", k, Sik) + np.einsum("ij,jk,ik->i", u, A, u)
+    var_r = c0 + np.einsum("ij,jk,ik->i", Xn, A, Xn)
+    s2 = fit.sigma2
+    return Prediction(mean, np.sqrt(np.maximum(s2 * var_k, 0)), reg, np.sqrt(s2 * var_r), fit)

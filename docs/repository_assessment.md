@@ -32,7 +32,7 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | Item | Goal | Work needed |
 | :--- | :---: | :--- |
 | Misspecified noise | 2 | `signal_test` runs at 9% under two-pool OU storage noise. Add a 2-OU (or the `fgta_scaling` bilinear) spectrum to the posterior average, then re-run `trend_calibration.py` |
-| Regional pooling | 1, 2 | Single-site β is ±0.25 and single-site power is low (§2.3). Partial pooling across sites within a species, with cross-site correlation, is the largest remaining lever |
+| Regional pooling (`fgta_wq.regional_test`, B2) | 1, 2 | Built and simulation-checked: 2.5–9.5% false positives with correlated sites, against 28–43% for a standard meta-analysis. Doubles power at coherence 0.5; quadruples it for independent sites. Remaining work: bring the pooled test from about 7–9% to nominal at moderate coherence |
 | Censoring | 1, 2 | Tobit conditional-mean imputation is a stop-gap. Replace it with a censored likelihood, or bootstrap the imputation, for series with > 15% non-detects |
 | Unknown-date step detection | 2 | Only `fgta_stage1` Case B does this, and it is slow (an hour or more for N ≈ 1,400). Port the sup-LR scan onto the `fgta_wq` grid engine and calibrate it with the same H1-null bootstrap |
 | Speed of `signal_test` at large N | 2 | B = 299 at N ≈ 700 takes minutes per series. Fine for a 77-series study, slow for a national one. Reuse eigendecompositions across sites with identical sampling, or use low-rank updates |
@@ -144,9 +144,9 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
 2. **Hypothesis-driven change tests: done (roadmap B1).** Known-date steps and ramps, driver series (fertiliser, livestock, population
    served, point-source returns) and C–Q interaction terms, all through `signal_test`. §2.3 shows why: specifying
    the shape and date multiplies power. Add small helpers (`step_column`, `ramp_column`, `interaction_column`).
-3. **Regional partial pooling.** Pool β and trends within species across neighbouring sites, as an empirical-Bayes
-   or hierarchical model. Include the cross-site correlation of the persistent noise, or regional statements will be
-   overconfident.
+3. **Regional partial pooling: done (roadmap B2),** as `fgta_wq.regional_test` (guide §5a). The cross-site
+   correlation proved decisive: ignoring it gives 28–43% false regional trends in simulation, and on the Chesapeake
+   sites it would have declared regional SRP and NH4 declines that the calibrated pooling does not support.
 4. **Head-to-head with WRTDS-K / EGRET on the same USGS sites.**
    - Leave-out-sample prediction skill of the daily reconstruction vs WRTDS-K.
    - Agreement of flow-normalised trends.
@@ -207,8 +207,8 @@ a finding a miscalibrated test could not support, because its false-positive rat
 
 There is a clear publishable core and a short list of things to finish first:
 1. the misspecification fix for 2-OU noise;
-2. a head-to-head with WRTDS-K/EGRET on shared sites;
-3. a regional pooling layer.
+2. a head-to-head with WRTDS-K/EGRET on shared sites (A4, in progress);
+3. tightening the regional pooled test (now about 7–9% at moderate coherence) to nominal.
 
 The message to lead with is not "more trends found". It is **"standard tests report false trends at 5–12× the
 nominal rate on water-quality records with β ≈ 1; here is a test that does not, a decomposition that says what

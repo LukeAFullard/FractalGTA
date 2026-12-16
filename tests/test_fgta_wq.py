@@ -107,3 +107,39 @@ def test_change_helpers_and_tests():
     tab = change_tests(t, y2, X0, {"step": s, "trend": trend_column(t), "cq_step": (x1, nuis)}, B=99, rng=1)
     assert tab.names == ["step", "trend", "cq_step"]
     assert tab.results[0].p_boot < 0.05 and "step" in tab.table()
+
+
+def test_joint_noise_has_requested_coherence():
+    from fgta_wq import simulate_joint_noise
+    rng = np.random.default_rng(0)
+    t = [np.arange(0, 3000, 30), np.arange(0, 3000, 30)]          # same days: white noise is only correlated in-day
+    R = np.array([[1.0, 0.7], [0.7, 1.0]])
+    E = simulate_joint_noise(t, [0.0, 0.0], [1.0, 1.0], [0.0, 0.0], R, 200, rng)   # white: coherence = correlation
+    r = np.mean([np.corrcoef(E[0][:, b], E[1][:, b])[0, 1] for b in range(200)])
+    assert abs(r - 0.7) < 0.05
+
+
+def test_regional_test_runs_and_pools():
+    from fgta_wq import regional_test
+    rng = np.random.default_rng(4)
+    sites = {}
+    for i in range(3):
+        t, e = _series(n_years=12, beta=0.8, seed=10 + i)
+        X0 = np.column_stack([np.ones_like(t), harmonics(t, 1)])
+        sites[f"s{i}"] = (t + 3 * i, e + 0.12 * trend_column(t), X0, trend_column(t))
+    r = regional_test(sites, B=49, rng=1, pilot=20, betas=np.arange(0.2, 1.61, 0.2))
+    assert len(r.sites) == 3 and r.rho.shape == (3, 3)
+    assert r.common.ci95[0] < r.common.estimate < r.common.ci95[1]
+    assert 0 < r.common.p <= 1 and 0 < r.random.p <= 1
+    assert abs(r.common.weights.sum() - 1) < 1e-9
+    assert "common" in r.table()
+
+
+def test_predict_kriging_beats_regression_on_neighbours():
+    from fgta_wq import predict
+    t, y = _series(n_years=15, beta=1.2, seed=2, nug=0.2)
+    X = np.column_stack([np.ones_like(t), harmonics(t, 1)])
+    te = np.arange(t.size) % 5 == 0
+    p = predict(t[~te], y[~te], X[~te], t[te], X[te])
+    assert np.mean((y[te] - p.mean) ** 2) < np.mean((y[te] - p.regression) ** 2)
+    assert np.all(p.sd < p.sd_regression + 1e-12)
