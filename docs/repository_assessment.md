@@ -163,7 +163,10 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
 6. **Loads: done (roadmap C1),** guide §4b. `decompose_bands` gives joint posterior draws of the daily
    decomposition, concentration and loads. Water-year loads are calibrated in simulation (90% bands cover
    0.89–0.90) and agree with WRTDS-K on 59 USGS series (median total 0.98), with a median annual band of ±15%.
-   Next: flux trends from the same draws.
+   **Flux trends: done,** guide §4c. Flow-normalised (WRTDS-style) flux and concentration from the same draws, with
+   a band on the first-to-last change: calibrated in simulation (0.905–0.95 against 0.891, 5–9% flagged under no
+   change), and in agreement with WRTDS on 59 series (FNConc r 0.85, FNFlux r 0.72; every clear FN flux change has
+   WRTDS's sign).
 7. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
    "no significant trend" is never read as "no change".
 

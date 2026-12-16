@@ -1,23 +1,23 @@
 # Water-year mean flux (kg/day): fgta_wq decompose_bands (rich flow + sponge, B = 200) vs EGRET WRTDS and WRTDS-K; 59 series, 1702 series-years
 species    n  fgta/WRTDS  fgta/WRTDS-K r log (W) r log (K) W in 90% K in 90% 90% width
-DOC       10       0.965         0.991     0.962     0.984      56%      82%      0.13
-NH4        9       0.924         0.966     0.938     0.988      75%      96%      0.37
-NO3       10       1.071         1.027     0.984     0.998      59%      89%      0.21
-SRP       10       0.945         0.969     0.969     0.994      67%      94%      0.29
-SSC       10       0.863         0.974     0.967     0.975      69%      90%      0.43
-TP        10       0.873         0.939     0.973     0.982      59%      82%      0.26
-all       59       0.942         0.978     0.969     0.988      64%      89%      0.30
+DOC       10       0.963         0.989     0.962     0.984      56%      83%      0.12
+NH4        9       0.922         0.969     0.939     0.988      75%      95%      0.38
+NO3       10       1.072         1.028     0.984     0.998      59%      89%      0.21
+SRP       10       0.943         0.971     0.968     0.995      69%      95%      0.29
+SSC       10       0.863         0.973     0.967     0.976      69%      91%      0.43
+TP        10       0.875         0.942     0.972     0.983      58%      83%      0.26
+all       59       0.940         0.980     0.969     0.989      64%      89%      0.30
 
 fgta/WRTDS = median over series of (sum of fgta median annual fluxes / sum of WRTDS annual fluxes); r log = correlation of log annual fluxes across years within a series (median over series); 'in 90%' = share of series-years where the EGRET flux lies inside the fgta 90% band; 90% width = (95th - 5th percentile) / median of the fgta annual flux.
 
-# design sensitivity: total flux with the rich flow terms / with the plain flow terms (log Q, (log Q)^2), same sponge and trend: median 0.993, IQR 0.962-1.001; |change| > 10% in 6 of 59 series, > 20% in 4
+# design sensitivity: total flux with the rich flow terms / with the plain flow terms (log Q, (log Q)^2), same sponge and trend: median 0.994, IQR 0.963-1.005; |change| > 10% in 5 of 59 series, > 20% in 4
 
 # series with the largest disagreement (|log ratio| of total flux vs WRTDS-K)
-  Kansas       NO3   fgta/WRTDS 1.33  fgta/WRTDS-K 1.37  in band W 70% K 67%  beta 0.49  rich/plain 0.82
-  Rappahannock NO3   fgta/WRTDS 1.31  fgta/WRTDS-K 1.27  in band W 67% K 63%  beta 0.51  rich/plain 1.03
-  Kansas       SSC   fgta/WRTDS 0.76  fgta/WRTDS-K 0.82  in band W 81% K 89%  beta 0.83  rich/plain 1.01
-  Kansas       TP    fgta/WRTDS 0.82  fgta/WRTDS-K 0.86  in band W 48% K 67%  beta 0.70  rich/plain 0.99
-  James        NO3   fgta/WRTDS 1.19  fgta/WRTDS-K 1.15  in band W 67% K 83%  beta 0.83  rich/plain 1.00
-  Mattaponi    SSC   fgta/WRTDS 0.84  fgta/WRTDS-K 0.88  in band W 63% K 85%  beta 0.76  rich/plain 0.94
-  James        TP    fgta/WRTDS 0.82  fgta/WRTDS-K 0.90  in band W 43% K 73%  beta 0.69  rich/plain 0.83
-  Patuxent     SRP   fgta/WRTDS 0.88  fgta/WRTDS-K 0.92  in band W 55% K 77%  beta 1.17  rich/plain 1.00
+  Kansas       NO3   fgta/WRTDS 1.27  fgta/WRTDS-K 1.32  in band W 78% K 63%  beta 0.49  rich/plain 0.81
+  Rappahannock NO3   fgta/WRTDS 1.30  fgta/WRTDS-K 1.27  in band W 60% K 60%  beta 0.51  rich/plain 1.02
+  Kansas       SSC   fgta/WRTDS 0.76  fgta/WRTDS-K 0.82  in band W 81% K 89%  beta 0.83  rich/plain 1.02
+  James        NO3   fgta/WRTDS 1.19  fgta/WRTDS-K 1.15  in band W 73% K 93%  beta 0.83  rich/plain 1.00
+  Kansas       TP    fgta/WRTDS 0.83  fgta/WRTDS-K 0.87  in band W 56% K 70%  beta 0.70  rich/plain 1.00
+  Mattaponi    SSC   fgta/WRTDS 0.84  fgta/WRTDS-K 0.89  in band W 63% K 85%  beta 0.76  rich/plain 0.94
+  James        TP    fgta/WRTDS 0.82  fgta/WRTDS-K 0.90  in band W 47% K 73%  beta 0.69  rich/plain 0.83
+  Rappahannock SSC   fgta/WRTDS 0.89  fgta/WRTDS-K 1.10  in band W 83% K 96%  beta 0.78  rich/plain 0.64

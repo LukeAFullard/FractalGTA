@@ -1,0 +1,9 @@
+# 200 records per scenario, B = 200. FN change = last vs first full water year of the smooth FN series (trend + C-Q drift). Nominal 90% coverage at this B: 0.891; excl0 should be ~0.10 when the true change is 0
+scenario     | FN flux: true  cover  excl0   bias  width | FN conc: true  cover  excl0   bias  width | annual FN flux cover
+null         |         -0.0%  0.950  0.050  -0.05   2.73 |         -0.0%  0.945  0.055  -0.02   2.68 |                0.901
+trend        |        -61.9%  0.950  0.330  -0.05   2.73 |        -61.9%  0.945  0.340  -0.02   2.68 |                0.900
+drift        |        +57.5%  0.950  0.135  -0.06   2.74 |        +21.6%  0.945  0.065  -0.02   2.66 |                0.900
+trend+drift  |        -40.1%  0.950  0.135  -0.06   2.74 |        -53.6%  0.945  0.245  -0.02   2.66 |                0.899
+null_b15     |         -0.0%  0.910  0.090  +0.04   4.49 |         -0.0%  0.915  0.085  +0.06   4.47 |                0.883
+trend_b15    |        -61.9%  0.910  0.145  +0.04   4.49 |        -61.9%  0.915  0.135  +0.06   4.47 |                0.883
+trend_gamma  |        -61.9%  0.905  0.215  +0.11   3.39 |        -61.9%  0.905  0.205  +0.08   3.33 |                0.761

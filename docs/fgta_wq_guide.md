@@ -15,6 +15,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Human-caused change | `change_tests(t, y, X0, {"upgrade": step_column(t, t0), ...})` | Several **pre-specified** tests at once: steps or ramps at known dates, driver series, changes in the concentration–discharge (C–Q) slope. All calibrated, sharing one engine. See §5. |
 | Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
 | Bands and loads | `decompose_bands(t, y, blocks, daily, q=Q)` | Posterior draws of every daily component, the daily concentration and daily / water-year loads, with pointwise bands. Annual loads agree with WRTDS-K, and their 90% bands cover 0.89–0.90 in simulation. See §4b. |
+| Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). See §4c. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -569,14 +570,14 @@ error and left out of the loads; `nugget_in_load=True` treats it as real within-
     is 37% above WRTDS-K.
   - WRTDS and WRTDS-K give no comparable annual interval out of the box.
 - **Design sensitivity is a separate check.** Swapping the rich flow terms for plain log Q + (log Q)² changes the
-  total flux by a median of −0.7%, but by more than 10% in 6 of 59 series and by more than 20% in 4. Kansas NO3 and
+  total flux by a median of only 0.6%, but by more than 10% in 5 of 59 series and by more than 20% in 4. Kansas NO3 and
   James TP are among them.
   - High-flow days dominate loads and few grabs sample them, so the shape of the C–Q curve at extremes is uncertain.
     That model-structure uncertainty is not inside the bands.
   - Report loads from the rich design, and flag series where the plain design moves the total by more than the band.
 - Figures: `figures/c1_loads_Potomac_TP.png`, `c1_loads_Choptank_NO3.png` and `c1_loads_Kansas_NO3.png`. Each shows
-  the daily concentration band over the last 3 years, trend + slow 1/f with its band, and water-year flux against
-  WRTDS and WRTDS-K.
+  the daily concentration band over the last 3 years, trend + slow 1/f with its band, water-year flux against
+  WRTDS and WRTDS-K, and the flow-normalised flux against WRTDS FNFlux (§4c).
 - Outputs: `c1_loads_output.txt` and `c1_loads_rows.csv`. Reproduce in this order:
   1. `c1_loads_usgs.py egret` (R with EGRET; about 1 min per series);
   2. `fgta` (about 30 s per series at B = 200);
@@ -585,6 +586,89 @@ error and left out of the loads; `nugget_in_load=True` treats it as real within-
   5. `c1_plot.py`.
 
 ![Potomac TP: bands and loads](../studies/fgta_wq/figures/c1_loads_Potomac_TP.png)
+
+## 4c. Flow-normalised flux and concentration trends
+
+WRTDS reports trends as **flow-normalised (FN)** flux and concentration: for each day, average the model over every
+flow that has been seen on that calendar day in the record, so that wet and dry years stop moving the series. What
+is left is change in the river's response to flow: a trend, a shift in the C–Q relation, or both. `decompose_bands`
+now does the same, inside the same posterior draws as the loads, so the FN series and its change come with bands.
+
+```python
+dec = fw.decompose_bands(t, y, blocks, daily, q=q_daily, B=500, log_base=10.0,
+                         block_names={"flow": feats["flow_names"], "sponge": feats["sponge_names"]},
+                         flow_normalise=("flow", "sponge"))
+print(dec.fn_table())          # FN flux / conc by water year, and the first-to-last change with its band
+dec.fn["flux_change_pct"]      # quantiles of the % change; also conc_*, *_change_per_decade_pct, p_*_decrease
+```
+
+How it works, per draw:
+- **Flow and sponge blocks are normalised.** For a target day they take the values from every grid day with the same
+  calendar date. The flow-by-time column (`logQ·time` in the rich design) is rebuilt as log Q of the source day
+  times the time of the target day, so a drifting C–Q slope is kept, as in WRTDS.
+- **The fast 1/f part** (periods under a year) enters as its lognormal mean factor; it is stationary and cancels in
+  any ratio.
+- **Two FN series.** The annual FN series includes the slow 1/f wander, like WRTDS FNFlux. The **change** is
+  computed from the smooth series with the slow part set to zero: last vs first full water year, so it measures
+  trend + C–Q drift only. The slow wander is uncertainty about the change, not part of it.
+
+**Simulation** (`studies/fgta_wq/validation/c1_flux_trend.py`): the c1_bands world (25 yr of monthly grabs, ln
+concentration, 1/f residual, nugget sd 0.35), plus a C–Q slope that can drift. 200 records per scenario, B = 200;
+the nominal coverage of an empirical 90% band at that B is 0.891.
+
+| scenario | true FN flux change | coverage | band excludes 0 | true FN conc change | coverage | band excludes 0 | annual FN flux band coverage |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| no change, β = 1 | 0% | 0.950 | 0.050 | 0% | 0.945 | 0.055 | 0.901 |
+| trend, β = 1 | −62% | 0.950 | 0.330 | −62% | 0.945 | 0.340 | 0.900 |
+| C–Q drift only | +58% | 0.950 | 0.135 | +22% | 0.945 | 0.065 | 0.900 |
+| trend + drift | −40% | 0.950 | 0.135 | −54% | 0.945 | 0.245 | 0.899 |
+| no change, β = 1.5 | 0% | 0.910 | 0.090 | 0% | 0.915 | 0.085 | 0.883 |
+| trend, β = 1.5 | −62% | 0.910 | 0.145 | −62% | 0.915 | 0.135 | 0.883 |
+| trend, wrong sponge shape | −62% | 0.905 | 0.215 | −62% | 0.905 | 0.205 | 0.761 |
+
+- **The change bands are calibrated or slightly conservative** (0.905–0.95 against 0.891). With no change, a change is
+  flagged in 5–9% of records. Median log-ratio bias is within ±0.11.
+- The trend and drift scenarios share noise draws, and the log change is linear in the coefficients, so their
+  coverage is the same by construction. There are effectively three independent checks: β = 1, β = 1.5 and the
+  wrong sponge shape.
+- A drift in the C–Q slope shows up in FN flux more than in FN concentration, because flux weights high flows.
+- **Annual FN flux bands** cover 0.88–0.90, but 0.76 when the sponge has the wrong shape: FN averages the sponge
+  over the record's flows, so a misspecified sponge moves the annual level. The change, a ratio, is barely affected.
+- The simulated bands are wide (median 2.7 ln units at β = 1): 25 years of strongly persistent noise cannot pin a
+  trend well. On real rivers the median is 0.9.
+
+**Real rivers: against WRTDS FNFlux and FNConc** (`c1_loads_usgs.py score_fn`, the same 59 series as §4b; change
+from first to last full water year, identical in both methods):
+
+| | Spearman r with WRTDS | same sign | WRTDS change inside fgta 90% band | fgta band excludes 0 | of those, WRTDS same sign | median fgta change per decade |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| FN flux | 0.72 | 73% | 88% | 12 / 59 (7 down, 5 up) | 12 / 12 | −0.3% |
+| FN concentration | 0.85 | 85% | 97% | 20 / 59 (13 down, 7 up) | 19 / 20 | −5.9% |
+
+- **FN concentration trends agree well with WRTDS; FN flux trends agree more loosely**, as expected: flux depends on
+  the C–Q curve at rarely sampled high flows (the design sensitivity of §4b). Every FN flux change fgta calls
+  clear has WRTDS's sign.
+- By species, the median FN concentration change per decade is SRP −16%, NH4 −10%, NO3 −8%, TP −7%, DOC −1% and
+  SSC +5%.
+- Examples: James SRP FN flux −81% [90%: −92, −44] (WRTDS −79%); Patuxent NO3 −53% [−72, −13] (WRTDS −55%);
+  Choptank TP +105% [+24, +247] (WRTDS +128%).
+- **Potomac TP**: FN concentration −40% [−61, −10] while FN flux is flat (−5% [−38, +52]). Concentration fell at
+  ordinary flows while high-flow concentrations did not, consistent with the steepening C–Q slope found in §5.
+  WRTDS shows the same pattern more weakly (FNConc −17%).
+- **The one disagreement**: Pamunkey DOC FN concentration −18% [−29, −2] in fgta, +34% in WRTDS. Treat a single
+  method's call there as unresolved.
+- The bands are what WRTDS lacks out of the box (the EGRETci block bootstrap gives intervals for WRTDS trends, at much
+  higher cost). They do **not** include design uncertainty: check FN flux changes with the plain design too.
+
+Caveats:
+- FN assumes the flows of the whole record are a fair sample of the future and the past. With a strong flow trend,
+  use a moving flow window instead (WRTDS "generalised FN"); not yet implemented.
+- The change is measured between the first and last full water year of a linear trend plus linear C–Q drift. A
+  step or a reversal needs the change-test tools of §5.
+- Outputs: `c1_fn_output.txt` and `c1_fn_rows.csv`, after the §4b stages: `c1_loads_usgs.py fgta` (writes
+  `c1_fn.csv` and `c1_fn_change.csv` per series), then `score_fn`.
+
+![Potomac TP: the bottom panel is the FN flux](../studies/fgta_wq/figures/c1_loads_Potomac_TP.png)
 
 ## 5. Testing a pre-specified change (roadmap B1)
 
@@ -812,6 +896,8 @@ test is the one whose null holds (regional mean zero).
    the 1/f model: it adds nothing for whole missing years.
 9. **Annual loads with bands** from `decompose_bands` (§4b), reported with a plain-vs-rich design-sensitivity
    check. Use B ≥ 500 for published bands.
+10. **Flow-normalised flux and concentration trends** from `decompose_bands(..., flow_normalise=("flow", "sponge"))`
+   (§4c): calibrated change bands, and agreement with WRTDS FNConc (r 0.85) and FNFlux (r 0.72) on real rivers.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

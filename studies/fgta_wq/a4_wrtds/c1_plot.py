@@ -37,7 +37,7 @@ def figure(sdir: Path, out: Path):
     i5, i50, i95 = probs.index(0.05), probs.index(0.5), probs.index(0.95)
     day = dates(d["day"])
     lab, sp = sdir.name.rsplit("_", 1)
-    fig, axes = plt.subplots(3, 1, figsize=(9, 8.2), gridspec_kw={"height_ratios": [1.2, 1, 1.1]})
+    fig, axes = plt.subplots(4, 1, figsize=(9, 10.6), gridspec_kw={"height_ratios": [1.2, 1, 1.1, 1.1]})
 
     ax = axes[0]
     c = d["conc"]
@@ -75,6 +75,19 @@ def figure(sdir: Path, out: Path):
     ax.set_title("Water-year mean flux (kg/day, log scale)")
     ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=4)
     ax.set_xlabel("water year")
+
+    ax = axes[3]
+    fn = pd.read_csv(sdir / "c1_fn.csv").merge(pd.read_csv(sdir / "egret_flux.csv"), on="water_year")
+    ch = pd.read_csv(sdir / "c1_fn_change.csv").iloc[0]
+    x = fn.water_year.to_numpy()
+    ax.fill_between(x, fn.fn_flux_lo, fn.fn_flux_hi, color=BLUE_FILL, lw=0, label="fgta_wq FN flux, 90% band")
+    ax.plot(x, fn.fn_flux_med, color=BLUE, lw=1.4, marker="o", ms=3, label="fgta_wq median")
+    ax.plot(x, fn.wrtds_fnflux, color=ORANGE, lw=1.4, marker="s", ms=3, label="WRTDS FNFlux")
+    ax.set_title(f"Flow-normalised flux (kg/day). Change {int(ch.year0)}-{int(ch.year1)} (trend + C-Q drift): "
+                 f"{ch.flux_change_med:+.0f}% [90%: {ch.flux_change_lo:+.0f}, {ch.flux_change_hi:+.0f}]")
+    ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.08), ncol=3)
+    ax.set_xlabel("water year")
+    ax.set_ylim(bottom=0)
     fig.tight_layout()
     fig.savefig(out, dpi=200)
     plt.close(fig)

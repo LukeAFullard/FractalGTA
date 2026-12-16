@@ -1,0 +1,47 @@
+# Flow-normalised change, first to last full water year; 59 series (59 with identical first/last years in fgta and EGRET)
+
+## FN flux: fgta smooth change (trend + C-Q drift) vs WRTDS FNFlux change
+Spearman r 0.72; same sign 73%; WRTDS change inside the fgta 90% band in 88%; median fgta 90% band width 0.93 ln units
+fgta 90% band excludes 0 in 12/59 series (7 decreases, 5 increases); WRTDS has the same sign in 12 of them
+median per-decade change: fgta -0.3%; by species: DOC +2.5%, NH4 -10.2%, NO3 -6.0%, SRP -9.2%, SSC +0.2%, TP +4.0%
+
+## FN conc: fgta smooth change (trend + C-Q drift) vs WRTDS FNConc change
+Spearman r 0.85; same sign 85%; WRTDS change inside the fgta 90% band in 97%; median fgta 90% band width 0.88 ln units
+fgta 90% band excludes 0 in 20/59 series (13 decreases, 7 increases); WRTDS has the same sign in 19 of them
+median per-decade change: fgta -5.9%; by species: DOC -1.2%, NH4 -10.3%, NO3 -7.9%, SRP -15.8%, SSC +5.1%, TP -6.6%
+
+fgta annual FN flux series (slow 1/f included, like WRTDS), end-to-end change vs WRTDS: Spearman r 0.68
+
+# series where the fgta 90% band for the FN flux or FN concentration change excludes 0
+  Appomattox   SSC   FN conc 2000-2024: fgta  +38.9% [+17.0, +69.7]  P(decrease) 0.01   WRTDS  +36.8%
+  Choptank     DOC   FN flux 2003-2025: fgta  +17.7% [+6.6, +29.4]  P(decrease) 0.00   WRTDS  +15.0%
+  Choptank     DOC   FN conc 2003-2025: fgta  +11.7% [+5.7, +20.9]  P(decrease) 0.01   WRTDS  +10.9%
+  Choptank     SRP   FN conc 1995-2025: fgta +142.4% [+4.3, +470.0]  P(decrease) 0.04   WRTDS +100.4%
+  Choptank     TP    FN flux 1995-2025: fgta +105.0% [+23.7, +247.2]  P(decrease) 0.02   WRTDS +127.6%
+  Choptank     TP    FN conc 1995-2025: fgta +121.0% [+30.3, +257.2]  P(decrease) 0.02   WRTDS +131.7%
+  James        SRP   FN flux 1995-2024: fgta  -81.0% [-92.4, -44.2]  P(decrease) 0.99   WRTDS  -79.1%
+  James        SRP   FN conc 1995-2024: fgta  -91.9% [-96.4, -77.2]  P(decrease) 1.00   WRTDS  -89.1%
+  James        TP    FN conc 1995-2024: fgta  -35.4% [-52.6, -18.4]  P(decrease) 1.00   WRTDS  -45.3%
+  Mattaponi    DOC   FN flux 1996-2024: fgta  +38.8% [+9.4, +81.6]  P(decrease) 0.01   WRTDS  +28.6%
+  Mattaponi    NO3   FN flux 1995-2024: fgta  +67.3% [+9.1, +152.7]  P(decrease) 0.01   WRTDS  +43.8%
+  Mattaponi    NO3   FN conc 1995-2024: fgta  +56.4% [+1.7, +137.8]  P(decrease) 0.03   WRTDS  +48.7%
+  Mattaponi    SRP   FN conc 1995-2024: fgta  -54.0% [-74.3, -7.9]  P(decrease) 0.97   WRTDS  -59.1%
+  Pamunkey     DOC   FN conc 1996-2024: fgta  -17.5% [-29.3, -2.3]  P(decrease) 0.95   WRTDS  +33.6%
+  Pamunkey     NO3   FN conc 1995-2024: fgta  -26.0% [-41.9, -6.5]  P(decrease) 0.99   WRTDS  -36.8%
+  Pamunkey     SRP   FN flux 1995-2024: fgta  -48.5% [-67.1, -16.8]  P(decrease) 0.98   WRTDS  -36.8%
+  Pamunkey     SRP   FN conc 1995-2024: fgta  -74.9% [-84.1, -59.3]  P(decrease) 1.00   WRTDS  -59.9%
+  Pamunkey     TP    FN conc 1995-2024: fgta  -28.0% [-42.9, -0.3]  P(decrease) 0.95   WRTDS   -7.1%
+  Patuxent     NH4   FN flux 1995-2025: fgta  -39.2% [-57.4, -12.9]  P(decrease) 0.98   WRTDS  -51.1%
+  Patuxent     NO3   FN flux 1995-2025: fgta  -53.3% [-72.1, -12.7]  P(decrease) 0.97   WRTDS  -55.4%
+  Patuxent     NO3   FN conc 1995-2025: fgta  -57.0% [-74.2, -20.7]  P(decrease) 0.97   WRTDS  -58.9%
+  Patuxent     SRP   FN flux 1995-2025: fgta  -66.1% [-84.3, -30.7]  P(decrease) 0.98   WRTDS  -66.9%
+  Patuxent     SRP   FN conc 1995-2025: fgta  -69.5% [-85.8, -38.9]  P(decrease) 0.98   WRTDS  -72.5%
+  Patuxent     SSC   FN conc 1995-2025: fgta  +20.6% [+1.6, +48.0]  P(decrease) 0.04   WRTDS  +47.2%
+  Patuxent     TP    FN conc 1995-2025: fgta  -31.2% [-48.3, -8.0]  P(decrease) 0.97   WRTDS  -12.3%
+  Potomac      NH4   FN flux 1995-2025: fgta  -60.3% [-75.3, -32.7]  P(decrease) 0.99   WRTDS  -38.6%
+  Potomac      NH4   FN conc 1995-2025: fgta  -62.9% [-76.1, -38.2]  P(decrease) 0.99   WRTDS  -42.7%
+  Potomac      SRP   FN flux 1995-2025: fgta  -68.0% [-83.6, -37.8]  P(decrease) 0.99   WRTDS  -54.9%
+  Potomac      SRP   FN conc 1995-2025: fgta  -80.9% [-90.0, -64.7]  P(decrease) 1.00   WRTDS  -70.6%
+  Potomac      TP    FN conc 1995-2025: fgta  -40.0% [-60.8, -10.2]  P(decrease) 0.96   WRTDS  -16.8%
+  Susquehanna  TP    FN flux 1995-2025: fgta  +56.0% [+18.1, +119.2]  P(decrease) 0.03   WRTDS  +38.7%
+  Susquehanna  TP    FN conc 1995-2025: fgta  +33.5% [+1.8, +77.8]  P(decrease) 0.04   WRTDS  +21.3%
