@@ -294,6 +294,8 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
                   p-values account for rho being estimated (default; ignored when rho is given as a number or matrix).
     engines optional {name: FractalEngine} already built for these data (saves the per-beta eigendecompositions).
     """
+    if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes"):
+        raise ValueError("regional_test supports the power-law noise family only")
     rng = np.random.default_rng(rng)
     names = list(sites)
     K = len(names)

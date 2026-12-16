@@ -66,15 +66,23 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     f0 = eng.fit(False)
     est, se, t_obs, _ = eng.refit_tstats(eng.z[:, None], stat=stat)[0]
     p_plug = 2 * stats.t.sf(abs(t_obs), f1.df)
-    fn = f1 if null == "h1" else f0
-    Z0 = eng.simulate_contrasts(fn.bi, fn.eta, fn.sigma2, None, B, rng)
+    if null == "h1post":
+        # noise shape, nugget and scale drawn per replicate from the H1-fit posterior (signal set to 0). Needed when the
+        # noise family is flexible (noise="robust"): one best-fitting shape can understate long memory.
+        Z0 = eng.simulate_posterior(B, rng, use_X1=True, theta=np.zeros(eng.k))
+    else:
+        fn = f1 if null == "h1" else f0
+        Z0 = eng.simulate_contrasts(fn.bi, fn.eta, fn.sigma2, None, B, rng)
     tb = eng.refit_tstats(Z0, stat=stat)[:, 2]
     p_boot = (1 + np.sum(np.abs(tb) >= abs(t_obs))) / (B + 1)
     p_up = (1 + np.sum(tb >= t_obs)) / (B + 1)      # one-sided p for H1: theta > 0
     p_inc = 1.0 - p_up
     p_dir = max(p_inc, 1.0 - p_inc)
     if ci:
-        Z1 = eng.simulate_contrasts(f1.bi, f1.eta, f1.sigma2, [est], B, rng)
+        if null == "h1post":
+            Z1 = eng.simulate_posterior(B, rng, use_X1=True, theta=np.full(eng.k, est))
+        else:
+            Z1 = eng.simulate_contrasts(f1.bi, f1.eta, f1.sigma2, [est], B, rng)
         r = eng.refit_tstats(Z1, stat=stat)
         tstar = (r[:, 0] - est) / r[:, 1]
         q_lo, q_hi = np.quantile(tstar, [0.025, 0.975])

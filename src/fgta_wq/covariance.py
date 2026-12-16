@@ -73,3 +73,40 @@ def simulate_daily(beta: float, n_days: int, rng: np.random.Generator, M: int = 
     x = np.fft.irfft(z, n=M) * np.sqrt(M)
     start = int(rng.integers(0, M - n_days))
     return x[start : start + n_days]
+
+
+# ----------------------------------------------------------------------------- non-power-law noise shapes (roadmap A2)
+def acf_row_spectrum(kind: str, params: tuple, M: int = M_DEFAULT) -> np.ndarray:
+    """Autocovariance row (lag 0..M-1 days) of a daily process with a named spectral shape.
+
+    kind="bpl"  broken power law: f^-b_hi above the break f_b, steeper or flatter f^-b_lo below it,
+                params = (b_lo, b_hi, break_period_days). The 'bilinear' log-log spectrum of fgta_scaling.
+    kind="ou2"  two Ornstein-Uhlenbeck storages, params = (tau_fast_days, tau_slow_days, fast_variance_share).
+    """
+    key = (kind, tuple(float(p) for p in params), int(M))
+    if key not in _CACHE:
+        f = np.fft.rfftfreq(M, d=1.0)
+        S = np.zeros_like(f)
+        g = f[1:]
+        if kind == "bpl":
+            b_lo, b_hi, per = params
+            fb = 1.0 / per
+            S[1:] = np.where(g >= fb, g ** (-b_hi), fb ** (-b_hi) * (g / fb) ** (-b_lo))
+        elif kind == "ou2":
+            t1, t2, a = params
+            ou = lambda tau: 2.0 * tau / (1.0 + (2.0 * np.pi * g * tau) ** 2)
+            S[1:] = a * ou(t1) + (1.0 - a) * ou(t2)
+        else:
+            raise ValueError(f"unknown spectral shape {kind!r}")
+        _CACHE[key] = np.fft.irfft(S, n=M)
+    return _CACHE[key]
+
+
+# Shapes added to the power-law grid by noise="robust": spectra a single 1/f^beta cannot follow over a 10-30 yr record.
+# Low-frequency steepening (more multi-year power than the power law fitted at shorter scales implies) is the
+# direction that inflates false trends, so most shapes steepen below the break.
+ROBUST_SHAPES = (
+    [("bpl", (b_lo, b_hi, per)) for b_lo, b_hi in [(1.5, 0.5), (2.0, 0.5), (2.0, 1.0), (1.5, 0.0)]
+     for per in (365.25, 4 * 365.25, 10 * 365.25)]
+    + [("ou2", (t1, t2, a)) for t1 in (30.0, 100.0) for t2 in (1000.0, 3000.0, 10000.0) for a in (0.3, 0.6)]
+)

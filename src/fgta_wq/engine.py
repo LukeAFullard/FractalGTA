@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, cov_matrix, lag_matrix
+from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, ROBUST_SHAPES, acf_row_spectrum, cov_matrix, lag_matrix
 
 ETA_GRID_WIDE = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])       # nugget fraction up to 0.97
 # Default: nugget fraction capped at 0.8. Without a cap the REML surface has a flat ridge to
@@ -61,11 +61,17 @@ class FitResult:
     ei: int = field(repr=False, default=0)
     profile: np.ndarray = field(repr=False, default=None)  # profile loglik over beta grid
     beta_post_mean: float = float("nan")
+    noise_shape: str = ""          # noise shape at the REML optimum (power law, or a robust-family shape)
 
 
 class FractalEngine:
     def __init__(self, t_days, y, X0, X1=None, betas=BETA_GRID_DEFAULT, eta_grid=ETA_GRID_DEFAULT,
-                 M: int = M_DEFAULT, nugget_frac_prior=NUGGET_FRAC_PRIOR_DEFAULT):
+                 M: int = M_DEFAULT, nugget_frac_prior=NUGGET_FRAC_PRIOR_DEFAULT, noise: str = "powerlaw",
+                 extra_shapes=None, extra_weight: float = 0.5):
+        """noise="robust" adds the non-power-law shapes of covariance.ROBUST_SHAPES (broken power laws, two-pool OU)
+        to the grid. Trend / signal tests then average over noise families as well as over beta and the nugget
+        (prior mass `extra_weight` on the extra shapes). beta estimates are always conditional on the power-law family.
+        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum."""
         self.t = np.asarray(t_days, dtype=float)
         self.y = np.asarray(y, dtype=float)
         self.X0 = np.asarray(X0, dtype=float)
@@ -90,6 +96,26 @@ class FractalEngine:
             self.lam.append(np.maximum(lam, 1e-12))
             self.V.append(V)
             self.sc.append(sc)
+        if extra_shapes is None and noise == "robust":
+            extra_shapes = ROBUST_SHAPES
+        elif noise not in ("powerlaw", "robust"):
+            raise ValueError("noise must be 'powerlaw' or 'robust'")
+        self.extra_shapes = list(extra_shapes or [])
+        self.n_pl = self.betas.size
+        if self.extra_shapes and lags.max() >= M // 2:
+            raise ValueError(f"Record span {lags.max()} d exceeds half the outer scale M={M}; increase M.")
+        for kind, par in self.extra_shapes:
+            C = self.U0.T @ acf_row_spectrum(kind, par, M)[lags] @ self.U0
+            C = 0.5 * (C + C.T)
+            sc = np.trace(C) / self.m0
+            lam, V = np.linalg.eigh(C / sc)
+            self.lam.append(np.maximum(lam, 1e-12))
+            self.V.append(V)
+            self.sc.append(sc)
+        nx = len(self.extra_shapes)
+        wx = extra_weight if nx else 0.0
+        self.log_w_shape = np.log(np.concatenate([np.full(self.n_pl, (1.0 - wx) / self.n_pl),
+                                                  np.full(nx, wx / max(nx, 1))]))
         self.lam = np.array(self.lam)                       # (nb, m0)
         self.V = np.array(self.V)                           # (nb, m0, m0)
         self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])  # (nb, m0, k)
@@ -178,23 +204,25 @@ class FractalEngine:
         Zt = self._rotate(z[:, None])
         ll, th, Ginv, s2 = self.loglik_grid(Zt, use_X1, nugget_prior)
         ll, s2 = ll[..., 0], s2[..., 0]
-        bi, ei = np.unravel_index(np.argmax(ll), ll.shape)
-        prof = ll.max(axis=1)
+        bi, ei = np.unravel_index(np.argmax(ll), ll.shape)          # over all noise shapes (theta, sigma2, nugget)
+        llp = ll[: self.n_pl]                                       # beta is read from the power-law family only
+        bp = int(np.unravel_index(np.argmax(llp), llp.shape)[0])
+        prof = llp.max(axis=1)
         k = self.k if use_X1 else 0
         # quadratic interpolation of the beta profile
-        b_hat = self.betas[bi]
-        if 0 < bi < len(self.betas) - 1:
-            y0, y1, y2 = prof[bi - 1 : bi + 2]
+        b_hat = self.betas[bp]
+        if 0 < bp < len(self.betas) - 1:
+            y0, y1, y2 = prof[bp - 1 : bp + 2]
             den = y0 - 2 * y1 + y2
             if den < 0:
                 off = 0.5 * (y0 - y2) / den
-                b_hat = self.betas[bi] + np.clip(off, -0.5, 0.5) * (self.betas[1] - self.betas[0])
+                b_hat = self.betas[bp] + np.clip(off, -0.5, 0.5) * (self.betas[1] - self.betas[0])
         cut = prof.max() - 1.92
         ok = np.where(prof >= cut)[0]
         lo_i, hi_i = ok.min(), ok.max()
         lo = self.betas[lo_i] if lo_i == 0 else np.interp(cut, [prof[lo_i - 1], prof[lo_i]], self.betas[lo_i - 1 : lo_i + 1])
         hi = self.betas[hi_i] if hi_i == len(self.betas) - 1 else np.interp(cut, [prof[hi_i + 1], prof[hi_i]], [self.betas[hi_i + 1], self.betas[hi_i]])
-        Wp = np.exp(ll - ll.max() + self.log_w_eta[None, :])
+        Wp = np.exp(llp - llp.max() + self.log_w_eta[None, :])
         wb = Wp.sum(axis=1) / Wp.sum()
         pm = float(np.sum(wb * self.betas))
         # posterior quantiles: each grid point's mass spread over its bin, CDF read at bin edges
@@ -209,10 +237,17 @@ class FractalEngine:
         cov = sig2 * Ginv[bi, ei] if k else np.zeros((0, 0))
         return FitResult(
             beta=pmed, beta_ci95=(float(lo), float(hi)), beta_map=float(b_hat), beta_post_ci90=p90,
-            beta_at_bound=bool(bi in (0, len(self.betas) - 1)), eta=eta, sigma2=sig2,
+            beta_at_bound=bool(bp in (0, len(self.betas) - 1)), eta=eta, sigma2=sig2,
             nugget_var=sig2 * eta, nugget_fraction=eta / (1.0 + eta), theta=theta, cov_theta=cov,
             df=self.m0 - k, loglik=float(ll[bi, ei]), bi=int(bi), ei=int(ei), profile=prof, beta_post_mean=pm,
+            noise_shape=self.shape_label(int(bi)),
         )
+
+    def shape_label(self, i: int) -> str:
+        if i < self.n_pl:
+            return f"powerlaw beta={self.betas[i]:.2f}"
+        kind, par = self.extra_shapes[i - self.n_pl]
+        return f"{kind}{tuple(par)}"
 
     # ------------------------------------------------------------------ simulation
     def simulate_contrasts(self, bi, eta, sigma2, theta=None, B=1, rng=None):
@@ -226,7 +261,7 @@ class FractalEngine:
 
     def posterior_weights(self, ll):
         """Normalised posterior weights over the (beta, eta) grid; ll (nb, ne, B) -> (nb, ne, B)."""
-        lw = ll + self.log_w_eta[None, :, None]
+        lw = ll + self.log_w_eta[None, :, None] + self.log_w_shape[:, None, None]
         lw = lw - lw.max(axis=(0, 1), keepdims=True)
         w = np.exp(lw)
         return w / w.sum(axis=(0, 1), keepdims=True)
@@ -251,19 +286,21 @@ class FractalEngine:
                 bi, ei = np.unravel_index(flat, (nb, ne))
                 thj = thj_all[bi, ei, np.arange(B)]
                 se = se_all[bi, ei, np.arange(B)]
-                bb = self.betas[bi]
+                bb = np.where(bi < self.n_pl, self.betas[np.minimum(bi, self.n_pl - 1)], np.nan)
             else:
                 w = self.posterior_weights(ll)
                 thj = np.sum(w * thj_all, axis=(0, 1))
                 se = np.sqrt(np.maximum(np.sum(w * (se_all ** 2 + thj_all ** 2), axis=(0, 1)) - thj ** 2, 1e-300))
-                bb = np.sum(w.sum(axis=1) * self.betas[:, None], axis=0)
+                wpl = w[: self.n_pl].sum(axis=1)                         # beta: power-law family only
+                bb = np.sum(wpl * self.betas[:, None], axis=0) / np.maximum(wpl.sum(axis=0), 1e-300)
             out.append(np.column_stack([thj, se, thj / se, bb]))
         return np.vstack(out)
 
-    def simulate_posterior(self, B, rng=None, use_X1=False, z=None):
+    def simulate_posterior(self, B, rng=None, use_X1=False, z=None, theta=None):
         """Draw B contrast vectors, each from (beta, eta, sigma2[, theta]) sampled from the grid
         posterior of the observed data (H0 if use_X1=False). Integrates over nuisance uncertainty
-        instead of plugging in one REML point."""
+        instead of plugging in one REML point. theta: with use_X1=True, the noise parameters come from the fit that
+        includes X1 but the signal is set to this fixed value (e.g. [0.0] for an H1-noise null) instead of the fitted one."""
         rng = np.random.default_rng() if rng is None else rng
         z = self.z if z is None else z
         ll, th, _, s2 = self.loglik_grid(self._rotate(z[:, None]), use_X1)
@@ -273,6 +310,6 @@ class FractalEngine:
         Z = np.empty((self.m0, B))
         for c, p in enumerate(picks):
             bi, ei = divmod(int(p), ne)
-            Z[:, c] = self.simulate_contrasts(bi, self.etas[ei], s2[bi, ei, 0],
-                                              th[bi, ei, 0] if (use_X1 and self.k) else None, 1, rng)[:, 0]
+            sig = (theta if theta is not None else th[bi, ei, 0]) if (use_X1 and self.k) else None
+            Z[:, c] = self.simulate_contrasts(bi, self.etas[ei], s2[bi, ei, 0], sig, 1, rng)[:, 0]
         return Z
