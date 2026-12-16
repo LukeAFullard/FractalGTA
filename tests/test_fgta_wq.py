@@ -199,3 +199,26 @@ def test_decompose_bands_cover_and_cohere():
     d = decompose(t.astype(float), y, None, betas=np.arange(0.2, 1.61, 0.2))
     slope = d.coef["trend"][0][0]
     assert r.coef["trend"][0, 1] < slope < r.coef["trend"][0, 2]  # GLS slope inside the posterior 95% interval
+
+
+def test_decompose_bands_flow_normalisation():
+    from fgta_wq import decompose_bands, flow_features
+    rng = np.random.default_rng(12)
+    qd = np.arange(0, 7000)
+    q = np.exp(np.convolve(rng.standard_normal(qd.size), np.ones(20) / 20, mode="same") * 3 + 4)
+    t = np.unique(np.sort(rng.choice(np.arange(3300, 7000), 150, replace=False)))
+    f = flow_features(qd, q, t, rich=True)
+    y = 0.4 * f["flow"][:, 0] + 0.1 * rng.standard_normal(t.size) + 0.02 * (t - t.mean()) / 365.25
+    dd = np.arange(3287, t.max() + 1)                       # 1979-01-01 onwards: whole water years from 1979
+    kw = dict(B=40, rng=2, q=q[dd], log_base=10.0, betas=np.arange(0.2, 1.61, 0.2))
+    with pytest.raises(ValueError):                         # block names are required
+        decompose_bands(t.astype(float), y, {"flow": f["flow"]}, {"day": dd, "flow": f["flow_daily"][dd]},
+                        flow_normalise=("flow",), **kw)
+    r = decompose_bands(t.astype(float), y, {"flow": f["flow"]}, {"day": dd, "flow": f["flow_daily"][dd]},
+                        flow_normalise=("flow",), block_names={"flow": f["flow_names"]}, **kw)
+    F = r.fn
+    assert F is not None and F["flux"].shape == (len(r.probs), F["year"].size)
+    assert np.allclose(F["flux_smooth_rel"][:, 0], 1.0)            # relative to the first year
+    lo, hi = F["conc_change_pct"][1], F["conc_change_pct"][-2]
+    assert lo < hi and 0.0 <= F["p_conc_decrease"] <= 1.0
+    assert "FN flux change" in r.fn_table()

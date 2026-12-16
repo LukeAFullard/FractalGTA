@@ -4,13 +4,15 @@ For the A4 series with a meaningful load (NO3, NH4, TP, SRP, SSC, DOC; not DO or
   egret  full-record WRTDS and WRTDS-K annual fluxes (c1_egret_flux.R -> egret_flux.csv)
   fgta   decompose_bands with the recommended design (rich flow terms + sponge + trend), B = 200 draws, daily grid
          from the start of the first sample's water year to the last sample; load = 2.446576 * Q[cfs] * C[mg/L]
-         (kg/day). Writes c1_bands.csv (water-year table) and c1_daily.npz (daily bands) per series.
+         (kg/day). Writes c1_bands.csv (water-year table) and c1_daily.npz (daily bands) per series; with the rich
+         design also flow-normalised flux / concentration (flow and sponge normalised): c1_fn.csv, c1_fn_change.csv.
   score  agreement of annual mean flux (kg/day) with WRTDS / WRTDS-K and band widths -> c1_loads_output.txt,
          c1_loads_rows.csv
 Usage:  python c1_loads_usgs.py egret WORK RSCRIPT [jobs]
         python c1_loads_usgs.py fgta WORK CACHE [jobs]
         python c1_loads_usgs.py fgta_plain WORK CACHE [jobs]   (design sensitivity: plain flow terms)
         python c1_loads_usgs.py score WORK
+        python c1_loads_usgs.py score_fn WORK      (flow-normalised change vs WRTDS -> c1_fn_output.txt)
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ import os
 import subprocess
 import sys
 import warnings
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -47,11 +50,8 @@ def egret_one(args):
     return sdir.name
 
 
-def fgta_one(args, rich=True):
-    sdir, cache = args
-    tag = "" if rich else "_plain"
-    if (sdir / f"c1_bands{tag}.csv").exists():
-        return sdir.name
+def prep_series(sdir, cache, rich=True):
+    """Samples, flow features and the daily grid (start of the first sample's water year to the last sample)."""
     lab, sp = sdir.name.rsplit("_", 1)
     w, q = next((w, q) for w, q, l in ac.ru.SITES if l == lab)
     g, t, y, _, _, _ = ac.ru.load_series(w, q, sp, cache)
@@ -68,8 +68,19 @@ def fgta_one(args, rich=True):
     b = int(t.max())
     s = (full >= a) & (full <= b)
     daily = {"day": full[s], "flow": feats["flow_daily"][s], "sponge": feats["sponge_daily"][s]}
+    return t, y, feats, daily, 10 ** lq10[s]
+
+
+def fgta_one(args, rich=True):
+    sdir, cache = args
+    tag = "" if rich else "_plain"
+    if (sdir / f"c1_bands{tag}.csv").exists():
+        return sdir.name
+    t, y, feats, daily, qs = prep_series(sdir, cache, rich)
     r = fw.decompose_bands(t, y, {"flow": feats["flow"], "sponge": feats["sponge"]}, daily, B=200,
-                           rng=abs(hash(sdir.name)) % 2**31, q=10 ** lq10[s], log_base=10.0, load_factor=KG_DAY)
+                           rng=zlib.crc32(sdir.name.encode()), q=qs, log_base=10.0, load_factor=KG_DAY,
+                           flow_normalise=("flow", "sponge") if rich else (),
+                           block_names={"flow": feats["flow_names"], "sponge": feats["sponge_names"]})
     A = r.annual
     i = {p: r.probs.index(p) for p in (0.05, 0.5, 0.95)}
     tab = pd.DataFrame({"water_year": A["year"], "n_days": A["n_days"], "q_mean": A["q_mean"]})
@@ -81,6 +92,21 @@ def fgta_one(args, rich=True):
     tab.to_csv(sdir / f"c1_bands{tag}.csv", index=False)
     if not rich:
         return sdir.name
+    F = r.fn
+    fn = pd.DataFrame({"water_year": F["year"]})
+    for k in ("flux", "conc"):
+        for p, nm in ((0.05, "lo"), (0.5, "med"), (0.95, "hi")):
+            fn[f"fn_{k}_{nm}"] = F[k][i[p]]
+            fn[f"fn_{k}_smooth_rel_{nm}"] = F[f"{k}_smooth_rel"][i[p]]
+    fn.to_csv(sdir / "c1_fn.csv", index=False)
+    ch = {"site": sdir.name.rsplit("_", 1)[0], "species": sdir.name.rsplit("_", 1)[1],
+          "year0": int(F["year"][0]), "year1": int(F["year"][-1])}
+    for k in ("flux", "conc"):
+        for p, nm in ((0.05, "lo"), (0.5, "med"), (0.95, "hi")):
+            ch[f"{k}_change_{nm}"] = float(F[f"{k}_change_pct"][i[p]])
+            ch[f"{k}_per_decade_{nm}"] = float(F[f"{k}_change_per_decade_pct"][i[p]])
+        ch[f"p_{k}_decrease"] = F[f"p_{k}_decrease"]
+    pd.DataFrame([ch]).to_csv(sdir / "c1_fn_change.csv", index=False)
     keep = ["conc", "slow", "trend", "fractal_slow", "flow", "sponge", "seasonal", "load"]
     np.savez_compressed(sdir / "c1_daily.npz", day=r.day, probs=np.array(r.probs),
                         **{k: r.bands[k].astype(np.float32) for k in keep},
@@ -151,10 +177,66 @@ def score(work: Path):
     return "\n".join(out)
 
 
+def score_fn(work: Path):
+    """Flow-normalised change (first to last full water year): fgta smooth FN change with 90% band vs WRTDS FN."""
+    rows = []
+    for sdir in series_dirs(work):
+        f1, f2, f3 = sdir / "c1_fn_change.csv", sdir / "egret_flux.csv", sdir / "wrtds_annual.csv"
+        if not (f1.exists() and f2.exists() and f3.exists()):
+            continue
+        c = pd.read_csv(f1).iloc[0].to_dict()
+        fn = pd.read_csv(sdir / "c1_fn.csv")
+        eg = pd.read_csv(f2)
+        eg = eg[eg.n_days >= 365]
+        wa = pd.read_csv(f3)
+        wa["water_year"] = np.floor(wa.DecYear).astype(int)
+        y0, y1 = max(c["year0"], eg.water_year.min()), min(c["year1"], eg.water_year.max())
+        g = lambda d, col, y: float(d.loc[d.water_year == y, col].iloc[0]) if (d.water_year == y).any() else np.nan
+        c["wrtds_flux_change"] = 100 * (g(eg, "wrtds_fnflux", y1) / g(eg, "wrtds_fnflux", y0) - 1)
+        c["wrtds_conc_change"] = 100 * (g(wa, "FNConc", y1) / g(wa, "FNConc", y0) - 1)
+        c["fgta_annual_flux_change"] = 100 * (g(fn, "fn_flux_med", y1) / g(fn, "fn_flux_med", y0) - 1)
+        c["same_years"] = (y0 == c["year0"]) and (y1 == c["year1"])
+        rows.append(c)
+    R = pd.DataFrame(rows)
+    R.to_csv(HERE / "c1_fn_rows.csv", index=False)
+    from scipy.stats import spearmanr
+    out = [f"# Flow-normalised change, first to last full water year; {len(R)} series "
+           f"({int(R.same_years.sum())} with identical first/last years in fgta and EGRET)"]
+    for k in ("flux", "conc"):
+        med, lo, hi, w = R[f"{k}_change_med"], R[f"{k}_change_lo"], R[f"{k}_change_hi"], R[f"wrtds_{k}_change"]
+        ok = np.isfinite(w)
+        det = (lo > 0) | (hi < 0)
+        out.append(f"\n## FN {k}: fgta smooth change (trend + C-Q drift) vs WRTDS FN{k.capitalize()} change")
+        out.append(f"Spearman r {spearmanr(med[ok], w[ok])[0]:.2f}; same sign {np.mean(np.sign(med[ok]) == np.sign(w[ok])):.0%}; "
+                   f"WRTDS change inside the fgta 90% band in {np.mean((w[ok] >= lo[ok]) & (w[ok] <= hi[ok])):.0%}; "
+                   f"median fgta 90% band width {np.median(np.log((1 + hi / 100) / (1 + lo / 100))):.2f} ln units")
+        out.append(f"fgta 90% band excludes 0 in {int(det.sum())}/{len(R)} series "
+                   f"({int((det & (hi < 0)).sum())} decreases, {int((det & (lo > 0)).sum())} increases); "
+                   f"WRTDS has the same sign in {int((det & ok & (np.sign(med) == np.sign(w))).sum())} of them")
+        out.append(f"median per-decade change: fgta {R[f'{k}_per_decade_med'].median():+.1f}%; "
+                   f"by species: " + ", ".join(f"{sp} {d[f'{k}_per_decade_med'].median():+.1f}%"
+                                               for sp, d in R.groupby('species')))
+    a = R.fgta_annual_flux_change
+    ok = np.isfinite(a) & np.isfinite(R.wrtds_flux_change)
+    out.append(f"\nfgta annual FN flux series (slow 1/f included, like WRTDS), end-to-end change vs WRTDS: Spearman r "
+               f"{spearmanr(a[ok], R.wrtds_flux_change[ok])[0]:.2f}")
+    out.append("\n# series where the fgta 90% band for the FN flux or FN concentration change excludes 0")
+    for _, r in R.iterrows():
+        for k in ("flux", "conc"):
+            if r[f"{k}_change_lo"] > 0 or r[f"{k}_change_hi"] < 0:
+                out.append(f"  {r.site:12s} {r.species:5s} FN {k:4s} {r.year0}-{r.year1}: fgta {r[f'{k}_change_med']:+6.1f}% "
+                           f"[{r[f'{k}_change_lo']:+.1f}, {r[f'{k}_change_hi']:+.1f}]  P(decrease) {r[f'p_{k}_decrease']:.2f}"
+                           f"   WRTDS {r[f'wrtds_{k}_change']:+6.1f}%")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     stage, work = sys.argv[1], Path(sys.argv[2])
     if stage == "score":
         print(score(work))
+        sys.exit()
+    if stage == "score_fn":
+        print(score_fn(work))
         sys.exit()
     arg = sys.argv[3]
     jobs = int(sys.argv[4]) if len(sys.argv) > 4 else 4

@@ -52,6 +52,7 @@ class DecompositionBands:
     n_draws: int
     theta_draws: np.ndarray               # (B, 3) beta, eta, sigma2 of each draw
     draws: dict | None = field(default=None)   # name -> (n_days, B) float32, if keep_draws
+    fn: dict | None = field(default=None)      # flow-normalised flux / concentration by water year and their change
 
     def band(self, name: str, level: float = 0.9):
         """(lower, upper) of the central `level` band of a daily quantity."""
@@ -70,6 +71,23 @@ class DecompositionBands:
                      f"     {mc[i50]:.4g} [{mc[i5]:.4g}, {mc[i95]:.4g}]")
         return "\n".join(L)
 
+    def fn_table(self) -> str:
+        """Flow-normalised flux and concentration by water year, and the flow-normalised change."""
+        if self.fn is None:
+            return "no flow normalisation (pass flow_normalise=...)"
+        F = self.fn
+        i5, i50, i95 = self.probs.index(0.05), self.probs.index(0.5), self.probs.index(0.95)
+        L = ["water year   FN flux median [90% band]            FN conc median [90% band]"]
+        for j, yr in enumerate(F["year"]):
+            a, c = F["flux"][:, j], F["conc"][:, j]
+            L.append(f"{yr:10d}   {a[i50]:11.4g} [{a[i5]:.4g}, {a[i95]:.4g}]     {c[i50]:.4g} [{c[i5]:.4g}, {c[i95]:.4g}]")
+        for k, lab in (("flux", "FN flux"), ("conc", "FN concentration")):
+            ch, pd_ = F[f"{k}_change_pct"], F[f"{k}_change_per_decade_pct"]
+            L.append(f"{lab} change {F['year'][0]}-{F['year'][-1]} (trend + C-Q drift, slow 1/f wander excluded): "
+                     f"{ch[i50]:+.1f}% [90%: {ch[i5]:+.1f}, {ch[i95]:+.1f}] = {pd_[i50]:+.1f}%/decade "
+                     f"[{pd_[i5]:+.1f}, {pd_[i95]:+.1f}]; P(decrease) = {F[f'p_{k}_decrease']:.2f}")
+        return "\n".join(L)
+
 
 def _water_years(day, epoch):
     d = np.datetime64(epoch, "D") + day.astype("timedelta64[D]")
@@ -82,7 +100,8 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                     n_harmonics: int = 2, trend: bool = True, slow_cutoff_days: float = 365.25,
                     theta: str = "posterior", q=None, log_base: float | None = 10.0, load_factor: float = 1.0,
                     nugget_in_load: bool = False, epoch: str = "1970-01-01", keep_draws: bool = False,
-                    chunk: int = 25, **engine_kw) -> DecompositionBands:
+                    chunk: int = 25, flow_normalise: tuple = (), block_names: dict | None = None,
+                    **engine_kw) -> DecompositionBands:
     """Posterior bands for the daily decomposition (same model and components as `decompose`) and for loads.
 
     blocks : name -> (n, k) covariates at the sample times (as in `decompose`).
@@ -90,6 +109,14 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     q      : optional daily discharge on `daily["day"]` -> daily and water-year loads.
     log_base : base of the log scale of y (10 for log10 concentrations; None if y is in natural units).
     theta  : "posterior" (integrate over beta, eta, sigma^2) or "plugin" (fix them at the REML optimum).
+    flow_normalise : block names (e.g. ("flow", "sponge")) to flow-normalise, WRTDS-style: on each day those blocks
+             take, in turn, their values on the same calendar day of every year of the daily grid (with that day's Q),
+             and flux / concentration are averaged over them. Everything else (season, trend, other blocks, the slow
+             1/f part) stays at the actual day; a "logQ*time" column (named in block_names) keeps the actual time, so
+             a drifting C-Q slope counts as change. The fast 1/f part enters through its lognormal mean. Needs q and
+             block_names (e.g. {"flow": feats["flow_names"], "sponge": feats["sponge_names"]}).
+             Result in .fn: FN flux and concentration by water year (slow 1/f included, like WRTDS FNFlux), and the
+             change between the first and last full water years of the smooth FN series (trend + C-Q drift only).
 
     Components (daily): level, seasonal, each block, trend, fractal_slow, fractal_fast, plus "slow" = trend +
     fractal_slow and "conc" = the latent daily log concentration; with q also "load". Regression components are
@@ -162,6 +189,33 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     qd = None if q is None else np.asarray(q, float)
     lb = None if log_base is None else np.log(log_base)
 
+    if flow_normalise:
+        if qd is None or lb is None:
+            raise ValueError("flow normalisation needs q and a log scale (log_base)")
+        fn_cols = np.zeros(p, bool)
+        drift_col = lq_col = None
+        for nm in flow_normalise:
+            sl = slices[nm]
+            fn_cols[sl] = True
+            nms = (block_names or {}).get(nm)
+            if nms is None or len(nms) != sl.stop - sl.start:
+                raise ValueError(f"block_names[{nm!r}] (one name per column) is needed for flow normalisation")
+            if "logQ*time" in nms:
+                drift_col, lq_col = sl.start + nms.index("logQ*time"), sl.start + nms.index("logQ")
+        dts = np.datetime64(epoch, "D") + dd.astype("timedelta64[D]")
+        mo = dts.astype("datetime64[M]").astype(int) % 12 + 1
+        dom = (dts - dts.astype("datetime64[M]").astype("datetime64[D]")).astype(int) + 1
+        key = mo * 100 + np.where((mo == 2) & (dom == 29), 28, dom)
+        groups = [np.flatnonzero(key == k) for k in np.unique(key)]
+        Kmax = max(len(g_) for g_ in groups)
+        G = np.zeros((len(groups), Kmax), np.int64)               # padded calendar-day groups (n_keys, Kmax)
+        Gm = np.zeros((len(groups), Kmax), bool)
+        for i_, g_ in enumerate(groups):
+            G[i_, :len(g_)], Gm[i_, :len(g_)] = g_, True
+        Gcnt = Gm.sum(axis=1)
+        tt_d = (dd - t.mean()) / 365.25
+        fn_store = {k: np.empty((nd, B), np.float32) for k in ("flux", "flux_s", "conc", "conc_s")}
+
     col = 0
     for pk in np.unique(picks):
         m_all = int(np.sum(picks == pk))
@@ -223,6 +277,30 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                 if nugget_in_load and lb is not None:
                     cn = cn * np.exp(0.5 * lb ** 2 * sig2 * eta)[None, :]
                 store["load"][:, sl_] = load_factor * qd[:, None] * cn
+            if flow_normalise:
+                vfast = (acf_row(beta, M)[0] - acf_row_band(beta, 1.0 / slow_cutoff_days, M)[0]) / sc
+                ffac = 0.5 * lb ** 2 * sig2 * (vfast + (eta if nugget_in_load else 0.0))          # (m,)
+                base_c = Xd[:, ~fn_cols] @ bdraw[~fn_cols]                                   # (nd, m)
+                U = Xd[:, fn_cols] @ bdraw[fn_cols]                                          # flow part at the source day
+                if drift_col is not None:
+                    V = Xd[:, lq_col][:, None] * bdraw[drift_col][None, :]
+                    U = U - V * tt_d[:, None]                                                 # move drift to target time
+                else:
+                    V = np.zeros_like(U)
+                # all calendar days at once: E[key, target, source, draw]
+                Ug, Vg, Tg = U[G], V[G], tt_d[G]                                     # (nk, K, m), (nk, K)
+                E = np.exp(lb * (Ug[:, None, :, :] + Vg[:, None, :, :] * Tg[:, :, None, None]))
+                E *= Gm[:, None, :, None]
+                fc = E.sum(axis=2) / Gcnt[:, None, None]                             # (nk, K, m) per target
+                fq = np.einsum("ktsm,ks->ktm", E, qd[G] * Gm) / Gcnt[:, None, None]
+                tg = G[Gm]                                                           # target day indices
+                common = np.exp(lb * base_c[tg] + ffac[None, :])
+                slowf = np.exp(lb * fsdraw[tg])
+                fq, fc = fq[Gm], fc[Gm]
+                fn_store["flux_s"][tg, sl_] = load_factor * common * fq
+                fn_store["conc_s"][tg, sl_] = common * fc
+                fn_store["flux"][tg, sl_] = load_factor * common * fq * slowf
+                fn_store["conc"][tg, sl_] = common * fc * slowf
             coefs[sl_] = bdraw.T
             thetas[sl_] = np.column_stack([np.full(m, beta), np.full(m, eta), sig2])
             col += m
@@ -250,5 +328,22 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
             ann[k] = np.array(ann[k]).T if ann[k] else np.zeros((len(PROBS), 0))
         ann["q_mean"] = np.array(ann["q_mean"])
         annual = ann
+    fn = None
+    if flow_normalise:
+        wy = _water_years(dd, epoch)
+        yrs, cnt = np.unique(wy, return_counts=True)
+        full = [yv for yv, c in zip(yrs, cnt) if c >= 365]
+        if len(full) >= 2:
+            fn = {"year": np.array(full)}
+            span = full[-1] - full[0]
+            for k in ("flux", "conc"):
+                A = np.array([fn_store[k][wy == yv].mean(axis=0, dtype=np.float64) for yv in full])        # (ny, B)
+                S = np.array([fn_store[k + "_s"][wy == yv].mean(axis=0, dtype=np.float64) for yv in full])
+                ratio = S[-1] / S[0]
+                fn[k] = _q(A, axis=1)
+                fn[k + "_smooth_rel"] = _q(S / S[0][None, :], axis=1)
+                fn[k + "_change_pct"] = _q(100 * (ratio - 1))
+                fn[k + "_change_per_decade_pct"] = _q(100 * (ratio ** (10.0 / span) - 1))
+                fn[f"p_{k}_decrease"] = float(np.mean(ratio < 1))
     return DecompositionBands(dd, PROBS, bands, mean, coef, annual, fit, B, thetas,
-                              store if keep_draws else None)
+                              store if keep_draws else None, fn)
