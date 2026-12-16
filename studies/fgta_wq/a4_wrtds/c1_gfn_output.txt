@@ -1,0 +1,51 @@
+# Generalised flow normalisation (15-yr moving flow window, EGRET windowSide 7); 59 series; change = last vs first full water year.
+# total = windowed FN change; C-Q part = stationary FN change; flow part = total / C-Q part (EGRET's CQTC and QTC, as ratios)
+FN flux total    : Spearman r with EGRET 0.76; same sign 81%; EGRET inside the fgta 90% band 92%; fgta band excludes 0 in 11 (8 down, 3 up), EGRET same sign in 11; median |change| fgta 21.7%, EGRET 25.3%
+FN flux C-Q part : Spearman r with EGRET 0.72; same sign 73%; EGRET inside the fgta 90% band 88%; fgta band excludes 0 in 12 (7 down, 5 up), EGRET same sign in 12; median |change| fgta 22.8%, EGRET 23.3%
+FN flux flow part: Spearman r with EGRET 0.78; same sign 75%; EGRET inside the fgta 90% band 58%; fgta band excludes 0 in 38 (28 down, 10 up), EGRET same sign in 30; median |change| fgta 6.6%, EGRET 3.9%
+FN conc total    : Spearman r with EGRET 0.86; same sign 81%; EGRET inside the fgta 90% band 90%; fgta band excludes 0 in 22 (16 down, 6 up), EGRET same sign in 21; median |change| fgta 26.5%, EGRET 22.8%
+FN conc C-Q part : Spearman r with EGRET 0.85; same sign 85%; EGRET inside the fgta 90% band 97%; fgta band excludes 0 in 20 (13 down, 7 up), EGRET same sign in 19; median |change| fgta 27.1%, EGRET 24.5%
+FN conc flow part: Spearman r with EGRET 0.53; same sign 76%; EGRET inside the fgta 90% band 63%; fgta band excludes 0 in 24 (15 down, 9 up), EGRET same sign in 20; median |change| fgta 3.0%, EGRET 2.0%
+
+flow regime: mean ln Q of the last minus the first 15-yr window: median +0.08 (IQR +0.06 to +0.11); Spearman r with the fgta flow part of FN flux 0.26
+series where the windowed and stationary FN flux changes differ in sign: 4
+
+# series where the fgta 90% band for the flow part of the FN flux change excludes 0
+  Appomattox   DOC   2003-2024: total  +14.3% = C-Q  +38.8% x flow  -17.4% [-20.1, -15.2]   EGRET: total  +10.9%, C-Q  +31.4%, flow  -15.6%
+  Appomattox   NH4   1995-2024: total  -21.7% = C-Q   -0.9% x flow  -20.4% [-26.1, -15.9]   EGRET: total  -29.9%, C-Q   -6.9%, flow  -24.7%
+  Appomattox   NO3   1995-2024: total  -26.4% = C-Q  -19.4% x flow  -10.9% [-19.9, -0.3]   EGRET: total   -6.0%, C-Q   +6.1%, flow  -11.4%
+  Appomattox   SRP   1995-2024: total  -19.3% = C-Q   -7.6% x flow  -12.9% [-18.2, -6.9]   EGRET: total  -31.3%, C-Q  -16.8%, flow  -17.4%
+  Appomattox   SSC   2000-2024: total  +16.3% = C-Q  +24.0% x flow   -6.6% [-8.9, -4.6]   EGRET: total  +30.2%, C-Q  +49.0%, flow  -12.6%
+  Appomattox   TP    1995-2024: total  -18.2% = C-Q   -6.7% x flow  -12.7% [-17.9, -6.4]   EGRET: total  -12.3%, C-Q   +9.6%, flow  -20.0%
+  Choptank     DOC   2003-2025: total   +9.6% = C-Q  +17.7% x flow   -6.5% [-8.3, -4.6]   EGRET: total  +11.3%, C-Q  +15.0%, flow   -3.2%
+  Choptank     SSC   1995-2025: total  +11.4% = C-Q  -16.0% x flow  +35.3% [+22.1, +50.8]   EGRET: total  +16.0%, C-Q   +1.8%, flow  +14.0%
+  Choptank     TP    1995-2025: total +128.6% = C-Q +105.0% x flow  +11.0% [+3.7, +21.1]   EGRET: total +151.8%, C-Q +127.6%, flow  +10.7%
+  James        NH4   1995-2024: total  -20.0% = C-Q  -26.9% x flow   +9.2% [+6.6, +11.8]   EGRET: total  -19.0%, C-Q  -25.4%, flow   +8.6%
+  James        NO3   1995-2024: total   -8.9% = C-Q  -16.6% x flow   +9.5% [+6.1, +11.6]   EGRET: total   -1.8%, C-Q  -11.1%, flow  +10.5%
+  Kansas       NO3   1999-2025: total +145.6% = C-Q +126.2% x flow  +11.7% [+2.5, +19.9]   EGRET: total  -10.7%, C-Q  -14.7%, flow   +4.6%
+  Kansas       SRP   1999-2025: total +103.6% = C-Q  +88.0% x flow   +9.8% [+2.9, +17.6]   EGRET: total  +72.5%, C-Q  +66.4%, flow   +3.7%
+  Kansas       TP    1999-2025: total  +16.1% = C-Q  +10.1% x flow   +5.5% [+1.8, +9.3]   EGRET: total   +2.6%, C-Q   -0.5%, flow   +3.1%
+  Mattaponi    DOC   1996-2024: total  +22.8% = C-Q  +38.8% x flow  -12.1% [-15.4, -9.1]   EGRET: total  +26.0%, C-Q  +28.6%, flow   -2.1%
+  Pamunkey     DOC   1996-2024: total   +6.8% = C-Q  +18.4% x flow   -9.3% [-10.0, -8.8]   EGRET: total  +39.5%, C-Q  +57.5%, flow  -11.4%
+  Pamunkey     NH4   1995-2024: total  -17.1% = C-Q  -15.1% x flow   -2.7% [-4.3, -0.9]   EGRET: total  -14.4%, C-Q   -9.5%, flow   -5.4%
+  Pamunkey     NO3   1995-2024: total  -20.4% = C-Q  -16.5% x flow   -4.7% [-5.9, -3.4]   EGRET: total  -26.1%, C-Q  -22.8%, flow   -4.3%
+  Pamunkey     SRP   1995-2024: total  -50.7% = C-Q  -48.5% x flow   -3.5% [-5.4, -2.2]   EGRET: total  -40.4%, C-Q  -36.8%, flow   -5.6%
+  Pamunkey     SSC   2000-2024: total  +17.0% = C-Q  +10.4% x flow   +7.8% [+0.8, +14.2]   EGRET: total   -3.9%, C-Q   -3.3%, flow   -0.6%
+  Pamunkey     TP    1995-2024: total   +9.7% = C-Q  +19.8% x flow   -7.8% [-11.1, -5.7]   EGRET: total   +3.1%, C-Q  +13.7%, flow   -9.4%
+  Patuxent     DOC   2003-2025: total  -18.2% = C-Q  -10.4% x flow   -8.5% [-10.8, -6.1]   EGRET: total  -13.1%, C-Q   -5.6%, flow   -8.0%
+  Patuxent     NH4   1995-2025: total  -43.1% = C-Q  -39.2% x flow   -7.3% [-13.5, -0.9]   EGRET: total  -50.7%, C-Q  -51.1%, flow   +0.8%
+  Patuxent     SSC   1995-2025: total  +14.7% = C-Q  +22.8% x flow   -6.3% [-10.1, -0.6]   EGRET: total  +51.7%, C-Q  +53.1%, flow   -1.0%
+  Patuxent     TP    1995-2025: total   -1.8% = C-Q   +3.6% x flow   -5.1% [-9.5, -0.1]   EGRET: total  +25.8%, C-Q  +24.9%, flow   +0.7%
+  Potomac      DOC   1995-2025: total  -73.5% = C-Q  -70.1% x flow  -10.6% [-14.0, -7.5]   EGRET: total  -29.8%, C-Q  -23.3%, flow   -8.4%
+  Potomac      NH4   1995-2025: total  -66.4% = C-Q  -60.3% x flow  -14.8% [-18.3, -11.3]   EGRET: total  -45.2%, C-Q  -38.6%, flow  -10.8%
+  Potomac      NO3   1995-2025: total  -35.3% = C-Q  -28.6% x flow  -10.3% [-14.2, -7.1]   EGRET: total  -44.4%, C-Q  -40.4%, flow   -6.7%
+  Potomac      SRP   1995-2025: total  -73.9% = C-Q  -68.0% x flow  -18.4% [-23.1, -14.2]   EGRET: total  -59.3%, C-Q  -54.9%, flow   -9.9%
+  Potomac      SSC   1995-2024: total  -30.4% = C-Q  -10.6% x flow  -19.3% [-25.7, -12.2]   EGRET: total   -8.2%, C-Q  +19.8%, flow  -23.4%
+  Potomac      TP    1995-2025: total  -32.4% = C-Q   -4.6% x flow  -29.7% [-33.8, -26.0]   EGRET: total   +0.4%, C-Q  +24.1%, flow  -19.1%
+  Rappahannock NO3   1995-2024: total   +8.9% = C-Q   +2.7% x flow   +5.9% [+4.5, +6.8]   EGRET: total   +4.7%, C-Q   +1.7%, flow   +2.9%
+  Rappahannock SSC   2001-2024: total  -25.3% = C-Q  -42.7% x flow  +28.1% [+17.9, +40.7]   EGRET: total   -7.6%, C-Q  -11.2%, flow   +4.1%
+  Rappahannock TP    1995-2024: total   +5.9% = C-Q   +9.1% x flow   -3.4% [-7.1, -0.2]   EGRET: total   -4.1%, C-Q   -5.3%, flow   +1.3%
+  Susquehanna  DOC   1996-2025: total   -3.4% = C-Q   +2.0% x flow   -4.3% [-8.3, -0.8]   EGRET: total  +17.1%, C-Q  +14.2%, flow   +2.5%
+  Susquehanna  SRP   1995-2025: total   +7.4% = C-Q  +16.5% x flow   -7.6% [-15.6, -0.2]   EGRET: total   +4.6%, C-Q   +3.2%, flow   +1.4%
+  Susquehanna  SSC   1995-2025: total  -39.2% = C-Q  +16.0% x flow  -47.9% [-54.8, -41.7]   EGRET: total  -25.3%, C-Q  -27.4%, flow   +2.8%
+  Susquehanna  TP    1995-2025: total  +14.6% = C-Q  +56.0% x flow  -26.2% [-30.4, -21.7]   EGRET: total  +39.0%, C-Q  +38.7%, flow   +0.2%

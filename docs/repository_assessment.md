@@ -166,7 +166,9 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
    **Flux trends: done,** guide §4c. Flow-normalised (WRTDS-style) flux and concentration from the same draws, with
    a band on the first-to-last change: calibrated in simulation (0.905–0.95 against 0.891, 5–9% flagged under no
    change), and in agreement with WRTDS on 59 series (FNConc r 0.85, FNFlux r 0.72; every clear FN flux change has
-   WRTDS's sign).
+   WRTDS's sign). A moving flow window (`fn_window`, guide §4c.1) handles a changing flow regime and splits the
+   change into C–Q and flow-regime parts, calibrated in simulation; the flow-regime part is model-dependent at
+   extreme flows, so check it against the plain design.
 7. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
    "no significant trend" is never read as "no change".
 

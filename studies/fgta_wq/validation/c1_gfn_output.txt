@@ -1,0 +1,16 @@
+# 200 records per scenario, B = 200, window 2*7+1 = 15 water years of a 25-yr record. Changes are last vs first full water year of the smooth FN series. Nominal 90% coverage at this B: 0.891.
+# true = median true % change; cover / excl0 = share of records whose 90% band covers the truth / excludes 0; bias, width in ln(ratio) units
+                     |                 total FN flux |                 total FN conc |           C-Q part of FN flux |          flow part of FN flux |          flow part of FN conc | stat. FN  annual
+scenario             |   true cover excl0  bias width |   true cover excl0  bias width |   true cover excl0  bias width |   true cover excl0  bias width |   true cover excl0  bias width |    cover   cover
+no change            |  -23.7 0.955 0.455 -0.02  2.66 |  -20.8 0.955 0.330 -0.02  2.56 |   -0.0 0.950 0.050 -0.05  2.73 |  -23.7 0.870 0.915 +0.01  0.51 |  -20.8 0.885 0.930 +0.00  0.41 |    0.630   0.903
+wetter               | +202.3 0.970 0.520 +0.06  2.70 | +136.3 0.960 0.390 +0.01  2.60 |   -0.0 0.955 0.045 +0.00  2.94 | +202.3 0.885 0.955 +0.00  0.66 | +136.3 0.890 0.950 -0.00  0.57 |    0.545   0.898
+trend, wetter        |  +15.0 0.970 0.420 +0.06  2.70 |   -9.8 0.960 0.300 +0.01  2.60 |  -61.9 0.955 0.280 +0.00  2.94 | +201.8 0.885 0.960 +0.00  0.66 | +136.6 0.890 0.950 -0.00  0.57 |    0.545   0.898
+trend+drift, wetter  |  +79.1 0.965 0.470 +0.09  2.72 |   +9.2 0.965 0.300 +0.03  2.58 |  -39.2 0.960 0.095 +0.02  2.93 | +193.5 0.880 0.960 +0.00  0.64 | +136.0 0.890 0.950 -0.00  0.53 |    0.565   0.898
+trend+drift, drier   |  -86.2 0.935 0.680 -0.07  2.76 |  -84.6 0.935 0.690 -0.02  2.66 |  -38.5 0.935 0.125 -0.07  3.13 |  -77.5 0.900 0.965 +0.01  0.78 |  -67.7 0.890 0.965 +0.00  0.68 |    0.555   0.902
+
+# spread of the true flow part of the FN flux change across records (%): 1/f flows wander, so the flow regime of the last window differs from the first even with no imposed trend
+no change            10th  -87.8  25th  -71.2  median  -23.7  75th +141.6  90th +557.0
+wetter               10th  -58.8  25th  +22.3  median +202.3  75th +713.2  90th +1743.0
+trend, wetter        10th  -58.9  25th  +22.3  median +201.8  75th +711.9  90th +1741.5
+trend+drift, wetter  10th  -59.9  25th  +20.0  median +193.5  75th +646.1  90th +1487.9
+trend+drift, drier   10th  -95.2  25th  -89.2  median  -77.5  75th  -47.0  90th  +43.4

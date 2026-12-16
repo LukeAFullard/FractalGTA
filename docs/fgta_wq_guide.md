@@ -15,7 +15,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Human-caused change | `change_tests(t, y, X0, {"upgrade": step_column(t, t0), ...})` | Several **pre-specified** tests at once: steps or ramps at known dates, driver series, changes in the concentration–discharge (C–Q) slope. All calibrated, sharing one engine. See §5. |
 | Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
 | Bands and loads | `decompose_bands(t, y, blocks, daily, q=Q)` | Posterior draws of every daily component, the daily concentration and daily / water-year loads, with pointwise bands. Annual loads agree with WRTDS-K, and their 90% bands cover 0.89–0.90 in simulation. See §4b. |
-| Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). See §4c. |
+| Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). `fn_window=7` uses a moving flow window and splits the change into C–Q and flow-regime parts. See §4c. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -661,14 +661,90 @@ from first to last full water year, identical in both methods):
   higher cost). They do **not** include design uncertainty: check FN flux changes with the plain design too.
 
 Caveats:
-- FN assumes the flows of the whole record are a fair sample of the future and the past. With a strong flow trend,
-  use a moving flow window instead (WRTDS "generalised FN"); not yet implemented.
+- Stationary FN assumes the flows of the whole record are a fair sample of every year. When the flow regime itself
+  changes, use the moving flow window of §4c.1.
 - The change is measured between the first and last full water year of a linear trend plus linear C–Q drift. A
   step or a reversal needs the change-test tools of §5.
 - Outputs: `c1_fn_output.txt` and `c1_fn_rows.csv`, after the §4b stages: `c1_loads_usgs.py fgta` (writes
   `c1_fn.csv` and `c1_fn_change.csv` per series), then `score_fn`.
 
 ![Potomac TP: the bottom panel is the FN flux](../studies/fgta_wq/figures/c1_loads_Potomac_TP.png)
+
+### 4c.1 A moving flow window (generalised flow normalisation)
+
+Stationary FN averages each day over the flows of **every** year. If the flow regime changes (wetter decades, more
+extreme storms, regulation), that hides a real part of the change in flux. EGRET's answer is generalised flow
+normalisation (GFN): year Y is normalised over the flows of years Y−w … Y+w only. `fn_window=w` does the same
+(EGRET's `windowSide`; at the ends of the record the 2w+1-year window shifts to keep its full width, as in EGRET's
+`makeDateInfo`):
+
+```python
+dec = fw.decompose_bands(t, y, blocks, daily, q=q_daily, B=500, block_names=..., flow_normalise=("flow", "sponge"),
+                         fn_window=7)                           # 15-yr window, a common EGRET choice
+print(dec.fn_table())   # adds: "of which C-Q part (stationary FN) ...; flow-regime part (15-yr window) ..."
+```
+
+The same draws give both normalisations, so the total change splits into two parts:
+- **total**: the change of the windowed FN series;
+- **C–Q part**: the change of the stationary FN series, which is trend + C–Q drift (EGRET's CQTC);
+- **flow-regime part**: total / C–Q part (EGRET's QTC, as a ratio here, so the two parts multiply).
+
+The flow-regime part has a much narrower band than the C–Q part. Flows are observed, so only the C–Q curve is
+uncertain.
+
+**Simulation** (`studies/fgta_wq/validation/c1_gfn.py`): the §4c world (β = 1), plus a flow regime that gets wetter
+or drier by 0.8 sd of log Q over the 25-yr record. Window 15 yr; 200 records per scenario; B = 200 (nominal 0.891).
+
+| scenario | total FN flux: coverage | band excludes 0 | C–Q part: true | coverage | band excludes 0 | flow part: coverage | stationary band read as total: coverage | annual GFN flux coverage |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| no change | 0.955 | 0.46 | 0% | 0.950 | 0.050 | 0.870 | 0.63 | 0.903 |
+| wetter | 0.970 | 0.52 | 0% | 0.955 | 0.045 | 0.885 | 0.55 | 0.898 |
+| trend, wetter | 0.970 | 0.42 | −62% | 0.955 | 0.280 | 0.885 | 0.55 | 0.898 |
+| trend + C–Q drift, wetter | 0.965 | 0.47 | −39% | 0.960 | 0.095 | 0.880 | 0.57 | 0.898 |
+| trend + C–Q drift, drier | 0.935 | 0.68 | −39% | 0.935 | 0.125 | 0.900 | 0.56 | 0.902 |
+
+- **All three parts are calibrated.** Total and C–Q coverage is 0.935–0.97; the flow part is 0.87–0.90, so just
+  under the nominal level. The C–Q part flags a change in 4.5–5% of records when there is none, even while flows
+  trend strongly.
+- **The windowed total is usually not zero, even with no imposed change.** Simulated flows are 1/f too, so the
+  flows of the last 15 years differ from the first 15 in almost every record. With no imposed trend, the true flow
+  part ranges from −88% to +557% (10th–90th percentile) in this deliberately flow-sensitive world. A band that
+  excludes 0 for the total or the flow part is a real change in the flux the river delivers, not a false positive.
+- **Reading the stationary band as the total change is wrong whenever flows move**: it covers the true total in only
+  55–63% of records.
+- Real rivers are far less flow-sensitive than this world: their median flow part is 7% (below).
+
+**Real rivers against EGRET GFN** (`c1_loads_usgs.py egret_gfn`, `fgta_gfn`, `score_gfn`; EGRET `runSeries` with
+`windowSide = 7` on the same full-record WRTDS surface):
+
+| | Spearman r with EGRET | same sign | EGRET inside fgta 90% band | fgta band excludes 0 | of those, EGRET same sign | median size, fgta / EGRET |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| FN flux, total | 0.76 | 81% | 92% | 11 | 11 | 22% / 25% |
+| FN flux, C–Q part | 0.72 | 73% | 88% | 12 | 12 | 23% / 23% |
+| FN flux, flow-regime part | 0.78 | 75% | **58%** | 38 | 30 | 6.6% / 3.9% |
+| FN conc, total | 0.86 | 81% | 90% | 22 | 21 | 27% / 23% |
+| FN conc, C–Q part | 0.85 | 85% | 97% | 20 | 19 | 27% / 25% |
+| FN conc, flow-regime part | 0.53 | 76% | 63% | 24 | 20 | 3.0% / 2.0% |
+
+- **The total and C–Q changes agree with EGRET** as well as stationary FN did (§4c). Every FN flux total that fgta
+  calls clear has EGRET's sign.
+- **The flow-regime part is usually small** (median 7% of FN flux, 3% of FN conc) but not always:
+  Potomac TP −30% [−34, −26] (EGRET −19%), Susquehanna SSC −48% (EGRET +3%). On these Chesapeake records, the later
+  window mostly delivers *less* flux for the same river behaviour (28 of 38 clear flow parts are decreases),
+  although mean log Q rose slightly (median +0.08). The flow part follows the flows that dominate flux, the extremes,
+  not the mean (rank correlation with mean log Q only 0.26).
+- **Potomac TP**: total −32% [−57, +7] = C–Q −5% × flow regime −30%. EGRET: total +0.4% = C–Q +24% × flow −19%.
+  Both put a large negative flow-regime part on Potomac TP; they disagree on the C–Q part, as in §4c.
+- **The flow-regime part is model-dependent, and its band does not show it.** EGRET falls inside the fgta band in
+  only 58% of series, because the band covers only C–Q parameter uncertainty (flows are known). The size of the flow
+  part depends on how flux responds at the extreme flows that differ between windows. That is the C–Q shape at
+  extremes: a global curve (fgta) against WRTDS's surface, which is local in time.
+  - The sponge is not the main cause. Refitting without it leaves Susquehanna SSC at −49% and TP at −24%, against
+    EGRET's +3% and 0%; only Rappahannock SSC moves most of the way (+28% → +10%, EGRET +4%).
+  - The plain flow design moves them part of the way (−37%, −19%).
+  - Report the flow-regime part with the design check of §4b, and treat a large disagreement with WRTDS as
+    unresolved.
+- Outputs: `c1_gfn_output.txt` and `c1_gfn_rows.csv`.
 
 ## 5. Testing a pre-specified change (roadmap B1)
 
@@ -898,6 +974,8 @@ test is the one whose null holds (regional mean zero).
    check. Use B ≥ 500 for published bands.
 10. **Flow-normalised flux and concentration trends** from `decompose_bands(..., flow_normalise=("flow", "sponge"))`
    (§4c): calibrated change bands, and agreement with WRTDS FNConc (r 0.85) and FNFlux (r 0.72) on real rivers.
+   Where the flow regime changes, add `fn_window=7` (§4c.1). Report the total with its C–Q and flow-regime parts,
+   and check the flow-regime part against the plain design.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in
