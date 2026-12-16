@@ -15,7 +15,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Human-caused change | `change_tests(t, y, X0, {"upgrade": step_column(t, t0), ...})` | Several **pre-specified** tests at once: steps or ramps at known dates, driver series, changes in the concentration–discharge (C–Q) slope. All calibrated, sharing one engine. See §5. |
 | Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
-| Covariates | `flow_features(q_day, q, t, taus=(90, 1095))` | Same-day log Q (+ Q²), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
+| Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
 Times are integer days (any epoch). Concentrations should be on a log scale.
 
@@ -406,12 +406,72 @@ share of series where the method beats WRTDS-K; 90% prediction-interval coverage
   - The gain comes from the flexible flow terms: a curved C–Q relation, season-dependent C–Q and C–Q drift.
   - Without the sponge, the whole-year skill falls from +11% to +3%. The sponge is what carries information
     across a missing year.
-- **Consequence for trend reporting:** the linear-trend version is a valid `signal_test` design. Its trend column
-  is the flow-adjusted trend at median flow (log Q is standardised), so the extra flow terms can go straight into
-  the flow-adjusted and sponge-normalised trend designs. Before making it the default, rerun the A1 placebo test
-  with this design and compare the 77 trend estimates (roadmap next step).
+- **Consequence for trend reporting:** the linear-trend version is a valid `signal_test` design. Its trend
+  coefficient is the flow-adjusted trend at mean log Q (log Q is standardised). §4a.2 checks it on real data.
 - Outputs: `a4_hybrid_output.txt` and `a4_hybrid_rows.csv`. Reproduce with `a4_hybrid.py run`, then `ablate`,
   then `score`, using the A4 work directory; this takes about 1.5 CPU-hours.
+
+### 4a.2 The richer flow terms for trends, and how they differ from the sponge
+
+`flow_features(..., rich=True)` returns the richer flow block:
+- log Q, (log Q)², (log Q)³;
+- log Q × cos and log Q × sin of the annual cycle;
+- log Q × time.
+
+The sponge columns (S90, S1095) are unchanged.
+
+**In plain words.** Both describe how flow drives concentration, but they look at different moments:
+- **The richer flow terms are about today's flow.** How does the river respond to the water passing on the day
+  of the sample?
+  - The basic model draws one curve: more flow, more (or less) concentration.
+  - The richer model lets that curve bend harder at the extremes (a big storm can flush sediment or dilute
+    nitrate beyond what a gentle curve allows).
+  - It lets the response differ by season: a spring storm on bare fields is not an autumn storm under leaf
+    litter.
+  - It lets the response change slowly over the years (C–Q drift), for example a river that has become more
+    storm-responsive for phosphorus.
+- **The sponge is about past flow.** How wet has the catchment been over the last 3 months (S90) and 3 years
+  (S1095)? After wet years, soils and groundwater are full, so the river carries different concentrations even on
+  a day of ordinary flow.
+- **Picture a kitchen sponge.** The richer flow terms describe how hard you are squeezing it right now, and how its
+  drip depends on the squeeze, the season and its age. The sponge terms describe how full of water it already was.
+- **They do different jobs** (ablation, §4a.1):
+  - The richer flow terms improve prediction everywhere: +5–6 points of skill, both for random gaps and for held-out years.
+  - Only the sponge carries information across a missing year. Without it, whole-year skill falls from +11% to
+    +3%. Today's flow says nothing about the samples a year away; the catchment's memory does.
+- **For trends**, both are adjustments, so that a wet decade or a change in storm response is not reported as a
+  trend. The sponge also shrinks trend SEs by 35–47% for DOC, TP, SSC and turbidity (§4). The richer flow terms
+  leave SEs about the same (below).
+
+**Real-data checks** (`studies/fgta_wq/usgs/rich_design_usgs.py`, 77 series, B = 299, same seeds):
+
+| design | median trend SE | per-series SE ratio vs current (IQR) | trends with p < 0.05 |
+| :--- | :---: | :---: | :---: |
+| flow-adjusted, current | 0.0063 | — | 11/77 |
+| flow-adjusted, rich | 0.0074 | 1.00 (0.93–1.16) | 9/77 |
+| sponge-normalised, current | 0.0045 | — | 15/77 |
+| **sponge-normalised, rich** | 0.0048 | 0.99 (0.94–1.07) | 16/77 |
+| sponge-normalised, rich without log Q × time | 0.0049 | 0.98 | 14/77 |
+
+- **The trend estimates barely move.**
+  - Spearman correlation 0.97 (flow-adjusted) and 0.98 (sponge-normalised) between current and rich slopes.
+  - The median shift is 0.08 of an SE, and the sign is the same in 94–96% of series.
+  - Only one series moves by more than 1 SE.
+  - Conclusions change only for 1–3 borderline series per design (p between 0.02 and 0.15):
+    - Choptank DOC and SSC lose flow-adjusted significance;
+    - Patuxent NH4 and Mattaponi DOC gain sponge-normalised significance;
+    - Susquehanna turbidity loses it.
+- **The test stays calibrated with the extra columns.** The A1 placebo test with the rich sponge design and the
+  same 924 placebos gives 5.0% (95% CI 3.6–6.5). The A1 result with the current design was 5.3%. p-value
+  quantiles: 0.050 / 0.107 / 0.265 / 0.500 (uniform: 0.05 / 0.10 / 0.25 / 0.50).
+  - By species, DO is 1.7%, turbidity 2.1%, DOC 8.3% and TP 7.5% (12 tests per series, so ±3–4 points per
+    species).
+- **Recommendation:** use `rich=True` with the sponge for decomposition, prediction and the sponge-normalised trend.
+  - It predicts best, it is calibrated, and it gives the same trends with a better-specified flow adjustment.
+  - Its log Q × time column also gives the C–Q drift estimate (§5) inside the same model.
+  - The `flow_features` default stays `rich=False`, so earlier outputs reproduce. The §4 USGS table was made with
+    the current design.
+  - Outputs: `rich_design_output.txt`, `rich_design_rows.csv` and `rich_design_placebo_rows.csv`.
 
 ## 5. Testing a pre-specified change (roadmap B1)
 
@@ -633,9 +693,10 @@ test is the one whose null holds (regional mean zero).
    claims. It closes the two-pool OU gap (10% → 5%) at about half the power.
 7. **Regional pooling with cross-site correlation** (`regional_test`) for any regional trend or change claim.
    Never use an independent-sites meta-analysis on sites that share weather: 28–43% false positives.
-8. **A richer parametric flow model** (cubic log Q, log Q × season, log Q × time, sponge, linear trend) for
-   prediction, gap filling and, once placebo-checked, flow-adjusted trends. It is the best held-out predictor in
-   most series (§4a.1). Do not bolt the WRTDS surface onto the 1/f model: it adds nothing for whole missing years.
+8. **The richer flow terms** (`flow_features(..., rich=True)`) with the sponge, for prediction, gap filling,
+   decomposition and the sponge-normalised trend. It is the best held-out predictor in most series (§4a.1),
+   placebo-calibrated (5.0%), and the trends match the current design (§4a.2). Do not bolt the WRTDS surface onto
+   the 1/f model: it adds nothing for whole missing years.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

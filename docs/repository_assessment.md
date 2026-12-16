@@ -155,7 +155,8 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
    - The parametric fgta mean model alone is worse than the WRTDS surface. The hybrid follow-up (guide §4a.1) found
      that a richer parametric flow model (cubic log Q, season- and time-varying C–Q, sponge) with the 1/f residual
      reaches +16% / +11% and is the best method in 60 and 51 of 77 series. The WRTDS surface + 1/f hybrid does not
-     help for whole held-out years.
+     help for whole held-out years. The richer flow terms (`flow_features(rich=True)`) keep the trend test calibrated on
+     real rivers (placebo 5.0%) and give the same trends (Spearman 0.98), so they are recommended with the sponge.
 5. **Misspecification-robust noise family: done (roadmap A2),** guide §3.2a. Broken-power-law and 2-OU shapes in
    the average, with a posterior null, give ≤ 7% on every simulated DGP (2-OU 10% → 5%), at about half the power.
    Offered as a sensitivity check. A low-frequency-steepening spectrum remains unidentifiable from monthly grabs.

@@ -1,0 +1,33 @@
+# Trend under current vs rich flow designs, 77 series (slopes per year in log10 units; DO in mg/L)
+design                  median SE  SE vs current  p<0.05 median beta
+flow                       0.0063           1.00    11/77        0.86
+sponge                     0.0045           1.00    15/77        0.75
+rich_flow                  0.0074           1.00     9/77        0.96
+rich_sponge                0.0048           0.99    16/77        0.76
+rich_sponge_nodrift        0.0049           0.98    14/77        0.76
+
+## flow -> rich_flow
+Spearman r of slopes 0.97; same sign 94%; median |change| = 0.08 SE (of flow); |change| > 1 SE in 0
+significance: both 8, only flow 3, only rich_flow 1, neither 65
+  Choptank     DOC   flow: +0.0020 (p 0.007)  rich_flow: +0.0022 (p 0.233)
+  Choptank     SSC   flow: +0.0099 (p 0.010)  rich_flow: +0.0097 (p 0.143)
+  Patuxent     SRP   flow: -0.0174 (p 0.060)  rich_flow: -0.0163 (p 0.043)
+  Susquehanna  TURB  flow: -0.0088 (p 0.020)  rich_flow: -0.0079 (p 0.063)
+
+## sponge -> rich_sponge
+Spearman r of slopes 0.98; same sign 96%; median |change| = 0.08 SE (of sponge); |change| > 1 SE in 1
+significance: both 14, only sponge 1, only rich_sponge 2, neither 60
+  Mattaponi    DOC   sponge: +0.0042 (p 0.077)  rich_sponge: +0.0041 (p 0.040)
+  Patuxent     NH4   sponge: -0.0054 (p 0.073)  rich_sponge: -0.0073 (p 0.030)
+  Susquehanna  TURB  sponge: -0.0089 (p 0.030)  rich_sponge: -0.0076 (p 0.110)
+
+## rich_sponge -> rich_sponge_nodrift
+Spearman r of slopes 0.99; same sign 100%; median |change| = 0.04 SE (of rich_sponge); |change| > 1 SE in 0
+significance: both 14, only rich_sponge 2, only rich_sponge_nodrift 0, neither 61
+  Mattaponi    DOC   rich_sponge: +0.0041 (p 0.040)  rich_sponge_nodrift: +0.0040 (p 0.123)
+  Potomac      TP    rich_sponge: -0.0090 (p 0.030)  rich_sponge_nodrift: -0.0099 (p 0.050)
+
+# A1 placebo test with the rich_sponge design: 924 tests on 77 series, target 5%
+bootstrap: 5.0% (3.6-6.5); by placebo b: 0.5: 6.5%, 1.0: 4.5%, 1.5: 3.9%; plug-in 5.6%
+by species: DO 1.7%, DOC 8.3%, NH4 4.6%, NO3 5.8%, SRP 4.2%, SSC 5.0%, TP 7.5%, TURB 2.1%
+p-value quantiles 5/10/25/50%: 0.050 0.107 0.265 0.500

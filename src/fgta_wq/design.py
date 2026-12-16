@@ -34,7 +34,8 @@ def ewma(x: np.ndarray, tau_days: float) -> np.ndarray:
 
 def flow_features(q_day: np.ndarray, q_values: np.ndarray, sample_day: np.ndarray,
                   taus=(90.0, 1095.0), log_base: float = 10.0, quadratic: bool = True,
-                  season_interaction: bool = False) -> dict:
+                  season_interaction: bool = False, cubic: bool = False, cq_drift: bool = False,
+                  rich: bool = False) -> dict:
     """Same-day flow ('climatic', WRTDS-like) and antecedent-storage ('sponge') covariates.
 
     Parameters
@@ -44,6 +45,12 @@ def flow_features(q_day: np.ndarray, q_values: np.ndarray, sample_day: np.ndarra
     q_values : daily discharge (> 0).
     sample_day : integer day numbers of the water-quality samples.
     taus : e-folding memories of the storage filters in days.
+    quadratic, cubic : add (log Q)^2, (log Q)^3 (a curved C-Q relation).
+    season_interaction : add log Q x (cos, sin) of the annual cycle (C-Q slope that changes with season).
+    cq_drift : add log Q x centred time in years (C-Q slope that drifts over the record). With it in the design the
+        trend coefficient is the trend at mean log Q.
+    rich : shorthand for quadratic + cubic + season_interaction + cq_drift, the flow model that predicted held-out
+        USGS grabs best (guide section 4a.1) and keeps the trend test calibrated (section 4a.2).
 
     Returns dict with 'flow' (n x 1-2[+2]) and 'sponge' (n x len(taus)) matrices, both
     standardised over the sample dates, plus the daily versions on the same scaling and
@@ -71,15 +78,25 @@ def flow_features(q_day: np.ndarray, q_values: np.ndarray, sample_day: np.ndarra
         mu, sd = v_samp.mean(axis=0), v_samp.std(axis=0) + 1e-12
         return (v_samp - mu) / sd, (v_daily - mu) / sd
 
+    if rich:
+        quadratic = cubic = season_interaction = cq_drift = True
     q0s, q0d = std(lq[:, None], lq[idx][:, None])
     flow_s, flow_d = [q0s], [q0d]
     names = ["logQ"]
     if quadratic:
         flow_s.append(q0s ** 2 - np.mean(q0s ** 2)); flow_d.append(q0d ** 2 - np.mean(q0s ** 2)); names.append("logQ^2")
+    if cubic:
+        c_s = q0s ** 3
+        mu, sd = c_s.mean(), c_s.std() + 1e-12
+        flow_s.append((c_s - mu) / sd); flow_d.append((q0d ** 3 - mu) / sd); names.append("logQ^3")
     if season_interaction:
         for nm, h_s, h_d in zip(["logQ*cos", "logQ*sin"],
                                 harmonics(sample_day, 1).T, harmonics(full, 1).T):
             flow_s.append((q0s[:, 0] * h_s)[:, None]); flow_d.append((q0d[:, 0] * h_d)[:, None]); names.append(nm)
+    if cq_drift:
+        t0 = sample_day.mean()
+        flow_s.append(q0s * ((sample_day - t0) / DAYS_PER_YEAR)[:, None])
+        flow_d.append(q0d * ((full - t0) / DAYS_PER_YEAR)[:, None]); names.append("logQ*time")
     sp_s, sp_d = std(S, S[idx])
     return {
         "flow": np.column_stack(flow_s), "flow_daily": np.column_stack(flow_d), "flow_names": names,

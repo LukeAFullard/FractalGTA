@@ -160,3 +160,20 @@ def test_robust_noise_option_runs_and_keeps_powerlaw_beta():
     assert 0.0 <= r.fit_h1.beta <= 2.0 and np.isfinite(r0.fit_h1.beta)
     with pytest.raises(ValueError):
         regional_test({"a": (t, y, X0, x1), "b": (t, y, X0, x1)}, B=9, noise="robust")
+
+
+def test_flow_features_rich_option():
+    from fgta_wq import flow_features
+    rng = np.random.default_rng(5)
+    qd = np.arange(0, 6000)
+    q = np.exp(np.convolve(rng.standard_normal(qd.size), np.ones(30) / 30, mode="same") + 3)
+    t = np.sort(rng.choice(np.arange(2500, 6000), 200, replace=False))
+    f = flow_features(qd, q, t, rich=True)
+    assert f["flow_names"] == ["logQ", "logQ^2", "logQ^3", "logQ*cos", "logQ*sin", "logQ*time"]
+    assert f["flow"].shape == (200, 6) and f["flow_daily"].shape == (qd.size, 6)
+    assert np.allclose(f["flow_daily"][t - qd[0]], f["flow"])      # daily and sample versions share one scaling
+    lq = f["flow"][:, 0]
+    manual = np.column_stack([np.ones(200), lq, lq ** 2, lq ** 3, lq[:, None] * harmonics(t, 1),
+                              lq * trend_column(t)])
+    both = np.column_stack([manual, f["flow"]])
+    assert np.linalg.matrix_rank(both) == np.linalg.matrix_rank(manual) == 7

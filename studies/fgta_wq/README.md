@@ -36,7 +36,9 @@ studies/fgta_wq/
 │   ├── cq_change_usgs_output.txt, cq_change_usgs_robust_output.txt
 │   ├── cq_change_rows.csv, cq_change_rows_robust.csv   one row per series
 │   ├── regional_usgs.py           roadmap B2: Chesapeake pooled trends, C–Q drift and β per species
-│   └── regional_usgs_output.txt, regional_usgs_rows.csv, regional_usgs_sites.csv
+│   ├── regional_usgs_output.txt, regional_usgs_rows.csv, regional_usgs_sites.csv
+│   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun
+│   └── rich_design_output.txt, rich_design_rows.csv, rich_design_placebo_rows.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)
 │   ├── a4_wrtds.R                 EGRET side: WRTDS fits, flow-normalised trend, CV predictions (WRTDS, WRTDS-K)
 │   ├── a4_compare.py              prep / wrtds / fgta / score stages; held-out skill and trend agreement
@@ -66,6 +68,9 @@ python studies/fgta_wq/a4_wrtds/a4_compare.py score WORK > studies/fgta_wq/a4_wr
 python studies/fgta_wq/a4_wrtds/a4_hybrid.py run WORK CACHE_DIR 4
 python studies/fgta_wq/a4_wrtds/a4_hybrid.py ablate WORK CACHE_DIR 4
 python studies/fgta_wq/a4_wrtds/a4_hybrid.py score WORK > studies/fgta_wq/a4_wrtds/a4_hybrid_output.txt
+python studies/fgta_wq/usgs/rich_design_usgs.py trends RICH CACHE_DIR
+python studies/fgta_wq/usgs/rich_design_usgs.py placebo RICH CACHE_DIR
+python studies/fgta_wq/usgs/rich_design_usgs.py score RICH > studies/fgta_wq/usgs/rich_design_output.txt
 ```
 
 Set `OMP_NUM_THREADS=1`: the studies run in parallel processes, and threaded BLAS oversubscribes the cores.
