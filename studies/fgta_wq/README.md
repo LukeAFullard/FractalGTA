@@ -19,8 +19,10 @@ studies/fgta_wq/
 │   ├── a3_beta_prior.py           roadmap A3: nugget-prior choice for β; fgta_scaling GP comparison
 │   │                              (pass 1 → a3_beta_prior_output.txt, --priors2 → a3_beta_prior2_output.txt)
 │   ├── b1_change_tests.py         roadmap B1: calibration/power of C–Q drift and dated C–Q step tests
-│   └── b2_regional_pooling.py     roadmap B2: calibration/power of regional pooling with correlated sites
-│                                  (set B2_CACHE=DIR to make a run resumable)
+│   ├── b2_regional_pooling.py     roadmap B2: calibration/power of regional pooling with correlated sites
+│   │                              (set B2_CACHE=DIR to make a run resumable)
+│   ├── a2_robust_noise.py         roadmap A2: robust noise family + posterior null; off-family DGPs; oracle check
+│   └── a2_robust_noise_output.txt (set A2_CACHE=DIR to make a run resumable)
 ├── usgs/
 │   ├── usgs_data.py               USGS Samples API + NWIS daily-Q fetch and tidy (storm flags, QA replicates)
 │   ├── run_usgs_fgta_wq.py        β / trend / decomposition for 10 sites × 8 species (resumable)

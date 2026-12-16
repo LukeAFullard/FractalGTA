@@ -154,11 +154,62 @@ How the test design was arrived at:
 - **The posterior-averaged statistic:** stabilises the flat β–nugget ridge.
 
 Still open:
-- The test is near nominal for 1/f and storage data, but runs at about 9% under two-pool OU noise. A
-  2-OU family in the average, as the notebook attempted, would be the next step.
+- The test is near nominal for 1/f and storage data, but runs at about 9% under two-pool OU noise. §3.2a adds
+  an optional robust noise family that closes this gap, at a cost in power.
 - **Power is low by nature.** A trend of 1 SD over 25 years is found about 15–17% of the time at β ≈ 1. That
   is the information limit of a persistent monthly series, not a defect. Report the CI and equivalence
   bounds, not only p.
+
+### 3.2a Robust noise option (roadmap A2)
+
+`signal_test(..., noise="robust", null="h1post")` widens the noise model beyond 1/f^β + nugget:
+- **24 non-power-law shapes** (`covariance.ROBUST_SHAPES`) are added to the β grid with half the prior mass:
+  - broken power laws that steepen or flatten below a 1, 4 or 10 yr period;
+  - two-pool OU storages (30–100 d fast, 3–27 yr slow).
+- **The null parameters are drawn from the H1 posterior** for each bootstrap replicate (`null="h1post"`), rather
+  than fixed at the single best fit. A first run with the robust family and the single-optimum null raised false
+  positives at 1/f^1.5 from 8% to 12%: one best-fitting flexible shape can understate long memory.
+- β is still reported conditional on the power-law family, so `estimate_beta` output is unchanged.
+
+`studies/fgta_wq/validation/a2_robust_noise.py`, 200 records per row, B = 199, the same records for every variant
+(Monte Carlo SE ±1.5 points). Two DGPs are deliberately *not* in the robust family: three OU storages (7 d, 200 d,
+14 yr) and a broken power law off the grid (f^-0.3 above a 2.5-yr period, f^-1.8 below it).
+
+| DGP | default (powerlaw, optimum null) | powerlaw, posterior null | **robust, posterior null** | robust (breaks ≤ 4 yr), posterior null |
+| :--- | :---: | :---: | :---: | :---: |
+| 1/f^0.5 | 7.5% | 7.5% | **3.5%** | 5.5% |
+| 1/f^1.0 | 7.0% | 3.0% | **2.0%** | 2.5% |
+| 1/f^1.5 | 8.0% | 7.0% | **7.0%** | 8.0% |
+| two-pool OU | 10.0% (cov 84%) | 8.0% | **5.0%** (cov 92%) | 7.0% |
+| Student-t(3) nugget | 3.0% | 1.5% | **1.0%** | 2.0% |
+| storage-dominated | 3.0% | 3.0% | **2.0%** | 2.0% |
+| storage minor | 5.0% | 5.0% | **2.5%** | 3.0% |
+| *off-family*: three OU storages | 2.5% | 2.0% | **2.0%** | 1.5% |
+| *off-family*: broken power law, steep below 2.5 yr | **23.5%** | 27.0% | **19.0%** | 19.0% |
+| **Power**: 1 SD trend, β = 1 | 15.5% | 12.0% | 8.0% | 11.0% |
+| **Power**: 1 SD trend, storage minor | 11.5% | 8.0% | 6.5% | 9.0% |
+| median CI width vs default | 1 | 0.75–1.17 | 0.81–1.24 | 0.81–1.17 |
+
+- **The roadmap exit criterion (≤ 7% on every `trend_calibration` DGP) is met by the robust option**, and two-pool
+  OU noise goes from 10% to 5% with 92% CI coverage. The default does not meet it (8–10% at 1/f^1.5 and 2-OU).
+- **The price is power.** At β = 1 a 1-SD trend is found 8% of the time instead of 15.5% (part of the default's
+  figure is its own 7% false-positive rate). Intervals are about 20% wider, except for storage-dominated records,
+  where they are narrower.
+- **One misspecification cannot be fixed from the data.** If the spectrum is nearly flat at sub-annual scales and
+  steep beyond a few years, every variant gives 19–27% false positives.
+  - Even with the *true* shape added to the model, the test gives 9.0% at prior weight 0.5. It is calibrated
+    (2.5%) only when the analyst puts 99% prior weight on that shape (`a2_robust_noise.py oracle`).
+  - The likelihood prefers a plain power law in 60% of these records even when the true shape is offered.
+  - 25 years of monthly grabs simply cannot tell low-frequency steepening from a trend. Only outside information
+    can: a longer or daily record of the same constituent (sensor conductance or turbidity) or the spectrum pooled
+    over a region.
+- On real rivers the default passed the placebo test (§3.4, 5.3%), so this failure mode is not common in the 77
+  USGS series. It is a reason to check the long-period spectrum before claiming a trend in a record whose short-term
+  variability looks white.
+- **Recommendation:** keep the default for routine reporting, because it is calibrated on real rivers and has more
+  power. Use `noise="robust", null="h1post"` as a sensitivity check for headline claims. A trend significant
+  under both is robust to the noise shape. A trend significant only under the default should be reported as
+  "sensitive to the noise model".
 
 ### 3.3 Decomposition recovery
 
@@ -535,7 +586,8 @@ test is the one whose null holds (regional mean zero).
    and communication. Show the raw series alongside, and present the slow components together.
 5. **One short filter plus the 3-yr filter**, fixed in advance. 30 d and 90 d filters are almost the same
    covariate in the trend band (r ≈ 0.99).
-6. **A 2-OU noise family inside the posterior average**, to close the remaining misspecification gap (9% FPR).
+6. **The robust noise option** (`noise="robust", null="h1post"`, §3.2a) as a sensitivity check on headline trend
+   claims. It closes the two-pool OU gap (10% → 5%) at about half the power.
 7. **Regional pooling with cross-site correlation** (`regional_test`) for any regional trend or change claim.
    Never use an independent-sites meta-analysis on sites that share weather: 28–43% false positives.
 

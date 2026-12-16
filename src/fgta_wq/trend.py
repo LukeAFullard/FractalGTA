@@ -59,6 +59,8 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     REML fit that INCLUDES x1, with theta set to 0, re-estimating everything on each replicate.
     (null="h0" fits the noise without x1; that reads any real trend as extra persistence and was
     badly conservative in our calibration study.) The CI is a bootstrap-t interval from the same fit.
+    null="h1post" draws the noise parameters per replicate from the H1-fit posterior instead; use it with
+    noise="robust" (extra non-power-law shapes) as a sensitivity check (guide section 3.2a).
     """
     rng = np.random.default_rng(rng)
     eng = engine if engine is not None else FractalEngine(t_days, y, X0, np.asarray(x1)[:, None], **engine_kw)

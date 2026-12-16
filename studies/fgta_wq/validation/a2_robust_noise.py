@@ -13,7 +13,10 @@ DGPs: the seven of trend_calibration.py, plus two misspecified processes that ar
   ou3       three storages (7 d, 200 d, 5000 d; variance shares 0.2 / 0.3 / 0.5)
   bpl_off   broken power law off the grid: f^-1.8 below a 2.5-yr period, f^-0.3 above
 Power rows: pure_b10 and storage_mod with a 1-SD trend over the record.
+Oracle check for bpl_off (is its failure fixable?): the TRUE broken power law is put on the menu as the only extra
+shape, with prior weight 0.5 and 0.99.
 Usage: python a2_robust_noise.py [trials] [B]     (set A2_CACHE=DIR to make a run resumable)
+       python a2_robust_noise.py oracle [trials] [B]
 """
 import os, sys, zlib, warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -82,6 +85,31 @@ def trial(args):
         np.save(f, out)
     return out
 
+
+BPL_TRUE = [("bpl", (1.8, 0.3, 2.5 * 365.25))]
+
+
+def oracle_trial(args):
+    i, B = args
+    seed = 10007 * i + zlib.crc32(b"bpl_off") % 997
+    t, y, X0, _ = gen("bpl_off", seed, 0.0)
+    x1 = trend_column(t)
+    out = []
+    for w in (0.5, 0.99):
+        r = fw.signal_test(t, y, X0, x1, B=B, rng=seed, extra_shapes=BPL_TRUE, extra_weight=w, null="h1post")
+        out += [r.p_boot < 0.05, r.fit_h1.noise_shape.startswith("powerlaw")]
+    return out
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "oracle":
+    NTR = int(sys.argv[2]) if len(sys.argv) > 2 else 200
+    B = int(sys.argv[3]) if len(sys.argv) > 3 else 199
+    with ProcessPoolExecutor(int(os.environ.get("NWORK", 4))) as ex:
+        R = np.array(list(ex.map(oracle_trial, [(i, B) for i in range(NTR)])), float)
+    for j, w in enumerate((0.5, 0.99)):
+        print(f"bpl_off, true shape on the menu, prior weight {w}: rejection {R[:, 2 * j].mean():.1%}; "
+              f"REML optimum is a power law in {R[:, 2 * j + 1].mean():.0%} of records")
+    sys.exit()
 
 if __name__ == "__main__":
     os.environ.setdefault("OMP_NUM_THREADS", "1")

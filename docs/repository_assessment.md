@@ -31,7 +31,7 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 
 | Item | Goal | Work needed |
 | :--- | :---: | :--- |
-| Misspecified noise | 2 | `signal_test` runs at 9% under two-pool OU storage noise. Add a 2-OU (or the `fgta_scaling` bilinear) spectrum to the posterior average, then re-run `trend_calibration.py` |
+| Misspecified noise | 2 | **Done (A2), guide §3.2a.** Optional `noise="robust", null="h1post"`: broken-power-law and 2-OU shapes in the average, null drawn from the H1 posterior. ≤ 7% on every `trend_calibration` DGP (2-OU 10% → 5%) at about half the power, so it is a sensitivity check, not the default. Open: a spectrum flat at sub-annual scales and steep beyond a few years gives 19–27% for every variant; even with the true shape on offer it needs 99% prior weight to be calibrated. Monthly grabs cannot separate that from a trend |
 | Regional pooling (`fgta_wq.regional_test`, B2) | 1, 2 | Built and simulation-checked: 2.5–9.5% false positives with correlated sites, against 28–43% for a standard meta-analysis. Doubles power at coherence 0.5; quadruples it for independent sites. Remaining work: bring the pooled test from about 7–9% to nominal at moderate coherence |
 | Censoring | 1, 2 | Tobit conditional-mean imputation is a stop-gap. Replace it with a censored likelihood, or bootstrap the imputation, for series with > 15% non-detects |
 | Unknown-date step detection | 2 | Only `fgta_stage1` Case B does this, and it is slow (an hour or more for N ≈ 1,400). Port the sup-LR scan onto the `fgta_wq` grid engine and calibrate it with the same H1-null bootstrap |
@@ -154,8 +154,9 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
    - Flow-normalised trends agree (Spearman 0.81). The WRTDS trend lies inside the fgta 95% CI in 76 of 77 series.
    - The parametric fgta mean model alone is worse than the WRTDS surface. Next idea: a hybrid, with the WRTDS
      surface as the mean and the 1/f residual covariance.
-5. **Misspecification-robust noise family.** Average over 1/f^β, bilinear (from `fgta_scaling`) and 2-OU spectra.
-   This closes the 9% FPR gap.
+5. **Misspecification-robust noise family: done (roadmap A2),** guide §3.2a. Broken-power-law and 2-OU shapes in
+   the average, with a posterior null, give ≤ 7% on every simulated DGP (2-OU 10% → 5%), at about half the power.
+   Offered as a sensitivity check. A low-frequency-steepening spectrum remains unidentifiable from monthly grabs.
 6. **Loads.** Multiply the daily reconstruction by Q and propagate uncertainty by conditional simulation, giving
    flux trends with honest intervals (relevant to TMDL reporting).
 7. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
@@ -209,7 +210,7 @@ seasonality and storm sampling, and points the same way within each species (TP 
 a finding a miscalibrated test could not support, because its false-positive rate would explain a large part of it.
 
 There is a clear publishable core and a short list of things to finish first:
-1. the misspecification fix for 2-OU noise;
+1. ~~the misspecification fix for 2-OU noise~~ done (A2), as a sensitivity option;
 2. ~~a head-to-head with WRTDS-K/EGRET on shared sites~~ done (A4): better held-out prediction than WRTDS-K and
    agreeing trends;
 3. tightening the regional pooled test (now about 7–9% at moderate coherence) to nominal.

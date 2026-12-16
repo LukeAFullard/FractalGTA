@@ -143,3 +143,20 @@ def test_predict_kriging_beats_regression_on_neighbours():
     p = predict(t[~te], y[~te], X[~te], t[te], X[te])
     assert np.mean((y[te] - p.mean) ** 2) < np.mean((y[te] - p.regression) ** 2)
     assert np.all(p.sd < p.sd_regression + 1e-12)
+
+
+def test_robust_noise_option_runs_and_keeps_powerlaw_beta():
+    from fgta_wq import regional_test
+    from fgta_wq.covariance import ROBUST_SHAPES
+    t, y = _series(n_years=12, beta=1.0, seed=7)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 1)])
+    x1 = trend_column(t)
+    betas = np.arange(0.2, 1.61, 0.2)
+    r0 = signal_test(t, y, X0, x1, B=29, rng=3, betas=betas)
+    r = signal_test(t, y, X0, x1, B=29, rng=3, betas=betas, extra_shapes=ROBUST_SHAPES[:3] + ROBUST_SHAPES[-2:],
+                       null="h1post")
+    assert 0 < r.p_boot <= 1 and r.ci95[0] < r.estimate < r.ci95[1]
+    assert isinstance(r.fit_h1.noise_shape, str)
+    assert 0.0 <= r.fit_h1.beta <= 2.0 and np.isfinite(r0.fit_h1.beta)
+    with pytest.raises(ValueError):
+        regional_test({"a": (t, y, X0, x1), "b": (t, y, X0, x1)}, B=9, noise="robust")
