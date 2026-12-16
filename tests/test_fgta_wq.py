@@ -177,3 +177,25 @@ def test_flow_features_rich_option():
                               lq * trend_column(t)])
     both = np.column_stack([manual, f["flow"]])
     assert np.linalg.matrix_rank(both) == np.linalg.matrix_rank(manual) == 7
+
+
+def test_decompose_bands_cover_and_cohere():
+    from fgta_wq import decompose_bands
+    rng = np.random.default_rng(11)
+    t, y = _series(n_years=10, beta=1.0, seed=3)
+    t = np.rint(t).astype(int)
+    t, idx = np.unique(t, return_index=True)
+    y = y[idx]
+    dd = np.arange(t.min(), t.max() + 1)
+    q = np.exp(0.3 * rng.standard_normal(dd.size))
+    r = decompose_bands(t.astype(float), y, None, {"day": dd}, B=60, rng=1, q=q, log_base=10.0,
+                        betas=np.arange(0.2, 1.61, 0.2))
+    lo, hi = r.band("conc", 0.9)
+    assert lo.shape == (dd.size,) and np.all(hi >= lo)
+    inside = np.mean((y >= lo[t - dd[0]] - 0.5) & (y <= hi[t - dd[0]] + 0.5))
+    assert inside > 0.8                                           # latent band near the data (nugget aside)
+    assert r.annual is not None and r.annual["load"].shape[0] == len(r.probs)
+    assert np.all(r.annual["load"][0] <= r.annual["load"][-1])
+    d = decompose(t.astype(float), y, None, betas=np.arange(0.2, 1.61, 0.2))
+    slope = d.coef["trend"][0][0]
+    assert r.coef["trend"][0, 1] < slope < r.coef["trend"][0, 2]  # GLS slope inside the posterior 95% interval

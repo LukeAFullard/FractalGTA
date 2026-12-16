@@ -160,8 +160,10 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
 5. **Misspecification-robust noise family: done (roadmap A2),** guide §3.2a. Broken-power-law and 2-OU shapes in
    the average, with a posterior null, give ≤ 7% on every simulated DGP (2-OU 10% → 5%), at about half the power.
    Offered as a sensitivity check. A low-frequency-steepening spectrum remains unidentifiable from monthly grabs.
-6. **Loads.** Multiply the daily reconstruction by Q and propagate uncertainty by conditional simulation, giving
-   flux trends with honest intervals (relevant to TMDL reporting).
+6. **Loads: done (roadmap C1),** guide §4b. `decompose_bands` gives joint posterior draws of the daily
+   decomposition, concentration and loads. Water-year loads are calibrated in simulation (90% bands cover
+   0.89–0.90) and agree with WRTDS-K on 59 USGS series (median total 0.98), with a median annual band of ±15%.
+   Next: flux trends from the same draws.
 7. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
    "no significant trend" is never read as "no change".
 

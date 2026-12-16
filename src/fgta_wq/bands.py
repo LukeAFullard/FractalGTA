@@ -1,0 +1,254 @@
+"""Uncertainty bands for the daily decomposition, daily concentration and loads (roadmap C1).
+
+`decompose` gives point estimates: GLS coefficients and the kriged (BLUP) 1/f residual. Here the same model is
+turned into JOINT posterior draws of everything on a daily grid, by conditional simulation:
+
+  1. noise parameters (beta, nugget ratio eta) drawn from the REML grid posterior, and sigma^2 from its scaled
+     inverse-chi^2 posterior given (beta, eta) (theta="posterior"; theta="plugin" fixes all three at the optimum);
+  2. for each draw, an unconditional daily 1/f^beta series f* (exact model covariance, FFT on the M grid) and
+     nugget e* at the sample days, giving fake data y* = f*(t) + e* with zero mean;
+  3. the draw is   estimate(y) + [truth* - estimate(y*)],   where "estimate" is the same linear operator for
+     (GLS coefficients, kriged daily residual, its slow band) and truth* = (0, f*, slow band of f*). Under a flat
+     prior on the coefficients this is an exact draw from their joint posterior given (beta, eta, sigma^2),
+     coefficient uncertainty included (universal kriging).
+
+Every quantity is a function of the same draws, so bands are coherent: daily components, daily concentration
+(latent, without the grab-scale nugget), trend + slow fractal, daily loads Q x C, annual (water-year) loads and
+mean concentrations.
+
+Loads: with y = log_base(concentration), the daily load is load_factor * Q * log_base**c(d). c(d) is the latent daily
+concentration, so the nugget is treated as measurement / grab-scale error and left out. nugget_in_load=True instead
+treats it as real within-day variability and multiplies by its lognormal mean, exp(0.5 (ln base)^2 sigma^2 eta).
+On USGS data REML usually puts the nugget near zero, so the choice rarely matters.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy.linalg import cho_factor, cho_solve
+
+from .covariance import acf_row, acf_row_band, lag_matrix
+from .design import harmonics, trend_column
+from .engine import FractalEngine, FitResult
+
+PROBS = (0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975)
+
+
+def _q(x, axis=-1):
+    return np.quantile(x, PROBS, axis=axis)
+
+
+@dataclass
+class DecompositionBands:
+    day: np.ndarray                       # daily grid (integer days)
+    probs: tuple                          # quantile levels of the band arrays
+    bands: dict                           # name -> (len(probs), n_days) quantiles over draws
+    mean: dict                            # name -> (n_days,) posterior mean
+    coef: dict                            # block -> (median, 2.5%, 97.5%) of the coefficients, (k, 3)
+    annual: dict | None                   # water-year table: 'year', 'n_days', then name -> (len(probs), n_years)
+    fit: FitResult
+    n_draws: int
+    theta_draws: np.ndarray               # (B, 3) beta, eta, sigma2 of each draw
+    draws: dict | None = field(default=None)   # name -> (n_days, B) float32, if keep_draws
+
+    def band(self, name: str, level: float = 0.9):
+        """(lower, upper) of the central `level` band of a daily quantity."""
+        a = (1 - level) / 2
+        lo, hi = self.probs.index(round(a, 3)), self.probs.index(round(1 - a, 3))
+        return self.bands[name][lo], self.bands[name][hi]
+
+    def table(self) -> str:
+        if self.annual is None:
+            return "no annual table (pass q for loads)"
+        i5, i50, i95 = self.probs.index(0.05), self.probs.index(0.5), self.probs.index(0.95)
+        L = ["water year  days   load median [90% band]            mean conc median [90% band]"]
+        for j, yr in enumerate(self.annual["year"]):
+            ld, mc = self.annual["load"][:, j], self.annual["conc_mean"][:, j]
+            L.append(f"{yr:10d} {self.annual['n_days'][j]:5d}   {ld[i50]:11.4g} [{ld[i5]:.4g}, {ld[i95]:.4g}]"
+                     f"     {mc[i50]:.4g} [{mc[i5]:.4g}, {mc[i95]:.4g}]")
+        return "\n".join(L)
+
+
+def _water_years(day, epoch):
+    d = np.datetime64(epoch, "D") + day.astype("timedelta64[D]")
+    yr = d.astype("datetime64[Y]").astype(int) + 1970
+    mo = d.astype("datetime64[M]").astype(int) % 12 + 1
+    return yr + (mo >= 10)
+
+
+def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = None, B: int = 200, rng=None,
+                    n_harmonics: int = 2, trend: bool = True, slow_cutoff_days: float = 365.25,
+                    theta: str = "posterior", q=None, log_base: float | None = 10.0, load_factor: float = 1.0,
+                    nugget_in_load: bool = False, epoch: str = "1970-01-01", keep_draws: bool = False,
+                    chunk: int = 25, **engine_kw) -> DecompositionBands:
+    """Posterior bands for the daily decomposition (same model and components as `decompose`) and for loads.
+
+    blocks : name -> (n, k) covariates at the sample times (as in `decompose`).
+    daily  : {"day": consecutive integer days covering all sample days, name: (n_days, k) for every block}.
+    q      : optional daily discharge on `daily["day"]` -> daily and water-year loads.
+    log_base : base of the log scale of y (10 for log10 concentrations; None if y is in natural units).
+    theta  : "posterior" (integrate over beta, eta, sigma^2) or "plugin" (fix them at the REML optimum).
+
+    Components (daily): level, seasonal, each block, trend, fractal_slow, fractal_fast, plus "slow" = trend +
+    fractal_slow and "conc" = the latent daily log concentration; with q also "load". Regression components are
+    centred on the sample-time means of their covariates (as in `decompose`); the fractal components are centred on
+    their sample-time means, with the offset moved into level (the 1/f mean is not identifiable apart from it).
+    """
+    rng = np.random.default_rng(rng)
+    if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes"):
+        raise ValueError("decompose_bands supports the power-law noise family only")
+    if daily is None:
+        raise ValueError("daily={'day': ..., block: ...} is required: bands are computed on a daily grid")
+    t = np.asarray(t_days, float)
+    y = np.asarray(y, float)
+    n = t.size
+    blocks = dict(blocks or {})
+    dd = np.asarray(daily["day"]).astype(np.int64)
+    nd = dd.size
+    if np.any(np.diff(dd) != 1):
+        raise ValueError("daily['day'] must be consecutive integer days")
+    pos = np.rint(t).astype(np.int64) - dd[0]
+    if pos.min() < 0 or pos.max() >= nd:
+        raise ValueError("every sample day must lie inside daily['day']")
+
+    # design at the samples (X) and on the daily grid (Xd), same columns
+    cols, dcols, slices = [np.ones((n, 1))], [np.ones((nd, 1))], {}
+    j = 1
+
+    def add(name, M, Md):
+        nonlocal j
+        M = np.atleast_2d(np.asarray(M, float).T).T
+        Md = np.atleast_2d(np.asarray(Md, float).T).T
+        cols.append(M); dcols.append(Md); slices[name] = slice(j, j + M.shape[1]); j += M.shape[1]
+
+    if n_harmonics:
+        add("seasonal", harmonics(t, n_harmonics), harmonics(dd, n_harmonics))
+    for name, M in blocks.items():
+        if name not in daily:
+            raise ValueError(f"daily[{name!r}] missing")
+        add(name, M, daily[name])
+    if trend:
+        add("trend", trend_column(t), (dd - t.mean()) / 365.25)
+    X, Xd = np.column_stack(cols), np.column_stack(dcols)
+    p = X.shape[1]
+    centers = {nm: (X[:, sl].mean(axis=0) if nm != "trend" else np.zeros(sl.stop - sl.start))
+               for nm, sl in slices.items()}
+
+    eng = FractalEngine(t, y, X, None, **engine_kw)
+    fit = eng.fit(False)
+    M = eng.M
+    if nd >= M // 2:
+        raise ValueError(f"daily grid of {nd} d exceeds half the outer scale M={M}")
+    ll, _, _, s2 = eng.loglik_grid(eng._rotate(eng.z[:, None]), False)
+    nb, ne = ll.shape[:2]
+    df = eng.m0
+    if theta == "posterior":
+        w = eng.posterior_weights(ll)[..., 0].ravel()
+        picks = rng.choice(nb * ne, size=B, p=w / w.sum())
+    elif theta == "plugin":
+        picks = np.full(B, fit.bi * ne + fit.ei)
+    else:
+        raise ValueError("theta must be 'posterior' or 'plugin'")
+
+    f = np.fft.rfftfreq(M, d=1.0)
+    slow_mask = (f <= 1.0 / slow_cutoff_days)
+    lag_tt, lag_dt = lag_matrix(t), lag_matrix(dd, t)
+    names = ["level"] + list(slices) + ["fractal_slow", "fractal_fast", "slow", "conc"] + (["load"] if q is not None else [])
+    store = {nm: np.empty((nd, B), np.float32) for nm in names}
+    coefs = np.empty((B, p))
+    thetas = np.empty((B, 3))
+    qd = None if q is None else np.asarray(q, float)
+    lb = None if log_base is None else np.log(log_base)
+
+    col = 0
+    for pk in np.unique(picks):
+        m_all = int(np.sum(picks == pk))
+        bi, ei = divmod(int(pk), ne)
+        beta, sc, eta = eng.betas[bi], eng.sc[bi], eng.etas[ei]
+        s2hat = s2[bi, ei, 0]
+        K = acf_row(beta, M)[lag_tt] / sc
+        cf = cho_factor(K + (eta + 1e-9) * np.eye(n))
+        SiX = cho_solve(cf, X)
+        A = np.linalg.inv(X.T @ SiX)
+        Kd = acf_row(beta, M)[lag_dt] / sc
+        Kds = acf_row_band(beta, 1.0 / slow_cutoff_days, M)[lag_dt] / sc
+
+        def est(Y):
+            b = A @ (SiX.T @ Y)
+            alpha = cho_solve(cf, Y - X @ b)
+            return b, Kd @ alpha, Kds @ alpha
+
+        b0, F0, Fs0 = est(y[:, None])
+        S = np.zeros_like(f)
+        S[1:] = f[1:] ** (-beta)
+        amp = np.sqrt(S / 2.0)
+        done = 0
+        while done < m_all:
+            m = min(chunk, m_all - done)
+            sig2 = np.full(m, s2hat) if theta == "plugin" else df * s2hat / rng.chisquare(df, m)
+            z = (rng.standard_normal((m, f.size)) + 1j * rng.standard_normal((m, f.size))) * amp
+            z[:, 0] = 0.0
+            xf = np.fft.irfft(z, n=M, axis=1) * np.sqrt(M)
+            xs = np.fft.irfft(z * slow_mask, n=M, axis=1) * np.sqrt(M)
+            s0 = rng.integers(0, M - nd, m)
+            idx = s0[:, None] + np.arange(nd)[None, :]
+            scale = np.sqrt(sig2 / sc)[:, None]
+            xf = np.take_along_axis(xf, idx, axis=1) * scale          # (m, nd) truth*: full 1/f on the daily grid
+            xs = np.take_along_axis(xs, idx, axis=1) * scale          # its slow band
+            Ys = xf[:, pos].T + np.sqrt(sig2 * eta)[None, :] * rng.standard_normal((n, m))
+            bs, Fs_, Fss = est(Ys)
+            bdraw = b0 - bs                                           # (p, m)
+            fdraw = F0 - Fs_ + xf.T                                   # (nd, m)
+            fsdraw = Fs0 - Fss + xs.T
+            ffdraw = fdraw - fsdraw
+            ms, mf = fsdraw[pos].mean(axis=0), ffdraw[pos].mean(axis=0)
+            sl_ = slice(col, col + m)
+            level = bdraw[0] + ms + mf
+            for nm, sl in slices.items():
+                level = level + centers[nm] @ bdraw[sl]
+                store[nm][:, sl_] = (Xd[:, sl] - centers[nm]) @ bdraw[sl]
+            store["level"][:, sl_] = level[None, :]
+            store["fractal_slow"][:, sl_] = fsdraw - ms
+            store["fractal_fast"][:, sl_] = ffdraw - mf
+            if "trend" in slices:
+                store["slow"][:, sl_] = store["trend"][:, sl_] + store["fractal_slow"][:, sl_]
+            else:
+                store["slow"][:, sl_] = store["fractal_slow"][:, sl_]
+            conc = Xd @ bdraw + fdraw
+            store["conc"][:, sl_] = conc
+            if qd is not None:
+                cn = np.exp(lb * conc) if lb is not None else conc
+                if nugget_in_load and lb is not None:
+                    cn = cn * np.exp(0.5 * lb ** 2 * sig2 * eta)[None, :]
+                store["load"][:, sl_] = load_factor * qd[:, None] * cn
+            coefs[sl_] = bdraw.T
+            thetas[sl_] = np.column_stack([np.full(m, beta), np.full(m, eta), sig2])
+            col += m
+            done += m
+
+    bands = {nm: _q(v, axis=1) for nm, v in store.items()}
+    mean = {nm: v.mean(axis=1) for nm, v in store.items()}
+    coef = {nm: np.quantile(coefs[:, sl], [0.5, 0.025, 0.975], axis=0).T for nm, sl in slices.items()}
+    annual = None
+    if qd is not None:
+        wy = _water_years(dd, epoch)
+        yrs, cnt = np.unique(wy, return_counts=True)
+        full = [(yv, c) for yv, c in zip(yrs, cnt) if c >= 365]
+        conc_nat = (np.exp(lb * store["conc"]) if lb is not None else store["conc"])
+        ann = {"year": np.array([yv for yv, _ in full]), "n_days": np.array([c for _, c in full]),
+               "load": [], "conc_mean": [], "conc_fw": [], "q_mean": []}
+        for yv, _ in full:
+            s = wy == yv
+            L = store["load"][s].sum(axis=0, dtype=np.float64)
+            ann["load"].append(_q(L))
+            ann["conc_mean"].append(_q(conc_nat[s].mean(axis=0, dtype=np.float64)))
+            ann["conc_fw"].append(_q(L / (load_factor * qd[s].sum())))
+            ann["q_mean"].append(qd[s].mean())
+        for k in ("load", "conc_mean", "conc_fw"):
+            ann[k] = np.array(ann[k]).T if ann[k] else np.zeros((len(PROBS), 0))
+        ann["q_mean"] = np.array(ann["q_mean"])
+        annual = ann
+    return DecompositionBands(dd, PROBS, bands, mean, coef, annual, fit, B, thetas,
+                              store if keep_draws else None)

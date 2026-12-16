@@ -21,6 +21,8 @@ studies/fgta_wq/
 │   ├── b1_change_tests.py         roadmap B1: calibration/power of C–Q drift and dated C–Q step tests
 │   ├── b2_regional_pooling.py     roadmap B2: calibration/power of regional pooling with correlated sites
 │   │                              (set B2_CACHE=DIR to make a run resumable)
+│   ├── c1_bands.py                roadmap C1: coverage of decompose_bands (components, daily conc, loads)
+│   ├── c1_bands_output.txt        (set C1_CACHE=DIR to resume; C1_ORACLE=1 for the true-θ diagnostic)
 │   ├── a2_robust_noise.py         roadmap A2: robust noise family + posterior null; off-family DGPs; oracle check
 │   └── a2_robust_noise_output.txt (set A2_CACHE=DIR to make a run resumable)
 ├── usgs/
@@ -44,7 +46,11 @@ studies/fgta_wq/
 │   ├── a4_compare.py              prep / wrtds / fgta / score stages; held-out skill and trend agreement
 │   ├── a4_output.txt, a4_rows.csv, a4_trend_rows.csv
 │   ├── a4_hybrid.py               WRTDS replica + 1/f, rich fgta mean, ablations (run / ablate / score stages)
-│   └── a4_hybrid_output.txt, a4_hybrid_rows.csv
+│   ├── a4_hybrid_output.txt, a4_hybrid_rows.csv
+│   ├── c1_egret_flux.R            roadmap C1: EGRET WRTDS / WRTDS-K water-year fluxes
+│   ├── c1_loads_usgs.py           roadmap C1: fgta loads with bands vs EGRET (egret / fgta / fgta_plain / score)
+│   ├── c1_plot.py                 figures/c1_loads_*.png
+│   └── c1_loads_output.txt, c1_loads_rows.csv
 └── figures/                       PNGs used in the guide
 ```
 
@@ -68,6 +74,11 @@ python studies/fgta_wq/a4_wrtds/a4_compare.py score WORK > studies/fgta_wq/a4_wr
 python studies/fgta_wq/a4_wrtds/a4_hybrid.py run WORK CACHE_DIR 4
 python studies/fgta_wq/a4_wrtds/a4_hybrid.py ablate WORK CACHE_DIR 4
 python studies/fgta_wq/a4_wrtds/a4_hybrid.py score WORK > studies/fgta_wq/a4_wrtds/a4_hybrid_output.txt
+python studies/fgta_wq/a4_wrtds/c1_loads_usgs.py egret WORK $(which Rscript) 4
+python studies/fgta_wq/a4_wrtds/c1_loads_usgs.py fgta WORK CACHE_DIR 4
+python studies/fgta_wq/a4_wrtds/c1_loads_usgs.py fgta_plain WORK CACHE_DIR 4
+python studies/fgta_wq/a4_wrtds/c1_loads_usgs.py score WORK > studies/fgta_wq/a4_wrtds/c1_loads_output.txt
+python studies/fgta_wq/a4_wrtds/c1_plot.py WORK Potomac_TP Choptank_NO3 Kansas_NO3
 python studies/fgta_wq/usgs/rich_design_usgs.py trends RICH CACHE_DIR
 python studies/fgta_wq/usgs/rich_design_usgs.py placebo RICH CACHE_DIR
 python studies/fgta_wq/usgs/rich_design_usgs.py score RICH > studies/fgta_wq/usgs/rich_design_output.txt

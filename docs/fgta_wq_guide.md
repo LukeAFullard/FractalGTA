@@ -14,6 +14,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Decomposition | `decompose(t, y, {"flow": F, "sponge": S})` | `level + seasonal + flow + sponge + trend + fractal + noise`, at the sample dates and on a daily grid, with variance shares and coefficient SEs. |
 | Human-caused change | `change_tests(t, y, X0, {"upgrade": step_column(t, t0), ...})` | Several **pre-specified** tests at once: steps or ramps at known dates, driver series, changes in the concentration–discharge (C–Q) slope. All calibrated, sharing one engine. See §5. |
 | Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
+| Bands and loads | `decompose_bands(t, y, blocks, daily, q=Q)` | Posterior draws of every daily component, the daily concentration and daily / water-year loads, with pointwise bands. Annual loads agree with WRTDS-K, and their 90% bands cover 0.89–0.90 in simulation. See §4b. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -473,6 +474,118 @@ The sponge columns (S90, S1095) are unchanged.
     the current design.
   - Outputs: `rich_design_output.txt`, `rich_design_rows.csv` and `rich_design_placebo_rows.csv`.
 
+## 4b. Uncertainty bands and loads (roadmap C1)
+
+`decompose_bands(t, y, blocks, daily, q=Q, log_base=10, load_factor=...)` returns **joint posterior draws** of
+everything `decompose` estimates, on a daily grid. From them it gives pointwise bands and water-year totals.
+
+```python
+feats = fw.flow_features(q_day, q_cfs, t, taus=(90.0, 1095.0), rich=True)
+s = (feats["day"] >= day0) & (feats["day"] <= day1)            # daily grid covering the samples
+r = fw.decompose_bands(t, y, {"flow": feats["flow"], "sponge": feats["sponge"]},
+                       {"day": feats["day"][s], "flow": feats["flow_daily"][s], "sponge": feats["sponge_daily"][s]},
+                       B=500, q=q_daily[s], log_base=10.0, load_factor=2.446576)   # mg/L x cfs -> kg/day
+lo, hi = r.band("slow", 0.9)        # trend + slow 1/f, 90% band;  also "conc", "load", "flow", "sponge", ...
+print(r.table())                    # water-year load and mean concentration with 90% bands
+```
+
+**How it works (conditional simulation).** Each of the B draws does four things:
+1. It takes the noise parameters (β, nugget ratio) from the REML grid posterior, and σ² from its posterior.
+2. It simulates a daily 1/f series with exactly the model covariance, plus nugget at the sample days.
+3. It runs the *same* linear estimator (GLS coefficients, kriged daily residual and its slow band) on those fake
+   data.
+4. It adds the difference between the simulated truth and its estimate to the estimate from the real data.
+
+Under the model this is an exact draw of coefficients and daily residual together. Every output is a function of
+the same draws, so the bands are coherent: daily components, the latent daily concentration, trend + slow 1/f,
+daily loads Q × C, and water-year loads and mean concentrations. The grab-scale nugget is treated as measurement
+error and left out of the loads; `nugget_in_load=True` treats it as real within-day variability.
+
+**Coverage in simulation** (`studies/fgta_wq/validation/c1_bands.py`):
+- Each record is 25 years of ~255 monthly grabs, with known daily truth.
+- The share of days, or water years, whose truth lies inside the pointwise 90% band is averaged over 200 records.
+- With B = 200 draws, even a perfectly calibrated band covers only **0.891** on average (finite-draw effect). It is
+  0.896 at B = 500.
+- The three scenarios:
+  - the model's own sponge filters;
+  - a redder 1/f^1.5 residual;
+  - a Gamma-store sponge that the 90 d + 3 yr filters cannot represent (misspecified).
+
+| quantity | sponge exact: posterior | plug-in θ | **true θ (oracle)** | 1/f^1.5: posterior | sponge misspecified: posterior |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| flow component | 0.885 | 0.870 | 0.880 | 0.885 | 0.890 |
+| sponge component | 0.885 | 0.864 | 0.878 | 0.877 | *0.503* |
+| linear trend | 0.910 | 0.855 | 0.875 | *0.845* | 0.895 |
+| slow 1/f (periods > 1 yr) | 0.907 | 0.874 | 0.884 | 0.871 | 0.858 |
+| trend + slow 1/f | 0.887 | 0.866 | 0.887 | 0.879 | *0.702* |
+| latent daily concentration (and daily load) | *0.862* | 0.820 | 0.896 | 0.913 | *0.829* |
+| **water-year load** | **0.894** | 0.852 | 0.892 | **0.892** | **0.888** |
+| **water-year mean concentration** | **0.902** | 0.855 | 0.891 | **0.886** | **0.899** |
+
+- **The machinery is exact.** With the true noise parameters, every quantity covers 0.875–0.896 (plus 0.91 at
+  1/f^1.5), which is the nominal level for B = 200. The oracle column for the other scenarios is in
+  `c1_bands_output.txt`.
+- **Integrating over the noise parameters is necessary.** Fixing them at the REML optimum (plug-in) under-covers
+  everything by 3–5 points. The default `theta="posterior"` recovers most of that.
+- **Water-year loads and mean concentrations are calibrated in every scenario** (0.886–0.902), including the
+  misspecified sponge. These are the headline numbers for load reporting.
+- **Daily latent concentration is the weakest:** 0.83–0.86 with a 1/f^1 residual. Separating the nugget from
+  fast 1/f variation is hard with monthly grabs, and the true-θ band reaches 0.896. Read daily bands as slightly
+  optimistic, and annual ones as reliable.
+- **The trend band is a Bayesian interval, not the calibrated test.** It under-covers at 1/f^1.5 (0.845). Use
+  `signal_test`'s bootstrap-t CI for trend inference (§3.2) and the bands for display.
+- **Component bands need a correct sponge form.** If the true catchment memory is not spanned by the filters, the
+  sponge and slow-component bands miss (0.50 and 0.70), because part of the true sponge is absorbed into the slow
+  1/f part. Loads and concentrations are unaffected. This is the §2 caveat that slow components trade variance,
+  now quantified.
+
+**Real rivers: loads against EGRET** (`studies/fgta_wq/a4_wrtds/c1_loads_usgs.py`):
+- 59 series (NO3, NH4, TP, SRP, SSC, DOC at 10 sites), 1,702 water years.
+- fgta uses the rich flow terms plus the sponge, B = 200. It is compared with EGRET's WRTDS and WRTDS-K annual
+  fluxes, full-record fits by `c1_egret_flux.R`.
+
+| species | series | total flux fgta / WRTDS | fgta / WRTDS-K | log-flux correlation with WRTDS-K | WRTDS-K inside fgta 90% band | fgta 90% band width |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| DOC | 10 | 0.97 | 0.99 | 0.98 | 82% | ±7% |
+| NH4 | 9 | 0.92 | 0.97 | 0.99 | 96% | ±19% |
+| NO3 | 10 | 1.07 | 1.03 | 1.00 | 89% | ±11% |
+| SRP | 10 | 0.95 | 0.97 | 0.99 | 94% | ±15% |
+| SSC | 10 | 0.86 | 0.97 | 0.98 | 90% | ±22% |
+| TP | 10 | 0.87 | 0.94 | 0.98 | 82% | ±13% |
+| **all** | 59 | 0.94 | **0.98** | **0.99** | **89%** | ±15% |
+
+(Medians over series. "Width" is half of (95th − 5th percentile) / median of the water-year flux.)
+
+- **fgta loads agree with WRTDS-K**, the USGS method for annual loads:
+  - the median series total is within 2%;
+  - year-to-year log fluxes correlate 0.99;
+  - WRTDS-K's annual flux falls inside the fgta 90% band in 89% of series-years.
+- WRTDS without kriging runs 6% higher, and higher still for TP and SSC (13–14%); its fluxes fall inside the band in
+  only 64% of years. The kriged residual matters for loads as it did for prediction (§4a).
+- **The bands are informative.**
+  - The median band is ±15% of the annual flux. The narrowest series are about ±5% (DOC), and the widest tenth are
+    ±30% or more.
+  - Kansas NO3 is ±100%: monthly grabs on a flashy prairie river cannot pin down daily nitrate, and its total flux
+    is 37% above WRTDS-K.
+  - WRTDS and WRTDS-K give no comparable annual interval out of the box.
+- **Design sensitivity is a separate check.** Swapping the rich flow terms for plain log Q + (log Q)² changes the
+  total flux by a median of −0.7%, but by more than 10% in 6 of 59 series and by more than 20% in 4. Kansas NO3 and
+  James TP are among them.
+  - High-flow days dominate loads and few grabs sample them, so the shape of the C–Q curve at extremes is uncertain.
+    That model-structure uncertainty is not inside the bands.
+  - Report loads from the rich design, and flag series where the plain design moves the total by more than the band.
+- Figures: `figures/c1_loads_Potomac_TP.png`, `c1_loads_Choptank_NO3.png` and `c1_loads_Kansas_NO3.png`. Each shows
+  the daily concentration band over the last 3 years, trend + slow 1/f with its band, and water-year flux against
+  WRTDS and WRTDS-K.
+- Outputs: `c1_loads_output.txt` and `c1_loads_rows.csv`. Reproduce in this order:
+  1. `c1_loads_usgs.py egret` (R with EGRET; about 1 min per series);
+  2. `fgta` (about 30 s per series at B = 200);
+  3. `fgta_plain`;
+  4. `score`;
+  5. `c1_plot.py`.
+
+![Potomac TP: bands and loads](../studies/fgta_wq/figures/c1_loads_Potomac_TP.png)
+
 ## 5. Testing a pre-specified change (roadmap B1)
 
 Under 1/f noise a generic trend competes with the river's own slow wander. A change whose **shape and date are
@@ -697,6 +810,8 @@ test is the one whose null holds (regional mean zero).
    decomposition and the sponge-normalised trend. It is the best held-out predictor in most series (§4a.1),
    placebo-calibrated (5.0%), and the trends match the current design (§4a.2). Do not bolt the WRTDS surface onto
    the 1/f model: it adds nothing for whole missing years.
+9. **Annual loads with bands** from `decompose_bands` (§4b), reported with a plain-vs-rich design-sensitivity
+   check. Use B ≥ 500 for published bands.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in
