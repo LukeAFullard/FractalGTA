@@ -1,4 +1,4 @@
-# Minimum detectable trends and equivalence, 77 USGS series 1995-2025 (fgta_wq.signal_test, B = 499); % per decade for log10 species, mg/L per decade for DO; alpha 0.05
+# Minimum detectable trends and equivalence, 77 USGS series 1995-2025 (fgta_wq.signal_test, B = 499); % per decade for log10 species, mg/L per decade for DO; alpha 0.05 unless stated
 
 ## flow-adjusted trend
    margin small (+-10%/decade, DO +-0.1 mg/L/decade): detected 11, no trend larger than the margin (equivalence) 0, inconclusive 66; median power against a trend of that size 0.11
@@ -13,6 +13,10 @@
    DO        10       0.437 mg/L  0.227-1.86     0.312              0.356    0     0     4
    DOC       10        42.5%   5.41-252       28.3               34.3    1     0     2
    TURB       8          90%   36.2-565         57               54.5    1     0     0
+   at alpha 0.10:
+     margin small: detected 15, equivalence 5, inconclusive 57; median power 0.18
+     margin moderate: detected 15, equivalence 30, inconclusive 32; median power 0.50
+     MDT80 (log10 species): median +40%/decade (10-90%: 19-95)
 
 ## sponge-normalised trend
    margin small (+-10%/decade, DO +-0.1 mg/L/decade): detected 15, no trend larger than the margin (equivalence) 4, inconclusive 58; median power against a trend of that size 0.15
@@ -27,4 +31,8 @@
    DO        10        0.43 mg/L  0.195-1.9      0.295              0.375    0     0     4
    DOC       10        18.8%   5.96-237       12.4                 17    1     2     7
    TURB       8        48.9%     39-329       29.8               32.6    2     0     1
+   at alpha 0.10:
+     margin small: detected 23, equivalence 8, inconclusive 46; median power 0.25
+     margin moderate: detected 23, equivalence 37, inconclusive 17; median power 0.73
+     MDT80 (log10 species): median +28%/decade (10-90%: 16-71)
    series shown to have no trend larger than +-10%/decade (DO +-0.1 mg/L): Susquehanna SSC, Rappahannock DOC, Pamunkey DOC, Mattaponi TP

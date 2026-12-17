@@ -9,6 +9,8 @@ For each series and two trend models (flow-adjusted: season + same-day flow; spo
   max_consistent                          the largest |trend| inside the 95% CI
   category at margin m                    "detected" (p_boot < 0.05), "equivalent" (90% CI inside +-m: TOST at 5%,
                                           "no trend larger than m"), else "inconclusive"
+Everything is also given at alpha = 0.10 (columns ending _a10: detection at p < 0.10, MDT at that level, equivalence
+from the 80% interval), a level often used for water-quality trend reporting. Same replicates, so no extra cost.
 Units: % per decade for log10 species (margins +-10% and +-25% per decade, symmetric in log: +10% / -9.1%), mg/L per
 decade for DO (margins +-0.1 and +-0.25 mg/L per decade).
 
@@ -67,14 +69,15 @@ def run_series(args):
         d = lambda b: to_disp(b, use_log)
         row.update({f"{name}_slope": d(r.estimate), f"{name}_lo": d(lo), f"{name}_hi": d(hi), f"{name}_p": r.p_boot,
                     f"{name}_mdt80": d(r.mdt(0.8)), f"{name}_mdt80_down": d(-r.mdt(0.8)),
-                    f"{name}_mdt50": d(r.mdt(0.5)),
+                    f"{name}_mdt50": d(r.mdt(0.5)), f"{name}_mdt80_a10": d(r.mdt(0.8, alpha=0.10)),
                     f"{name}_max_consistent": max(abs(d(lo)), abs(d(hi))),
                     f"{name}_beta": r.fit_h1.beta})
         for m in MARGINS:
             mc = margin_coef(m, use_log)
-            cat = "detected" if r.p_boot < 0.05 else ("equivalent" if r.equivalence(mc) else "inconclusive")
-            row[f"{name}_cat_{m}"] = cat
-            row[f"{name}_power_{m}"] = r.power(mc)        # power against a trend of the margin's size
+            for a, suf in ((0.05, ""), (0.10, "_a10")):
+                cat = "detected" if r.p_boot < a else ("equivalent" if r.equivalence(mc, a) else "inconclusive")
+                row[f"{name}_cat_{m}{suf}"] = cat
+                row[f"{name}_power_{m}{suf}"] = r.power(mc, a)   # power against a trend of the margin's size
     pd.DataFrame([row]).to_csv(f, index=False)
     return row
 
@@ -91,7 +94,7 @@ if __name__ == "__main__":
 
     lg = d[d.log10.astype(bool)]
     print(f"# Minimum detectable trends and equivalence, {len(d)} USGS series 1995-2025 (fgta_wq.signal_test, "
-          f"B = {B}); % per decade for log10 species, mg/L per decade for DO; alpha 0.05")
+          f"B = {B}); % per decade for log10 species, mg/L per decade for DO; alpha 0.05 unless stated")
     for name, lab in (("flow", "flow-adjusted"), ("sponge", "sponge-normalised")):
         print(f"\n## {lab} trend")
         for m, (pct, mgl) in MARGINS.items():
@@ -111,6 +114,13 @@ if __name__ == "__main__":
                   f"{s[f'{name}_mdt80'].min():6.3g}-{s[f'{name}_mdt80'].max():<6.3g} {s[f'{name}_mdt50'].median():7.3g}"
                   f" {s[f'{name}_max_consistent'].median():18.3g} {(s[f'{name}_cat_small'] == 'detected').sum():4d}"
                   f" {(s[f'{name}_cat_small'] == 'equivalent').sum():5d} {(s[f'{name}_cat_moderate'] == 'equivalent').sum():5d}")
+        print("   at alpha 0.10:")
+        for m, (pct, mgl) in MARGINS.items():
+            c = d[f"{name}_cat_{m}_a10"].value_counts()
+            print(f"     margin {m}: detected {c.get('detected', 0)}, equivalence {c.get('equivalent', 0)}, "
+                  f"inconclusive {c.get('inconclusive', 0)}; median power {d[f'{name}_power_{m}_a10'].median():.2f}")
+        print(f"     MDT80 (log10 species): median +{lg[f'{name}_mdt80_a10'].median():.0f}%/decade "
+              f"(10-90%: {lg[f'{name}_mdt80_a10'].quantile(0.1):.0f}-{lg[f'{name}_mdt80_a10'].quantile(0.9):.0f})")
         eq = d[d[f"{name}_cat_small"] == "equivalent"]
         if len(eq):
             print("   series shown to have no trend larger than +-10%/decade (DO +-0.1 mg/L): "

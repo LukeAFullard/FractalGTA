@@ -844,6 +844,22 @@ MDT80 by species (sponge-normalised; median, and range over sites):
   series can rule out ±25% per decade.
 - The MDT grows with β (r = 0.48 across series) and is largest where records are short or sparse (Kansas NO3 and
   SRP, about 265 samples; Patuxent turbidity, 191) or very persistent (Potomac DOC, β ≈ 1.7).
+- **At α = 0.10**, a level often used for water-quality trend reporting, every function takes `alpha=0.10`
+  (`mdt(0.8, alpha=0.10)`, `equivalence(m, alpha=0.10)` from the 80% interval, `statement(..., alpha=0.10)`). The
+  test holds that level on real rivers: the A1 placebo tests reject 9.6% of the time at 0.10 (95% CI 7.8–11.7%,
+  clustered by series), against 14.1% for CAR(1), 18.1% for the WRTDS-style block bootstrap and 23.8% for OLS.
+  On the 77 series (sponge-normalised; `_a10` columns in `mdt_usgs_rows.csv`):
+
+  | | α = 0.05 | α = 0.10 |
+  | :--- | :---: | :---: |
+  | MDT80, median (10–90%) | +34% per decade (18–88) | +28% per decade (16–71) |
+  | trend detected | 15 | 23 |
+  | no trend larger than ±25% per decade shown | 31 | 37 |
+  | no trend larger than ±10% per decade shown | 4 | 8 |
+  | inconclusive at ±25% per decade | 31 | 17 |
+
+  The price is a doubled false-positive rate: about 8 of the 77 series would show a "trend" at 0.10 even if no
+  river changed. Choose the level before looking, and report it.
 - **What to report per series:** the slope and 95% CI, p_boot, the MDT80, and the three-way category at a stated
   margin. Pooling sites (§5a) or pre-specifying the change (§5) is the way to get below these MDTs.
 - Output: `mdt_usgs_output.txt`. Per-series rows in `mdt_usgs_rows.csv`: for each design, slope, CI, p, MDT80
