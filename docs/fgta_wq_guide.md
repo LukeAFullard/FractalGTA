@@ -17,6 +17,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
 | Bands and loads | `decompose_bands(t, y, blocks, daily, q=Q)` | Posterior draws of every daily component, the daily concentration and daily / water-year loads, with pointwise bands. Annual loads agree with WRTDS-K, and their 90% bands cover 0.89–0.90 in simulation. See §4b. |
 | Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). `fn_window=7` uses a moving flow window and splits the change into C–Q and flow-regime parts. See §4c. |
+| What could be detected | `r.mdt(0.8)`, `r.power(θ)`, `r.equivalence(m)`, `r.statement(margin=m)` on any `signal_test` result | Minimum detectable trend, power curve and a TOST "no change larger than m" statement, from the test's own replicates (no extra cost). Right on average in simulation. See §4d. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -747,6 +748,107 @@ or drier by 0.8 sd of log Q over the 25-yr record. Window 15 yr; 200 records per
     unresolved.
 - Outputs: `c1_gfn_output.txt` and `c1_gfn_rows.csv`.
 
+## 4d. What could each record have detected? Minimum detectable trend and equivalence (roadmap C3)
+
+"No significant trend" is not "no trend". Under 1/f noise a 25-year monthly record often cannot detect even a
+large change, and the result should say so. Every `signal_test` result now carries its own power curve:
+
+```python
+r = fw.signal_test(t, y, X0, tr, B=499)
+r.mdt(0.8)                      # minimum detectable trend: smallest |slope| detected with 80% power at alpha 0.05
+r.power(0.01)                   # power against a slope of 0.01 per yr (scalar or array)
+r.ci(0.90)                      # bootstrap-t interval at any level
+m = np.log10(1.25) / 10         # +-25% per decade, in log10 per yr
+r.equivalence(m)                # True if the change is shown to lie inside +-m (TOST at 5%)
+print(r.statement(margin=m, scale=fw.pct_per_decade, units="% per decade"))
+# e.g. "inconclusive: changes from -18 to +31 % per decade are consistent with the data;
+#       detectable with 80% power: -26 / +35 % per decade"
+```
+
+How it works:
+- The refit on every bootstrap replicate keeps the trend column in the REML model. Adding a trend θ to a record
+  therefore shifts its estimate by exactly θ and changes nothing else: the SE, the β posterior and the bootstrap
+  critical value are unchanged (checked to 1e-13).
+- Each of the B null replicates thus also says whether the test would have rejected had the true slope been θ:
+  |t* + θ/SE*| > c. `power(θ)` is the share that would; `mdt(power)` inverts it. No extra simulation is needed.
+- `equivalence(m)` is the two-one-sided-tests (TOST) statement: the 90% bootstrap-t interval lies inside ±m.
+  `statement` gives one of three categories:
+  - **detected** (p_boot < 0.05);
+  - **no trend larger than m** (equivalence shown);
+  - **inconclusive**, with the largest change consistent with the data and the MDT.
+- The margin m is a policy choice (what size of change matters). State it before looking at the results.
+
+**Does the MDT a record reports match the power the test really has?** (`validation/c3_mdt.py`; 300 null records
+per scenario, B = 199; sizes are linear trends in SD of y over the record, as in §3.2.) The same invariance gives
+exact ground truth: for each null record, the actual test outcome had it carried any trend θ. Averaged over
+records, that is the test's true power curve.
+
+| scenario | true MDT80 | record's own MDT80: median [10%, 90%] | mean predicted power where the true power is 0.2 / 0.5 / 0.8 | false equivalence claims at the margin | power at 1 SD |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| β 0.5 | 1.05 | 0.92 [0.61, 1.78] | 0.19 / 0.51 / 0.78 | 6.7% | 79% |
+| β 1.0 | 2.85 | 2.79 [2.10, 4.77] | 0.24 / 0.52 / 0.77 | 3.0% | 16% |
+| β 1.5 | 4.90 | 4.99 [3.22, 7.88] | 0.30 / 0.59 / 0.76 | 6.7% | 9% |
+| β 1.0, first 10 yr only | 3.60 | 3.39 [1.92, 6.09] | 0.32 / 0.56 / 0.77 | 5.3% | 12% |
+| heavy-tailed nugget | 2.90 | 2.80 [2.05, 4.87] | 0.22 / 0.53 / 0.77 | 5.0% | 17% |
+| storage-moderate catchment | 3.35 | 2.93 [2.01, 5.36] | 0.24 / 0.55 / 0.80 | 6.3% | 15% |
+| two-pool OU (misspecified) | 3.20 | 3.30 [2.47, 4.73] | 0.24 / 0.58 / 0.75 | 8.7% | 15% |
+
+"False equivalence claims" counts records with a true trend of exactly ±m (m = the true MDT80) that claim "no
+trend larger than m". This is the TOST error rate, nominally ≤ 5%; the larger of the two directions is shown.
+
+- **The MDT is right on average.** The median per-record MDT80 is within 13% of the true value in every scenario,
+  including the misspecified ones. Mean predicted power matches true power within 0.05 at 80% (0.75–0.80) and
+  within 0.09 at 50% (0.51–0.59). It over-predicts somewhat at low power (0.19–0.32 where the truth is 0.20).
+- **A single record's MDT is uncertain:** the 10–90% range is roughly ×0.55 to ×1.7 of the truth. It inherits the
+  uncertainty of β. Report it rounded, as an order of magnitude ("about ±35% per decade"), not to two digits.
+- Drawing the replicates' noise from the β posterior instead of the REML point did not help (mean predicted power
+  0.71–0.81 at true 0.8), so `power` and `mdt` use the test's own replicates.
+- **Equivalence claims are close to calibrated:** 3.0–6.7% false claims at the margin on model-consistent noise.
+  They reach 8.7% under the misspecified two-pool OU noise. For a strict claim, use `equivalence(m, alpha=0.025)`.
+- **What the numbers mean:** at β ≈ 1, a 25-year monthly record detects a linear change of about 3 SD of y from
+  start to end with 80% power, and a 1-SD change only 16% of the time. A 10-year record needs a similar change in
+  SD units, but its SD covers far less of the slow wander, so that is a much steeper trend per year.
+
+**The 77 USGS series** (`studies/fgta_wq/usgs/mdt_usgs.py`, B = 499; % per decade for log10 species, mg/L per
+decade for DO). Detected trends match the main table (p-values correlate at r = 0.995; three series move across
+0.05).
+
+| | flow-adjusted | sponge-normalised |
+| :--- | :---: | :---: |
+| MDT80, median over the log10 series (10–90%) | +48% per decade (22–117) | **+34% per decade (18–88)** |
+| MDT50, median | +31% | +23% |
+| trend detected (p < 0.05) | 11 | 15 |
+| no trend larger than ±25% per decade shown (DO ±0.25 mg/L) | 21 | **31** |
+| no trend larger than ±10% per decade shown (DO ±0.1 mg/L) | 0 | 4 |
+| inconclusive at ±25% per decade | 45 | 31 |
+| median power against ±25% per decade | 0.38 | 0.60 |
+
+MDT80 by species (sponge-normalised; median, and range over sites):
+
+| species | MDT80 | range | shown < ±25%/decade | shown < ±10%/decade |
+| :--- | :---: | :---: | :---: | :---: |
+| TP | 22% | 13–29% | 7/10 | 1 (Mattaponi) |
+| DOC | 19% | 6–237% | 7/10 | 2 (Rappahannock, Pamunkey) |
+| NH4 | 33% | 21–47% | 4/9 | 0 |
+| SSC | 33% | 18–79% | 3/10 | 1 (Susquehanna) |
+| NO3 | 37% | 19–243% | 3/10 | 0 |
+| TURB | 49% | 39–329% | 1/8 | 0 |
+| SRP | 59% | 30–101% | 2/10 | 0 |
+| DO | 0.43 mg/L | 0.20–1.9 mg/L | 4/10 | 0 |
+
+- **Most "no trend" results are weak statements.** A typical 30-year record of these rivers can reliably detect
+  only a change of about ±35% per decade (sponge-normalised), or ±50% flow-adjusted. Only 4 of 77 series can rule
+  out a change of ±10% per decade.
+- **The sponge buys detectability.** The median MDT80 falls from 48% to 34% per decade, and more for the
+  constituents whose SEs it cuts (§4): TP 35% → 22%, DOC 43% → 19%, SSC 64% → 33%, turbidity 90% → 49%. Ten more
+  series can rule out ±25% per decade.
+- The MDT grows with β (r = 0.48 across series) and is largest where records are short or sparse (Kansas NO3 and
+  SRP, about 265 samples; Patuxent turbidity, 191) or very persistent (Potomac DOC, β ≈ 1.7).
+- **What to report per series:** the slope and 95% CI, p_boot, the MDT80, and the three-way category at a stated
+  margin. Pooling sites (§5a) or pre-specifying the change (§5) is the way to get below these MDTs.
+- Output: `mdt_usgs_output.txt`. Per-series rows in `mdt_usgs_rows.csv`: for each design, slope, CI, p, MDT80
+  (up and down), MDT50, largest consistent change, β, and category and power at each margin.
+
 ## 5. Testing a pre-specified change (roadmap B1)
 
 Under 1/f noise a generic trend competes with the river's own slow wander. A change whose **shape and date are
@@ -1114,6 +1216,9 @@ dated only between about mid-1999 and mid-2020.
    without a trend column in X0. Calibrated (2.0–6.3%), but weak at β ≈ 1 (a 1-SD step is found 11% of the time,
    against 67% with the date known). Check every hit against reporting-limit and method changes, then test a
    documented date with §5.
+12. **Report the minimum detectable trend and an equivalence category with every trend** (`mdt`, `statement`,
+   §4d), so that "no significant trend" is read correctly. On these rivers it usually means "smaller than about
+   ±35% per decade"; only 4 of 77 series rule out ±10%.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

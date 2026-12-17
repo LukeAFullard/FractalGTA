@@ -19,13 +19,13 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | `fgta_scaling.estimate_reml_bochner_gp` | 1 | The best estimator at β ≈ 0.5–0.75 (RMSE 0.11–0.16). Biased +0.25 to +0.48 at β ≤ 0.25 and poor with large nuggets, so second overall (A3). Its value is as a cross-check, and for bilinear-break testing and its robust (Student-t) mode. Its Beta(1.2, 3) nugget prior is what fixed `fgta_wq`'s bias |
 | `fgta_wq.changes` (`change_tests`, steps, ramps, drivers, C–Q changes) | 2 | Roadmap B1. Pre-specified change tests, all calibrated (3–7% under null). A known-date step is about 3.5–4× more detectable than a linear trend. The drift-protected C–Q test stops gradual drift being attributed to a date (18% → 4.3%) |
 | QA-replicate nugget anchor (`nugget_prior=`) | 1 | The biggest single gain in β accuracy: persistent-zone RMSE 0.14–0.19 instead of 0.18–0.26. 27 of 77 USGS series have replicates |
-| `src/fgta_wq/trend.py`, `signal_test` | 2 | Near nominal across fractal, storage-driven and heavy-tailed noise: 4–8% false positives (9% under 2-OU), CI coverage 89–95%. Every standard test gives 12–86% on the same data (§2.1). Fast enough for a 77-series study. Accepts any single test column: trend, known-date step, driver, C–Q interaction |
+| `src/fgta_wq/trend.py`, `signal_test` | 2 | Near nominal across fractal, storage-driven and heavy-tailed noise: 4–8% false positives (9% under 2-OU), CI coverage 89–95%. Every standard test gives 12–86% on the same data (§2.1). Fast enough for a 77-series study. Accepts any single test column: trend, known-date step, driver, C–Q interaction. Each result also gives its minimum detectable trend, power curve and an equivalence statement at no extra cost (C3, guide §4d) |
 | `fgta_stage1` frequentist Case A/B | 2 | An independent implementation with a different covariance (decoupled-roughness intrinsic variogram), and equally well calibrated: 2–8% false positives (10.5% under 2-OU), with similar power (18–21% vs 17%). Keep it as the reference cross-check, and as the Bayesian (credible-interval / Bayes-factor) route; its Case B unknown-date test is now matched by the much faster `fgta_wq.step_scan` (B3). Not the primary engine: about 4 s per fit, so a full bootstrap takes minutes to hours per series, and its β is unreliable at β ≈ 0.5 (RMSE 0.74) |
 | `src/fgta_wq/decompose.py` | 3 | Additive, sums exactly, daily reconstruction. Same-day flow R² 0.99 and sponge 0.86–0.98 in simulation. Slow and fast 1/f parts separated |
 | `src/fgta_wq/design.py` (`flow_features`) | 2, 3 | Causal storage filters with a burn-in check. On real rivers the sponge cuts trend SEs by 35–47% for DOC, TP, SSC and turbidity |
 | Same-day flow always in the mean model when storm grabs are present | 1, 2 | 45% of USGS grabs are storm-targeted. With Q in the model, β on all grabs equals β on routine grabs (median difference −0.01) |
 | `review/` (T1–T7) | — | Independent record of what the v5 claims did and did not reproduce. Keep as the audit trail |
-| `tests/` (42 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
+| `tests/` (43 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
 
 ### Needs more work
 
@@ -173,8 +173,11 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
    simulation) and fast. Not knowing the date costs most of the power at β ≈ 1 (a 1-SD step: 11% against 67%).
    On 77 USGS series, 9 show an abrupt change (3.9 expected by chance), 6 beyond a linear trend (not above
    chance). Abrupt changes are rare in these rivers; most change is gradual.
-8. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
-   "no significant trend" is never read as "no change".
+8. **Equivalence reporting: done (roadmap C3),** guide §4d. Every `signal_test` result now gives its minimum
+   detectable trend, power curve and a TOST "no change larger than m" statement from its own replicates, correct
+   on average in simulation. On the 77 USGS series the typical MDT80 is about ±35% per decade (sponge-normalised),
+   and only 4 series rule out ±10% per decade. "No significant trend" can now be reported as what it is: usually
+   "smaller than about ±35% per decade", rarely "no change".
 
 ## 4. Is this cutting edge, and is it a more reliable way to report trends?
 

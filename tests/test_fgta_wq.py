@@ -255,3 +255,33 @@ def test_step_scan_matches_signal_test_and_finds_large_step():
     assert r.p_boot < 0.05 and r.prev_day < t_true + 60 and r.day > t_true - 60
     assert r.size_ci[0] < 3.0 < r.size_ci[1] and r.day_ci[0] <= r.day <= r.day_ci[1]
     assert r.t_profile.shape == r.candidates.shape and "step of" in r.summary()
+
+
+def test_power_mdt_and_equivalence_from_null_replicates():
+    from fgta_wq import signal_test
+    from fgta_wq.design import trend_column
+    t, y = _series(n_years=15, beta=0.8, seed=31)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    x1 = trend_column(t)
+    kw = dict(betas=np.arange(0.2, 1.61, 0.2))
+    r = signal_test(t, y, X0, x1, B=199, rng=3, **kw)
+    d = r.mdt(0.8)
+    # exact shift invariance: a record with trend d has estimate + d and the same SE and null replicates
+    r2 = signal_test(t, y + d * x1, X0, x1, B=199, rng=3, **kw)
+    assert abs(r2.estimate - r.estimate - d) < 1e-10 and abs(r2.se - r.se) < 1e-10
+    assert np.allclose(r2.t_null, r.t_null, atol=1e-9)
+    # power curve: low at 0, >= 0.8 at the MDT, < 0.8 just below it, monotone beyond
+    assert r.power(0.0) <= 0.10
+    assert r.power(d) >= 0.8 and r.power(0.97 * r.mdt(0.8, direction="up")) < 0.8
+    assert r.mdt(0.5) < d
+    pw = r.power(np.linspace(d, 3 * d, 5))
+    assert np.all(np.diff(pw) >= 0)
+    # intervals and equivalence
+    lo, hi = r.ci(0.95)
+    assert np.isclose(lo, r.ci95[0]) and np.isclose(hi, r.ci95[1])
+    l9, h9 = r.ci(0.90)
+    assert lo < l9 < h9 < hi
+    big = 2 * max(abs(l9), abs(h9))
+    assert r.equivalence(big) and not r.equivalence(0.5 * min(abs(l9), abs(h9)))
+    assert "no change larger" in r.statement(margin=big) or r.p_boot <= 0.05
+    assert "change detected" in r2.statement() if r2.p_boot <= 0.05 else "inconclusive" in r2.statement()

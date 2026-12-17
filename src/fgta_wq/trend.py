@@ -5,6 +5,13 @@ Why a bootstrap: the plug-in GLS t test treats the estimated (beta, eta) as know
 persistence beta-hat is uncertain (SD ~0.25 at beta = 1 for 25 yr of monthly data) and the
 plug-in test over-rejects (7-11% at nominal 5% in our checks). Re-estimating (beta, eta) on every
 bootstrap replicate carries that uncertainty into the p-value and the confidence interval.
+
+Power and minimum detectable change (roadmap C3). The refit on every replicate keeps the tested column x1 in the
+REML model, so adding theta * x1 to a record leaves the (beta, eta) posterior and the SE unchanged and shifts the
+estimate by exactly theta. Each null replicate therefore also answers "would this test have rejected had the
+true coefficient been theta?": t(theta) = t_null + theta / se_null, judged against the same bootstrap critical value.
+`SignalTest.power(theta)` averages that over the replicates, and `mdt(power)` inverts it, with no extra simulation.
+`equivalence(margin)` is the two-one-sided-tests (TOST) statement from the bootstrap-t interval.
 """
 
 from __future__ import annotations
@@ -41,6 +48,82 @@ class SignalTest:
     fit_h1: FitResult
     fit_h0: FitResult
     B: int
+    t_null: np.ndarray | None = None      # t of the B null replicates
+    se_null: np.ndarray | None = None     # their SEs
+    tstar: np.ndarray | None = None       # studentised interval replicates (est* - est) / se*
+
+    # ------------------------------------------------------------------ power / detectable change (C3)
+    def critical(self, alpha: float = 0.05) -> float:
+        """|t| above which p_boot <= alpha (the bootstrap critical value of the two-sided test)."""
+        a = np.sort(np.abs(self.t_null))[::-1]
+        k = int(np.floor(alpha * (a.size + 1) - 1))          # p_boot <= alpha  <=>  #{|t*| >= |t|} <= k
+        return float(a[k]) if k >= 0 else np.inf
+
+    def power(self, theta, alpha: float = 0.05):
+        """Probability that the test rejects at level alpha if the true coefficient were theta (scalar or array),
+        under the noise model of the null replicates."""
+        if self.t_null is None:
+            raise ValueError("no null replicates stored")
+        c = self.critical(alpha)
+        th = np.atleast_1d(np.asarray(theta, float))
+        tt = self.t_null[None, :] + th[:, None] / self.se_null[None, :]
+        pw = np.mean(np.abs(tt) > c, axis=1)
+        return float(pw[0]) if np.ndim(theta) == 0 else pw
+
+    def mdt(self, power: float = 0.8, alpha: float = 0.05, direction: str = "both") -> float:
+        """Minimum detectable change: the smallest |theta| (in units of the coefficient, e.g. per year for a trend
+        column) that this record's test would detect with the given power. direction "up", "down" or "both" (the
+        larger of the two, which are nearly equal)."""
+        if self.t_null is None:
+            raise ValueError("no null replicates stored")
+        c = self.critical(alpha)
+        if not np.isfinite(c):
+            return np.inf
+
+        def one(sign):
+            # replicate j rejects once sign * theta > u_j (the "far" branch). The near branch (replicates already past
+            # -c, about alpha/2 of them) only adds power at small theta, so the MDT is the power-quantile of u_j.
+            u = np.sort(self.se_null * (c - sign * self.t_null))
+            k = int(np.ceil(power * u.size)) - 1
+            return float(np.nextafter(max(u[k], 0.0), np.inf))     # just past the k-th threshold
+
+        if direction == "up":
+            return one(1.0)
+        if direction == "down":
+            return one(-1.0)
+        return max(one(1.0), one(-1.0))
+
+    def ci(self, level: float = 0.95) -> tuple:
+        """Bootstrap-t interval at any level (needs ci=True in signal_test)."""
+        if self.tstar is None:
+            raise ValueError("signal_test was run with ci=False")
+        a = (1 - level) / 2
+        q_lo, q_hi = np.quantile(self.tstar, [a, 1 - a])
+        return (self.estimate - q_hi * self.se, self.estimate - q_lo * self.se)
+
+    def equivalence(self, margin: float, alpha: float = 0.05) -> bool:
+        """TOST: True if the change is shown to lie inside (-margin, +margin) at level alpha, i.e. the
+        (1 - 2 alpha) bootstrap-t interval lies inside the margin."""
+        lo, hi = self.ci(1 - 2 * alpha)
+        return bool(-margin < lo and hi < margin)
+
+    def statement(self, margin: float | None = None, alpha: float = 0.05, power: float = 0.8,
+                  scale=lambda v: v, units: str = "per yr") -> str:
+        """One-line reporting category: 'change detected', 'no change larger than the margin' (equivalence), or
+        'inconclusive', with the largest change consistent with the data and the minimum detectable change.
+        scale converts the coefficient for display (e.g. lambda b: pct_per_decade(b) with units='% per decade')."""
+        lo, hi = self.ci(1 - alpha)
+        f = lambda v: f"{scale(v):+.3g}"
+        d = self.mdt(power, alpha)
+        mdt_txt = f"detectable with {power:.0%} power: {f(-d)} / {f(d)} {units}"
+        if self.p_boot <= alpha:
+            return (f"change detected: {f(self.estimate)} {units} ({1 - alpha:.0%} CI {f(lo)} to {f(hi)}); "
+                    f"{mdt_txt}")
+        if margin is not None and self.equivalence(margin, alpha):
+            return (f"no change larger than {f(-margin)} / {f(margin)} {units} (equivalence, TOST at {alpha:g}); "
+                    f"estimate {f(self.estimate)}")
+        return (f"inconclusive: changes from {f(lo)} to {f(hi)} {units} are consistent with the data; "
+                f"{mdt_txt}")
 
     def summary(self, units: str = "per yr") -> str:
         lo, hi = self.ci95
@@ -75,7 +158,8 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     else:
         fn = f1 if null == "h1" else f0
         Z0 = eng.simulate_contrasts(fn.bi, fn.eta, fn.sigma2, None, B, rng)
-    tb = eng.refit_tstats(Z0, stat=stat)[:, 2]
+    rb = eng.refit_tstats(Z0, stat=stat)
+    tb = rb[:, 2]
     p_boot = (1 + np.sum(np.abs(tb) >= abs(t_obs))) / (B + 1)
     p_up = (1 + np.sum(tb >= t_obs)) / (B + 1)      # one-sided p for H1: theta > 0
     p_inc = 1.0 - p_up
@@ -91,8 +175,10 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
         ci95 = (est - q_hi * se, est - q_lo * se)
     else:
         ci95 = (np.nan, np.nan)
+        tstar = None
     return SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), ci95,
-                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B)
+                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B,
+                      t_null=tb, se_null=rb[:, 1], tstar=tstar)
 
 
 def pct_per_decade(slope_log10_per_yr: float) -> float:
