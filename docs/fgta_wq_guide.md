@@ -13,6 +13,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Trend assessment | `signal_test(t, y, X0, trend_column(t), B=499)` | Slope, bootstrap-calibrated p-value, bootstrap-t 95% CI, P(direction), LAWA-style category. Works for any single signal: a known-date step, or a before/after slope-flip column. |
 | Decomposition | `decompose(t, y, {"flow": F, "sponge": S})` | `level + seasonal + flow + sponge + trend + fractal + noise`, at the sample dates and on a daily grid, with variance shares and coefficient SEs. |
 | Human-caused change | `change_tests(t, y, X0, {"upgrade": step_column(t, t0), ...})` | Several **pre-specified** tests at once: steps or ramps at known dates, driver series, changes in the concentration–discharge (C–Q) slope. All calibrated, sharing one engine. See §5. |
+| Abrupt change, date unknown | `step_scan(t, y, X0, B=499)` | Scans every admissible date for one level step: date and size with 90% intervals, and a p-value that pays for the search (2–6% false positives in simulation). See §5b. |
 | Regional statements | `regional_test({site: (t, y, X0, x1), ...})` | One trend or change pooled across correlated sites: common and random-effects pooled estimates, shrunken site estimates, pooled β. See §5a. |
 | Bands and loads | `decompose_bands(t, y, blocks, daily, q=Q)` | Posterior draws of every daily component, the daily concentration and daily / water-year loads, with pointwise bands. Annual loads agree with WRTDS-K, and their 90% bands cover 0.89–0.90 in simulation. See §4b. |
 | Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). `fn_window=7` uses a moving flow window and splits the change into C–Q and flow-regime parts. See §4c. |
@@ -770,7 +771,7 @@ print(tab.table())
 
 Rules:
 1. **Fix dates and drivers before looking at the data,** and report every planned test. A date chosen from the
-   same record invalidates the p-value; use an unknown-date scan (roadmap B3) for that question.
+   same record invalidates the p-value; use the unknown-date scan (`step_scan`, §5b) for that question.
 2. **C–Q changes:** `cq_step` returns the level step at t0 as a nuisance column, which must go in X0. Without
    it, a level shift masquerades as a slope change. To attribute a C–Q change *to the date*, also put `cq_drift`
    in X0. Otherwise a gradual drift is flagged as a dated change (table below).
@@ -949,6 +950,139 @@ test is the one whose null holds (regional mean zero).
 - Outputs: `regional_usgs_output.txt`, `regional_usgs_rows.csv` (one row per species and test) and
   `regional_usgs_sites.csv` (per-site estimates, shrunken estimates and weights).
 
+## 5b. Unknown-date step scan (roadmap B3)
+
+§5 needs the date fixed in advance. When the question is "did the level change abruptly *somewhere*, and when?",
+use `step_scan`. It tries every admissible date, keeps the one with the largest t, and calibrates that maximum by
+re-running the **whole scan** on every bootstrap replicate. Searching many dates makes a large t easy to find by
+chance; the bootstrap accounts for that.
+
+```python
+X0 = np.column_stack([one, H, feats["flow"], feats["sponge"]])          # "any abrupt change"
+r = fw.step_scan(t, y, X0, B=499)                                        # add tr to X0: "a step beyond a linear trend"
+print(r.summary("log10"))
+# step of +0.24 log10 between 1998-05-12 and 1998-06-09 (90% CI for the size ... to ...; date ... to ...);
+#   sup-t p_boot = 0.040 over 300 candidate dates; beta = 0.71
+r.day, r.prev_day      # the change happened after prev_day, on or before day
+r.day_ci, r.size_ci    # 90% bootstrap intervals for the date and the size
+r.t_profile            # t at every candidate date (plot it: several peaks mean the date is not well identified)
+```
+
+How it works:
+- **Candidates.** Every sample date that leaves at least `trim` (default 15%) of the samples on each side, thinned
+  to at most 300. A step cannot be dated in the first or last 15% of the record: there it is indistinguishable
+  from an outlier run.
+- **Statistic.** At each candidate the step is fitted on top of X0 by REML-GLS, posterior-averaged over (β, η)
+  exactly as in `signal_test`. The scan statistic is the largest t² (a sup-Wald statistic). A likelihood ratio
+  is not used, because the REML log-determinant changes with the date and is not comparable across candidates.
+- **Speed.** All candidates and replicates reuse the per-β eigendecompositions, which depend only on the sample
+  times and X0. A full scan with B = 499 plus the intervals takes about 15 s at N ≈ 260 and a few minutes at
+  N ≈ 1,400. `fgta_stage1` Case B takes an hour or more for the same job.
+- **Null.** Each replicate draws (β, η, σ²) from the posterior of the fit *without* a step, simulates noise only,
+  and re-runs the scan, re-estimating everything. This differs from `signal_test`, which simulates from the fit
+  *with* the signal (table below).
+- **Date and size.** A second bootstrap simulates the fitted step at the best date and re-scans. The date interval
+  is the percentile interval of the re-found dates. The size interval is a basic bootstrap, which removes the
+  first-order selection bias of the size at the best date.
+- **What is being asked depends on X0.** Without a trend column, a gradual change is reported as a step
+  somewhere in the middle of the record. With a trend column in X0, the question is "an abrupt change beyond a
+  linear trend". Report both.
+
+**Why the null comes from the no-step fit** (`b3_null_variants.py`, 300 records each, B = 199, 25 yr of
+monthly grabs, no step). False-positive rate at 5%:
+
+| null replicates drawn from | β = 0.5 | β = 1.5 |
+| :--- | :---: | :---: |
+| fit with the step at the best date, REML optimum (`"h1"`) | **8.7%** | **8.3%** |
+| fit with the step, posterior draws (`"h1post"`) | 7.0% | 7.3% |
+| fit without a step, REML optimum (`"h0"`) | 1.7% | 5.0% |
+| fit without a step, posterior draws (`"h0post"`, **default**) | 4.0% | 6.3% |
+
+The step the scan selects is placed exactly where the noise made its largest slow excursion. A fit with that
+step therefore treats part of the noise's persistence as signal: at true β = 0.5 its median β was 0.23. A null
+built from it is too smooth and over-rejects.
+
+**Calibration, power and recovery** (`b3_step_scan.py`; 300 records per row, B = 199; 25 yr of monthly grabs;
+β = 1 unless stated; sizes in SD of y; 90% intervals). "known date" is `signal_test` with the true date
+supplied, as in §5.
+
+| scenario | rejects at 5% | known date | median date error | date covered | size covered | size bias |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| no step, β 0.5 / 1.0 / 1.5 | 4.0% / 2.0% / 6.3% | — | — | — | — | — |
+| no step, heavy-tailed nugget | 2.0% | — | — | — | — | — |
+| no step, trend column in X0 | 2.7% | — | — | — | — | — |
+| no step, storage-moderate catchment | 3.0% | — | — | — | — | — |
+| no step, two-pool OU noise (misspecified) | 3.7% | — | — | — | — | — |
+| 1-SD linear trend, no trend in X0 | 3.7% | — | — | — | — | — |
+| 1-SD linear trend, trend in X0 | 2.7% | — | — | — | — | — |
+| 1-SD step at 40% of the record | 11.3% | 67.0% | 0.65 yr | 0.95 | 0.86 | +20% |
+| 1-SD step at 80% | 10.7% | 64.3% | 0.30 yr | **0.72** | 0.85 | +23% |
+| 2-SD step at 40% | **86.7%** | 100% | 0.00 yr | 0.95 | 0.86 | −2% |
+| 2-SD step at 40%, trend in X0 | 62.3% | 98.7% | 0.00 yr | 0.95 | 0.93 | +1% |
+| 1-SD step at 40%, β 0.5 | **89.0%** | 99.0% | 0.15 yr | 0.91 | 0.84 | 0% |
+| 1-SD step at 40%, storage-moderate | 17.7% | 65.7% | 0.57 yr | 0.93 | 0.83 | +21% |
+
+- **Calibrated: B3's exit criterion (≤ 7%) is met.** False positives are 2.0–6.3% under every null, including
+  the misspecified two-pool OU noise, which pushes `signal_test` to 9%. At β ≈ 1 the scan is conservative (2%).
+- **Not knowing the date is expensive under persistent noise.** At β = 1 a 1-SD step is found 11% of the time,
+  against 67% with the date known. A 2-SD step is found 87% of the time (100% with the date known). Under 1/f
+  noise the slow wander produces step-like excursions somewhere in almost every 25-year record, so the scan must
+  demand a very large t. At β = 0.5, where the noise wanders less, a 1-SD step is found 89% of the time.
+  **If the date is known from records (a permit, an upgrade, a method change), use §5, not the scan.**
+- **A gradual trend is not reported as a step** (3.7% with no trend in X0). At this size a trend does not look
+  abrupt enough to beat the scan's threshold. The earlier null (`"h1"`) flagged it 9.7% of the time.
+- **Dates are accurate when the step is clear:** median error 0–0.65 yr, and exact for 2-SD steps. The 90% date
+  interval covers the true date 91–95% of the time, but only 72% when the step lies near the end of the trimmed
+  range (80%): the re-scanned dates pile up against the trim boundary. Treat dates in the last fifth of a record
+  as approximate.
+- **The size interval under-covers somewhat: 0.83–0.93 against 0.90.** Read it as roughly an 85% interval. For
+  weak (1-SD) steps the size at the best date is biased up by about 20%, even after the basic-bootstrap
+  correction: the scan chooses the date where noise and step add up.
+- Putting a trend column in X0 costs power (2-SD: 87% → 62%), because a step and a trend overlap. That is the
+  price of asking for a change "beyond a trend".
+
+**Real data: abrupt changes in the 77 USGS series** (`studies/fgta_wq/usgs/step_scan_usgs.py`; sponge-normalised
+design [1, season, flow, sponge], with and without a trend column; B = 499). Because of the 15% trim, steps can be
+dated only between about mid-1999 and mid-2020.
+
+| question | p < 0.05 | expected by chance | binomial P | p < 0.01 |
+| :--- | :---: | :---: | :---: | :---: |
+| any abrupt change (no trend in X0) | 9/77 | 3.9 | 0.015 | 3 |
+| abrupt change beyond a linear trend | 6/77 | 3.9 | 0.19 | 0 |
+
+- **Abrupt changes are rare.** The count of "any abrupt change" is above chance (9 against 3.9). The count
+  "beyond a linear trend" is not distinguishable from chance. Most long-term change in these rivers is gradual
+  (§4, §5).
+- The clearest steps (p < 0.01) are:
+  - James SRP: −71% at 2002.9 (90% date interval 2002.4–2003.6);
+  - Pamunkey SRP: −49% at 2006.0 (2005.4–2006.4);
+  - Kansas turbidity: −61% at 2005.1 (2004.5–2007.3).
+  Others at p < 0.05 are Patuxent SRP (−54%, 1999.5), Choptank TP (+63%, 1999.9), Mattaponi NO3 (+61%, 2002.3),
+  Potomac DOC (+110%, 2005.7), Choptank DOC (+10%, 2020.7) and Rappahannock TP (−26%, 2020.1).
+  - Beyond a trend: Susquehanna NO3 (+83%, 2002.8), Susquehanna DO (−2.8 mg/L, 2006.9) and Potomac DOC (+121%,
+    2005.7), each at p = 0.010, plus Pamunkey SRP, Potomac NO3 and Kansas turbidity at p < 0.05.
+- **Checks for analytical artefacts.** A step can be a laboratory change rather than a river change:
+  - *Reporting limits.* The script flags years in which the median reporting limit changed by more than ×1.5.
+    None of the significant steps lies within a year of such a change. Only Patuxent SRP has one (2001, 2006)
+    inside its wide date interval. The near-misses point the other way: Potomac TP beyond a trend (p = 0.066)
+    falls in mid-1998, the year its reporting limit changed. At B = 99 that series was significant. A step that
+    coincides with a reporting-limit change should be treated as an artefact until shown otherwise.
+  - *James and Pamunkey SRP* both fall sharply in 2003, after high 2001–02 values. Annual medians:
+    - James: 0.025 → 0.052 → 0.055 → 0.020 mg/L (2000–03);
+    - Pamunkey: 0.030 → 0.046 → 0.070 → 0.018 mg/L.
+    The other three Virginia sites (Rappahannock, Mattaponi, Appomattox) show no such pattern. A shared
+    laboratory change is therefore unlikely, though not excluded. 2001–02 was a severe drought. The flow
+    covariates should absorb that, but may not fully when point sources dominate at low flow.
+  - *Kansas turbidity* was sampled 31–51 times a year in 2000–02, then 1–15 times a year through 2005–11, with
+    no samples in 2006, 2008 or 2010. The "step" separates two sampling eras: read it as a change between eras,
+    not a dated event.
+- **Read these as leads to check against records, not findings.** The scan says where to look. Attributing a
+  step needs a documented event (an upgrade, a method change). Once the event is known, the dated test of §5
+  gives the inference. The scan's own p-value has already paid for the search, and should not be reused for
+  the dated test.
+- Outputs: `step_scan_usgs_output.txt` and `step_scan_rows.csv` (one row per series, both questions: p, date,
+  date interval, size, size interval, t, β, and the reporting-limit change years).
+
 ## 6. Pursue / do not pursue
 
 **Pursue**
@@ -976,6 +1110,10 @@ test is the one whose null holds (regional mean zero).
    (§4c): calibrated change bands, and agreement with WRTDS FNConc (r 0.85) and FNFlux (r 0.72) on real rivers.
    Where the flow regime changes, add `fn_window=7` (§4c.1). Report the total with its C–Q and flow-regime parts,
    and check the flow-regime part against the plain design.
+11. **The unknown-date step scan** (`step_scan`, §5b) to find *where* to look for an abrupt change, with and
+   without a trend column in X0. Calibrated (2.0–6.3%), but weak at β ≈ 1 (a 1-SD step is found 11% of the time,
+   against 67% with the date known). Check every hit against reporting-limit and method changes, then test a
+   documented date with §5.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

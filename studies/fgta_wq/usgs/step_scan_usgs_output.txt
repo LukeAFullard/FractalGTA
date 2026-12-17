@@ -1,0 +1,24 @@
+# Unknown-date step scan, 77 USGS series 1995-2025 (fgta_wq.step_scan, B = 499, trim 15%); sizes are % change for log10 species, mg/L for DO; 90% intervals
+
+## any abrupt change (no trend in X0): p_boot < 0.05 in 9/77 (expected by chance 3.9; binomial P = 0.015); p < 0.01 in 3
+   by species: DO 0/10, DOC 2/10, NH4 0/9, NO3 1/10, SRP 3/10, SSC 0/10, TP 2/10, TURB 1/8
+   Potomac      DOC    2005.7 [2005.6, 2015.8]  size  +110.4 [+57.8, +600.9]  p 0.048
+   Choptank     DOC    2020.7 [2015.4, 2022.3]  size   +10.0 [+3.8, +13.5]  p 0.014
+   Mattaponi    NO3    2002.3 [2000.5, 2014.9]  size   +60.5 [+27.0, +81.8]  p 0.048
+   Patuxent     SRP    1999.5 [1999.2, 2009.7]  size   -53.6 [-65.1, -36.4]  p 0.046
+   James        SRP    2002.9 [2002.4, 2003.6]  size   -71.0 [-80.0, -55.2]  p 0.006
+   Pamunkey     SRP    2006.0 [2005.4, 2006.4]  size   -49.2 [-57.1, -38.7]  p 0.002
+   Choptank     TP     1999.9 [1999.7, 2002.7]  size   +62.8 [+34.7, +88.7]  p 0.036
+   Rappahannock TP     2020.1 [2014.3, 2021.7]  size   -25.9 [-32.9, -10.6]  p 0.046
+   Kansas       TURB   2005.1 [2004.5, 2007.3]  size   -60.8 [-68.8, -48.6]  p 0.002
+   steps within 1 yr of a reporting-limit change: 0 of 9 (expected by chance 0.2)
+
+## abrupt change beyond a linear trend: p_boot < 0.05 in 6/77 (expected by chance 3.9; binomial P = 0.19); p < 0.01 in 0
+   by species: DO 1/10, DOC 1/10, NH4 0/9, NO3 2/10, SRP 1/10, SSC 0/10, TP 0/10, TURB 1/8
+   Susquehanna  DO     2006.9 [2006.8, 2013.0]  size    -2.8 [-7.4, -1.7]  p 0.010
+   Potomac      DOC    2005.7 [2005.7, 2014.8]  size  +120.7 [+65.9, +634.9]  p 0.010
+   Susquehanna  NO3    2002.8 [2002.7, 2008.1]  size   +83.4 [+44.4, +146.8]  p 0.010
+   Potomac      NO3    2010.8 [2000.8, 2011.5]  size  +137.9 [+62.9, +968.7]  p 0.042
+   Pamunkey     SRP    2006.0 [2002.7, 2012.4]  size   -46.3 [-82.9, -29.4]  p 0.020
+   Kansas       TURB   2005.5 [2004.9, 2019.7]  size   -63.3 [-94.2, -39.6]  p 0.034
+   steps within 1 yr of a reporting-limit change: 0 of 6 (expected by chance 0.0)

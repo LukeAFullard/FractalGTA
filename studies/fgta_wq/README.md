@@ -21,6 +21,10 @@ studies/fgta_wq/
 │   ├── b1_change_tests.py         roadmap B1: calibration/power of C–Q drift and dated C–Q step tests
 │   ├── b2_regional_pooling.py     roadmap B2: calibration/power of regional pooling with correlated sites
 │   │                              (set B2_CACHE=DIR to make a run resumable)
+│   ├── b3_step_scan.py            roadmap B3: calibration/power/date and size recovery of step_scan (B3_CACHE=DIR)
+│   ├── b3_step_scan_output.txt    (b3_step_scan_h1null_output.txt: first run with the superseded H1 null)
+│   ├── b3_null_variants.py        B3: false-positive rate of four null choices (B3N_CACHE=DIR)
+│   ├── b3_null_variants_output.txt
 │   ├── c1_bands.py                roadmap C1: coverage of decompose_bands (components, daily conc, loads)
 │   ├── c1_bands_output.txt        (set C1_CACHE=DIR to resume; C1_ORACLE=1 for the true-θ diagnostic)
 │   ├── c1_flux_trend.py           flux trends: coverage of the flow-normalised flux / conc change (C1F_CACHE=DIR)
@@ -43,6 +47,9 @@ studies/fgta_wq/
 │   ├── cq_change_rows.csv, cq_change_rows_robust.csv   one row per series
 │   ├── regional_usgs.py           roadmap B2: Chesapeake pooled trends, C–Q drift and β per species
 │   ├── regional_usgs_output.txt, regional_usgs_rows.csv, regional_usgs_sites.csv
+│   ├── step_scan_usgs.py          roadmap B3: unknown-date step scan of the 77 series, with and without trend in X0,
+│   │                              and a reporting-limit-change check (resumable: OUTDIR CACHE B)
+│   ├── step_scan_usgs_output.txt, step_scan_rows.csv
 │   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun
 │   └── rich_design_output.txt, rich_design_rows.csv, rich_design_placebo_rows.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)

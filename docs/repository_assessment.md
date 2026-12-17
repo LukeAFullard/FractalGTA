@@ -20,12 +20,12 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | `fgta_wq.changes` (`change_tests`, steps, ramps, drivers, C–Q changes) | 2 | Roadmap B1. Pre-specified change tests, all calibrated (3–7% under null). A known-date step is about 3.5–4× more detectable than a linear trend. The drift-protected C–Q test stops gradual drift being attributed to a date (18% → 4.3%) |
 | QA-replicate nugget anchor (`nugget_prior=`) | 1 | The biggest single gain in β accuracy: persistent-zone RMSE 0.14–0.19 instead of 0.18–0.26. 27 of 77 USGS series have replicates |
 | `src/fgta_wq/trend.py`, `signal_test` | 2 | Near nominal across fractal, storage-driven and heavy-tailed noise: 4–8% false positives (9% under 2-OU), CI coverage 89–95%. Every standard test gives 12–86% on the same data (§2.1). Fast enough for a 77-series study. Accepts any single test column: trend, known-date step, driver, C–Q interaction |
-| `fgta_stage1` frequentist Case A/B | 2 | An independent implementation with a different covariance (decoupled-roughness intrinsic variogram), and equally well calibrated: 2–8% false positives (10.5% under 2-OU), with similar power (18–21% vs 17%). Keep it as the reference cross-check, and as the only unknown-date step test (Case B) and Bayesian (credible-interval / Bayes-factor) route. Not the primary engine: about 4 s per fit, so a full bootstrap takes minutes to hours per series, and its β is unreliable at β ≈ 0.5 (RMSE 0.74) |
+| `fgta_stage1` frequentist Case A/B | 2 | An independent implementation with a different covariance (decoupled-roughness intrinsic variogram), and equally well calibrated: 2–8% false positives (10.5% under 2-OU), with similar power (18–21% vs 17%). Keep it as the reference cross-check, and as the Bayesian (credible-interval / Bayes-factor) route; its Case B unknown-date test is now matched by the much faster `fgta_wq.step_scan` (B3). Not the primary engine: about 4 s per fit, so a full bootstrap takes minutes to hours per series, and its β is unreliable at β ≈ 0.5 (RMSE 0.74) |
 | `src/fgta_wq/decompose.py` | 3 | Additive, sums exactly, daily reconstruction. Same-day flow R² 0.99 and sponge 0.86–0.98 in simulation. Slow and fast 1/f parts separated |
 | `src/fgta_wq/design.py` (`flow_features`) | 2, 3 | Causal storage filters with a burn-in check. On real rivers the sponge cuts trend SEs by 35–47% for DOC, TP, SSC and turbidity |
 | Same-day flow always in the mean model when storm grabs are present | 1, 2 | 45% of USGS grabs are storm-targeted. With Q in the model, β on all grabs equals β on routine grabs (median difference −0.01) |
 | `review/` (T1–T7) | — | Independent record of what the v5 claims did and did not reproduce. Keep as the audit trail |
-| `tests/` (32 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
+| `tests/` (42 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
 
 ### Needs more work
 
@@ -34,7 +34,7 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | Misspecified noise | 2 | **Done (A2), guide §3.2a.** Optional `noise="robust", null="h1post"`: broken-power-law and 2-OU shapes in the average, null drawn from the H1 posterior. ≤ 7% on every `trend_calibration` DGP (2-OU 10% → 5%) at about half the power, so it is a sensitivity check, not the default. Open: a spectrum flat at sub-annual scales and steep beyond a few years gives 19–27% for every variant; even with the true shape on offer it needs 99% prior weight to be calibrated. Monthly grabs cannot separate that from a trend |
 | Regional pooling (`fgta_wq.regional_test`, B2) | 1, 2 | Built and simulation-checked: 2.5–9.5% false positives with correlated sites, against 28–43% for a standard meta-analysis. Doubles power at coherence 0.5; quadruples it for independent sites. Remaining work: bring the pooled test from about 7–9% to nominal at moderate coherence |
 | Censoring | 1, 2 | Tobit conditional-mean imputation is a stop-gap. Replace it with a censored likelihood, or bootstrap the imputation, for series with > 15% non-detects |
-| Unknown-date step detection | 2 | Only `fgta_stage1` Case B does this, and it is slow (an hour or more for N ≈ 1,400). Port the sup-LR scan onto the `fgta_wq` grid engine and calibrate it with the same H1-null bootstrap |
+| Unknown-date step detection | 2 | **Done (B3), guide §5b.** `fgta_wq.step_scan`: a sup-t scan on the grid engine, seconds to minutes per series instead of an hour. Calibrated (2.0–6.3% false positives in simulation) with a null from the no-step posterior; the H1-based null over-rejected (8–9%). The limit is power: at β ≈ 1 a 1-SD step is found 11% of the time, against 67% with the date known. Use it to find where to look, then test documented dates with `change_tests` |
 | Speed of `signal_test` at large N | 2 | B = 299 at N ≈ 700 takes minutes per series. Fine for a 77-series study, slow for a national one. Reuse eigendecompositions across sites with identical sampling, or use low-rank updates |
 | Decomposition uncertainty | 3 | Components carry plug-in SEs only. Add conditional-simulation bands for the slow parts and for daily loads |
 | Twins / reference-site normalisation (notebook) | 2 | Halves SE when references share forcing, but gives a 22.8% false-trend rate if references trend on their own (review T5). Needs a reference-trend screen before use |
@@ -169,7 +169,11 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
    WRTDS's sign). A moving flow window (`fn_window`, guide §4c.1) handles a changing flow regime and splits the
    change into C–Q and flow-regime parts, calibrated in simulation; the flow-regime part is model-dependent at
    extreme flows, so check it against the plain design.
-7. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
+7. **Unknown-date steps: done (roadmap B3),** guide §5b. `step_scan` is calibrated (2.0–6.3% false positives in
+   simulation) and fast. Not knowing the date costs most of the power at β ≈ 1 (a 1-SD step: 11% against 67%).
+   On 77 USGS series, 9 show an abrupt change (3.9 expected by chance), 6 beyond a linear trend (not above
+   chance). Abrupt changes are rare in these rivers; most change is gradual.
+8. **Equivalence reporting.** The smallest change each record could have detected (minimum detectable trend), so
    "no significant trend" is never read as "no change".
 
 ## 4. Is this cutting edge, and is it a more reliable way to report trends?
