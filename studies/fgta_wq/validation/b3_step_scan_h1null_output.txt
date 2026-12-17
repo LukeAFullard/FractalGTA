@@ -1,0 +1,18 @@
+# NOTE: first run, with the null noise from the best-date (H1) fit; superseded by b3_step_scan_output.txt
+# 300 records per scenario; B = 199; trim 15%; 25 yr monthly grabs; sizes in SD of y; 90% intervals
+scenario                            rej  (MC SE)  known |date err| yr date cov size cov size bias med beta
+null, beta 0.5                    0.087  (0.016)      -             -        -        -         -     0.23
+null, beta 1.0                    0.040  (0.011)      -             -        -        -         -     1.00
+null, beta 1.5                    0.083  (0.016)      -             -        -        -         -     1.37
+null, beta 1.0, h1post            0.047  (0.012)      -             -        -        -         -     1.00
+null, beta 1.0, +trend in X0      0.037  (0.011)      -             -        -        -         -     0.96
+null, storage_mod                 0.067  (0.014)      -             -        -        -         -     1.01
+null, two-pool OU                 0.090  (0.017)      -             -        -        -         -     1.12
+1-SD trend, no trend in X0        0.097  (0.017)      -             -        -        -         -     0.98
+1-SD trend, +trend in X0          0.037  (0.011)      -             -        -        -         -     0.96
+1-SD step at 40%                  0.187  (0.022)  0.670          0.65    0.893    0.830     +0.20     1.03
+1-SD step at 80%                  0.157  (0.021)  0.643          0.30    0.707    0.817     +0.23     1.04
+2-SD step at 40%                  0.857  (0.020)  1.000          0.00    0.927    0.823     -0.02     1.05
+2-SD step at 40%, +trend in X0    0.610  (0.028)  0.987          0.00    0.940    0.910     +0.01     1.04
+1-SD step at 40%, beta 0.5        0.957  (0.012)  0.990          0.15    0.890    0.863     +0.00     0.27
+1-SD step at 40%, storage_mod     0.220  (0.024)  0.657          0.57    0.883    0.807     +0.21     1.05

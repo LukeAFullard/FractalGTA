@@ -232,3 +232,26 @@ def test_decompose_bands_flow_normalisation():
     assert np.allclose(nar.fn["flux_stationary"], F["flux"], rtol=1e-5)
     assert not np.allclose(nar.fn["flux"], F["flux"], rtol=1e-3)
     assert "flow-regime part (7-yr window)" in nar.fn_table()
+
+
+def test_step_scan_matches_signal_test_and_finds_large_step():
+    from fgta_wq import step_scan
+    from fgta_wq.scan import _candidates, _scan
+    t, e = _series(n_years=15, beta=0.8, seed=21)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    t_true = t.min() + 0.6 * (t.max() - t.min())
+    y = e + 3.0 * (t >= t_true)
+    kw = dict(betas=np.arange(0.2, 1.61, 0.2))
+    cand = _candidates(t, 0.15, 300)
+    assert cand.size > 50 and np.sum(t < cand[0]) >= 0.15 * t.size and np.sum(t >= cand[-1]) >= 0.15 * t.size
+    Sx = (t[:, None] >= cand[None, :]).astype(float)
+    eng = FractalEngine(t, y, X0, Sx[:, :1], **kw)
+    AtC = np.matmul(eng.V[: eng.n_pl].transpose(0, 2, 1), (eng.U0.T @ Sx)[None])
+    th, se = _scan(eng, AtC, eng.z[:, None])
+    for j in (0, cand.size // 2, cand.size - 1):               # every candidate = the signal_test BMA statistic
+        ref = eng.with_signal(Sx[:, j : j + 1]).refit_tstats(eng.z[:, None])[0]
+        assert np.isclose(th[j, 0], ref[0]) and np.isclose(se[j, 0], ref[1])
+    r = step_scan(t, y, X0, B=99, rng=1, **kw)
+    assert r.p_boot < 0.05 and r.prev_day < t_true + 60 and r.day > t_true - 60
+    assert r.size_ci[0] < 3.0 < r.size_ci[1] and r.day_ci[0] <= r.day <= r.day_ci[1]
+    assert r.t_profile.shape == r.candidates.shape and "step of" in r.summary()
