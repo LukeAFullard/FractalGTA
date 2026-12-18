@@ -76,9 +76,20 @@ def _grid_interval(grid, prof, log=True, cut=CUT95):
 
 
 def _fmt_range(lo, hi, open_, unit, nd=0):
-    a = ("<=" if open_[0] else "") + f"{lo:.{nd}f}"
-    b = f"{hi:.{nd}f}" + ("+" if open_[1] else "")
+    a, b = f"{max(lo, 10 ** -nd if nd else 1):.{nd}f}", f"{hi:.{nd}f}"
+    if open_[0] and open_[1]:
+        return "not bounded by this record"
+    if open_[0]:
+        return f"{b} {unit} or less"
+    if open_[1]:
+        return f"{a} {unit} or more"
     return f"{a}-{b} {unit}"
+
+
+def _n(v, unit):
+    """'1 day', '3 days', '1 month' ..."""
+    k = round(v)
+    return f"{k:.0f} {unit if k == 1 else unit + 's'}"
 
 
 # ============================================================================ 1. flow memory
@@ -125,14 +136,14 @@ class FlowMemory:
                     f"responds to the flow on the day, not to the weeks or months before.")
         lo, hi = self.half_life_ci
         rng = _fmt_range(lo, hi, self.ci_open, "days")
-        s = (f"A wet or dry spell keeps affecting {what} with a half-life of about {self.half_life:.0f} days "
-             f"(95% range {rng}; p = {self.p_value:.3f}): {self.half_life:.0f} days after the spell ends half its "
-             f"effect remains, after {3 * self.half_life:.0f} days one eighth. Wetter-than-usual antecedent "
+        s = (f"A wet or dry spell keeps affecting {what} with a half-life of about {_n(self.half_life, 'day')} "
+             f"(95% range {rng}; p = {self.p_value:.3f}): {_n(self.half_life, 'day')} after the spell ends half its "
+             f"effect remains, after {_n(3 * self.half_life, 'day')} one eighth. Wetter-than-usual antecedent "
              f"conditions (+1 SD) shift {what} by {self.effect()}.")
         if self.slow is not None and self.slow.detected:
             sl = self.slow
             lo2, hi2 = sl.half_life_ci
-            s += (f" A second, slower memory is also detected: half-life about {sl.half_life / 30.44:.0f} months "
+            s += (f" A second, slower memory is also detected: half-life about {_n(sl.half_life / 30.44, 'month')} "
                   f"(95% range {_fmt_range(lo2 / 30.44, hi2 / 30.44, sl.ci_open, 'months')}, p = {sl.p_value:.3f}).")
         return s
 
@@ -428,7 +439,7 @@ class WashoutEnvelope:
         def part(k, label):
             b, lo, hi, lo_mid = self.times[k]
             if self.open_slow and lo_mid < 1 / 365.25:
-                return f"{label}: the record sets no limit (anything from almost at once to very long)"
+                return f"{label} at a time this record cannot bound (from almost at once to very long)"
             if self.open_slow:
                 if lo < 1 / 365.25 <= lo_mid:
                     return (f"{label} after at least {_yr(lo_mid)} (at once if the effluent share is at its upper "

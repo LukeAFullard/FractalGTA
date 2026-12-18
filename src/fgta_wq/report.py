@@ -119,7 +119,8 @@ class SiteReport:
     # ------------------------------------------------------------------ plain words
     def summary(self) -> str:
         L = [f"# {self.name}: {self.what}".rstrip(": ")]
-        cens = (f"; {100 * self.cens_frac:.0f}% below the reporting limit (censoring-aware tests)"
+        cf = f"{100 * self.cens_frac:.0f}%" if self.cens_frac >= 0.005 else "<1%"
+        cens = (f"; {cf} below the reporting limit (censoring-aware tests)"
                 if self.cens_frac > 0 else "")
         storm = f"; {100 * self.storm_frac:.0f}% storm-targeted" if self.storm_frac > 0 else ""
         L.append(f"{self.n} samples, {_date(self.first_day, self.epoch)} to {_date(self.last_day, self.epoch)} "
@@ -167,7 +168,7 @@ class SiteReport:
                 if k in self.washout:
                     L.append(f"- Thought experiment, {lab}: " + self.washout[k].statement(self.what or "concentration"))
             if self.washout:
-                L.append("  (Single-site washout times are lower limits; pool catchments with fgta_wq.pool_ttd for "
+                L.append("  (Single-site washout times are usually one-sided limits; pool catchments with fgta_wq.pool_ttd for "
                          "ranges.)")
         if self.errors:
             L.append("\nParts not run: " + "; ".join(f"{k}: {v}" for k, v in self.errors.items()))
@@ -275,9 +276,10 @@ class SiteReport:
         style(ax, f"B  Trend ({self.trend_units}) and what was detectable")
         names = list(self.trends)
         # clip the axis so one wide interval does not flatten the others; clipped ends get an arrow
+        mg = abs(self.scale(self.margin)) if self.margin is not None else 0.0
         ests = [abs(self.scale(self.trends[k].estimate)) for k in names]
-        cap = max([1.3 * v for v in ests] + [4 * abs(self.scale(self.margin)) if self.margin is not None else 0.0]
-                  + [1e-12])
+        spans = [abs(self.scale(v)) for k in names for v in (*self.trends[k].ci95, self.trends[k].mdt(0.8, self.alpha))]
+        cap = 1.1 * max(min(max(spans + [1.5 * mg]), max(4 * mg, 1.3 * max(ests))), 1e-12)
         xlo = max(-cap, -100.0) if self.log10 else -cap
         clip = lambda v: float(np.clip(v, xlo, cap))
         for i, k in enumerate(names):
@@ -296,7 +298,8 @@ class SiteReport:
                 ax.plot([xlo], [i], "<", color=col, ms=6)
                 ax.text(xlo, i - 0.22, f"{lo:+.3g}", ha="left", va="top", color=INK2, fontsize=7.5)
             ax.text(0.99, i + 0.3, f"p = {r.p_boot:.3f}: {self.category(k)}", color=INK, fontsize=8.5, va="bottom",
-                    ha="right", transform=blended_transform_factory(ax.transAxes, ax.transData))
+                    ha="right", transform=blended_transform_factory(ax.transAxes, ax.transData),
+                    bbox=dict(fc="white", ec="none", pad=1))
         if self.margin is not None:
             for s in (-1, 1):
                 ax.axvline(self.scale(s * self.margin), color=ORANGE, lw=1, ls=(0, (4, 2)))
@@ -334,6 +337,7 @@ class SiteReport:
             s = self.steps["step"]
             style(ax, f"D  Abrupt change at an unknown date (p = {s.p_boot:.2f})")
             ax.plot(yr(s.candidates), np.abs(s.t_profile), color=INK2, lw=1.2)
+            ax.text(yr(s.candidates[-1]), np.abs(s.t_profile[-1]), " step", color=INK, fontsize=8, va="center")
             if "beyond_trend" in self.steps:
                 s2 = self.steps["beyond_trend"]
                 ax.plot(yr(s2.candidates), np.abs(s2.t_profile), color=ORANGE, lw=1.2)
@@ -359,11 +363,11 @@ class SiteReport:
             if fm.detected:
                 ax.fill_between(d, 100 * np.exp(-d / fm.tau_ci[0]), 100 * np.exp(-d / fm.tau_ci[1]), color=BLUE_F, lw=0)
                 ax.plot(d, 100 * fm.remaining(d), color=BLUE, lw=2)
-                ax.text(0.98, 0.9, f"half-life {fm.half_life:.0f} d ({fm.half_life_ci[0]:.0f}-{fm.half_life_ci[1]:.0f})",
+                ax.text(0.98, 0.9, f"blue: half-life {fm.half_life:.0f} d (95%: {max(fm.half_life_ci[0], 1):.0f}-{fm.half_life_ci[1]:.0f})",
                         transform=ax.transAxes, ha="right", color=INK, fontsize=9)
                 if fm.slow is not None and fm.slow.detected:
                     ax.plot(d, 100 * fm.slow.remaining(d), color=ORANGE, lw=2, ls=(0, (5, 2)))
-                    ax.text(0.98, 0.8, f"slower memory: half-life {fm.slow.half_life / 30.44:.0f} months",
+                    ax.text(0.98, 0.8, f"orange dashed: slower memory, half-life {fm.slow.half_life / 30.44:.0f} months",
                             transform=ax.transAxes, ha="right", color=INK, fontsize=9)
             else:
                 ax.text(0.5, 0.5, f"no memory beyond same-day flow\n(p = {fm.p_value:.2f})", transform=ax.transAxes,
