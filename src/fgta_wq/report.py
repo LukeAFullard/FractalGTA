@@ -61,6 +61,19 @@ def default_limits(t_days, y, censored):
     return np.where(c, y, np.minimum(dl, y))
 
 
+def washout_row(k, e):
+    """Table columns for a washout envelope: time to half and to 10% (years), fastest and slowest compatible with
+    the record; a slowest value of nan means the slow edge is open ('at least' the fastest)."""
+    out = {}
+    for q in ("t50", "t90"):
+        best, fast, slow, _ = e.times[q]
+        out[f"washout_{k}_{q}_fast"] = fast
+        out[f"washout_{k}_{q}_slow"] = np.nan if e.open_slow else slow
+    out[f"washout_{k}_open_slow"] = bool(e.open_slow)
+    out[f"washout_{k}_open_fast"] = bool(e.open_fast)
+    return out
+
+
 @dataclass
 class SiteReport:
     name: str
@@ -212,8 +225,7 @@ class SiteReport:
             r.update({f"tau0_{k}_lo": p.tau0_ci[0], f"tau0_{k}_hi": p.tau0_ci[1], f"tau0_{k}_hi_open": p.ci_open[1],
                       f"alpha_{k}": p.alpha})
         for k, e in self.washout.items():
-            r.update({f"washout_{k}_t50_atleast": e.times["t50"][1], f"washout_{k}_t90_atleast": e.times["t90"][1],
-                      f"washout_{k}_open": e.open_slow})
+            r.update(washout_row(k, e))
         if self.sources is not None:
             s = self.sources
             r.update(flow_indep_share=s.conc_share, flow_indep_lo=s.conc_share_ci[0], flow_indep_hi=s.conc_share_ci[1],
@@ -426,6 +438,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                 margin_pct_per_decade: float | None = 25.0, margin_per_decade: float | None = None,
                 rich: bool = True, taus=(90.0, 1095.0), B: int = 499, B_scan: int = 199, B_memory: int = 199,
                 B_bands: int = 200, steps: bool = True, flow_normalised: bool | None = None, memory: bool = True,
+                washout: bool = True,
                 sources: bool = False, load_factor: float = 1.0, flux_units: str = "flux", rng=None,
                 parts_fail_soft: bool = True) -> SiteReport:
     """Run the standard analysis on one record.
@@ -438,6 +451,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     storm : optional mask of storm-targeted grabs (beta is also reported on routine grabs only).
     margin_pct_per_decade / margin_per_decade : the 'no change' margin for log10 / natural-unit series (None: no
         equivalence statements).
+    memory : flow-memory half-life and the travel-time profiles; washout : the zero-input washout thought experiment
+        (switch off for quantities not delivered as inputs, e.g. dissolved oxygen).
     sources : also fit the flow-independent share (load apportionment; nutrients).
     load_factor, flux_units : concentration x discharge -> flux units (e.g. 2.446576 for mg/L x cfs -> kg/day).
     parts_fail_soft : a part that fails is recorded in .errors instead of stopping the report.
@@ -537,7 +552,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
             warnings.simplefilter("ignore")
             fp = flow_features(np.asarray(q_day), np.asarray(q, float), t.astype(int), taus=(90.0,))
         X0m = np.column_stack([one, H, fp["flow"]])
-        for k, X in (("flow", X0m), ("trend", np.column_stack([X0m, tr]))):
+        for k, X in (("flow", X0m), ("trend", np.column_stack([X0m, tr]))) if washout else ():
             p = soft(f"travel time ({k})", lambda X=X: ttd_profile(t, yi, X))
             if p is not None:
                 rep.ttd[k] = p

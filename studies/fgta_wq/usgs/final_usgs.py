@@ -78,7 +78,7 @@ def run(args):
     try:
         rep = fw.site_report(t, y, qday, qv, censored=cens if cens.any() else None, storm=storm, name=lab, what=sp,
                              units=UNITS[sp], log10=use_log, margin_pct_per_decade=25.0, margin_per_decade=0.25,
-                             B=B, sources=sp in NUTRIENTS, load_factor=KG_DAY, flux_units="kg/day",
+                             B=B, sources=sp in NUTRIENTS, washout=sp != "DO", load_factor=KG_DAY, flux_units="kg/day",
                              rng=zlib.crc32(f"{lab}_{sp}".encode()))
     except Exception:                                    # noqa: BLE001
         row = dict(site=lab, what=sp, errors="report failed: " + traceback.format_exc()[-300:])
@@ -93,9 +93,77 @@ def run(args):
     return row
 
 
+def washout_columns(r):
+    """Washout columns recomputed from the stored travel-time profiles (fgta_wq.report.washout_row)."""
+    f = OUT / f"{r['site']}_{r['what']}_ttd.json"
+    if not f.exists():
+        return {}
+    prof = {k: fw.TTDProfile.from_dict(v) for k, v in json.loads(f.read_text()).items()}
+    out = {}
+    for k, p in prof.items():
+        out.update(fw.report.washout_row(k, fw.washout_envelope(p)))
+    if "flow" in prof and pd.notna(r.get("flow_indep_share")):
+        ps = (r["flow_indep_share"], r["flow_indep_lo"], r["flow_indep_hi"])
+        out.update(fw.report.washout_row("two_speed", fw.washout_envelope(prof["flow"], point_share=ps)))
+    return out
+
+
+CAT = {"decrease": "down", "increase": "up", "no change > margin": "flat", "inconclusive": "?"}
+
+
+def _f(v, fmt="+.0f"):
+    return "" if pd.isna(v) else format(v, fmt)
+
+
+def _wash(r):
+    fast, slow = r.get("washout_flow_t50_fast"), r.get("washout_flow_t50_slow")
+    if pd.isna(fast):
+        return ""
+    yr = lambda v: f"{v * 365.25:.0f} d" if v < 1 / 12 else (f"{v * 12:.0f} mo" if v < 1 else f"{v:.1f} yr")
+    if r.get("washout_flow_open_slow") and fast < 1 / 365.25:
+        return "unbounded"
+    if r.get("washout_flow_open_slow"):
+        return f">= {yr(fast)}"
+    if r.get("washout_flow_open_fast"):
+        return f"<= {yr(slow)}"
+    return f"{yr(fast)} to {yr(slow)}"
+
+
+def table_md(d):
+    """One line per series: the final results table."""
+    head = ("| Site | Species | N | Cens. | beta (95%) | Trend, flow+storage-adj. (95% CI) | Category: measured / flow / "
+            "flow+storage | MDT80 | FN conc. change (90%) | Step (p) | Flow-memory half-life, d (95%) | "
+            "Flow-indep. share (95%) | Zero-input half-time |")
+    L = [head, "|" + "|".join(["---"] * (head.count("|") - 1)) + "|"]
+    for _, r in d.sort_values(["site", "what"]).iterrows():
+        u = "%" if str(r.trend_units).startswith("%") else ""
+        cat = " / ".join(CAT.get(r[f"{k}_category"], "") for k in ("raw", "flow", "sponge"))
+        mem = (f"{r.mem_half_life_d:.0f} ({max(r.mem_lo_d, 1):.0f}-{r.mem_hi_d:.0f})" if r.mem_p < 0.05
+               else "none") if pd.notna(r.get("mem_p")) else ""
+        fi = (f"{100 * r.flow_indep_share:.0f}% ({100 * r.flow_indep_lo:.0f}-{100 * r.flow_indep_hi:.0f})"
+              if pd.notna(r.get("flow_indep_share")) else "")
+        fn = (f"{r.fn_conc_change:+.0f}% ({r.fn_conc_lo90:+.0f}, {r.fn_conc_hi90:+.0f})"
+              if pd.notna(r.get("fn_conc_change")) else "")
+        step = (f"{r.step_day[:7]} ({r.step_p:.2f})" if r.step_p < 0.05 else f"none ({r.step_p:.2f})") \
+            if pd.notna(r.get("step_p")) else ""
+        L.append(f"| {r.site} | {r.what} | {r.N} | {100 * r.cens_frac:.0f}% | {r.beta:.2f} ({r.beta_lo:.2f} to {r.beta_hi:.2f}) "
+                 f"| {r.sponge_trend:+.3g}{u} ({r.sponge_lo:+.3g}, {r.sponge_hi:+.3g}) | {cat} | "
+                 f"{r.sponge_mdt80:.3g}{u} | {fn} | {step} | {mem} | {fi} | {_wash(r)} |")
+    return "\n".join(L)
+
+
 def report(rows):
     d = pd.DataFrame(rows)
+    w = pd.DataFrame([washout_columns(r) for r in rows])
+    d = pd.concat([d.drop(columns=[c for c in d if c.startswith("washout_")]), w], axis=1)
     d.to_csv(HERE / "final_usgs_rows.csv", index=False)
+    (HERE / "final_usgs_table.md").write_text(
+        "# Final results table: 10 USGS rivers x 8 species (fgta_wq.site_report)\n\n"
+        "Trend units: % per decade (DO: mg/L per decade). Category: up / down = change detected (alpha 0.05); "
+        "flat = no change larger than the margin (+-25% per decade; DO +-0.25 mg/L); ? = inconclusive. "
+        "MDT80: change detectable with 80% power, flow- and storage-adjusted model. FN: flow-normalised "
+        "concentration, first to last water year. Step: unknown-date step scan. Zero-input half-time: thought "
+        "experiment from this site alone (>= : lower limit only, the slow end is open).\n\n" + table_md(d) + "\n")
     with open(HERE / "final_usgs_reports.md", "w") as fh:
         fh.write("# Standard site reports, USGS rivers (fgta_wq.site_report)\n\n")
         for _, r in d.iterrows():
