@@ -353,3 +353,33 @@ def test_memory_flow_store_washout_and_load_apportionment():
     pc, dc = la.components(q)
     assert la.conc_share > 0.4 and la.conc_share_ci[0] <= la.conc_share_ci[1]
     assert np.all(pc > 0) and np.all(dc > 0) and "Flow-independent" in la.statement()
+
+
+def test_site_report_runs_end_to_end(tmp_path):
+    from fgta_wq import site_report
+    from fgta_wq.covariance import simulate_daily
+    rng = np.random.default_rng(11)
+    nd, off = 365 * 16, 365 * 4
+    lq = simulate_daily(0.9, nd, rng)
+    lq = (lq - lq.mean()) / lq.std()
+    t = np.unique(np.rint(off + np.arange(120) * 365.25 / 12 + rng.uniform(-8, 8, 120)).astype(int))
+    y = -0.3 * lq[t] - 0.02 * (t - t.mean()) / 365.25 + 0.15 * rng.standard_normal(t.size)
+    q = np.exp(lq)
+    kw = dict(B=39, B_scan=19, B_memory=19, B_bands=20, rng=1, taus=(90.0,))
+    rep = site_report(t.astype(float), y, np.arange(nd).astype(float), q, name="Synthetic", what="NO3",
+                      units="mg/L", sources=True, **kw)
+    assert set(rep.trends) == {"raw", "flow", "sponge"} and not rep.errors
+    assert rep.trends["flow"].estimate < 0 and rep.category("flow") in ("decrease", "inconclusive")
+    row = rep.row()
+    assert row["site"] == "Synthetic" and np.isfinite(row["flow_trend"]) and "mem_half_life_d" in row
+    text = rep.summary()
+    assert "Trend" in text and "Catchment memory" in text and "Thought experiment" in text
+    rep.figure(tmp_path / "r.png", dpi=40)
+    assert (tmp_path / "r.png").stat().st_size > 1000
+    # censored, no flow: only the as-measured model, censoring-aware
+    cens = y < np.quantile(y, 0.3)
+    yc = np.where(cens, np.quantile(y, 0.3), y)
+    rep2 = site_report(t.astype(float), yc, censored=cens, name="S2", what="NH4", B=39, steps=False,
+                       memory=False, rng=2)
+    assert set(rep2.trends) == {"raw"} and rep2.censoring_aware and rep2.fn is None
+    assert np.isfinite(rep2.row()["raw_trend"])

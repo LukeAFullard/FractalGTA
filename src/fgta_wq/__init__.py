@@ -17,6 +17,7 @@ censored_signal_test(t, y, cens, dl, X0, x1) trend test whose bootstrap replicat
 flow_memory(t, y, q_day, q)       half-life of the flow-storage (wet/dry spell) effect on concentration
 ttd_profile / pool_ttd / washout_envelope   gamma travel-time tau0 and zero-input washout envelopes
 load_apportionment(t, c, q)       flow-independent (point-like) vs flow-dependent (diffuse) share of concentration
+site_report(t, y, q_day, q, ...)  everything above on one record: plain-English summary, table row and figure
 """
 
 from .bands import DecompositionBands, decompose_bands
@@ -29,6 +30,7 @@ from .design import ewma, flow_features, harmonics, trend_column
 from .engine import FitResult, FractalEngine
 from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope, flow_memory, load_apportionment,
                      pool_ttd, ttd_profile, washout, washout_envelope)
+from .report import SiteReport, default_limits, site_report
 from .regional import PooledEstimate, RegionalResult, regional_test, simulate_joint_noise
 from .preprocess import rank_gaussian, tobit_impute
 from .scan import StepScan, step_scan
@@ -54,5 +56,5 @@ __all__ = [
     "Prediction", "predict", "PooledEstimate", "RegionalResult", "regional_test", "simulate_joint_noise",
     "StepScan", "step_scan", "censored_signal_test", "impute_censored",
     "FlowMemory", "LoadApportionment", "TTDProfile", "WashoutEnvelope", "flow_memory", "load_apportionment",
-    "pool_ttd", "ttd_profile", "washout", "washout_envelope",
+    "pool_ttd", "ttd_profile", "washout", "washout_envelope", "SiteReport", "default_limits", "site_report",
 ]

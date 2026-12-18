@@ -427,8 +427,10 @@ class WashoutEnvelope:
     def statement(self, what="concentration"):
         def part(k, label):
             b, lo, hi, lo_mid = self.times[k]
+            if self.open_slow and lo_mid < 1 / 365.25:
+                return f"{label}: the record sets no limit (anything from almost at once to very long)"
             if self.open_slow:
-                if lo < 0.0005 < lo_mid:
+                if lo < 1 / 365.25 <= lo_mid:
                     return (f"{label} after at least {_yr(lo_mid)} (at once if the effluent share is at its upper "
                             f"limit; longer cannot be ruled out)")
                 return f"{label} after at least {_yr(lo)} (longer cannot be ruled out)"
