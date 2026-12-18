@@ -72,6 +72,27 @@ poorly identified: the record cannot separate weak persistence from measurement 
 β unless they differ by more than about 0.3, and do not classify sites by β thresholds. Pooling sites
 (`regional_test`) gives much sharper β per site.
 
+**The nugget (`nugget_frac`).** After season, flow and trend are taken out, the model splits what is left into two
+parts. The persistent part, described by β, has memory: a wet decade or slow groundwater keeps concentrations high
+or low for months or years. The **nugget** has none: laboratory and sampling error, the hour the bottle was
+filled, a passing shower. Each sample gets its own scatter, unrelated to the next. (The name comes from mining:
+two rock samples taken side by side differ if one holds a gold nugget.) `nugget_frac` is the nugget's share of the
+leftover variance.
+
+The split matters because the two kinds of noise behave differently over time. Nugget scatter averages away over
+many samples; persistent wander does not, and it is what makes standard tests report false trends. Monthly samples
+are rarely close together in time, so the record cannot measure the nugget directly: "very persistent signal plus
+a large nugget" and "less persistent signal plus a small nugget" fit almost equally well. The model therefore uses a
+mild prior that favours smaller nugget shares and caps the share at 0.8. Field replicates (two bottles from one visit)
+measure part of the nugget directly. `estimate_beta`, `decompose` and `predict` can use them as a prior
+(`nugget_prior`, [user guide §12](user_guide.md#12-persistence-prediction-and-gap-filling)); the trend tests and
+`site_report` do not take it.
+
+**When β is low, check with the robust option.** A record whose variance is mostly nugget hides its persistent
+part. The model then reads β too low (0.4–0.8 for a true 1.0 in simulation), underestimates how far the record
+can wander on its own, and reports false trends 7–12% of the time instead of 5%. For a record with β below about
+0.6, confirm a headline trend with `noise="robust", null="h1post"` (validation §12).
+
 **Routine grabs only.** If storm-targeted samples are flagged, the report also gives β from routine samples. The
 two usually agree, which shows the same-day flow term is handling storm sampling. A large difference is a warning
 sign that storm samples dominate the record in a way the flow terms do not capture.
