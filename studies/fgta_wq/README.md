@@ -71,6 +71,9 @@ studies/fgta_wq/
 │   │   final_usgs_reports.md (78 plain-words reports)
 │   ├── flow_terms_power.py        why the rich flow terms cost the flow-adjusted trend power (four designs, 20 series)
 │   ├── flow_terms_power_output.txt, flow_terms_power_rows.csv
+│   ├── drift_design_usgs.py       plain flow terms + C-Q drift for trend tests: six designs on 77 series and the A1
+│   │                              placebo test for three (trends / placebo / score; resumable)
+│   ├── drift_design_output.txt, drift_design_rows.csv, drift_design_placebo_rows.csv
 │   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun
 │   └── rich_design_output.txt, rich_design_rows.csv, rich_design_placebo_rows.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)

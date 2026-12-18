@@ -3,7 +3,8 @@
 Differences from the first 77-series table (usgs_fgta_wq_results.csv, kept as recorded):
   - censored values: kriging imputation and censoring-aware tests (C2) instead of Tobit imputation; the censoring
     cap rises from 40% to 60% (Kansas NH4, 58%, enters);
-  - richer flow terms (rich=True) in the flow-adjusted and storage-adjusted models (guide 4a.2);
+  - trend tests with log Q, (log Q)^2 and a drifting C-Q slope (trend_flow="drift", drift_design_usgs.py); the
+    richer flow terms (rich=True) for flow normalisation;
   - every trend carries its minimum detectable trend and a detected / no-change / inconclusive category (C3,
     margin +-25% per decade, DO +-0.25 mg/L per decade), at alpha 0.05;
   - unknown-date step scan (B3), flow-normalised concentration and flux change (C1), catchment memory (C5).

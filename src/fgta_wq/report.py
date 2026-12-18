@@ -18,7 +18,8 @@ What it runs (each part can be switched off; flow-based parts need daily dischar
   memory           flow-memory half-life, zero-input washout "at least" times for this site (with and without a trend
                    term), and optionally the flow-independent share of concentration (nutrients)
 
-Defaults follow the guide: the richer flow terms (rich=True) with a 90-day and a 3-year storage filter, B = 499 for
+Defaults follow the guide: trend tests use log Q, (log Q)^2 and a drifting C-Q slope (trend_flow="drift"), with a
+90-day and a 3-year storage filter; flow normalisation uses the richer flow terms (rich=True); B = 499 for
 the trend tests, 199 for the scans and memory, 200 posterior draws for the flow-normalised bands. Censored values
 enter the scans, flow normalisation and memory through their kriging imputation (approximate there).
 """
@@ -243,7 +244,7 @@ class SiteReport:
 def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=None, name: str = "", what: str = "",
                 units: str = "", log10: bool = True, epoch: str = "1970-01-01", alpha: float = 0.05,
                 margin_pct_per_decade: float | None = 25.0, margin_per_decade: float | None = None,
-                rich: bool = True, taus=(90.0, 1095.0), B: int = 499, B_scan: int = 199, B_memory: int = 199,
+                rich: bool = True, trend_flow: str = "drift", taus=(90.0, 1095.0), B: int = 499, B_scan: int = 199, B_memory: int = 199,
                 B_bands: int = 200, steps: bool = True, flow_normalised: bool | None = None, memory: bool = True,
                 washout: bool = True,
                 sources: bool = False, load_factor: float = 1.0, flux_units: str = "flux", rng=None,
@@ -256,6 +257,10 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     censored, dl : True where the value is "< limit" (y holds the limit there) and the limit at every sample (same
         scale as y; default_limits() if omitted). Any censoring switches the trend tests to censored_signal_test.
     storm : optional mask of storm-targeted grabs (beta is also reported on routine grabs only).
+    trend_flow : flow terms of the flow-adjusted and storage-adjusted trend tests (and the step scan): "drift"
+        (default: log Q, (log Q)^2, log Q x time), "plain" (no drift) or "rich" (+ cubic and seasonal C-Q terms).
+        All three are placebo-calibrated on real rivers (4.5-5.1%); "rich" raises beta and the detectable trend by
+        about 12% in the flow-adjusted model (usgs/drift_design_usgs.py). rich : flow terms for flow normalisation.
     margin_pct_per_decade / margin_per_decade : the 'no change' margin for log10 / natural-unit series (None: no
         equivalence statements).
     memory : flow-memory half-life and the travel-time profiles; washout : the zero-input washout thought experiment
@@ -279,8 +284,10 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             feats = flow_features(np.asarray(q_day), np.asarray(q, float), t.astype(int), taus=tuple(taus), rich=rich)
-        designs["flow"] = np.column_stack([one, H, feats["flow"]])
-        designs["sponge"] = np.column_stack([one, H, feats["flow"], feats["sponge"]])
+            tf = {"plain": {}, "drift": {"cq_drift": True}, "rich": {"rich": True}}[trend_flow]
+            ft = flow_features(np.asarray(q_day), np.asarray(q, float), t.astype(int), taus=tuple(taus), **tf)
+        designs["flow"] = np.column_stack([one, H, ft["flow"]])
+        designs["sponge"] = np.column_stack([one, H, ft["flow"], ft["sponge"]])
     if margin_pct_per_decade is not None and log10:
         margin = float(np.log10(1 + margin_pct_per_decade / 100.0) / 10.0)
     elif margin_per_decade is not None and not log10:

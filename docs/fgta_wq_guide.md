@@ -481,6 +481,34 @@ The sponge columns (S90, S1095) are unchanged.
     the current design.
   - Outputs: `rich_design_output.txt`, `rich_design_rows.csv` and `rich_design_placebo_rows.csv`.
 
+### 4a.3 Which flow terms for the trend test: plain + C–Q drift (`usgs/drift_design_usgs.py`)
+
+The rich terms raise the detectable trend of the flow-adjusted model (§4g). The curvature and seasonal C–Q terms
+remove storm-scale variance, so the residual looks more persistent and the calibrated test widens; the C–Q drift
+term costs nothing. So the trend tests were rerun on the 77 series with six designs built by `flow_features`
+exactly as `site_report` builds them (B = 299), and the A1 placebo test was run on three of them (the same 924
+placebos, B = 199):
+
+| Design (+ season, + trend) | Placebo false positives | Significant | Median MDT80 (log species) | MDT vs plain + drift (geometric mean) |
+| :--- | :---: | :---: | :---: | :---: |
+| flow-adjusted, plain (log Q, log Q²) | (not run; A1 plain sponge 5.3%) | 11/77 | ±47% per decade | 0.99 |
+| **flow-adjusted, plain + drift** | **5.1% (3.6–6.8)** | 10/77 | ±47% | 1.00 |
+| flow-adjusted, rich | 4.5% (3.2–6.2) | 9/77 | ±62% | 1.12 (≥ 1.2 in 20 of 67) |
+| flow + storage, plain | 5.3% (A1) | 15/77 | ±31% | — |
+| **flow + storage, plain + drift** | **4.8% (3.2–6.4)** | 15/77 | ±32% | 1.00 |
+| flow + storage, rich | 5.0% (§4a.2) | 16/77 | ±35% | 1.02 |
+
+- **All designs are calibrated.** No design is safer than another, so choose on power and meaning.
+- **Plain + drift recovers the flow-adjusted power.** The rich terms enlarge its MDT by 12% on average and by 20% or
+  more in 20 of 67 series. With storage terms the designs are equivalent (the storage filters absorb the slow
+  wander either way).
+- **Estimates do not move** (Spearman 0.98–0.99 between designs, median shift 0.03–0.06 SE); significance changes
+  only for borderline series (p 0.03–0.09), e.g. Choptank DOC and SSC regain flow-adjusted significance.
+- **Recommendation and the `site_report` default:** trend tests with `trend_flow="drift"` (log Q, log Q², log Q ×
+  time: the trend at mean flow, with the C–Q slope free to drift); the rich terms for flow normalisation,
+  prediction, loads and decomposition, where their better fit matters and the trend is not tested.
+  Outputs: `drift_design_output.txt`, `drift_design_rows.csv`, `drift_design_placebo_rows.csv`.
+
 ## 4b. Uncertainty bands and loads (roadmap C1)
 
 `decompose_bands(t, y, blocks, daily, q=Q, log_base=10, load_factor=...)` returns **joint posterior draws** of
@@ -1526,9 +1554,10 @@ dated only between about mid-1999 and mid-2020.
 7. **Regional pooling with cross-site correlation** (`regional_test`) for any regional trend or change claim.
    Never use an independent-sites meta-analysis on sites that share weather: 28–43% false positives.
 8. **The richer flow terms** (`flow_features(..., rich=True)`) with the sponge, for prediction, gap filling,
-   decomposition and the sponge-normalised trend. It is the best held-out predictor in most series (§4a.1),
-   placebo-calibrated (5.0%), and the trends match the current design (§4a.2). Do not bolt the WRTDS surface onto
-   the 1/f model: it adds nothing for whole missing years.
+   decomposition and flow normalisation: the best held-out predictor in most series (§4a.1) and placebo-calibrated
+   (5.0%). For trend *tests* use log Q, log Q² and log Q × time (`cq_drift=True`, §4a.3): equally calibrated
+   (4.8–5.1%), same estimates, 12% smaller MDT in the flow-adjusted model. Do not bolt the WRTDS surface onto the
+   1/f model: it adds nothing for whole missing years.
 9. **Annual loads with bands** from `decompose_bands` (§4b), reported with a plain-vs-rich design-sensitivity
    check. Use B ≥ 500 for published bands.
 10. **Flow-normalised flux and concentration trends** from `decompose_bands(..., flow_normalise=("flow", "sponge"))`
