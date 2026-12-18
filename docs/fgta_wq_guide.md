@@ -1142,7 +1142,13 @@ What the table says:
 
 1. **The flow + storage model is the most informative.** It detects the most changes (14) and rules out the most
    (30), because the storage terms soak up slow flow-driven wander that otherwise looks like trend. The rich
-   flow-adjusted model has the widest MDT: its time-varying C–Q terms share variance with the trend column.
+   flow-adjusted model has the widest MDT, 1.1–1.2× the plain flow terms (median; 2× in a few series,
+   `usgs/flow_terms_power.py`). The cause is not the C–Q drift term (alone it costs nothing, ratio 0.96) and not
+   overlap with the trend column (variance inflation 1.03). The curvature and seasonal C–Q terms remove
+   storm-scale variance, so what is left looks more persistent (β +0.05 to +0.07 median, up to +0.2) and the
+   calibrated test widens accordingly. Estimates barely move and both designs are placebo-calibrated, so a change
+   found with the rich terms stands; an inconclusive flow-adjusted result can be a power loss, not an absence of
+   change. The storage terms recover the loss (flow + storage MDT ratio 1.00).
 2. **Detected changes are mostly nutrient decreases in the western-shore rivers:** SRP falls at Patuxent,
    Potomac, Pamunkey and James; NH4 at Patuxent and Potomac; TP at Potomac and James; NO3 at Patuxent.
    Increases: Choptank TP and DOC, Mattaponi NO3, Appomattox SSC. Kansas turbidity falls.

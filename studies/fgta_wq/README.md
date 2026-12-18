@@ -69,6 +69,8 @@ studies/fgta_wq/
 │   │                              travel-time profiles, pickled report; resumable; `redraw` redraws the figures)
 │   ├── final_usgs_output.txt, final_usgs_table.md (one line per series), final_usgs_rows.csv,
 │   │   final_usgs_reports.md (78 plain-words reports)
+│   ├── flow_terms_power.py        why the rich flow terms cost the flow-adjusted trend power (four designs, 20 series)
+│   ├── flow_terms_power_output.txt, flow_terms_power_rows.csv
 │   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun
 │   └── rich_design_output.txt, rich_design_rows.csv, rich_design_placebo_rows.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)
