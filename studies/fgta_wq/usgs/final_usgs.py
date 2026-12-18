@@ -10,9 +10,10 @@ Differences from the first 77-series table (usgs_fgta_wq_results.csv, kept as re
 Per series (resumable, OUT dir): a JSON row, the plain-English summary, the figure and the travel-time profiles
 (for pooling). Then final_usgs_rows.csv, final_usgs_reports.md and final_usgs_output.txt (counts and a comparison
 with the first table).
-Usage: python final_usgs.py [workers] [B]       OUT: $FINAL_OUT (default scratch), data cache: $USGS_CACHE
+Usage: python final_usgs.py [workers] [B]   |   python final_usgs.py redraw       OUT: $FINAL_OUT (default scratch), data cache: $USGS_CACHE
 """
 import json
+import pickle
 import os
 import sys
 import time
@@ -87,6 +88,7 @@ def run(args):
     row = rep.row()
     row["seconds"] = round(time.time() - t0)
     (OUT / f"{lab}_{sp}.md").write_text(rep.summary() + "\n")
+    (OUT / f"{lab}_{sp}.pkl").write_bytes(pickle.dumps(rep))          # redraw figures without re-running
     rep.figure(OUT / f"{lab}_{sp}.png", dpi=110)
     (OUT / f"{lab}_{sp}_ttd.json").write_text(json.dumps({k: p.to_dict() for k, p in rep.ttd.items()}))
     f.write_text(json.dumps(row))
@@ -212,7 +214,16 @@ def report(rows):
     print(f"beta: median change {np.nanmedian(m.beta - m.beta_flow):+.2f} vs the first table's flow-adjusted beta")
 
 
+def redraw(dpi=110):
+    """Redraw every figure from the saved reports (no re-analysis): python final_usgs.py redraw"""
+    for f in sorted(OUT.glob("*.pkl")):
+        pickle.loads(f.read_bytes()).figure(f.with_suffix(".png"), dpi=dpi)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "redraw":
+        redraw()
+        sys.exit()
     workers = int(sys.argv[1]) if len(sys.argv) > 1 else 4
     B = int(sys.argv[2]) if len(sys.argv) > 2 else 499
     OUT.mkdir(parents=True, exist_ok=True)

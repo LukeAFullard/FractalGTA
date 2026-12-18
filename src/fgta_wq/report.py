@@ -235,204 +235,11 @@ class SiteReport:
 
     # ------------------------------------------------------------------ figure
     def figure(self, path=None, dpi=200):
-        import matplotlib
-        if path is not None:
-            matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        from matplotlib.transforms import ScaledTranslation, blended_transform_factory
-        BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
-        BLUE_F, ORANGE_F = "#b6d5f8", "#fbd0b9"
-        INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
-
-        def style(ax, title):
-            for s in ("top", "right"):
-                ax.spines[s].set_visible(False)
-            for s in ("left", "bottom"):
-                ax.spines[s].set_color(INK2)
-            ax.tick_params(colors=INK2, labelsize=8.5)
-            ax.grid(True, color=GRID, lw=0.8)
-            ax.set_axisbelow(True)
-            ax.set_title(title, color=INK, fontsize=10.5, loc="left")
-
-        fig, axs = plt.subplots(2, 3, figsize=(16, 8.6))
-        fig.subplots_adjust(hspace=0.45, wspace=0.42, left=0.05, right=0.98, top=0.9, bottom=0.08)
-        fig.suptitle(f"{self.name} {self.what}: standard report", color=INK, fontsize=13, x=0.06, ha="left")
-        P = self._plot
-        yr = lambda d: 1970 + (np.asarray(d, float) + (np.datetime64(self.epoch, "D") -
-                                                         np.datetime64("1970-01-01", "D")).astype(int)) / 365.25
-
-        # A data and flow-normalised concentration
-        ax = axs[0, 0]
-        style(ax, "A  Samples and flow-normalised concentration")
-        v = 10 ** P["y"] if self.log10 else P["y"]
-        c = P["cens"]
-        ax.scatter(yr(P["t"][~c]), v[~c], s=8, color=INK2, alpha=0.35, lw=0)
-        if c.any():
-            ax.scatter(yr(P["t"][c]), v[c], s=12, marker="v", facecolor="none", edgecolor=ORANGE, lw=0.8)
-            ax.text(0.01, 0.92, "orange triangles: below the reporting limit (plotted at the limit)",
-                    transform=ax.transAxes, color=INK2, fontsize=8, va="top")
-        if self.fn is not None:
-            Pq = self.fn_probs
-            x = np.asarray(self.fn["year"], float) - 0.25
-            cc = self.fn["conc"]
-            ax.fill_between(x, cc[Pq.index(0.05)], cc[Pq.index(0.95)], color=BLUE_F, lw=0, alpha=0.9)
-            ax.plot(x, cc[Pq.index(0.5)], color=BLUE, lw=2)
-            ax.text(0.01, 0.98, "blue: flow-normalised water-year mean (90% band)", transform=ax.transAxes,
-                    color=INK, fontsize=8, va="top")
-        if self.log10:
-            ax.set_yscale("log")
-        ax.set_ylabel(f"{self.what} ({self.units})" if self.units else self.what, color=INK2, fontsize=9.5)
-
-        # B trends by model with MDT and margin
-        ax = axs[0, 1]
-        style(ax, f"B  Trend ({self.trend_units}) and what was detectable")
-        names = list(self.trends)
-        # clip the axis so one wide interval does not flatten the others; clipped ends get an arrow
-        mg = abs(self.scale(self.margin)) if self.margin is not None else 0.0
-        ests = [abs(self.scale(self.trends[k].estimate)) for k in names]
-        spans = [abs(self.scale(v)) for k in names for v in (*self.trends[k].ci95, self.trends[k].mdt(0.8, self.alpha))]
-        cap = 1.1 * max(min(max(spans + [1.5 * mg]), max(4 * mg, 1.3 * max(ests))), 1e-12)
-        xlo = max(-cap, -100.0) if self.log10 else -cap
-        clip = lambda v: float(np.clip(v, xlo, cap))
-        for i, k in enumerate(names):
-            r = self.trends[k]
-            e, (lo, hi) = self.scale(r.estimate), (self.scale(r.ci95[0]), self.scale(r.ci95[1]))
-            d = r.mdt(0.8, self.alpha)
-            ax.barh(i, clip(self.scale(d)) - clip(self.scale(-d)), left=clip(self.scale(-d)), height=0.5,
-                    color=GRID, lw=0)
-            col = BLUE if r.p_boot <= self.alpha else INK2
-            ax.plot([clip(lo), clip(hi)], [i, i], color=col, lw=2)
-            ax.plot([clip(e)], [i], "o", color=col, ms=7)
-            if hi > cap:
-                ax.plot([cap], [i], ">", color=col, ms=6)
-                ax.text(cap, i - 0.22, f"{hi:+.3g}", ha="right", va="top", color=INK2, fontsize=7.5)
-            if lo < xlo:
-                ax.plot([xlo], [i], "<", color=col, ms=6)
-                ax.text(xlo, i - 0.22, f"{lo:+.3g}", ha="left", va="top", color=INK2, fontsize=7.5)
-            ax.text(0.99, i + 0.3, f"p = {r.p_boot:.3f}: {self.category(k)}", color=INK, fontsize=8.5, va="bottom",
-                    ha="right", transform=blended_transform_factory(ax.transAxes, ax.transData),
-                    bbox=dict(fc="white", ec="none", pad=1))
-        if self.margin is not None:
-            for s in (-1, 1):
-                ax.axvline(self.scale(s * self.margin), color=ORANGE, lw=1, ls=(0, (4, 2)))
-        ax.axvline(0, color=INK2, lw=0.8)
-        ax.set_yticks(range(len(names)))
-        ax.set_yticklabels([MODEL_LABEL[k] for k in names], color=INK, fontsize=9)
-        ax.set_ylim(-0.6, len(names) - 0.2)
-        pad = 0.04 * (cap - xlo)
-        ax.set_xlim(xlo - pad, cap + pad)
-        ax.text(0.01, -0.22, "dot and line: estimate and 95% CI;  grey: smaller than detectable with 80% power;\n"
-                "dashed: 'no change' margin;  arrow: interval runs off the axis", transform=ax.transAxes, color=INK2, fontsize=7.5)
-
-        # C flow-normalised flux
-        ax = axs[0, 2]
-        if self.fn is not None:
-            style(ax, "C  Flow-normalised flux by water year")
-            Pq = self.fn_probs
-            x = np.asarray(self.fn["year"], float)
-            ff = self.fn["flux"]
-            ax.fill_between(x, ff[Pq.index(0.05)], ff[Pq.index(0.95)], color=BLUE_F, lw=0)
-            ax.plot(x, ff[Pq.index(0.5)], color=BLUE, lw=2)
-            ch = self.fn["flux_change_pct"]
-            ax.text(0.02, 0.04, f"change {self.fn['year'][0]}-{self.fn['year'][-1]}: {ch[Pq.index(0.5)]:+.0f}% "
-                    f"[90%: {ch[Pq.index(0.05)]:+.0f}, {ch[Pq.index(0.95)]:+.0f}]", transform=ax.transAxes,
-                    color=INK, fontsize=8.5)
-            ax.set_ylabel(P.get("flux_units", "flux"), color=INK2, fontsize=9.5)
-            ax.set_xlabel("water year", color=INK2, fontsize=9.5)
-        else:
-            style(ax, "C  Flow-normalised flux (needs daily flow, log species)")
-            ax.set_axis_off()
-
-        # D step scan
-        ax = axs[1, 0]
-        if "step" in self.steps:
-            s = self.steps["step"]
-            style(ax, f"D  Abrupt change at an unknown date (p = {s.p_boot:.2f})")
-            ax.plot(yr(s.candidates), np.abs(s.t_profile), color=INK2, lw=1.2)
-            ax.text(yr(s.candidates[-1]), np.abs(s.t_profile[-1]), " step", color=INK, fontsize=8, va="center")
-            if "beyond_trend" in self.steps:
-                s2 = self.steps["beyond_trend"]
-                ax.plot(yr(s2.candidates), np.abs(s2.t_profile), color=ORANGE, lw=1.2)
-                ax.text(yr(s2.candidates[-1]), np.abs(s2.t_profile[-1]), " beyond trend", color=INK, fontsize=8,
-                        va="center")
-            crit = float(np.sqrt(np.quantile(s.sup_null, 1 - self.alpha)))
-            ax.axhline(crit, color=BLUE, lw=1, ls=(0, (4, 2)))
-            ax.text(yr(s.candidates[0]), crit, f"{1 - self.alpha:.0%} critical value (pays for the search)",
-                    color=INK2, fontsize=8, va="bottom",
-                    transform=ax.transData + ScaledTranslation(0, 3 / 72, fig.dpi_scale_trans))
-            ax.set_ylim(0, max(ax.get_ylim()[1], 1.12 * crit))
-            ax.set_ylabel("|t| of a step at that date", color=INK2, fontsize=9.5)
-        else:
-            style(ax, "D  Step scan not run")
-            ax.set_axis_off()
-
-        # E flow memory
-        ax = axs[1, 1]
-        if self.memory is not None:
-            fm = self.memory
-            style(ax, "E  How long a wet or dry spell keeps acting")
-            d = np.linspace(0, 365, 366)
-            if fm.detected:
-                ax.fill_between(d, 100 * np.exp(-d / fm.tau_ci[0]), 100 * np.exp(-d / fm.tau_ci[1]), color=BLUE_F, lw=0)
-                ax.plot(d, 100 * fm.remaining(d), color=BLUE, lw=2)
-                ax.text(0.98, 0.9, f"blue: half-life {fm.half_life:.0f} d (95%: {max(fm.half_life_ci[0], 1):.0f}-{fm.half_life_ci[1]:.0f})",
-                        transform=ax.transAxes, ha="right", color=INK, fontsize=9)
-                if fm.slow is not None and fm.slow.detected:
-                    ax.plot(d, 100 * fm.slow.remaining(d), color=ORANGE, lw=2, ls=(0, (5, 2)))
-                    ax.text(0.98, 0.8, f"orange dashed: slower memory, half-life {fm.slow.half_life / 30.44:.0f} months",
-                            transform=ax.transAxes, ha="right", color=INK, fontsize=9)
-            else:
-                ax.text(0.5, 0.5, f"no memory beyond same-day flow\n(p = {fm.p_value:.2f})", transform=ax.transAxes,
-                        ha="center", color=INK2, fontsize=10)
-            ax.axhline(50, color=INK2, lw=0.8, ls=":")
-            ax.set_xlim(0, 365)
-            ax.set_ylim(0, 102)
-            ax.set_xlabel("days after the spell ends", color=INK2, fontsize=9.5)
-            ax.set_ylabel("effect still present (%)", color=INK2, fontsize=9.5)
-        else:
-            style(ax, "E  Flow memory (needs daily flow)")
-            ax.set_axis_off()
-
-        # F washout
-        ax = axs[1, 2]
-        if "flow" in self.washout:
-            style(ax, "F  If all inputs stopped (this site alone)")
-            e = self.washout["flow"]
-            ax.fill_between(e.t_years, 100 * e.fast, 100 * e.slow, color=BLUE_F, lw=0)
-            ax.plot(e.t_years, 100 * e.fast, color=BLUE, lw=2)
-            k3 = int(np.searchsorted(e.t_years, 0.12 * e.t_years[-1]))
-            ax.text(e.t_years[k3], 100 * e.fast[k3] + 3, "fastest compatible with the data", color=INK, fontsize=8.5)
-            if "trend" in self.washout:
-                e2 = self.washout["trend"]
-                ax.plot(e2.t_years, 100 * e2.fast, color=INK2, lw=1.2, ls=(0, (2, 2)))
-            if "two_speed" in self.washout:
-                e3 = self.washout["two_speed"]
-                ax.plot(e3.t_years[1:], 100 * e3.fast[1:], color=ORANGE, lw=1.6)
-            for lev in (50, 10):
-                ax.axhline(lev, color=INK2, lw=0.8, ls=":")
-            note = ["band: compatible with this record"]
-            if e.open_slow:
-                note.append("slow edge open: the tail could be longer")
-            if "trend" in self.washout:
-                note.append("dotted grey: fastest if the slow drift is a trend")
-            if "two_speed" in self.washout:
-                note.append("orange: fastest if the flow-independent share is effluent")
-            ax.text(0.98, 0.97, "\n".join(note), transform=ax.transAxes, ha="right", va="top", color=INK2,
-                    fontsize=7.5)
-            ax.set_xlim(0, e.t_years[-1])
-            ax.set_ylim(0, 102)
-            ax.set_xlabel("years after all inputs stop (thought experiment)", color=INK2, fontsize=9.5)
-            ax.set_ylabel("remaining (% of today)", color=INK2, fontsize=9.5)
-        else:
-            style(ax, "F  Washout (needs daily flow)")
-            ax.set_axis_off()
-        if path is not None:
-            fig.savefig(path, dpi=dpi)
-            plt.close(fig)
-        return fig
+        """Nine panels, each titled with the question it answers and the answer from this record (report_figure)."""
+        from .report_figure import draw
+        return draw(self, path, dpi)
 
 
-# ============================================================================ the one call
 def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=None, name: str = "", what: str = "",
                 units: str = "", log10: bool = True, epoch: str = "1970-01-01", alpha: float = 0.05,
                 margin_pct_per_decade: float | None = 25.0, margin_per_decade: float | None = None,
@@ -515,7 +322,13 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                      last_day=int(t.max()), cens_frac=float(cens.mean()), storm_frac=float(st.mean()), alpha=alpha,
                      margin=margin, beta=beta, trends=trends, censoring_aware=aware, beta_routine=beta_routine,
                      errors=errors)
-    rep._plot = {"t": t, "y": yi, "cens": cens, "flux_units": flux_units}
+    # for display: concentration with season (and same-day flow) removed, keeping level and trend (OLS)
+    Xa = designs["flow" if has_flow else "raw"]
+    b_ = np.linalg.lstsq(np.column_stack([Xa, tr]), yi, rcond=None)[0]
+    adj = yi - Xa[:, 1:] @ b_[1:Xa.shape[1]]
+    rep._plot = {"t": t, "y": yi, "cens": cens, "flux_units": flux_units, "adj": adj,
+                 "adj_label": "season and same-day flow removed" if has_flow else "season removed",
+                 "tr": tr}
 
     # ---------------------------------------------------------------- abrupt change
     if steps:
