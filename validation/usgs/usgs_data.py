@@ -30,10 +30,22 @@ NWIS_DV_URL = "https://waterservices.usgs.gov/nwis/dv/"
 STORM_EVENTS = {"Storm", "Hurricane", "Flood", "Spring breakup", "Snowmelt"}
 
 
-def _get(url: str, timeout: int = 300) -> bytes:
+def _get(url: str, timeout: int = 300, tries: int = 6) -> bytes:
+    """GET with retries (connection resets and HTTP 429/5xx), waiting 5, 10, 20, ... s."""
+    import time
+    import urllib.error
     req = urllib.request.Request(url, headers={"User-Agent": "fgta-wq-research/0.1"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500 or k == tries - 1:
+                raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if k == tries - 1:
+                raise
+        time.sleep(5 * 2 ** k)
 
 
 def fetch_samples(site: str, pcode: str, start: str, end: str, cache: Path) -> pd.DataFrame:

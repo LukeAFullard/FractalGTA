@@ -43,7 +43,7 @@ def one(args):
 if __name__ == "__main__":
     cache = Path(sys.argv[1])
     jobs = [(w, q, lab, sp, cache) for w, q, lab in ud.SITES for sp in ud.SPECIES]
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(2) as ex:
         rows = list(ex.map(one, jobs))
     d = pd.DataFrame(rows)
     d.to_csv(HERE / "inventory.csv", index=False)
