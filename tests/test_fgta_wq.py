@@ -312,3 +312,44 @@ def test_censored_imputation_and_censoring_aware_test():
     assert r.t_null.size == 49 and np.all(np.isfinite(r.t_null))
     with pytest.raises(ValueError):
         censored_signal_test(t, yc, c, dl, X0, x1, B=9, method="nope", **kw)
+
+
+def test_memory_flow_store_washout_and_load_apportionment():
+    from fgta_wq import memory as mm
+    from fgta_wq.covariance import simulate_daily
+    from fgta_wq.design import ewma
+    rng = np.random.default_rng(7)
+    nd, off = 365 * 18, 365 * 6
+    lq = simulate_daily(0.9, nd, rng)
+    lq = (lq - lq.mean()) / lq.std()
+    day = np.arange(nd)
+    t = np.unique(np.rint(off + np.arange(140) * 365.25 / 12 + rng.uniform(-8, 8, 140)).astype(int))
+    s = ewma(lq, 30.0)
+    y = 0.3 * lq[t] + 0.6 * (s[t] - s[t].mean()) / s[t].std() + 0.2 * rng.standard_normal(t.size)
+    fm = mm.flow_memory(t.astype(float), y, day, np.exp(lq), B=39, rng=rng, slow=False)
+    assert fm.detected and fm.tau_ci[0] <= 30 <= fm.tau_ci[1]
+    assert abs(fm.half_life - fm.tau * np.log(2)) < 1e-12 and 0 < fm.remaining(10) < 1
+    assert "half-life" in fm.statement()
+    # washout: survival function, point share removed at once, envelope contains the best curve
+    w = mm.washout([0, 1, 5], 0.5, 2.0, point_share=0.3)
+    assert w[0] == 1.0 and w[1] < 0.7 and w[2] < w[1]
+    from scipy.stats import gamma
+    assert np.isclose(mm.washout([2.0], 0.5, 2.0)[0], gamma.sf(2.0, 0.5, scale=2.0))
+    X0 = np.column_stack([np.ones(t.size), harmonics(t, 1), lq[t]])
+    p = mm.ttd_profile(t.astype(float), y, X0, alphas=[0.3, 0.5], tau0_years=[0.25, 1, 4])
+    assert p.profile.max() == 0 and p.tau0_ci[0] <= p.tau0 <= p.tau0_ci[1]
+    import json
+    p2 = mm.TTDProfile.from_dict(json.loads(json.dumps(p.to_dict())))   # stored per catchment, re-pooled later
+    assert np.allclose(p2.profile, p.profile) and p2.tau0_ci == p.tau0_ci and p2.alpha == p.alpha
+    pooled = mm.pool_ttd([p, p2])
+    assert np.allclose(pooled.profile, 2 * p.profile) and pooled.heterogeneity_p > 0.99
+    env = mm.washout_envelope(p, t_years=np.linspace(0, 10, 11), point_share=(0.2, 0.1, 0.3))
+    assert np.all(env.fast <= env.best + 1e-12) and np.all(env.best <= env.slow + 1e-12)
+    assert env.times["t50"][1] <= env.times["t50"][0] <= env.times["t50"][2]
+    # load apportionment: a strong flow-independent source is found
+    q = np.exp(lq[t])
+    c = np.exp(np.log(2.0 / q + 0.5 * q ** 0.6) + 0.1 * rng.standard_normal(t.size))
+    la = mm.load_apportionment(t.astype(float), c, q, B=19, rng=rng)
+    pc, dc = la.components(q)
+    assert la.conc_share > 0.4 and la.conc_share_ci[0] <= la.conc_share_ci[1]
+    assert np.all(pc > 0) and np.all(dc > 0) and "Flow-independent" in la.statement()

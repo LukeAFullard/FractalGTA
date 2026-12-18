@@ -35,6 +35,9 @@ studies/fgta_wq/
 │   ├── c2_censoring_output.txt
 │   ├── c3_mdt.py                  roadmap C3: is each record's own MDT / power / equivalence statement right? (C3_CACHE=DIR)
 │   ├── c3_mdt_output.txt
+│   ├── d1_memory.py               memory tools: flow-memory detection / tau coverage, gamma tau0 coverage (single and
+│   │                              pooled), load-apportionment share bias and interval coverage (D1_CACHE=DIR)
+│   ├── d1_memory_flow_output.txt, d1_memory_ttd_output.txt, d1_memory_lam_output.txt
 │   ├── a2_robust_noise.py         roadmap A2: robust noise family + posterior null; off-family DGPs; oracle check
 │   └── a2_robust_noise_output.txt (set A2_CACHE=DIR to make a run resumable)
 ├── usgs/
@@ -58,6 +61,10 @@ studies/fgta_wq/
 │   ├── censored_usgs_output.txt, censored_usgs_rows.csv
 │   ├── mdt_usgs.py                roadmap C3: minimum detectable trend and equivalence category per series (resumable)
 │   ├── mdt_usgs_output.txt, mdt_usgs_rows.csv
+│   ├── memory_usgs.py             catchment memory: flow-memory half-lives, gamma tau0 (site and pooled by species),
+│   │                              flow-independent share of nutrients, zero-input washout envelopes (resumable)
+│   ├── memory_usgs_output.txt, memory_usgs_rows.csv
+│   ├── memory_example.py          worked example for one series: plain-words report + figures/memory_example_*.png
 │   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun
 │   └── rich_design_output.txt, rich_design_rows.csv, rich_design_placebo_rows.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)

@@ -1,0 +1,27 @@
+Memory and washout tools (fgta_wq.memory): do they recover what they claim, with honest intervals?
+
+Common design: 25 yr of ~255 monthly grabs (15% missing, +-10 d jitter) after 10 yr of daily flow burn-in;
+ln Q = 1/f^0.9 daily series (standardised) + 0.5 cos(season).
+
+flow  y = 0.4 sin(season) + 0.3 lnQ + g1 S_tau1 + g2 S_tau2 + 1/f^1.0 noise (sd 0.5 at the samples) + nugget 0.3,
+      S_tau = standardised EWMA of ln Q with memory tau. Scenarios set (tau1, g1, tau2, g2).
+      Reported: detection rate (p < 0.05, B = 99 null replicates) of the first (best single) store and of a second,
+      slower store on top of it; coverage of the 95% tau interval among detections (true tau inside [lo, hi], an open
+      end counting as unbounded; with only a slow store the single store should find it); median log2(tau_hat / tau).
+ttd   y = 0.4 sin(season) + 0.3 lnQ + gamma-TTD noise (alpha ~ U(0.4, 0.6), tau0) scaled to sd 0.5 + nugget 0.3;
+      'powerlaw' uses 1/f^1.0 noise (no tau0: the right answer is an interval open at the top).
+      Reported: coverage of the 95% tau0 interval, share with the upper end open, share whose lower bound is <= the
+      true tau0 (one-sided validity, what a washout lower limit needs), median alpha; pooled over groups of 10
+      records with a common tau0: coverage and heterogeneity-test rejection rate (should be ~5%).
+lam   ln C = ln(A Q^(b-1) + Q^(d-1)) + 0.3 sin(season) - 0.3 tt + 1/f^beta noise (sd 0.4) + nugget 0.3,
+      b = 0.2, d = 1.6, A set so the flow-independent share of time-averaged concentration equals s.
+      Reported: median (estimate - truth); coverage of the 95% percentile / basic / bias-corrected bootstrap
+      intervals (B = 99); median width; rate of lower bound > 5% (a 'point source detected' claim).
+
+scenario    bias cov pct cov basic cov bc width pct lo>5% pct lo>5% bc
+s0_b05    +0.000    0.94      0.95   0.80      0.13      0.00     0.00   (n=200)
+s15_b05   -0.004    0.93      0.76   0.91      0.30      0.97     0.92   (n=200)
+s40_b05   +0.006    0.96      0.77   0.91      0.29      1.00     1.00   (n=200)
+s0_b10    +0.003    0.92      0.97   0.81      0.14      0.00     0.00   (n=200)
+s15_b10   -0.001    0.96      0.79   0.94      0.31      0.95     0.88   (n=200)
+s40_b10   +0.011    0.94      0.79   0.88      0.30      1.00     1.00   (n=200)
