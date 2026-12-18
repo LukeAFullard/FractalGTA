@@ -65,6 +65,10 @@ studies/fgta_wq/
 │   │                              flow-independent share of nutrients, zero-input washout envelopes (resumable)
 │   ├── memory_usgs_output.txt, memory_usgs_rows.csv
 │   ├── memory_example.py          worked example for one series: plain-words report + figures/memory_example_*.png
+│   ├── final_usgs.py              final results table: fgta_wq.site_report on all 78 series (summary, figure, row,
+│   │                              travel-time profiles, pickled report; resumable; `redraw` redraws the figures)
+│   ├── final_usgs_output.txt, final_usgs_table.md (one line per series), final_usgs_rows.csv,
+│   │   final_usgs_reports.md (78 plain-words reports)
 │   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun
 │   └── rich_design_output.txt, rich_design_rows.csv, rich_design_placebo_rows.csv
 ├── a4_wrtds/            roadmap A4: head-to-head with WRTDS / WRTDS-K (EGRET)

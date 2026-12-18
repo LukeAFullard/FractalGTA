@@ -372,7 +372,7 @@ def draw(rep, path=None, dpi=200):
         ax.fill_between(tt, 100 * e.fast, 100 * e.slow, color=BLUE_F, lw=0)
         ax.plot(tt, 100 * e.fast, color=BLUE, lw=1.6)
         if e.fast[0] > 0.55:
-            k5, xy, ha = int(np.argmin(np.abs(e.fast - 0.5))), (-16, -30), "right"
+            k5, xy, ha = int(np.argmin(np.abs(e.fast - 0.5))), (14, -28), "left"
         else:
             k5, xy, ha = int(0.12 * tt.size), (14, 22), "left"
         ax.annotate("fastest the\nrecord allows", (tt[k5], 100 * e.fast[k5]), xytext=xy,
@@ -392,7 +392,10 @@ def draw(rep, path=None, dpi=200):
         if "two_speed" in rep.washout and rep.sources is not None:
             key.insert(1, "orange dashes: fastest, if the flow-independent\nshare (panel I) is effluent and stops at once")
         lower_left = e.fast[0] > 0.6                       # band hugs the top at short times
-        ax.text(0.01 if lower_left else 0.99, 0.03 if lower_left else 0.97, "\n".join(key), transform=ax.transAxes,
+        y_key = 0.03
+        if "two_speed" in rep.washout and rep.sources is not None:   # keep clear of the orange line
+            y_key = float(np.clip(1.0 - rep.sources.conc_share_ci[1] + 0.06, 0.03, 0.45)) / 1.03
+        ax.text(0.01 if lower_left else 0.99, y_key if lower_left else 0.97, "\n".join(key), transform=ax.transAxes,
                 ha="left" if lower_left else "right", va="bottom" if lower_left else "top", color=INK2, fontsize=8,
                 bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5))
     else:
@@ -413,7 +416,7 @@ def draw(rep, path=None, dpi=200):
         for i, (lab, v, (a, b2)) in enumerate(rows[::-1]):
             ax.barh(i, 100 * v, height=0.45, color=BLUE, lw=0)
             ax.plot([100 * a, 100 * b2], [i, i], color=INK, lw=1.6)
-            ax.text(min(100 * b2, 88) + 2, i + 0.28, f"{100 * v:.0f}%  ({100 * a:.0f}-{100 * b2:.0f})",
+            ax.text(min(100 * b2 + 2, 72), i + 0.28, f"{100 * v:.0f}%  ({100 * a:.0f}-{100 * b2:.0f})",
                     color=INK, fontsize=8.5, va="center")
         ax.set_yticks([0, 1])
         ax.set_yticklabels([r_[0] for r_ in rows[::-1]], color=INK, fontsize=9)

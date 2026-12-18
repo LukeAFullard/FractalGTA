@@ -8,7 +8,8 @@ Differences from the first 77-series table (usgs_fgta_wq_results.csv, kept as re
     margin +-25% per decade, DO +-0.25 mg/L per decade), at alpha 0.05;
   - unknown-date step scan (B3), flow-normalised concentration and flux change (C1), catchment memory (C5).
 Per series (resumable, OUT dir): a JSON row, the plain-English summary, the figure and the travel-time profiles
-(for pooling). Then final_usgs_rows.csv, final_usgs_reports.md and final_usgs_output.txt (counts and a comparison
+(for pooling) and the pickled report. Then final_usgs_table.md, final_usgs_rows.csv, final_usgs_reports.md and
+final_usgs_output.txt (counts and a comparison
 with the first table).
 Usage: python final_usgs.py [workers] [B]   |   python final_usgs.py redraw       OUT: $FINAL_OUT (default scratch), data cache: $USGS_CACHE
 """

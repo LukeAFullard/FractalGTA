@@ -20,6 +20,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | What could be detected | `r.mdt(0.8)`, `r.power(θ)`, `r.equivalence(m)`, `r.statement(margin=m)` on any `signal_test` result | Minimum detectable trend, power curve and a TOST "no change larger than m" statement, from the test's own replicates (no extra cost). Right on average in simulation. See §4d. |
 | Values below a reporting limit | `impute_censored(t, y, cens, dl, X)`, `censored_signal_test(t, y, cens, dl, X0, x1)` | Kriging imputation of non-detects under the fitted 1/f model, and a trend test whose replicates are censored at the same (possibly changing) limits. Calibrated at 30–50% censoring. See §4e. |
 | Catchment memory | `flow_memory(t, y, q_day, q)`, `ttd_profile` + `pool_ttd` + `washout_envelope`, `load_apportionment(t, c, q)` | Half-life of the wet/dry-spell effect; zero-input washout envelopes (single site: "at least"; pooled catchments: narrower); flow-independent vs flow-dependent share of concentration. No water ages without a tracer. See §4f. |
+| One standard report per site | `site_report(t, y, q_day, q, censored=, storm=)` | Everything above with the recommended defaults: plain-words summary, a nine-panel figure (each panel a question with its answer) and a table row. Used for the final 78-series USGS table. See §4g. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -1078,6 +1079,93 @@ in 0% of records, and in 92–100% when it is 15% or 40%.
    flow-independent third is effluent and stops at once, at least 1.6 years. If the slow drift is a trend rather
    than memory, at least 5 months. The record cannot rule out much longer in any case.
 
+## 4g. One standard report per site, and the final results table
+
+`site_report` runs everything above on one record, with the defaults this guide recommends, and returns one
+object with three views: a plain-words summary, a nine-panel figure and a flat table row.
+
+```python
+import fgta_wq as fw
+rep = fw.site_report(t, y, q_day, q, censored=cens, storm=storm, name="Patuxent", what="SRP", units="mg/L as P",
+                     sources=True, load_factor=2.446576, flux_units="kg/day")     # B = 499 by default
+print(rep.summary())              # trends with MDT and category, flow-normalised change, steps, catchment memory
+rep.figure("Patuxent_SRP.png")    # nine panels: each titled with its question and the answer from the record
+row = rep.row()                   # ~90 columns, for a table of many sites
+```
+
+What it runs, in order (each part is optional, and a part that fails is recorded in `rep.errors`, not raised):
+
+| Part | What is reported | Guide |
+| :--- | :--- | :---: |
+| β | flow-adjusted β with its 95% CI; β on routine grabs only when storm grabs are flagged | §3.1 |
+| Trends | three models (as measured; flow-adjusted with the rich flow terms; flow + 90 d and 3 yr storage), each with p, 95% CI, P(direction), MDT at 80% power and a category: increase / decrease / no change larger than the margin (TOST) / inconclusive. Censoring-aware whenever any value is "< limit" | §3.2, 4a.2, 4d, 4e |
+| Flow-normalised change | concentration and flux by water year with 90% bands; first-to-last change and P(decrease) (log species with daily flow) | §4c |
+| Sudden shift | unknown-date step scan, alone and beyond a linear trend | §5b |
+| Catchment memory | flow-memory half-life (and a slower store); flow-independent share (`sources=True`); zero-input washout from this site alone (`washout=False` for quantities that are not delivered as inputs, e.g. DO) | §4f |
+
+The default margin is ±25% per decade (log species) or `margin_per_decade` in natural units. When the p-value
+and the bootstrap interval fall on opposite sides of the line (7 of 234 trend results below), the summary says so
+and calls the result marginal.
+
+**The figure.** Readers asked for a figure they could read without the guide, so every panel is titled with a
+question and the answer from this record is written under the title:
+
+| Panel | Question | What is drawn |
+| :---: | :--- | :--- |
+| A | What was measured? | samples (non-detects as triangles at the limit) and the flow-normalised annual mean with its 90% band |
+| B | Is there a trend once season and flow are removed? | the adjusted samples, their annual medians and the fitted trend with its 95% CI fan |
+| C | Do the adjustments agree, and what could be detected? | the three trend estimates and CIs over grey bars for the minimum detectable trend, with the 'no change' margin |
+| D | Is the load changing, at average flows? | flow-normalised flux by water year |
+| E | Was there a sudden shift at some date? | the adjusted samples with the best step drawn as before/after levels (dashed grey when it is no larger than noise produces) |
+| F | Key numbers, in words | record, β and what it means for ordinary tests, the detectable change, the margin, the wet-spell effect |
+| G | How long does a wet or dry spell keep acting? | the memory curve with its half-life marked |
+| H | If all inputs stopped today, how fast would it fall? | the washout band on a log time axis (1 day to 30 yr), with the two-speed fastest case |
+| I | How much comes from sources that don't rise with flow? | concentration and load shares with 95% ranges |
+
+Reports pickle (about 0.1 MB each), so figures can be redrawn without re-running the analysis
+(`python final_usgs.py redraw`).
+
+### The final results table (`usgs/final_usgs.py`; `final_usgs_table.md`, `final_usgs_rows.csv`, `final_usgs_reports.md`)
+
+All 78 USGS series (the 77 of the first table plus Kansas NH4, 58% censored, which the censoring-aware tests now
+admit), B = 499, 4 workers: 3 h of CPU, about 50 minutes wall time, no failed parts. `final_usgs_table.md` has one
+line per series; `final_usgs_reports.md` has the 78 plain-words summaries; example figures:
+`figures/site_report_Patuxent_SRP.png` and `figures/site_report_Pamunkey_SRP.png`.
+
+| Model | Decrease | Increase | No change > ±25%/decade | Inconclusive | Median MDT80 (log species) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| as measured | 7 | 3 | 22 | 46 | ±51% per decade |
+| flow-adjusted (rich flow terms) | 6 | 4 | 18 | 50 | ±58% |
+| flow + storage adjusted | 10 | 4 | 30 | 34 | ±36% |
+
+What the table says:
+
+1. **The flow + storage model is the most informative.** It detects the most changes (14) and rules out the most
+   (30), because the storage terms soak up slow flow-driven wander that otherwise looks like trend. The rich
+   flow-adjusted model has the widest MDT: its time-varying C–Q terms share variance with the trend column.
+2. **Detected changes are mostly nutrient decreases in the western-shore rivers:** SRP falls at Patuxent,
+   Potomac, Pamunkey and James; NH4 at Patuxent and Potomac; TP at Potomac and James; NO3 at Patuxent.
+   Increases: Choptank TP and DOC, Mattaponi NO3, Appomattox SSC. Kansas turbidity falls.
+3. **Significance is stable against the first table:** in the flow + storage model the same 14 series are
+   significant (0 changes). In the other two models 3 and 4 series cross the 5% line, all from p 0.03–0.06 to
+   0.06–0.16 or the reverse (censoring-aware tests and the rich flow terms), so none was a strong result.
+4. **The flow-normalised change agrees in direction:** 17 clear concentration decreases and 5 increases
+   (P ≥ 0.95), 10 and 6 for flux. It is first-to-last and includes C–Q drift, so it can be clear where the
+   linear trend is not (e.g. Pamunkey NO3 and DOC).
+5. **Sudden shifts are rare beyond chance:** 4 series step at p < 0.05 (Pamunkey SRP Dec 2005–Jan 2006, James
+   SRP Nov 2002, Patuxent DOC Oct 2019, Choptank DOC Jul 2022) and 6 step beyond a linear trend, against about
+   4 expected by chance. Three of the beyond-trend steps fall in 2002 (James DO and SRP, Susquehanna NO3,
+   Rappahannock DO): check those dates against method and reporting-limit changes before reading them as
+   catchment change.
+6. **Catchment memory:** flow memory is detected in 67 of 78 series (median half-life: SSC 1 d, DO 2, NO3 3,
+   SRP 3, TP 4, TURB 5, DOC 9, NH4 15 d) and a slower store in 33. The flow-independent share has a lower limit
+   above 5% in 16 of 40 nutrient series. The single-site zero-input half-time (68 series; not DO) has only a
+   lower limit in 57 (13 of them with an open fast end too), only an upper limit in 8, and is bounded on both
+   sides in 3 (Mattaponi DOC 3 mo–1.4 yr, Patuxent SSC 4 mo–1.4
+   yr, Potomac NO3 1–4 mo): pool catchments (§4f) for ranges.
+7. **Agreement between the three models:** all three give the same category in 45 of 78 series; most
+   disagreements are inconclusive vs no-change or detected vs inconclusive, never opposite directions.
+
 ## 5. Testing a pre-specified change (roadmap B1)
 
 Under 1/f noise a generic trend competes with the river's own slow wander. A change whose **shape and date are
@@ -1456,6 +1544,10 @@ dated only between about mid-1999 and mid-2020.
    "at least" values per site and as ranges only for pooled catchments you have reason to group, and always
    alongside the trend-term version. Report the flow-independent share with its interval, and call it effluent
    only with outside knowledge.
+
+15. **`site_report` as the standard output per site** (§4g): the same parts, defaults and wording for every
+   series, a figure readable without this guide, and a row for multi-site tables. Lead with the flow + storage
+   model; show the other two as sensitivity.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in

@@ -1,0 +1,47 @@
+Final results table: fgta_wq.site_report on every USGS series, with the final defaults.
+
+Differences from the first 77-series table (usgs_fgta_wq_results.csv, kept as recorded):
+  - censored values: kriging imputation and censoring-aware tests (C2) instead of Tobit imputation; the censoring
+    cap rises from 40% to 60% (Kansas NH4, 58%, enters);
+  - richer flow terms (rich=True) in the flow-adjusted and storage-adjusted models (guide 4a.2);
+  - every trend carries its minimum detectable trend and a detected / no-change / inconclusive category (C3,
+    margin +-25% per decade, DO +-0.25 mg/L per decade), at alpha 0.05;
+  - unknown-date step scan (B3), flow-normalised concentration and flux change (C1), catchment memory (C5).
+Per series (resumable, OUT dir): a JSON row, the plain-English summary, the figure and the travel-time profiles
+(for pooling). Then final_usgs_rows.csv, final_usgs_reports.md and final_usgs_output.txt (counts and a comparison
+with the first table).
+
+series: 78 (parts with errors in 0); censoring-aware: 45; median run time 108 s
+
+## Trend categories (alpha 0.05, margin +-25% per decade; DO +-0.25 mg/L per decade)
+as measured                  {'inconclusive': 46, 'no change > margin': 22, 'decrease': 7, 'increase': 3}
+flow-adjusted                {'inconclusive': 50, 'no change > margin': 18, 'decrease': 6, 'increase': 4}
+flow- and storage-adjusted   {'inconclusive': 34, 'no change > margin': 30, 'decrease': 10, 'increase': 4}
+
+by species, flow- and storage-adjusted model:
+sponge_category  decrease  inconclusive  increase  no change > margin
+what                                                                 
+DO                      0             6         0                   4
+DOC                     0             3         1                   6
+NH4                     2             4         0                   4
+NO3                     1             5         1                   3
+SRP                     4             4         0                   2
+SSC                     0             6         1                   3
+TP                      2             0         1                   7
+TURB                    1             6         0                   1
+
+median minimum detectable trend (80% power): {'raw': 51.0, 'flow': 58.1, 'sponge': 36.3} % per decade (log species)
+median beta 0.97; beta CI width median 0.47
+
+## Abrupt changes (step scan, p < 0.05): 4 series; beyond a linear trend: 6 (expected by chance ~3.9)
+
+## Flow-normalised change (68 series): concentration decrease with P >= 0.95 in 17, increase (P(decrease) <= 0.05) in 5; flux decrease 10, increase 6
+
+## Memory: flow memory detected in 67; slower memory in 33; flow-independent share > 5% (lower limit) in 16 of 40 nutrient series
+
+## Against the first table (same series)
+as measured                  significant now 10, before 13; changed 3: Choptank SRP (0.010 -> 0.066), Susquehanna NH4 (0.037 -> 0.060), Patuxent SRP (0.040 -> 0.070)
+flow-adjusted                significant now 10, before 12; changed 4: Choptank SSC (0.027 -> 0.136), Susquehanna TURB (0.030 -> 0.076), Patuxent SRP (0.057 -> 0.038), Potomac NH4 (0.047 -> 0.160)
+flow- and storage-adjusted   significant now 14, before 14; changed 0: 
+series not in the first table: Kansas NH4
+beta: median change +0.02 vs the first table's flow-adjusted beta
