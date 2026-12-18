@@ -28,7 +28,8 @@ Contents:
 14. [Real rivers: injected changes](#14-real-rivers-injected-changes)
 15. [Real rivers: comparison with WRTDS](#15-real-rivers-comparison-with-wrtds)
 16. [Real rivers: results for 78 records](#16-real-rivers-results-for-78-records)
-17. [What has not been tested](#17-what-has-not-been-tested)
+17. [Real rivers: sensitivity to the analysis settings](#17-real-rivers-sensitivity-to-the-analysis-settings)
+18. [What has not been tested](#18-what-has-not-been-tested)
 
 Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
 records, about 1.5 points.
@@ -324,6 +325,33 @@ there; even with the true shape in the model the test is calibrated only when th
 weight. 25 years of monthly samples cannot tell such low-frequency steepening from a trend. The real-river placebo
 test (§13) shows this case is not common in the USGS records.
 
+**Other departures seen in real records** (`stress_tests.py`; 300 records per row, B = 199; 1/f^1 noise with a 25%
+white share unless stated). Rejection rate at 5%:
+
+| Record | Default | Robust noise, posterior null |
+| :--- | :---: | :---: |
+| typical (white share 0.25) | 3.7% | 2.0% |
+| white share 0.65 | **7.0%** | 4.0% |
+| white share 0.80 | **11.3%** | 6.0% |
+| white share 0.90 (beyond the model's 0.8 cap) | **12.3%** | 7.0% |
+| noise variance 4× larger in one season than the other | 5.0% | 2.0% |
+| noise variance 20× larger in one season | 7.0% | 1.3% |
+| one-sided dips: 5% of samples 3 SD low | 5.0% | 2.3% |
+| one-sided dips: 10% of samples 2 SD low | 4.3% | 2.0% |
+| *power*: 1-SD trend, typical / white 0.80 / seasonal 20× / dips 5% | 14.7% / 47.3% / 22.7% / 16.3% | — |
+
+- **Records dominated by white noise are a weak spot.** When most of the variance is white, the persistent part is
+  hard to see: β is read as 0.4–0.8 instead of 1.0, the null simulations carry too little long-period
+  variability, and the test rejects 7–12% of trend-free records. The robust option brings this to 4–7%. On the 77
+  real records, those with a low β estimate (where such records would show up) have no excess false positives in
+  the placebo test (1–6% by β band), so the case is not common there. For a record with β below about 0.6, check
+  a headline trend with the robust option.
+- **Seasonal variance** of up to 4× is harmless; at 20× the test is slightly liberal (7%, Monte Carlo interval
+  4–10%).
+- **One-sided dips** (dilution, sampling problems) leave the test calibrated and cost no power.
+- The robust option is conservative everywhere except where the default fails (1–2% false positives), and costs
+  power: use it as a check, not as the default.
+
 ## 13. Real rivers: placebo calibration
 
 Simulation can only check the noise shapes someone thought of. The placebo test checks the method on real
@@ -522,7 +550,34 @@ By species, flow- and storage-adjusted model:
 The full table is `validation/usgs/results_table.md`, the one-page summaries are `validation/usgs/site_reports.md`
 and the console output is `validation/usgs/site_reports_output.txt`.
 
-## 17. What has not been tested
+## 17. Real rivers: sensitivity to the analysis settings
+
+`specification_range.py` reruns the three trend tests on the 77 records with one reasonable alternative setting at a
+time (B = 299, the same seed per record in every setting): 1 or 3 seasonal harmonics instead of 2; storage terms of
+60 and 730 days, or 180 and 1825 days, instead of 90 and 1095; no (log Q)² term; a flat prior on the nugget share;
+nugget shares up to 0.97 instead of 0.8; and the robust noise option. A result that holds only under one setting
+would be fragile.
+
+| Model | Significant (reference) | … under every alternative setting except robust | … under most settings | Sign flips | Rank correlation of estimates |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| as measured | 13 | 9 | 13 | 0 | 0.99–1.00 |
+| flow-adjusted | 10 | 7 | 9 | 0 | 0.98–1.00 |
+| flow- and storage-adjusted | 15 | 10 | 14 | 0 | 0.97–1.00 |
+
+- **The estimates do not depend on the settings.** Rank correlations with the reference are 0.97–1.00, and no
+  significant result changes sign under any setting.
+- **The prior and the nugget cap do not matter** (0–1 records change in any model).
+- **Results that change sit at the threshold.** Every reference-significant result lost under one of the ordinary
+  settings had p between 0.007 and 0.04, and most between 0.02 and 0.04. A result at p = 0.04 is a marginal
+  result whatever the method.
+- **The storage time constants matter most** among the ordinary settings: with 180- and 1825-day storage terms
+  the sign of the estimate agrees in 90% of records and 4 of 15 significant results are lost, 2 gained. The
+  defaults were chosen before this check, so the reference is not tuned to it.
+- **The robust option drops 5–7 results** and widens the detectable trend by 24–34%, as the simulations (§12)
+  predict for a conservative test. Most of these were marginal, but not all (James SRP, flow- and storage-adjusted:
+  p = 0.003 by default, 0.12 robust).
+
+## 18. What has not been tested
 
 - **New data.** The real-river evidence uses the same 77–78 records throughout: 10 rivers, 9 of them in the
   Chesapeake Bay basin, all with roughly monthly sampling and daily flow. Records from other climates, flashier or

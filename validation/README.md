@@ -48,6 +48,7 @@ stopped.
 | `moving_flow_window.py` | flow normalisation with a moving flow window | §10 |
 | `catchment_memory.py` | flow memory, travel-time washout limits, flow-independent share | §11 |
 | `robust_noise.py` | the robust noise option under noise shapes outside the model | §12 |
+| `stress_tests.py` | white-noise-dominated records, seasonal variance and one-sided dips, default and robust | §12 |
 
 Run with the defaults used in the documentation, for example:
 
@@ -76,6 +77,7 @@ CSV in the directory you give (a few MB).
 | `cq_drift.py` | drift of the concentration–flow slope on real rivers | §6 |
 | `regional.py` | regional pooling on the 9 Chesapeake rivers | §8 |
 | `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §16 |
+| `specification_range.py` | the trend tests under alternative analysis settings | §17 |
 
 ```bash
 python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt
