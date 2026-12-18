@@ -185,16 +185,17 @@ def pct(v):
 def score(outdir):
     rows = [json.loads(p.read_text()) for s in SCENARIOS for p in sorted((outdir / s).glob("*.json"))]
     d = pd.DataFrame(rows)
-    d.to_csv(HERE / "injected_trends_rows.csv", index=False)
+    d.to_csv(ud.ROWS / "injected_trends_rows.csv", index=False)
     base = d[d.scen == "none"].set_index(["site", "what"])
     n_rec = len(base)
     print(__doc__.split("Truths:")[0].rstrip())
     print(f"\n{n_rec} records; {int((base.cens0 > 0).sum())} with values below a reporting limit. "
           f"Errors: {int(d.errors.fillna('').str.len().gt(0).sum())}.")
-    ref = pd.read_csv(HERE / "results_rows.csv").set_index(["site", "what"])
-    j = base.join(ref[[f"{k}_p" for k in MODELS]], rsuffix="_ref")
-    same = all(np.allclose(j[f"{k}_p"], j[f"{k}_p_ref"]) for k in MODELS)
-    print(f"Baseline reproduces the p-values of results_rows.csv: {'yes' if same else 'NO'}")
+    if not ud.HOLDOUT:
+        ref = pd.read_csv(HERE / "results_rows.csv").set_index(["site", "what"])
+        j = base.join(ref[[f"{k}_p" for k in MODELS]], rsuffix="_ref")
+        same = all(np.allclose(j[f"{k}_p"], j[f"{k}_p_ref"]) for k in MODELS)
+        print(f"Baseline reproduces the p-values of results_rows.csv: {'yes' if same else 'NO'}")
 
     def paired(scen):
         x = d[d.scen == scen].set_index(["site", "what"])

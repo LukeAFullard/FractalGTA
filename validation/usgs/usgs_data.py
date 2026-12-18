@@ -12,6 +12,7 @@ The 10 sites (9 Chesapeake Bay tributaries and the Kansas River) and 8 constitue
 from __future__ import annotations
 
 import io
+import os
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -104,6 +105,27 @@ SITES = [
     ("01674500", "01674500", "Mattaponi"), ("02035000", "02035000", "James"),
     ("02041650", "02041650", "Appomattox"), ("06892350", "06892350", "Kansas"),
 ]
+# Out-of-sample sites (validation/holdout/PROTOCOL.md), never used to choose the method or its defaults. Select them
+# with the environment variable FGTA_SITES=holdout; result tables then go to validation/holdout/ (ROWS).
+HOLDOUT_SITES = [
+    ("01100000", "01100000", "Merrimack"), ("01184000", "01184000", "Connecticut"),
+    ("01357500", "01357500", "Mohawk"), ("01463500", "01463500", "Delaware"),
+    ("02089500", "02089500", "Neuse"), ("02198500", "02198500", "Savannah"),
+    ("02320500", "02320500", "Suwannee"), ("02358000", "02358000", "Apalachicola"),
+    ("03378500", "03378500", "Wabash"), ("03612600", "03612600", "Ohio"),
+    ("04193500", "04193500", "Maumee"), ("05082500", "05082500", "RedNorth"),
+    ("05330000", "05330000", "Minnesota"), ("05420500", "05420500", "MississippiClinton"),
+    ("05586100", "05586100", "Illinois"), ("06329500", "06329500", "Yellowstone"),
+    ("06610000", "06610000", "MissouriOmaha"), ("06934500", "06934500", "MissouriHermann"),
+    ("07022000", "07022000", "MississippiThebes"), ("08116650", "08116650", "Brazos"),
+    ("08313000", "08313000", "RioGrande"), ("09380000", "09380000", "Colorado"),
+    ("11303500", "11303500", "SanJoaquin"), ("11447650", "11447650", "Sacramento"),
+    ("12472800", "12472800", "Columbia"),
+]
+HOLDOUT = os.environ.get("FGTA_SITES", "") == "holdout"
+if HOLDOUT:
+    SITES = HOLDOUT_SITES
+ROWS = Path(__file__).resolve().parents[1] / ("holdout" if HOLDOUT else "usgs")
 # name: (USGS parameter code, analysed on a log10 scale)
 SPECIES = {"NO3": ("00631", True), "NH4": ("00608", True), "TP": ("00665", True), "SRP": ("00671", True),
            "SSC": ("80154", True), "TURB": ("63680", True), "DO": ("00300", False), "DOC": ("00681", True)}

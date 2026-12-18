@@ -120,7 +120,7 @@ def score(outdir: Path):
     out = []
     T = pd.DataFrame([r for r in (json.loads(p.read_text()) for p in sorted(outdir.glob("trend_*.json"))) if r])
     if len(T):
-        T.to_csv(HERE / "trend_designs_rows.csv", index=False)
+        T.to_csv(ud.ROWS / "trend_designs_rows.csv", index=False)
         lg = T.log10.astype(bool)
         out.append(f"# Trend tests under seven flow designs, {len(T)} series ({int(lg.sum())} log10; MDT80 in % per "
                    f"decade for those)")
@@ -151,7 +151,7 @@ def score(outdir: Path):
     P = [r for p in sorted(outdir.glob("placebo_*.json")) for r in json.loads(p.read_text())]
     if P:
         P = pd.DataFrame(P)
-        P.to_csv(HERE / "trend_designs_placebo_rows.csv", index=False)
+        P.to_csv(ud.ROWS / "trend_designs_placebo_rows.csv", index=False)
         out.append(f"\n# Placebo test (the placebos of placebo_calibration.py), target 5%; "
                    f"{P.groupby(['site', 'species']).ngroups} series x 12 placebos per design")
         out.append("reference, plain sponge design (placebo_calibration.py): 5.3% (3.8-6.9)")
