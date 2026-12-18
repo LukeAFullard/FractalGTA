@@ -15,12 +15,15 @@ ttd_profile(t, y, X0) / pool_ttd(profiles) / washout_envelope(profile)
     shape alpha and scale tau0) by REML and profiles tau0. The washout curve after a total input shut-off is the
     gamma survival function. tau0 is usually bounded on one side only at a single site, so the result is an
     envelope with open ends; pooling a species across catchments with a common tau0 (site-specific alpha) is
-    the main way to narrow it, with a heterogeneity test that says whether pooling is justified.
+    the main way to narrow it, valid only for catchments that do share a tau0 (see pool_ttd).
 
 load_apportionment(t, c, q)
     "How much of the concentration comes from flow-independent sources?" The load apportionment model of
-    Bowes et al. (2008): C = A Q^(b-1) + Cd Q^(d-1), b in [0, 1] (load nearly independent of flow: effluent,
-    septic, other constant sources, diluted by flow) and d >= 1 (load rising with flow: diffuse wash-off).
+    Bowes et al. (2008): C = A Q^(b-1) + Cd Q^(d-1), b in [0, 1] (load nearly independent of flow, so diluted by
+    flow) and d >= 1 (load rising with flow: diffuse wash-off). Flow-independent is not the same as point source:
+    effluent and septic systems behave this way, but so does solute delivered steadily by groundwater baseflow
+    (nitrate in agricultural coastal-plain catchments reads 100% flow-independent). Only treat the share as
+    removable at once in the washout thought experiment where it is known to be effluent.
     Shares of time-averaged concentration and of load, with parametric-bootstrap intervals whose residual noise
     is 1/f^beta + nugget fitted to the residuals. In washout_envelope the flow-independent share can be removed
     at t = 0 ('two-speed' washout).
@@ -184,7 +187,8 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
         it should start several years before the first sample when long memories are considered.
     X0 : base design; default intercept + n_harmonics seasonal harmonics + log Q + (log Q)^2 (+ trend).
     taus : candidate e-folding memories in days (half-life = tau ln 2).
-    slow : also profile a second store with tau >= max(slow_min_days, 4 x the first) on top of the first.
+    slow : also test a second store with tau >= max(slow_min_days, 4 x the first): best pair vs best single store,
+        bootstrapped under the single-store fit; when detected both memories come from the joint profile.
     B : parametric-bootstrap null replicates for the detection p-value (0: skip; then 'detected' uses gain > 1.92).
     """
     rng = np.random.default_rng() if rng is None else rng
@@ -203,56 +207,65 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
         X0 = np.column_stack(cols)
     eng = FractalEngine(t, y, X0)
     fm, j = _profile_store(eng, S, taus, log10, B, rng)
-    if slow:
-        sel = taus >= max(slow_min_days, 4.0 * taus[j])
-        if sel.sum() >= 2:
-            eng2 = FractalEngine(t, y, np.column_stack([X0, S[:, j]]))
-            fm.slow, _ = _profile_store(eng2, S[:, sel], taus[sel], log10, B, rng)
-        # A single store sits between a fast and a slow memory when both act (7 d + 365 d reads as ~21 d), so the
-        # reported memories come from the joint profile: fast tau with an optional slow store profiled out, and the
-        # slow tau with the fast one profiled out. Detection stays with the sequential bootstrap tests above.
-        valid = taus[None, :] >= np.maximum(slow_min_days, 4.0 * taus[:, None])
-        ll1, L = _pair_loglik(eng, eng.U0.T @ S, valid)
-        pf = np.maximum(ll1, L.max(1))
-        fm.profile = pf - pf.max()
-        fm.tau, fm.tau_ci, fm.ci_open = _grid_interval(taus, fm.profile, log=True)
-        if fm.slow is not None:
-            jf, ks = np.unravel_index(np.argmax(L), L.shape)
-            cols = valid.any(0)
-            ps_ = L.max(0)[cols]
-            fm.slow.taus, fm.slow.profile = taus[cols], ps_ - ps_.max()
-            fm.slow.tau, fm.slow.tau_ci, fm.slow.ci_open = _grid_interval(taus[cols], fm.slow.profile, log=True)
-            if fm.slow.detected:
-                fit = eng.with_signal(S[:, [jf, ks]]).fit(True)
-                se = np.sqrt(np.diag(fit.cov_theta))
-                fm.coef, fm.coef_se = float(fit.theta[0]), float(se[0])
-                fm.slow.coef, fm.slow.coef_se = float(fit.theta[1]), float(se[1])
+    valid = taus[None, :] >= np.maximum(slow_min_days, 4.0 * taus[:, None])
+    if slow and valid.any():
+        # Second, slower store. Test: best pair of stores vs best single store (both taus re-profiled, so a fast
+        # memory that a lone store mis-reads, e.g. 7 d + 365 d read as ~21 d, does not cost the test its power),
+        # with the null drawn from the single-store fit. Only when it is detected are the memories read from the
+        # joint profile; otherwise the single-store profile stands (a slow memory alone is then the single store).
+        A = eng.U0.T @ S
+        ll1, L = _pair_loglik(eng, A, valid, eng.z[:, None])
+        ll1, L = ll1[:, 0], L[..., 0]
+        T = float(L.max() - ll1.max())
+        p2 = float("nan")
+        if B:
+            eng1 = eng.with_signal(S[:, j])
+            Zn = eng1.simulate_posterior(B, rng, use_X1=True)              # includes the fitted single store
+            n1, nL = _pair_loglik(eng, A, valid, Zn)
+            Tn = nL.reshape(-1, B).max(0) - n1.max(0)
+            p2 = float((1 + np.sum(Tn >= T - 1e-9)) / (B + 1))
+        jf, ks = np.unravel_index(np.argmax(L), L.shape)
+        cols = valid.any(0)
+        ps_ = L.max(0)[cols]
+        sp_ = ps_ - ps_.max()
+        tau2, ci2, op2 = _grid_interval(taus[cols], sp_, log=True)
+        fit = eng.with_signal(S[:, [jf, ks]]).fit(True)
+        se = np.sqrt(np.diag(fit.cov_theta))
+        fm.slow = FlowMemory(taus=taus[cols], profile=sp_, gain=T, p_value=p2, tau=tau2, tau_ci=ci2, ci_open=op2,
+                             coef=float(fit.theta[1]), coef_se=float(se[1]), log10=log10)
+        if fm.slow.detected:
+            pf = np.maximum(ll1, L.max(1))
+            fm.profile = pf - pf.max()
+            fm.tau, fm.tau_ci, fm.ci_open = _grid_interval(taus, fm.profile, log=True)
+            fm.coef, fm.coef_se = float(fit.theta[0]), float(se[0])
     return fm
 
 
-def _pair_loglik(eng, A, valid):
-    """Observed-data log-likelihood (max over the power-law (beta, eta) grid, ML form) with one store column j
-    (ll1, (nt,)) and with two columns j < k (L, (nt, nt), -inf where not valid), coefficients profiled by GLS."""
-    m0, ne, nt = eng.m0, eng.etas.size, A.shape[1]
-    ll1, L = np.full(nt, -np.inf), np.full((nt, nt), -np.inf)
+def _pair_loglik(eng, A, valid, Z):
+    """Log-likelihood of contrasts Z (m0, B), max over the power-law (beta, eta) grid (ML form), with one store column
+    j (ll1, (nt, B)) and with two columns j < k (L, (nt, nt, B), -inf where not valid), coefficients profiled by GLS."""
+    m0, ne, nt, B = eng.m0, eng.etas.size, A.shape[1], Z.shape[1]
+    ll1, L = np.full((nt, B), -np.inf), np.full((nt, nt, B), -np.inf)
+    vmask = valid[None, :, :, None]
     for bi in range(eng.n_pl):
         V, lam = eng.V[bi], eng.lam[bi]
-        zt, at = V.T @ eng.z, V.T @ A
+        zt, at = V.T @ Z, V.T @ A
         W = 1.0 / (lam[:, None] + eng.etas[None, :])
         hl = 0.5 * np.log(W).sum(0)
-        rss0 = W.T @ zt**2                                                  # (ne,)
-        h = (W * zt[:, None]).T @ at                                        # (ne, nt)
+        rss0 = W.T @ zt**2                                                  # (ne, B)
+        h = ((W[:, :, None] * at[:, None, :]).reshape(m0, ne * nt).T @ zt).reshape(ne, nt, B)
         G = ((W[:, :, None] * at[:, None, :]).reshape(m0, ne * nt).T @ at).reshape(ne, nt, nt)
         gd = np.einsum("ejj->ej", G)
-        r1 = np.maximum(rss0[:, None] - h**2 / gd, 1e-300)
-        ll1 = np.maximum(ll1, (hl[:, None] - 0.5 * m0 * np.log(r1 / m0)).max(0))
+        r1 = np.maximum(rss0[:, None, :] - h**2 / gd[:, :, None], 1e-300)
+        ll1 = np.maximum(ll1, (hl[:, None, None] - 0.5 * m0 * np.log(r1 / m0)).max(0))
         det = gd[:, :, None] * gd[:, None, :] - G**2
-        det = np.where(det > 1e-12 * gd[:, :, None] * gd[:, None, :], det, np.nan)
-        quad = (gd[:, None, :] * h[:, :, None] ** 2 - 2 * G * h[:, :, None] * h[:, None, :]
-                + gd[:, :, None] * h[:, None, :] ** 2) / det
-        r2 = np.maximum(rss0[:, None, None] - quad, 1e-300)
-        l2 = np.nan_to_num(hl[:, None, None] - 0.5 * m0 * np.log(r2 / m0), nan=-np.inf).max(0)
-        L = np.maximum(L, np.where(valid, l2, -np.inf))
+        det = np.where(det > 1e-12 * gd[:, :, None] * gd[:, None, :], det, np.nan)[..., None]
+        hj, hk = h[:, :, None, :], h[:, None, :, :]
+        quad = (gd[:, None, :, None] * hj**2 - 2 * G[..., None] * hj * hk + gd[:, :, None, None] * hk**2) / det
+        r2 = np.maximum(rss0[:, None, None, :] - quad, 1e-300)
+        l2 = hl[:, None, None, None] - 0.5 * m0 * np.log(r2 / m0)
+        l2 = np.where(vmask & np.isfinite(l2), l2, -np.inf).max(0)
+        L = np.maximum(L, l2)
     return ll1, L
 
 
@@ -360,8 +373,14 @@ def _ttd_from_profile(alphas, taus, prof, alpha_at):
 
 
 def pool_ttd(profiles) -> TTDProfile:
-    """Common tau0 across sites (each site keeps its own alpha): sum of the site profiles. heterogeneity_p tests
-    the common-tau0 restriction (LR, df = sites - 1); when it is small, report sites separately."""
+    """Common tau0 across sites (each site keeps its own alpha): sum of the site profiles, for any list of profiles
+    (new catchments included: store each with TTDProfile.to_dict and re-pool).
+
+    The pooled interval is a statement about a typical member of a group that shares one tau0. heterogeneity_p
+    (LR, df = sites - 1) can only reject: single-site profiles are so flat that in simulation it rejected 0-5% of
+    pools that mixed 1-yr and 16-yr catchments, and the pooled lower limit then exceeded the faster catchments'
+    tau0 in 38% of pools. So pool catchments you have physical reasons to group, read a small p as 'do not
+    pool', and use each site's own profile for site-level lower limits (valid in 100% of simulated records)."""
     profiles = list(profiles)
     taus = profiles[0].tau0_years
     if any(p.tau0_years.shape != taus.shape or not np.allclose(p.tau0_years, taus) for p in profiles):
@@ -399,33 +418,40 @@ class WashoutEnvelope:
     best: np.ndarray                  # remaining fraction at the optimum (tau0, alpha, point share)
     fast: np.ndarray                  # lower edge of the envelope (fastest curve in the 95% range)
     slow: np.ndarray                  # upper edge (slowest curve in the 95% range)
-    times: dict                       # {"t50": (best, fastest, slowest), "t90": ..., "t99": ...} in years
+    times: dict                       # {"t50": (best, fastest, slowest, fastest at the best share), "t90", "t99"}, yr
     open_fast: bool                   # tau0 range reaches the bottom of the grid: could be faster still
     open_slow: bool                   # tau0 range reaches the top of the grid: could be slower still
     point_share: tuple                # (best, low, high) flow-independent share removed at t = 0
     profile: TTDProfile = field(repr=False, default=None)
 
     def statement(self, what="concentration"):
-        def rng(k, label):
-            b, lo, hi = self.times[k]
-            lo_s = ("<=" if self.open_fast else "") + _yr(lo)
-            hi_s = _yr(hi) + (" or longer" if self.open_slow else "")
-            return f"{label} after about {_yr(b)} (95% range {lo_s} to {hi_s})"
+        def part(k, label):
+            b, lo, hi, lo_mid = self.times[k]
+            if self.open_slow:
+                if lo < 0.0005 < lo_mid:
+                    return (f"{label} after at least {_yr(lo_mid)} (at once if the effluent share is at its upper "
+                            f"limit; longer cannot be ruled out)")
+                return f"{label} after at least {_yr(lo)} (longer cannot be ruled out)"
+            if self.open_fast:
+                return f"{label} within at most {_yr(hi)}"
+            return f"{label} after about {_yr(b)} (95% range {_yr(lo)} to {_yr(hi)})"
         ps = self.point_share
         s = f"If all inputs stopped, {what} would fall "
         if ps[0] > 0:
-            s += (f"at once by the flow-independent share ({100 * ps[0]:.0f}%, range {100 * ps[1]:.0f}-"
-                  f"{100 * ps[2]:.0f}%), then ")
-        s += f"{rng('t50', 'to half')}, and {rng('t90', 'to 10%')}."
-        if self.open_slow:
-            s += " The data set only a lower limit on how slow the tail is: read the slow edge as 'at least'."
-        return s
+            s += (f"at once by the flow-independent share if it is effluent ({100 * ps[0]:.0f}%, range "
+                  f"{100 * ps[1]:.0f}-{100 * ps[2]:.0f}%), then ")
+        return s + f"{part('t50', 'to half')}, and {part('t90', 'to 10%')}."
 
 
 def _yr(v):
     if v < 0.0005:
         return "immediately"
-    return f"{v * 12:.0f} months" if v < 1 else f"{v:.1f} yr" if v < 10 else f"{v:.0f} yr"
+    if v < 1 / 12:
+        return f"{v * 365.25:.0f} days"
+    if v < 1:
+        m = round(v * 12)
+        return f"{m} month{'s' if m != 1 else ''}"
+    return f"{v:.1f} yr" if v < 10 else f"{v:.0f} yr"
 
 
 def washout_envelope(profile: TTDProfile, t_years=None, point_share=0.0) -> WashoutEnvelope:
@@ -437,18 +463,20 @@ def washout_envelope(profile: TTDProfile, t_years=None, point_share=0.0) -> Wash
     jb = int(np.argmax(profile.profile))
     a_b, t_b = float(profile.alpha_at[jb]), float(profile.tau0_years[jb])
     best = washout(t, a_b, t_b, ps[0])
-    curves, times = [], {k: [] for k in ("t50", "t90", "t99")}
+    curves, times, mid = [], {k: [] for k in ("t50", "t90", "t99")}, {k: [] for k in ("t50", "t90", "t99")}
     for j in keep:
         a, tau = float(profile.alpha_at[j]), float(profile.tau0_years[j])
         for f in sorted(set(ps)):
             curves.append(washout(t, a, tau, f))
             for k, r in (("t50", 0.5), ("t90", 0.1), ("t99", 0.01)):
                 times[k].append(_time_to(r, a, tau, f))
+                if f == ps[0]:
+                    mid[k].append(_time_to(r, a, tau, f))
     C = np.array(curves)
     out = {}
     for k, r in (("t50", 0.5), ("t90", 0.1), ("t99", 0.01)):
         v = np.array(times[k])
-        out[k] = (_time_to(r, a_b, t_b, ps[0]), float(v.min()), float(v.max()))
+        out[k] = (_time_to(r, a_b, t_b, ps[0]), float(v.min()), float(v.max()), float(min(mid[k])))
     return WashoutEnvelope(t_years=t, best=best, fast=C.min(0), slow=C.max(0), times=out,
                            open_fast=profile.ci_open[0], open_slow=profile.ci_open[1], point_share=ps, profile=profile)
 
@@ -478,9 +506,10 @@ class LoadApportionment:
     def statement(self, what="concentration"):
         lo, hi = self.conc_share_ci
         llo, lhi = self.load_share_ci
-        return (f"Flow-independent (point-like) sources supply about {100 * self.conc_share:.0f}% of time-averaged "
-                f"{what} (95% range {100 * lo:.0f}-{100 * hi:.0f}%) and {100 * self.load_share:.0f}% of the load "
-                f"({100 * llo:.0f}-{100 * lhi:.0f}%); the rest rises with flow (diffuse wash-off).")
+        return (f"Flow-independent sources (effluent, septic or steady groundwater delivery: the data cannot tell "
+                f"which) supply about {100 * self.conc_share:.0f}% of time-averaged {what} (95% range {100 * lo:.0f}-"
+                f"{100 * hi:.0f}%) and {100 * self.load_share:.0f}% of the load ({100 * llo:.0f}-{100 * lhi:.0f}%); "
+                f"the rest rises with flow (wash-off).")
 
 
 def _lam_fit(x, lc_obs, N, starts=None):

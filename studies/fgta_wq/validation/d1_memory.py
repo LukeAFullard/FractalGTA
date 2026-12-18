@@ -12,7 +12,8 @@ ttd   y = 0.4 sin(season) + 0.3 lnQ + gamma-TTD noise (alpha ~ U(0.4, 0.6), tau0
       'powerlaw' uses 1/f^1.0 noise (no tau0: the right answer is an interval open at the top).
       Reported: coverage of the 95% tau0 interval, share with the upper end open, share whose lower bound is <= the
       true tau0 (one-sided validity, what a washout lower limit needs), median alpha; pooled over groups of 10
-      records with a common tau0: coverage and heterogeneity-test rejection rate (should be ~5%).
+      records with a common tau0: coverage and heterogeneity-test rejection rate (should be ~5%); and pools that mix
+      two tau0 values: does the heterogeneity test notice, and does the pooled lower limit stay valid?
 lam   ln C = ln(A Q^(b-1) + Q^(d-1)) + 0.3 sin(season) - 0.3 tt + 1/f^beta noise (sd 0.4) + nugget 0.3,
       b = 0.2, d = 1.6, A set so the flow-independent share of time-averaged concentration equals s.
       Reported: median (estimate - truth); coverage of the 95% percentile / basic / bias-corrected bootstrap
@@ -200,6 +201,28 @@ def report_ttd(res):
               f"   (n={len(R)}, groups={len(pc)})")
 
 
+def report_ttd_mixed(res):
+    """Pool groups of 5 + 5 records with different tau0: does the heterogeneity test notice, and is the pooled lower
+    limit still below the smaller tau0 (what a washout lower limit needs)?"""
+    from scipy.stats import chi2
+    taus = mm.TAU0_YEARS_DEFAULT
+    nt = taus.size
+    print("\nmixed pools (5 records at each tau0): heterogeneity rejection, pooled lower limit <= smaller tau0, "
+          "median pooled range")
+    for a, b in (("tau0_1yr", "tau0_16yr"), ("tau0_1yr", "tau0_4yr"), ("tau0_4yr", "tau0_16yr")):
+        A, Bp = res[a][:, 2:2 + nt], res[b][:, 2:2 + nt]
+        rej, ok, rr = [], [], []
+        for g in range(min(len(A), len(Bp)) // 5):
+            L = np.vstack([A[g * 5:(g + 1) * 5], Bp[g * 5:(g + 1) * 5]]).sum(0)
+            sel = L >= L.max() - mm.CUT95
+            rej.append(chi2.sf(-2 * L.max(), 9) < 0.05)
+            lo, hi = taus[np.flatnonzero(sel).min()], taus[np.flatnonzero(sel).max()]
+            ok.append(lo <= TTD[a])
+            rr.append((lo, hi))
+        m = np.median(np.array(rr), axis=0)
+        print(f"  {a} + {b}: {np.mean(rej):.2f}  {np.mean(ok):.2f}  {m[0]:g}-{m[1]:g} yr   (groups={len(rej)})")
+
+
 def report_lam(res):
     print(f"{'scenario':9s} {'bias':>6s} {'cov pct':>7s} {'cov basic':>9s} {'cov bc':>6s} {'width pct':>9s} "
           f"{'lo>5% pct':>9s} {'lo>5% bc':>8s}")
@@ -224,3 +247,5 @@ if __name__ == "__main__":
     res = {s: np.array([o for (sj, _), o in zip(jobs, out) if sj == s]) for s in scen}
     print(__doc__.split("Usage")[0])
     {"flow": report_flow, "ttd": report_ttd, "lam": report_lam}[part](res)
+    if part == "ttd":
+        report_ttd_mixed(res)

@@ -19,6 +19,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). `fn_window=7` uses a moving flow window and splits the change into C–Q and flow-regime parts. See §4c. |
 | What could be detected | `r.mdt(0.8)`, `r.power(θ)`, `r.equivalence(m)`, `r.statement(margin=m)` on any `signal_test` result | Minimum detectable trend, power curve and a TOST "no change larger than m" statement, from the test's own replicates (no extra cost). Right on average in simulation. See §4d. |
 | Values below a reporting limit | `impute_censored(t, y, cens, dl, X)`, `censored_signal_test(t, y, cens, dl, X0, x1)` | Kriging imputation of non-detects under the fitted 1/f model, and a trend test whose replicates are censored at the same (possibly changing) limits. Calibrated at 30–50% censoring. See §4e. |
+| Catchment memory | `flow_memory(t, y, q_day, q)`, `ttd_profile` + `pool_ttd` + `washout_envelope`, `load_apportionment(t, c, q)` | Half-life of the wet/dry-spell effect; zero-input washout envelopes (single site: "at least"; pooled catchments: narrower); flow-independent vs flow-dependent share of concentration. No water ages without a tracer. See §4f. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -965,6 +966,118 @@ This includes Kansas NH4 (58% censored), which the original study excluded.
 - Output: `censored_usgs_output.txt` and `censored_usgs_rows.csv` (for each series and model: slope, CI, p and β
   under the old, kriging and censoring-aware methods, and the years the limit changed).
 
+## 4f. Catchment memory: flow-memory half-lives, zero-input washout and flow-independent sources
+
+Three questions that a grab-sample record with daily flow can answer, and one it cannot.
+
+| Question | Function | What you get |
+| :--- | :--- | :--- |
+| How long does a wet or dry spell keep acting on concentration? | `flow_memory(t, y, q_day, q)` | Half-life of the flow-storage effect (an exponential store of log Q added to season + same-day flow + trend), with a 95% range and a bootstrap detection p-value; a second, slower store when the data support one |
+| If all inputs stopped today, how long would concentration keep falling? | `ttd_profile(t, y, X0)`, `pool_ttd([...])`, `washout_envelope(profile)` | Kirchner's gamma travel-time scale τ0 (profile over τ0, best shape α at each), and the washout curve with an envelope: time to half and to 10%, with open ends marked as "at least" |
+| How much of the concentration comes from sources that do not rise with flow? | `load_apportionment(t, c, q)` | Bowes et al. (2008) load apportionment with seasonal and trend nuisance terms: flow-independent share of time-averaged concentration and of load, with bootstrap intervals under 1/f residual noise |
+| What share of today's water is new, medium or old? | none | Not identifiable without a tracer with a known input (chloride or stable isotopes in rainfall). Flow responds through pressure waves within days while the water itself is old (Kirchner 2003), so C and Q alone carry no age information |
+
+```python
+import fgta_wq as fw
+fm = fw.flow_memory(t, y, q_day, q)                 # B = 199 null replicates; slow=True also tests a slower store
+print(fm.statement("SRP"))                          # half-life, its range, p, and the effect of wetter antecedents
+fm.remaining(90)                                    # share of a spell's effect left after 90 days
+
+X0 = np.column_stack([np.ones(t.size), harmonics(t, 2), feats["flow"]])
+p = fw.ttd_profile(t, y, X0)                        # one catchment; store p.to_dict() and re-pool any set later
+P = fw.pool_ttd([p_site1, p_site2, ...])            # any catchments you have reason to group, new ones included
+env = fw.washout_envelope(P)                        # or point_share=la.conc_share_tuple for a two-speed washout
+print(env.statement("SRP"))
+
+la = fw.load_apportionment(t, 10 ** y, q_on_sample_days, q_daily=q_record)
+print(la.statement("SRP"))
+```
+
+Nothing is fixed to the USGS sites: every function takes a single record, profiles are saved per catchment with
+`TTDProfile.to_dict()` and re-pooled with `pool_ttd`, and the grids (store memories, α, τ0) are arguments.
+
+### What each one means
+
+- **Flow memory** is about weather, not about inputs. A half-life of 40 days means that 40 days after a wet spell
+  ends, half of its effect on concentration is still there. A half-life at the 2-day grid edge means the series
+  responds to the last day or two of flow only.
+- **Washout** is a thought experiment: if every input stopped today, concentration would decline along the gamma
+  survival curve. Early on it falls fast and then ever more slowly; for α ≈ 0.5 the decline grows as √t, so each
+  fourfold stretch of time only doubles it. The scale τ0 sets the timing, and it is the hard part: a single record
+  of 25–30 years almost never bounds it from above, so single-site answers are "at least" values.
+- **Pooling** assumes the catchments share one τ0 (each keeps its own α). It narrows the range a lot, but the
+  heterogeneity test can only reject: in simulation it rejected 0–5% of pools that mixed 1-yr and 16-yr
+  catchments. Pool catchments that you have physical reasons to group (geology, size, land use); read a small p as
+  "do not pool"; use each site's own profile for site-level statements.
+- **Flow-independent is not the same as point source.** Effluent and septic loads do not rise with flow and are
+  diluted by it, but neither does nitrate delivered steadily by groundwater baseflow. Coastal-plain farm catchments
+  read 100% "flow-independent" for NO3 for that reason. Removing the share at once in the washout (the "two-speed"
+  curve) is only right where it is known to be effluent.
+
+### Validation (`validation/d1_memory.py`; 25 yr of ~255 monthly grabs after 10 yr of flow burn-in)
+
+**Flow memory** (200 records per row, B = 99):
+
+| Truth | Store detected | 95% range covers τ | Median τ̂ / τ | Second store detected |
+| :--- | ---: | ---: | ---: | ---: |
+| no store | 4% | – | – | 1% |
+| 7-day store | 98% | 0.93 | 1.00 | 7% |
+| 60-day store | 94% | 0.92 | 1.00 | 2% |
+| 365-day store only | 80% | 0.94 | 1.00 | 2% |
+| 7-day + 365-day stores | 99% | 0.77 | 1.4 | 60% (slow range covers 0.91) |
+
+With two memories, a single store reads between them; the fast memory is read from the joint two-store profile
+only once the second store is detected (in the 40% of records where it is not, the fast half-life reads high).
+
+**Travel-time scale τ0** (gamma noise, α ~ U(0.4, 0.6), 200 records per row; pooled = groups of 10):
+
+| True τ0 | Site range covers | Site upper end open | Site lower limit valid | α̂ (true 0.5) | Pooled covers | Pooled range (median) |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| 1 yr | 0.96 | 85% | 100% | 0.55 | 1.00 | 0.5–2 yr |
+| 4 yr | 0.98 | 97% | 100% | 0.55 | 0.90 | 2–24 yr |
+| 16 yr | 0.94 | 94% | 100% | 0.55 | 0.95 | 2–64+ yr |
+| none (1/f) | 0.96 | 96% | 100% | 0.55 | 0.95 | 4–64+ yr |
+
+The Beta(1.2, 3) nugget-fraction prior (the A3 fix) matters here too: without it α̂ was 0.62–0.80. Pools that mix
+1-yr and 16-yr catchments keep their lower limit below the faster τ0 in only 62% of pools.
+
+**Flow-independent share** (200 records per row, B = 99, 1/f^0.5 or 1/f^1.0 residuals, season and trend):
+bias ≤ 0.011; 95% percentile intervals cover 0.92–0.96 (basic intervals 0.76–0.79, bias-corrected 0.80–0.94, so
+percentile is the default); width about ±0.15 at shares of 15–40%; a lower limit above 5% when the true share is 0
+in 0% of records, and in 92–100% when it is 15% or 40%.
+
+### The USGS rivers (`usgs/memory_usgs.py`, 77 series)
+
+- **Flow memory** is detected in 66/77 series, a second slower store in 34. Median half-lives: SSC 1 day, DO and
+  NO3 2, SRP 3, TP 4, turbidity 5, DOC 9, NH4 15 days. The long ones: Kansas DOC 187 days, Patuxent DOC 125 days
+  plus a slower memory of 3.5 years or more, Patuxent SRP 42 days, Pamunkey SRP and James NH4 31 days. (An earlier
+  exploratory profile with a 3-day grid floor and no trend term read longer, e.g. DOC about a month.)
+- **Flow-independent share** (nutrients): lower limit above 5% in 16/39 series. Large shares: Susquehanna NH4 97%,
+  Patuxent NH4 94%, Appomattox SRP 77% and TP 47%, Susquehanna TP 61%, Pamunkey SRP 52%. NO3 at Choptank,
+  Mattaponi, Pamunkey and Patuxent reads 100%: groundwater-fed nitrate, not effluent.
+- **τ0 per site**: the upper end is open in 61/77 (63/77 with a trend term); the lower limit is ≥ 2 yr in 16
+  (3 with a trend term). Site tables of "at least" washout times are in `memory_usgs_output.txt`.
+- **Pooled by species** (heterogeneity p, τ0 range, time to half / to 10% after a total shut-off):
+  - **DOC** (p 0.50): τ0 1–2 yr (1–4 with a trend term); half after about 7 months (3–12), 10% after about
+    3 years (1.5–5.6). The one species bounded on both sides with or without a trend term.
+  - **SRP** (p 0.39): τ0 ≥ 32 yr, so half after at least 7 years and 10% after at least 43 years; but with a trend
+    term only ≥ 2 yr (half after at least 5 months). Whether SRP's slow drift is memory or a trend decides between
+    "years" and "decades", and the record cannot.
+  - **TP** (p 0.21): ≥ 4 yr (≥ 1 yr with a trend term). **SSC, turbidity**: open above without a trend term; SSC
+    0.5–2 yr with one.
+  - **NO3, NH4, DO**: p ≤ 0.02, do not pool. Single sites differ: Appomattox and James NO3 have bounded τ0 of
+    about 0.1 yr (half within about two weeks), while Patuxent NO3 needs ≥ 1.8 years to halve.
+
+### Worked example: Patuxent SRP (`usgs/memory_example.py`, figure `figures/memory_example_Patuxent_SRP.png`)
+
+1. A wet or dry spell keeps acting on SRP with a half-life of about 42 days (16–172); wetter antecedent conditions
+   lower SRP by 12% per SD (dilution).
+2. About 33% of time-averaged SRP (25–83%) comes from sources that do not rise with flow; the Patuxent receives
+   large wastewater discharges, so effluent is the likely reading here.
+3. Pooled over the 10 catchments, if all inputs stopped SRP would take at least 7 years to halve. If the
+   flow-independent third is effluent and stops at once, at least 1.6 years. If the slow drift is a trend rather
+   than memory, at least 5 months. The record cannot rule out much longer in any case.
+
 ## 5. Testing a pre-specified change (roadmap B1)
 
 Under 1/f noise a generic trend competes with the river's own slow wander. A change whose **shape and date are
@@ -1339,6 +1452,11 @@ dated only between about mid-1999 and mid-2020.
    censoring exceeds about 15% or the reporting limit changes. Calibrated at 30% and 50% censoring with a changing
    limit, where the old Tobit imputation gave up to 10.7% false positives.
 
+14. **Catchment memory** (§4f): report the flow-memory half-life where it is detected, zero-input washout as
+   "at least" values per site and as ranges only for pooled catchments you have reason to group, and always
+   alongside the trend-term version. Report the flow-independent share with its interval, and call it effluent
+   only with outside knowledge.
+
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in
    p-values. This includes the notebook's Birch-shock and legacy-depletion covariate tests. All
@@ -1357,3 +1475,7 @@ dated only between about mid-1999 and mid-2020.
 6. **Interpreting single-site β < 0.5 or differences in β of less than about 0.3** without intervals.
 7. **Substituting half the reporting limit** for non-detects. It turns a falling limit into a spurious decrease
    (bias −0.2 to −0.5 SD of y) and gives 18% false positives at β 0.5 (§4e).
+
+8. **Reading water ages, new/medium/old fractions or a definite washout time from C and Q alone**, and
+   classifying sites into washout regimes by thresholds on β or on the drop in β after a storage term. β sets the
+   shape, not the timescale; per-site β intervals are about 0.4 wide, so such classes are mostly noise (§4f).

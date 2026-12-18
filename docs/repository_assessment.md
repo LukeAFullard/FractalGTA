@@ -25,7 +25,7 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | `src/fgta_wq/design.py` (`flow_features`) | 2, 3 | Causal storage filters with a burn-in check. On real rivers the sponge cuts trend SEs by 35–47% for DOC, TP, SSC and turbidity |
 | Same-day flow always in the mean model when storm grabs are present | 1, 2 | 45% of USGS grabs are storm-targeted. With Q in the model, β on all grabs equals β on routine grabs (median difference −0.01) |
 | `review/` (T1–T7) | — | Independent record of what the v5 claims did and did not reproduce. Keep as the audit trail |
-| `tests/` (44 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
+| `tests/` (45 fast tests pass) | — | Includes the Stage-0 numerical proofs, which remain the reference for the covariance mathematics |
 
 ### Needs more work
 
@@ -34,6 +34,7 @@ Every verdict points to a reproducible script. Numbers come from `studies/fgta_w
 | Misspecified noise | 2 | **Done (A2), guide §3.2a.** Optional `noise="robust", null="h1post"`: broken-power-law and 2-OU shapes in the average, null drawn from the H1 posterior. ≤ 7% on every `trend_calibration` DGP (2-OU 10% → 5%) at about half the power, so it is a sensitivity check, not the default. Open: a spectrum flat at sub-annual scales and steep beyond a few years gives 19–27% for every variant; even with the true shape on offer it needs 99% prior weight to be calibrated. Monthly grabs cannot separate that from a trend |
 | Regional pooling (`fgta_wq.regional_test`, B2) | 1, 2 | Built and simulation-checked: 2.5–9.5% false positives with correlated sites, against 28–43% for a standard meta-analysis. Doubles power at coherence 0.5; quadruples it for independent sites. Remaining work: bring the pooled test from about 7–9% to nominal at moderate coherence |
 | Censoring | 1, 2 | **Done (C2), guide §4e.** Kriging imputation under the fitted 1/f model plus a bootstrap whose replicates are censored at the same limits: calibrated at 30% and 50% censoring with a falling limit (within one point of uncensored data), where the old Tobit gave up to 10.7% and half-limit substitution 18%. β reads +0.03 to +0.08 high on censored data. The 77-series table still uses the old Tobit; only Potomac NH4 (flow-adjusted) and Kansas NH4 change |
+| Catchment memory (`fgta_wq.memory`, C5) | 3 | **Done, guide §4f.** Flow-memory half-life (detection calibrated, 4% false alarms), zero-input washout envelopes from Kirchner's gamma travel-time spectrum (single sites give only "at least"; pooling catchments narrows it), and the flow-independent share of nutrients (unbiased, intervals cover 0.92–0.96). Open: the pooling heterogeneity test has almost no power; flow-independent ≠ effluent (groundwater nitrate reads 100%); water ages need a tracer |
 | Unknown-date step detection | 2 | **Done (B3), guide §5b.** `fgta_wq.step_scan`: a sup-t scan on the grid engine, seconds to minutes per series instead of an hour. Calibrated (2.0–6.3% false positives in simulation) with a null from the no-step posterior; the H1-based null over-rejected (8–9%). The limit is power: at β ≈ 1 a 1-SD step is found 11% of the time, against 67% with the date known. Use it to find where to look, then test documented dates with `change_tests` |
 | Speed of `signal_test` at large N | 2 | B = 299 at N ≈ 700 takes minutes per series. Fine for a 77-series study, slow for a national one. Reuse eigendecompositions across sites with identical sampling, or use low-rank updates |
 | Decomposition uncertainty | 3 | Components carry plug-in SEs only. Add conditional-simulation bands for the slow parts and for daily loads |
@@ -181,6 +182,11 @@ hypothesis-driven attribution (intervention dates, driver series), and against "
 9. **Censored data: done (roadmap C2),** guide §4e. Kriging imputation plus a censoring-aware bootstrap keeps the
    trend test calibrated at 30–50% non-detects with a changing reporting limit, where the old Tobit imputation
    over-rejected (up to 10.7%) and half-limit substitution invented trends.
+10. **Catchment memory: done (roadmap C5),** guide §4f. From C and Q alone: how long a wet or dry spell keeps
+   acting on concentration (median 1–15 days by species, months to years at a few sites), "at least" washout times
+   after a hypothetical total input shut-off (narrower when catchments are pooled: DOC halves in about 7 months,
+   SRP takes at least years), and the share of concentration that does not rise with flow. Not available: water
+   ages or new/medium/old fractions, which need a tracer with a known input.
 
 ## 4. Is this cutting edge, and is it a more reliable way to report trends?
 

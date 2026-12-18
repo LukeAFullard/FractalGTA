@@ -1,0 +1,17 @@
+# Patuxent SRP: 717 samples, 1995-2025
+
+1. Flow memory: A wet or dry spell keeps affecting SRP with a half-life of about 42 days (95% range 16-172 days; p = 0.015): 42 days after the spell ends half its effect remains, after 125 days one eighth. Wetter-than-usual antecedent conditions (+1 SD) shift SRP by -12% (SE 3%).
+
+2. Sources: Flow-independent sources (effluent, septic or steady groundwater delivery: the data cannot tell which) supply about 33% of time-averaged SRP (95% range 25-83%) and 20% of the load (15-68%); the rest rises with flow (wash-off).
+
+3. Washout timescale. This site alone: alpha = 0.65 (spectral slope ~ 1.3); tau0 = 64 yr, 95% range 4-64+ yr
+   Pooled over 10 catchments: alpha = 0.50 (spectral slope ~ 1.0); tau0 = 64 yr, 95% range 32-64+ yr; pooled over 10 sites, heterogeneity p = 0.39
+   Pooled, allowing a linear trend: alpha = 0.47 (spectral slope ~ 0.9); tau0 = 64 yr, 95% range 2-64+ yr; pooled over 10 sites, heterogeneity p = 0.51
+
+4. Zero-input thought experiment (pooled tau0, this species):
+   diffuse only: If all inputs stopped, SRP would fall to half after at least 7.3 yr (longer cannot be ruled out), and to 10% after at least 43 yr (longer cannot be ruled out).
+   two-speed:    If all inputs stopped, SRP would fall at once by the flow-independent share if it is effluent (33%, range 25-83%), then to half after at least 1.6 yr (at once if the effluent share is at its upper limit; longer cannot be ruled out), and to 10% after at least 4.8 yr (longer cannot be ruled out).
+   allowing a linear trend: If all inputs stopped, SRP would fall to half after at least 5 months (longer cannot be ruled out), and to 10% after at least 2.7 yr (longer cannot be ruled out).
+   this site alone (no pooling): If all inputs stopped, SRP would fall to half after at least 1.6 yr (longer cannot be ruled out), and to 10% after at least 7.0 yr (longer cannot be ruled out).
+
+figure: /home/user/FractalGTA/studies/fgta_wq/figures/memory_example_Patuxent_SRP.png

@@ -1,0 +1,31 @@
+Memory and washout tools (fgta_wq.memory): do they recover what they claim, with honest intervals?
+
+Common design: 25 yr of ~255 monthly grabs (15% missing, +-10 d jitter) after 10 yr of daily flow burn-in;
+ln Q = 1/f^0.9 daily series (standardised) + 0.5 cos(season).
+
+flow  y = 0.4 sin(season) + 0.3 lnQ + g1 S_tau1 + g2 S_tau2 + 1/f^1.0 noise (sd 0.5 at the samples) + nugget 0.3,
+      S_tau = standardised EWMA of ln Q with memory tau. Scenarios set (tau1, g1, tau2, g2).
+      Reported: detection rate (p < 0.05, B = 99 null replicates) of the first (best single) store and of a second,
+      slower store on top of it; coverage of the 95% tau interval among detections (true tau inside [lo, hi], an open
+      end counting as unbounded; with only a slow store the single store should find it); median log2(tau_hat / tau).
+ttd   y = 0.4 sin(season) + 0.3 lnQ + gamma-TTD noise (alpha ~ U(0.4, 0.6), tau0) scaled to sd 0.5 + nugget 0.3;
+      'powerlaw' uses 1/f^1.0 noise (no tau0: the right answer is an interval open at the top).
+      Reported: coverage of the 95% tau0 interval, share with the upper end open, share whose lower bound is <= the
+      true tau0 (one-sided validity, what a washout lower limit needs), median alpha; pooled over groups of 10
+      records with a common tau0: coverage and heterogeneity-test rejection rate (should be ~5%); and pools that mix
+      two tau0 values: does the heterogeneity test notice, and does the pooled lower limit stay valid?
+lam   ln C = ln(A Q^(b-1) + Q^(d-1)) + 0.3 sin(season) - 0.3 tt + 1/f^beta noise (sd 0.4) + nugget 0.3,
+      b = 0.2, d = 1.6, A set so the flow-independent share of time-averaged concentration equals s.
+      Reported: median (estimate - truth); coverage of the 95% percentile / basic / bias-corrected bootstrap
+      intervals (B = 99); median width; rate of lower bound > 5% (a 'point source detected' claim).
+
+scenario    cover hi open lo<=true  alpha alpha true pooled cover het rej  pooled range (median)
+tau0_1yr     0.96    0.85     1.00   0.55       0.51         1.00    0.00               0.5-2 yr   (n=200, groups=20)
+tau0_4yr     0.98    0.97     1.00   0.55       0.49         0.90    0.00                2-24 yr   (n=200, groups=20)
+tau0_16yr    0.94    0.94     1.00   0.55       0.49         0.95    0.00                2-64 yr   (n=200, groups=20)
+powerlaw     0.96    0.96     1.00   0.55       0.51         0.95    0.00                4-64 yr   (n=200, groups=20)
+
+mixed pools (5 records at each tau0): heterogeneity rejection, pooled lower limit <= smaller tau0, median pooled range
+  tau0_1yr + tau0_16yr: 0.05  0.62  1-64 yr   (groups=40)
+  tau0_1yr + tau0_4yr: 0.00  0.85  1-6 yr   (groups=40)
+  tau0_4yr + tau0_16yr: 0.00  0.93  2-64 yr   (groups=40)

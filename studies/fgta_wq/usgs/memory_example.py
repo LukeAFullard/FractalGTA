@@ -67,6 +67,7 @@ def main(site="Patuxent", sp="NO3"):
     env0 = mm.washout_envelope(p_pool, tyr)
     env1 = mm.washout_envelope(p_pool, tyr, point_share=la.conc_share_tuple) if la is not None else None
     env_site = mm.washout_envelope(p_site, tyr)
+    env_tr = mm.washout_envelope(p_pool_tr, tyr)
 
     # ------------------------------------------------------------------ the plain-words report
     print(f"# {site} {sp}: {t.size} samples, {pd.to_datetime(g.date).dt.year.min()}-{pd.to_datetime(g.date).dt.year.max()}")
@@ -80,6 +81,7 @@ def main(site="Patuxent", sp="NO3"):
     print("   diffuse only:", env0.statement(sp))
     if env1 is not None:
         print("   two-speed:   ", env1.statement(sp))
+    print("   allowing a linear trend:", env_tr.statement(sp))
     print("   this site alone (no pooling):", env_site.statement(sp))
 
     # ------------------------------------------------------------------ figure
@@ -121,16 +123,18 @@ def main(site="Patuxent", sp="NO3"):
         ax.plot(qq, pc + dc, color=INK, lw=1.4)
         ax.set_xscale("log")
         ax.set_yscale("log")
-        ax.text(qq[8], pc[8] * 1.15, "flow-independent\n(point-like, diluted by flow)", color=INK, fontsize=8.5,
-                va="bottom")
-        ax.text(qq[-60], dc[-60] * 0.55, "flow-dependent\n(diffuse wash-off)", color=INK, fontsize=8.5, va="top")
+        k = 110
+        ax.text(qq[k] * 1.15, pc[k], "flow-independent: effluent, septic or\nsteady groundwater (diluted by flow)",
+                color=INK, fontsize=8.5, va="bottom", ha="left")
+        ax.text(qq[-45], dc[-45] * 0.6, "flow-dependent\n(wash-off)", color=INK, fontsize=8.5, va="top")
+        ax.text(qq[-1] * 1.1, (pc + dc)[-1], "total", color=INK, fontsize=8.5, va="center")
         lo, hi = la.conc_share_ci
-        ax.text(0.98, 0.04, f"flow-independent share of mean concentration\n{100 * la.conc_share:.0f}% "
-                f"(95% range {100 * lo:.0f}-{100 * hi:.0f}%)", transform=ax.transAxes, ha="right", va="bottom",
-                color=INK, fontsize=8.5)
+        ax.set_title(f"B  Where it comes from: {100 * la.conc_share:.0f}% flow-independent (95% range "
+                     f"{100 * lo:.0f}-{100 * hi:.0f}%)", color=INK, fontsize=10.5, loc="left")
         ax.set_xlabel("discharge on the sample day (cfs, log scale)", color=INK2, fontsize=9.5)
         ax.set_ylabel(f"{sp} ({UNITS[sp]}, log scale)", color=INK2, fontsize=9.5)
-    ax.set_title("B  Where it comes from", color=INK, fontsize=10.5, loc="left")
+    if la is None:
+        ax.set_title("B  Where it comes from (nutrients only)", color=INK, fontsize=10.5, loc="left")
 
     # C why pool
     ax = axs[1, 0]
@@ -147,7 +151,7 @@ def main(site="Patuxent", sp="NO3"):
     ax.set_xscale("log")
     ax.set_ylim(-12.5, 1)
     ax.set_xlabel("travel-time scale tau0 (years, log scale)", color=INK2, fontsize=9.5)
-    ax.set_ylabel("log-likelihood relative to best", color=INK2, fontsize=9.5)
+    ax.set_ylabel("log-likelihood relative to best (floor -12)", color=INK2, fontsize=9.5)
     ax.set_title("C  One site cannot pin the slow tail; pooling can", color=INK, fontsize=10.5, loc="left")
 
     # D washout
@@ -155,15 +159,22 @@ def main(site="Patuxent", sp="NO3"):
     style(ax)
     ax.fill_between(tyr, 100 * env0.fast, 100 * env0.slow, color=BLUE_F, lw=0, alpha=0.9)
     ax.plot(tyr, 100 * env0.best, color=BLUE, lw=2)
-    ax.text(tyr[300], 100 * env0.slow[300] + 3, "diffuse only", color=INK, fontsize=9)
+    k0 = int(np.searchsorted(tyr, 7))
+    ax.text(tyr[k0], 100 * env0.slow[k0] + 3, "all sources drain slowly", color=INK, fontsize=9)
     if env1 is not None:
         ax.fill_between(tyr[1:], 100 * env1.fast[1:], 100 * env1.slow[1:], color=ORANGE_F, lw=0, alpha=0.8)
         ax.plot(tyr, 100 * env1.best, color=ORANGE, lw=2)
-        ax.text(tyr[300], 100 * env1.fast[300] - 3, "point-like share removed at once", color=INK, fontsize=9,
-                va="top")
+        k1 = int(np.searchsorted(tyr, 11))
+        ax.text(tyr[k1], 100 * env1.best[k1] - 4, "if the flow-independent share is effluent\nand stops at once",
+                color=INK, fontsize=9, va="top")
+    if env_tr.open_slow and env_tr.times["t50"][1] < env0.times["t50"][1]:
+        ax.plot(tyr, 100 * env_tr.fast, color=INK2, lw=1.2, ls=(0, (2, 2)))
+        k = int(np.searchsorted(tyr, 1.2))
+        ax.annotate("fastest if the slow drift is a trend,\nnot memory", (tyr[k], 100 * env_tr.fast[k]),
+                    xytext=(3.0, 12), color=INK2, fontsize=8, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7))
     for lev, lbl in ((50, "half"), (10, "10% left")):
         ax.axhline(lev, color=INK2, lw=0.8, ls=":")
-        ax.text(29.6, lev + 1.5, lbl, color=INK2, fontsize=8, ha="right")
+        ax.text(29.6, lev - 1.5, lbl, color=INK2, fontsize=8, ha="right", va="top")
     if env0.open_slow:
         ax.text(0.98, 0.97, "slow edge is a lower limit:\nthe tail could be longer", transform=ax.transAxes,
                 ha="right", va="top", color=INK2, fontsize=8)
