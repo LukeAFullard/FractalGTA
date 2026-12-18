@@ -33,7 +33,7 @@ is never mistaken for "no change".
   constituents go on a log10 scale (the default); dissolved oxygen and similar quantities can stay linear.
 - **Daily discharge** (optional, strongly recommended): starting 6–10 years before the first sample, so the
   3-year storage term has a history to build on. Without it you still get the as-measured trend with its
-  calibrated p-value, the detectable trend, persistence (β) and the step scan: the 1/f noise model absorbs the
+  calibrated p-value (5.1% false positives on real rivers), the detectable trend, persistence (β) and the step scan: the 1/f noise model absorbs the
   wet and dry years. Two things are lost. The test is less sensitive (median detectable trend ±51% per decade on
   78 real records, against ±32% with flow and storage removed), and it cannot tell a change in the river from a
   run of wet or dry years. Flow normalisation, loads and the memory tools need discharge.
@@ -109,10 +109,12 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   stays at 3–8%; under a noise shape outside its model (two linear stores) it reaches 9%, and the robust noise
   option brings that back to 5%.
 - **Also on real rivers.** An unrelated random signal tested on 77 real USGS records comes out "significant"
-  4.8–5.1% of the time with the default flow-adjusted models, against 17% for OLS and 11% for a WRTDS-style
-  bootstrap.
+  4.8–5.1% of the time with the default flow-adjusted models and 5.1% with no flow terms at all, against 17%
+  for OLS and 11% for a WRTDS-style bootstrap.
 - **What it says it could detect, it could.** The detectable trend each record reports for itself is within
-  13% of the true value on average.
+  13% of the true value on average. Known trends added to the 68 real log-scale records are found as often as
+  each record predicted (76% found against 79% predicted, flow- and storage-adjusted), never in the wrong
+  direction, and their flow-normalised size is recovered to within ±3% for half the records.
 - **Agrees with the USGS reference method where it should.** Flow-normalised concentration changes correlate
   0.85 with WRTDS; annual loads agree with WRTDS-K within 2% on average. Held-out samples are predicted better than
   by WRTDS-K in 82% of series, with honest 90% intervals (91% coverage against WRTDS-K's 84%).
@@ -125,6 +127,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **One kind of noise cannot be told from a trend.** If a record is nearly white at short scales but steepens
   sharply beyond a few years, every test, this one included, gives too many false positives. Check headline claims
   with the robust noise option (`noise="robust", null="h1post"`).
+- **Steps are dated well but sized roughly.** The step scan dates a clear step to within a year in most
+  records, but its size interval is too narrow. The trend and the flow-normalised change draw a step as a
+  straight line; the flow-normalised change then overstates its size by about a sixth.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
   half-lives and one-sided washout limits, not ages.
 - **The method has been checked on 78 records from 10 US rivers**, 9 of them in the Chesapeake Bay basin.

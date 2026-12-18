@@ -25,9 +25,10 @@ Contents:
 11. [Catchment memory](#11-catchment-memory)
 12. [The robust noise option](#12-the-robust-noise-option)
 13. [Real rivers: placebo calibration](#13-real-rivers-placebo-calibration)
-14. [Real rivers: comparison with WRTDS](#14-real-rivers-comparison-with-wrtds)
-15. [Real rivers: results for 78 records](#15-real-rivers-results-for-78-records)
-16. [What has not been tested](#16-what-has-not-been-tested)
+14. [Real rivers: injected changes](#14-real-rivers-injected-changes)
+15. [Real rivers: comparison with WRTDS](#15-real-rivers-comparison-with-wrtds)
+16. [Real rivers: results for 78 records](#16-real-rivers-results-for-78-records)
+17. [What has not been tested](#17-what-has-not-been-tested)
 
 Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
 records, about 1.5 points.
@@ -347,10 +348,15 @@ rate is the real-data false-positive rate. 924 tests per design; intervals resam
 | flow-adjusted (default) | **5.1%** (3.6–6.8) | 6.8% / 4.5% / 3.9% | 0.046 / 0.095 / 0.250 / 0.495 |
 | flow- and storage-adjusted (default) | **4.8%** (3.2–6.4) | 6.2% / 3.6% / 4.5% | 0.055 / 0.100 / 0.265 / 0.505 |
 | flow-adjusted, rich flow terms | 4.5% (3.2–6.2) | 5.2% / 4.9% / 3.6% | 0.051 / 0.110 / 0.245 / 0.508 |
+| as measured (no flow terms) | 5.1% (3.6–6.7) | 4.5% / 6.2% / 4.5% | 0.046 / 0.105 / 0.265 / 0.500 |
 
 - **The noise model holds on real rivers.** p-values are uniform, so the test is right at any α (at α = 0.10 it
   rejects about 10%). The standard methods over-reject most for red, trend-like signals, which is the case that
   matters for trends.
+- **Without flow the test is still calibrated.** The as-measured model has no flow terms: the noise model absorbs
+  the wet and dry years, with a higher β. It is less sensitive than the flow- and storage-adjusted model (median
+  detectable trend 48% per decade against 32%) and answers a different question
+  ([interpreting results](interpreting_results.md#which-question-each-model-answers)).
 - By constituent (12 placebos per record, so ±3–4 points each): 1–9%. Total phosphorus is highest (9.2%, two
   designs), dissolved oxygen and turbidity lowest (1–3%).
 - **Which flow terms.** All designs are calibrated, so the choice is about power. The rich flow terms widen the
@@ -359,7 +365,73 @@ rate is the real-data false-positive rate. 924 tests per design; intervals resam
   With the storage terms the designs are equivalent. Trend estimates barely move between designs (rank correlation
   0.98–0.99).
 
-## 14. Real rivers: comparison with WRTDS
+## 14. Real rivers: injected changes
+
+The placebo test shows that the tests do not find changes that are not there. This check asks whether they find
+changes that are there, and measure them correctly, on real records. `injected_trends.py` multiplies each of the 68
+log-scale records (dissolved oxygen, on a linear scale, is left out) by a known change. The real noise, sample dates,
+flows, censoring and reporting limits stay. A value pushed below the record's reporting limit becomes "< limit".
+`site_report` runs with its defaults (B = 499) on the original and on each changed record, with the same random
+seed, and the result is the difference between the two runs.
+
+| Change | What is injected |
+| :--- | :--- |
+| gradual decline | −30% per decade over the whole record |
+| gradual rise | +43% per decade (the same size on the log scale) |
+| step | −40% at 60% of the record; the date is not given to the method |
+| effluent-like cut | ramped in from 2005 to 2010: concentration falls by 50% × Qm / (Q + Qm), with Q the flow on the sample day and Qm the median flow; 25% at median flow, up to 50% at low flow, little at high flow, as after a wastewater upgrade |
+
+The baseline runs reproduce the p-values of the §16 results table exactly. No run failed.
+
+**Gradual change.** Share of records with the change detected in the right direction, against the power each
+record predicted for itself from its unchanged version:
+
+| Model | Predicted power | Decline found | Rise found | Mean | Uncensored: predicted / found | With non-detects: predicted / found |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| as measured | 63% | 69% | 53% | 61% | 73% / 80% | 57% / 50% |
+| flow-adjusted | 66% | 66% | 56% | 61% | 68% / 64% | 65% / 59% |
+| flow- and storage-adjusted | 79% | 84% | 69% | 76% | 82% / 84% | 77% / 72% |
+
+- **The trend estimate moves by the injected change.** In the 25 uncensored records it moves by exactly −30% or
+  +43% per decade, with β unchanged (to 10⁻¹⁴): the trend is a coefficient of the model, so this follows from
+  the method's construction. In the 43 records with non-detects the median shift is −29.8% (5–95%: −39 to −24) and
+  +42.5% (+32 to +48). Part of a rise is hidden where values stay "< limit".
+- **What a record says it could detect, it detects.** Detection matches the predicted power within 2–5 points
+  on average. The records carry real trends of their own, mostly declines, which add to the injected one, so
+  declines are found more often than rises. Records with non-detects find 5–7 points fewer than predicted.
+- **No wrong answers.** No change was detected in the wrong direction (408 tests). "No change larger than ±25%"
+  was stated 8 times. In each case the record's own trend cancels most of the injected one, so its net
+  trend (baseline estimate plus the injected change) is inside ±25%, and the statement is right.
+- **Flow-normalised change is accurate.** First water year to last, the injected change is −64% (rise +181%). The
+  estimated change moves by −64% (+172%), with a median error of 0.0 and an interquartile range within ±3%, for both
+  concentration and flux.
+
+**Step.**
+
+- **The scan finds 41% of the −40% steps** (48% of uncensored records, 37% of those with non-detects; 6% of
+  unchanged records). Dates of the steps found are accurate: median error 0.08 years, within a year in 82%. The
+  90% date interval covers the true date in 82–84% (simulation: 91–95%).
+- **Read the size interval as rough.** Steps found are larger than the truth (median −46% against −40%): a small
+  step is found only when noise makes it look bigger. The 90% size interval covers the true size in 74% of
+  records (64% of the steps found; simulation: 83–93%). Part of the shortfall is the records' own trends, which a
+  scan for a step without a trend reads into the step.
+- **The trend tests report a step as a trend** (40–56% detected a decrease, against 10–15% unchanged; the slope moves
+  by about −20% per decade). β barely moves (+0.03 to +0.08): a step is not mistaken for persistence.
+- **Flow-normalised change overstates a step.** Its smooth part is a straight line (plus the C–Q drift), and a
+  straight line through a step overshoots at the ends: −47% against the true −40% first to last water year. Use
+  the step scan, or a known-date step test (§6), for the size of a step.
+
+**Effluent-like cut.**
+
+- **Flow normalisation gets it right.** True first-to-last change −22% in concentration and −12% in flux (the cut
+  acts at low flows, where little load moves); estimated −24% and −10%.
+- **The trend tests find it less often** than a gradual 30% per decade change: 41% of records with the flow- and
+  storage-adjusted model (15% unchanged), 22–25% with the other two. The cut is smaller (it moves the trend
+  estimate by about −10% per decade) and confined to 2005–2010. When the date of an upgrade is known, the
+  known-date tests of §6, including the change in the concentration–flow relation, are the sharper tool. This
+  study did not test them.
+
+## 15. Real rivers: comparison with WRTDS
 
 `validation/wrtds/` runs EGRET 3.0.12 (WRTDS and WRTDS-K) and `fgta_wq` on the same 77 records.
 
@@ -385,7 +457,7 @@ over records:
   skill falls from +11% to +3%.
 
 **Trend agreement** (WRTDS flow-normalised concentration trend against the fgta_wq flow-adjusted trend, both per
-decade, fgta_wq trends from the §15 site reports): rank correlation 0.80 (0.83 with the storage-adjusted trend),
+decade, fgta_wq trends from the §16 site reports): rank correlation 0.80 (0.83 with the storage-adjusted trend),
 same sign in 79% of records; the WRTDS trend lies inside the fgta_wq 95% interval in all 77; all 11 records
 significant in fgta_wq have the same sign in WRTDS. The 16 sign disagreements are all far from significant in
 fgta_wq (p ≥ 0.40), mostly turbidity and sediment.
@@ -413,7 +485,7 @@ well (rank correlation 0.72–0.86). The flow-regime part agrees less well (EGRE
 records), because it depends on the concentration–flow curve at extreme flows, which the two methods model
 differently. Treat a large flow-regime part as uncertain.
 
-## 15. Real rivers: results for 78 records
+## 16. Real rivers: results for 78 records
 
 `site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.
 
@@ -450,14 +522,15 @@ By species, flow- and storage-adjusted model:
 The full table is `validation/usgs/results_table.md`, the one-page summaries are `validation/usgs/site_reports.md`
 and the console output is `validation/usgs/site_reports_output.txt`.
 
-## 16. What has not been tested
+## 17. What has not been tested
 
 - **New data.** The real-river evidence uses the same 77–78 records throughout: 10 rivers, 9 of them in the
   Chesapeake Bay basin, all with roughly monthly sampling and daily flow. Records from other climates, flashier or
   regulated rivers, or very different sampling designs should be checked with the placebo test before relying on
   the p-values.
-- **Known changes in real rivers.** The placebo test checks false positives, not whether real changes are found.
-  Power is checked in simulation only.
+- **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
+  clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have
+  not been used as test cases.
 - **Sub-monthly and sensor data.** The model handles any sample spacing, but has been validated only on records of
   roughly monthly grabs.
 - **The noise shape in §12** that no test can handle.

@@ -234,9 +234,17 @@ def score(outdir):
     print("Wrong-direction detections: " + ", ".join(
         f"{k} {int((xd[f'{k}_cat'] == 'increase').sum() + (xu[f'{k}_cat'] == 'decrease').sum())}" for k in MODELS)
         + f" (of {2 * n_rec} runs)")
-    print("'No change larger than +-25%' wrongly claimed: " + ", ".join(
-        f"{k} {int((xd[f'{k}_cat'] == 'no change > margin').sum() + (xu[f'{k}_cat'] == 'no change > margin').sum())}"
-        for k in MODELS) + f" (of {2 * n_rec})")
+    print("The records carry their own real trends (mostly declines), which add to the injected one: `down` is"
+          " detected more often than `up`, and their mean is the fair comparison with the predicted power.")
+    margin = np.log10(1.25) / 10
+    print("'No change larger than +-25%' claimed although +-30% was injected, and of those, the claims where the"
+          " record's net trend (baseline estimate + injected change) is itself outside +-25%:")
+    for k in MODELS:
+        net_d = xd[f"{k}_est_0"] + THETA
+        net_u = xu[f"{k}_est_0"] - THETA
+        cd, cu = xd[f"{k}_cat"] == "no change > margin", xu[f"{k}_cat"] == "no change > margin"
+        out = int((cd & (net_d.abs() > margin)).sum() + (cu & (net_u.abs() > margin)).sum())
+        print(f"  {k:8s} claimed {int(cd.sum() + cu.sum())} of {2 * n_rec}; net trend outside the margin in {out}")
 
     # ---- flow-normalised change
     print("\n## Flow-normalised change, first to last water year: estimate moved by (injected minus baseline) "
@@ -246,10 +254,12 @@ def score(outdir):
         for v in ("conc", "flux"):
             est = np.log10(1 + x[f"fn_{v}"] / 100) - np.log10(1 + x[f"fn_{v}_0"] / 100)
             err = est - x[f"fn_{v}_true"]
-            print(f"  {scen:8s} {v:4s} ({len(x)}): truth median {100 * np.median(x[f'fn_{v}_true']):+6.1f}; "
+            tru = x[f"fn_{v}_true"]
+            rc = ("truth the same in every record" if np.ptp(tru) < 1e-9 else "rank correlation with truth "
+                  f"{pd.Series(est.values).corr(pd.Series(tru.values), method='spearman'):.2f}")
+            print(f"  {scen:8s} {v:4s} ({len(x)}): truth median {100 * np.median(tru):+6.1f}; "
                   f"estimate median {100 * np.median(est):+6.1f}; error median {100 * np.median(err):+5.1f}, "
-                  f"IQR {100 * np.quantile(err, 0.25):+5.1f} to {100 * np.quantile(err, 0.75):+5.1f}; "
-                  f"rank correlation with truth {pd.Series(est.values).corr(pd.Series(x[f'fn_{v}_true'].values), method='spearman'):.2f}")
+                  f"IQR {100 * np.quantile(err, 0.25):+5.1f} to {100 * np.quantile(err, 0.75):+5.1f}; {rc}")
 
     # ---- step
     print("\n## Abrupt -40% drop at 60% of the record (date not given)")
@@ -264,7 +274,8 @@ def score(outdir):
           f"{(err_yr[det] <= 1).mean():.0%}; 90% date interval covers the true date in {cov_d[det].mean():.0%}; "
           f"size median {pct(np.median(xs.step_size[det]) / 10):+.0f}% (truth -40%), 90% size interval covers it in "
           f"{cov_s[det].mean():.0%}")
-    print(f"  all records: date within 1 yr in {(err_yr <= 1).mean():.0%}; date interval covers in {cov_d.mean():.0%}")
+    print(f"  all records: date within 1 yr in {(err_yr <= 1).mean():.0%}; date interval covers in {cov_d.mean():.0%}; "
+          f"size interval covers in {cov_s.mean():.0%} (undetected {cov_s[~det].mean():.0%})")
     print("Trend tests on the same records (detected decrease; baseline in brackets) and beta (median change):")
     for k in MODELS:
         print(f"  {k:8s} {(xs[f'{k}_cat'] == 'decrease').mean():4.0%} ({(base[f'{k}_cat'] == 'decrease').mean():.0%}); "

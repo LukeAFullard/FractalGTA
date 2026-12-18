@@ -71,10 +71,11 @@ CSV in the directory you give (a few MB).
 | Script | What it checks | docs/validation.md |
 | :--- | :--- | :--- |
 | `placebo_calibration.py` | false-positive rate on real rivers, with a random signal that cannot be related to them | §13 |
-| `trend_designs.py` | the same for each `site_report` flow design, and their detectable trends | §13 |
+| `trend_designs.py` | the same for each `site_report` flow design (and with no flow terms), and their detectable trends | §13 |
+| `injected_trends.py` | known changes (gradual, step, effluent-like) added to the real records: found, dated and sized? | §14 |
 | `cq_drift.py` | drift of the concentration–flow slope on real rivers | §6 |
 | `regional.py` | regional pooling on the 9 Chesapeake rivers | §8 |
-| `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §15 |
+| `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §16 |
 
 ```bash
 python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt
@@ -83,6 +84,16 @@ python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/us
 ```bash
 USGS_CACHE=CACHE_DIR python validation/usgs/site_reports.py 4 > validation/usgs/site_reports_output.txt
 ```
+
+```bash
+python validation/usgs/injected_trends.py run WORK_DIR CACHE_DIR 4 499
+```
+
+```bash
+python validation/usgs/injected_trends.py score WORK_DIR > validation/usgs/injected_trends_output.txt
+```
+
+The injected-change study runs 340 reports (2–3 hours on 4 cores); both long runs resume where they stopped.
 
 ## Comparison with WRTDS (`wrtds/`)
 

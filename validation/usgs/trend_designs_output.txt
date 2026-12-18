@@ -1,11 +1,49 @@
-# Trend tests under six flow designs, 77 series (67 log10; MDT80 in % per decade for those)
+# Trend tests under seven flow designs, 77 series (67 log10; MDT80 in % per decade for those)
 design          p<0.05  median MDT80  MDT vs plain  SE vs plain  median beta
+raw              13/77         48.5%          1.01         1.02         0.80
 flow             11/77         47.1%          1.00         1.00         0.86
 flow_drift       10/77         46.9%          1.01         1.00         0.88
 rich_flow         9/77         61.8%          1.06         1.00         0.96
 sponge           15/77         31.2%          1.00         1.00         0.75
 sponge_drift     15/77         32.3%          1.00         1.00         0.74
 rich_sponge      16/77         34.6%          0.99         0.99         0.76
+
+## raw -> flow_drift
+Spearman r of slopes 0.92; same sign 87%; median |change| 0.15 SE; MDT smaller with flow_drift in 32/67
+significance: both 4, only raw 9, only flow_drift 6, neither 58
+  Appomattox   SSC   raw: +0.0090 (p 0.343)  flow_drift: +0.0063 (p 0.010)
+  Choptank     DOC   raw: +0.0025 (p 0.430)  flow_drift: +0.0021 (p 0.007)
+  Choptank     SRP   raw: +0.0136 (p 0.010)  flow_drift: +0.0107 (p 0.190)
+  James        TP    raw: -0.0115 (p 0.033)  flow_drift: -0.0091 (p 0.070)
+  Kansas       SRP   raw: +0.0147 (p 0.070)  flow_drift: +0.0162 (p 0.023)
+  Mattaponi    NO3   raw: +0.0066 (p 0.030)  flow_drift: +0.0063 (p 0.233)
+  Mattaponi    SRP   raw: -0.0111 (p 0.043)  flow_drift: -0.0107 (p 0.057)
+  Pamunkey     SRP   raw: -0.0123 (p 0.143)  flow_drift: -0.0128 (p 0.007)
+  Patuxent     NH4   raw: -0.0082 (p 0.070)  flow_drift: -0.0083 (p 0.017)
+  Patuxent     NO3   raw: -0.0124 (p 0.003)  flow_drift: -0.0115 (p 0.143)
+  Patuxent     SRP   raw: -0.0175 (p 0.040)  flow_drift: -0.0168 (p 0.067)
+  Potomac      DOC   raw: -0.0100 (p 0.023)  flow_drift: -0.0187 (p 0.283)
+  Potomac      NH4   raw: -0.0124 (p 0.017)  flow_drift: -0.0116 (p 0.083)
+  Susquehanna  NH4   raw: -0.0091 (p 0.037)  flow_drift: -0.0083 (p 0.117)
+  Susquehanna  TURB  raw: -0.0110 (p 0.517)  flow_drift: -0.0089 (p 0.033)
+
+## raw -> sponge_drift
+Spearman r of slopes 0.89; same sign 87%; median |change| 0.18 SE; MDT smaller with sponge_drift in 53/67
+significance: both 7, only raw 6, only sponge_drift 8, neither 56
+  Appomattox   SSC   raw: +0.0090 (p 0.343)  sponge_drift: +0.0065 (p 0.013)
+  Choptank     DOC   raw: +0.0025 (p 0.430)  sponge_drift: +0.0026 (p 0.007)
+  Choptank     SRP   raw: +0.0136 (p 0.010)  sponge_drift: +0.0115 (p 0.130)
+  Choptank     SSC   raw: +0.0101 (p 0.037)  sponge_drift: +0.0043 (p 0.253)
+  Kansas       TURB  raw: -0.0182 (p 0.203)  sponge_drift: -0.0174 (p 0.003)
+  Mattaponi    DOC   raw: +0.0009 (p 0.817)  sponge_drift: +0.0044 (p 0.037)
+  Mattaponi    SRP   raw: -0.0111 (p 0.043)  sponge_drift: -0.0104 (p 0.087)
+  Pamunkey     SRP   raw: -0.0123 (p 0.143)  sponge_drift: -0.0135 (p 0.010)
+  Patuxent     NH4   raw: -0.0082 (p 0.070)  sponge_drift: -0.0063 (p 0.040)
+  Patuxent     SRP   raw: -0.0175 (p 0.040)  sponge_drift: -0.0167 (p 0.067)
+  Potomac      DOC   raw: -0.0100 (p 0.023)  sponge_drift: -0.0203 (p 0.293)
+  Potomac      TP    raw: -0.0092 (p 0.197)  sponge_drift: -0.0097 (p 0.013)
+  Susquehanna  NH4   raw: -0.0091 (p 0.037)  sponge_drift: -0.0087 (p 0.070)
+  Susquehanna  TURB  raw: -0.0110 (p 0.517)  sponge_drift: -0.0091 (p 0.040)
 
 ## flow -> flow_drift
 Spearman r of slopes 0.99; same sign 97%; median |change| 0.03 SE; MDT smaller with flow_drift in 30/67
@@ -47,3 +85,6 @@ sponge_drift   bootstrap 4.8% (3.2-6.4); by placebo b: 0.5: 6.2%, 1.0: 3.6%, 1.5
 rich_flow      bootstrap 4.5% (3.2-6.2); by placebo b: 0.5: 5.2%, 1.0: 4.9%, 1.5: 3.6%; plug-in 5.1%
                by species: DO 1.7%, DOC 4.2%, NH4 5.6%, NO3 6.7%, SRP 4.2%, SSC 5.0%, TP 7.5%, TURB 1.0%
                p-value quantiles 5/10/25/50%: 0.051 0.110 0.245 0.508
+raw            bootstrap 5.1% (3.6-6.7); by placebo b: 0.5: 4.5%, 1.0: 6.2%, 1.5: 4.5%; plug-in 5.8%
+               by species: DO 1.7%, DOC 6.7%, NH4 5.6%, NO3 4.2%, SRP 5.8%, SSC 5.8%, TP 9.2%, TURB 1.0%
+               p-value quantiles 5/10/25/50%: 0.046 0.105 0.265 0.500

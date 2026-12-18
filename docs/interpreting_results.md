@@ -164,7 +164,10 @@ is averaged over every flow seen on that calendar day in the record, so wet and 
 How it differs from the trend:
 - it includes changes in the concentration–flow relation, not only a shift in the mean, so it can be clear where
   the linear trend is not;
-- it is a first-to-last change, so it does not assume the change was steady;
+- it is the first-to-last change of the model's steady part: a straight-line trend plus a steadily changing
+  concentration–flow relation. An abrupt change is spread along that line, and the line overshoots at the ends:
+  across a true 40% step it reports about 47% (validation §14). For the size of a step use the step scan or a
+  known-date step test;
 - its band is a Bayesian interval, close to calibrated in simulation, but it is not the calibrated test. Use the
   trend verdicts for "is there a change?" and the flow-normalised change for "how big, in loads?".
 
@@ -187,6 +190,10 @@ persistent noise alone produces somewhere in a record of this length. Steps cann
 reporting limit or the sampling programme. Before reading it as a change in the river, check the step date
 against those records. If a documented event explains it, test that event directly with a known-date test
 (`change_tests`), which is far more powerful. Do not reuse the scan's p-value for that test.
+
+The date is usually accurate (within a year for most clear steps). The size is not: a step that is found tends
+to be larger than the truth, because a small step is found only when the noise makes it look bigger. On real records
+the 90% size interval covered the true size about 3 times in 4. Read it as rough.
 
 Under strong persistence (β ≈ 1) the scan is weak: a step of one standard deviation is found only about 1 time in
 10. "None beyond chance" therefore does not mean "no step".
