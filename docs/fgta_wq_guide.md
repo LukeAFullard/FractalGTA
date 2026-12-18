@@ -18,6 +18,7 @@ survived independent testing. Every number below comes from scripts in `studies/
 | Bands and loads | `decompose_bands(t, y, blocks, daily, q=Q)` | Posterior draws of every daily component, the daily concentration and daily / water-year loads, with pointwise bands. Annual loads agree with WRTDS-K, and their 90% bands cover 0.89–0.90 in simulation. See §4b. |
 | Flux trends | `decompose_bands(..., flow_normalise=("flow", "sponge"), block_names=...)` | WRTDS-style flow-normalised flux and concentration by water year, and the change from first to last year with a calibrated band and P(decrease). `fn_window=7` uses a moving flow window and splits the change into C–Q and flow-regime parts. See §4c. |
 | What could be detected | `r.mdt(0.8)`, `r.power(θ)`, `r.equivalence(m)`, `r.statement(margin=m)` on any `signal_test` result | Minimum detectable trend, power curve and a TOST "no change larger than m" statement, from the test's own replicates (no extra cost). Right on average in simulation. See §4d. |
+| Values below a reporting limit | `impute_censored(t, y, cens, dl, X)`, `censored_signal_test(t, y, cens, dl, X0, x1)` | Kriging imputation of non-detects under the fitted 1/f model, and a trend test whose replicates are censored at the same (possibly changing) limits. Calibrated at 30–50% censoring. See §4e. |
 | Gap filling / prediction | `predict(t, y, X, t_new, X_new)` | Universal kriging of new grabs under the fitted 1/f covariance. Beats WRTDS-K on held-out USGS grabs; see §4a. |
 | Covariates | `flow_features(q_day, q, t, taus=(90, 1095), rich=True)` | Same-day log Q (+ Q²; `rich=True` adds Q³, season- and time-varying C–Q), the "climatic"/WRTDS-like part. Causal exponential storage filters, the "sponge". Checks burn-in. |
 
@@ -269,7 +270,8 @@ That makes 924 tests, with intervals that resample whole series.
 `studies/fgta_wq/usgs/run_usgs_fgta_wq.py` fetches USGS Samples-API grabs and NWIS daily Q, with Q from 1985 so the
 3-yr store has a 10-yr burn-in. It covers 10 sites: Choptank, Susquehanna, Patuxent, Potomac,
 Rappahannock, Pamunkey, Mattaponi, James, Appomattox and Kansas. Species are NO3, NH4, TP, SRP, SSC,
-TURB, DO and DOC. A series is used if N ≥ 100 and censoring ≤ 40%, which leaves 77 series with median
+TURB, DO and DOC. A series is used if N ≥ 100 and censoring ≤ 40% (non-detects imputed by an independent Tobit;
+see §4e for the censoring-aware method that replaces it), which leaves 77 series with median
 N = 625. Storm-flagged grabs make up a median of 45% of samples (range 3–60%). Results:
 `studies/fgta_wq/usgs/usgs_fgta_wq_results.csv`. Figures: `studies/fgta_wq/figures/` (made by `studies/fgta_wq/usgs/plot_usgs_fgta_wq.py`).
 All numbers below are from the run with the A3 default nugget prior (Beta(1.2, 3)); the pre-A3 run differed by
@@ -865,6 +867,104 @@ MDT80 by species (sponge-normalised; median, and range over sites):
 - Output: `mdt_usgs_output.txt`. Per-series rows in `mdt_usgs_rows.csv`: for each design, slope, CI, p, MDT80
   (up and down), MDT50, largest consistent change, β, and category and power at each margin.
 
+## 4e. Values below the reporting limit (roadmap C2)
+
+Grab-sample records often report "< limit" instead of a value. The limit itself often changes as laboratory
+methods change: Potomac NH4 has limits of 0.01, 0.04, 0.02, 0.01 and 0.02 mg/L in different years, and is 88%
+censored in 2002. Two simple fixes are common:
+- **substituting half the limit** invents a trend whenever the limit changes;
+- **an independent-errors Tobit conditional mean** (the old `fgta_wq` default) ignores the serial correlation, and
+  the test then treats the imputed values as measured.
+
+```python
+# y: log10 values, with the limit in place of each non-detect; cens: True where "< limit"; dl: the limit at every
+# sample date (for uncensored samples: the limit in force that day)
+X = np.column_stack([X0, tr])                                     # full mean design, trend included
+y_imp, fit = fw.impute_censored(t, y, cens, dl, X)                # kriging imputation; fit.beta is the censored-data β
+r = fw.censored_signal_test(t, y, cens, dl, X0, tr, B=499)        # trend test aware of the censoring
+print(r.summary())
+```
+
+How it works:
+- **The exact censored likelihood is out of reach.** It needs multivariate normal probabilities of dimension
+  equal to the number of non-detects, often hundreds.
+- **Kriging imputation (approximate EM).** Each non-detect is replaced by its expected value given that it lies
+  below its limit and given every other sample, under the fitted 1/f + nugget model with the full mean design. That
+  value is the leave-one-out universal-kriging mean and variance, truncated at the limit. Imputations and the REML
+  fit are iterated five times. A non-detect in a low period is imputed low; one between two high values is imputed
+  near its limit.
+- **Censoring-aware bootstrap.** Every null and interval replicate is simulated around the fitted mean, censored
+  at the same limits as the data, and re-imputed before it is refitted. The p-value and interval therefore carry
+  whatever the censoring does, including a changing limit. The imputation is batched across replicates: about
+  2 s per series at N ≈ 255 with B = 199 plus intervals, and seconds to a minute at N ≈ 1,000.
+- **Reporting limits for uncensored samples.** USGS records give a limit only for non-detects.
+  `studies/fgta_wq/usgs/censored_usgs.py` uses the limit of the nearest non-detect in time, lowered to the value
+  where a reported value lies below it.
+
+**Simulation** (`validation/c2_censoring.py`; 300 records per row, B = 199, 25 yr of monthly grabs; limits from
+quantiles of the trend-free record). "falling 45→15%": the limit sits at the 45% quantile in the first half of the
+record and the 15% quantile in the second (a laboratory improving its method), about 30% censored overall.
+Rejection rate at 5% (false positives where there is no trend, power for the 1-SD trend rows):
+
+| scenario | uncensored | half the limit | Tobit (old) | kriging | Tobit + censoring-aware bootstrap | **kriging + censoring-aware bootstrap** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| β 1.0, constant limit, 30% | 3.7% | 3.3% | 5.3% | 4.0% | 2.7% | 4.0% |
+| β 1.0, falling limit | 3.7% | 4.0% | 5.0% | 4.0% | 2.7% | 4.0% |
+| β 0.5, falling limit | 7.0% | **18.0%** | **10.7%** | 9.7% | 8.0% | 7.7% |
+| β 1.5, falling limit | 7.0% | 7.7% | **10.7%** | 6.7% | 7.7% | 6.0% |
+| storage catchment, falling limit | 3.7% | 5.0% | 7.0% | 4.0% | 2.7% | 3.7% |
+| β 1.0, falling 65→35% (50% censored) | 3.7% | 6.7% | **9.3%** | 2.7% | 2.0% | 2.7% |
+| β 1.0, constant limit, 1-SD trend | 11.3% | 13.3% | 17.7% | 12.7% | 11.7% | 13.0% |
+| β 1.0, falling limit, 1-SD trend | 11.3% | 8.3% | 19.7% | 11.7% | 14.3% | 11.7% |
+
+- **C2's exit criterion is met by kriging + the censoring-aware bootstrap.** At 30% censoring its false-positive
+  rate is within one point of the uncensored data in every scenario (3.7–7.7% against 3.7–7.0%), and its power
+  matches (11.7–13.0% against 11.3%). 95% CI coverage is 0.90–0.95. The slope bias is at most 0.06 SD of y over
+  the record (uncensored: up to 0.03).
+- **The old Tobit pipeline over-rejects at 30% censoring:** 10.7% at β 0.5 and 1.5, and 7.0% in the storage
+  catchment, against 3.7–7.0% uncensored, with coverage 0.89–0.93. Its slope is unbiased, but deterministic imputed
+  values look less noisy than real ones, so the test is too confident. The censoring-aware bootstrap alone mostly
+  repairs it (2.7–8.0%).
+- **Half-limit substitution is biased** by −0.20 to −0.46 SD of y whenever the limit falls, or when the series
+  trends past a fixed limit (so the censored share changes). It gives 18% false positives at β 0.5. Do not use it.
+- **At 50% censoring** (beyond the 40% cap of the original USGS study) kriging stays calibrated (2.7%); Tobit
+  reaches 9.3%. The slope bias grows to −0.08 SD, and power is lower; the intervals widen honestly.
+- **β on censored data:** uncensored 1.08 (true 1.0) → kriging 1.11–1.16, Tobit 1.01–1.05, half 1.03–1.05. At
+  true β 0.5: 0.30 → 0.32 kriging, 0.29 Tobit. At 1.5: 1.47 → 1.51 kriging, 1.44 Tobit. Censoring hides
+  short-term variation, so kriging reads β slightly high (+0.03 to +0.08); Tobit and half read it low.
+- With kriging imputation, the plain bootstrap is already close: null t statistics correlate at 0.99 with the
+  censoring-aware ones, and the two disagree on rejection in about 1% of records. The difference matters for
+  persistent-noise records with changing limits (β 0.5: 9.7% → 7.7%). Use the censoring-aware test whenever
+  censoring exceeds about 15% or the limit changes.
+
+**Real data: the 10 USGS series with ≥ 5% non-detects** (`studies/fgta_wq/usgs/censored_usgs.py`, B = 499).
+This includes Kansas NH4 (58% censored), which the original study excluded.
+
+| series | censored | limit changes | old: trend %/decade, p | kriging + censoring-aware bootstrap: trend %/decade [95% CI], p |
+| :--- | :---: | :--- | :---: | :---: |
+| Potomac SRP, flow-adjusted | 23% | 2001, 2004, 2006, 2008, 2011 | −44, p = 0.028 | −44 [−67, +11], p = 0.048 |
+| Potomac SRP, sponge-normalised | | | −46, p = 0.002 | −46 [−61, −18], p = 0.002 |
+| Potomac NH4, flow-adjusted | 35% | 1999, 2001, 2007, 2011, 2021 | −24 [−43, −2], p = 0.064 | −21 [−44, +11], p = 0.18 |
+| Potomac NH4, sponge-normalised | | | −27, p = 0.004 | −25 [−39, −9], p = 0.018 |
+| Kansas NH4, flow-adjusted | 58% | 2001–03, 2012, 2021 | −15, p = 0.15 (β 0.34) | −6 [−73, +265], p = 0.86 (β 0.79) |
+| Kansas NH4, sponge-normalised | | | −16 [−28, −0.4], p = 0.054 | −12 [−32, +13], p = 0.25 |
+
+- **For 7 of the 10 series nothing material changes** (7–26% censoring): slopes move by ≤ 1.2 points per decade,
+  and no p-value crosses 0.05 (the largest change is 0.10, at p ≈ 0.9).
+- **The Potomac SRP and NH4 decreases survive in the sponge-normalised model.** The flow-adjusted NH4 decrease
+  does not: under the old pipeline its 95% CI (−43 to −2) excluded zero while its p was 0.064. The censoring-aware
+  interval (−44 to +11) is consistent with its p. These are the two series whose limits changed most often, so the
+  wider intervals are the honest answer.
+- **Kansas NH4 shows what heavy censoring does.** The old Tobit pulled β to 0.34 (flow) and 0.18 (sponge),
+  against 0.79 and 0.42 with kriging, and nearly declared a decrease. The censoring-aware test says the record
+  cannot tell (flow-adjusted CI −73% to +265%).
+- β is 0.01–0.08 higher with kriging in every series except Kansas NH4, as in the simulation.
+- **The 77-series table** (`usgs_fgta_wq_results.csv`) was produced with the old Tobit imputation and is kept as
+  recorded. Its conclusions change only for Potomac NH4 (flow-adjusted) and Kansas NH4. New analyses should use
+  `censored_signal_test`.
+- Output: `censored_usgs_output.txt` and `censored_usgs_rows.csv` (for each series and model: slope, CI, p and β
+  under the old, kriging and censoring-aware methods, and the years the limit changed).
+
 ## 5. Testing a pre-specified change (roadmap B1)
 
 Under 1/f noise a generic trend competes with the river's own slow wander. A change whose **shape and date are
@@ -1235,6 +1335,9 @@ dated only between about mid-1999 and mid-2020.
 12. **Report the minimum detectable trend and an equivalence category with every trend** (`mdt`, `statement`,
    §4d), so that "no significant trend" is read correctly. On these rivers it usually means "smaller than about
    ±35% per decade"; only 4 of 77 series rule out ±10%.
+13. **Kriging imputation and the censoring-aware test for non-detects** (`censored_signal_test`, §4e) whenever
+   censoring exceeds about 15% or the reporting limit changes. Calibrated at 30% and 50% censoring with a changing
+   limit, where the old Tobit imputation gave up to 10.7% false positives.
 
 **Do not pursue (or stop relying on)**
 1. **Plug-in p-values:** cosine-GLS and "full-sample REML-GLS" plug-in t-tests, and averaged plug-in
@@ -1252,3 +1355,5 @@ dated only between about mid-1999 and mid-2020.
    DOC, TP, SSC and turbidity, but by only 3–10% for DO, SRP, NO3 and NH4. Use it where flow history
    matters.
 6. **Interpreting single-site β < 0.5 or differences in β of less than about 0.3** without intervals.
+7. **Substituting half the reporting limit** for non-detects. It turns a falling limit into a spurious decrease
+   (bias −0.2 to −0.5 SD of y) and gives 18% false positives at β 0.5 (§4e).

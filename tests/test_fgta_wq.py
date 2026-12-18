@@ -285,3 +285,30 @@ def test_power_mdt_and_equivalence_from_null_replicates():
     assert r.equivalence(big) and not r.equivalence(0.5 * min(abs(l9), abs(h9)))
     assert "no change larger" in r.statement(margin=big) or r.p_boot <= 0.05
     assert "change detected" in r2.statement() if r2.p_boot <= 0.05 else "inconclusive" in r2.statement()
+
+
+def test_censored_imputation_and_censoring_aware_test():
+    from fgta_wq.censor import censored_signal_test, impute_censored
+    from fgta_wq.design import trend_column
+    t, y = _series(n_years=15, beta=1.0, seed=41)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    x1 = trend_column(t)
+    X = np.column_stack([X0, x1])
+    kw = dict(betas=np.arange(0.2, 1.61, 0.2))
+    mid = t.min() + 0.5 * (t.max() - t.min())
+    dl = np.where(t < mid, np.quantile(y, 0.45), np.quantile(y, 0.15))   # a limit that falls mid-record
+    c = y < dl
+    yc = np.where(c, dl, y)
+    out = {}
+    for m in ("half", "tobit", "kriging"):
+        yi, f = impute_censored(t, yc, c, dl, X, method=m, **kw)
+        assert np.array_equal(yi[~c], y[~c])                    # observed values untouched
+        if m != "half":
+            assert np.all(yi[c] <= dl[c] + 1e-12)               # conditional means stay below the limit
+        out[m] = np.sqrt(np.mean((yi[c] - y[c]) ** 2))
+    assert out["kriging"] < out["half"]
+    r = censored_signal_test(t, yc, c, dl, X0, x1, B=49, rng=5, **kw)
+    assert 0 < r.p_boot <= 1 and r.ci95[0] < r.estimate < r.ci95[1]
+    assert r.t_null.size == 49 and np.all(np.isfinite(r.t_null))
+    with pytest.raises(ValueError):
+        censored_signal_test(t, yc, c, dl, X0, x1, B=9, method="nope", **kw)

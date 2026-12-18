@@ -31,6 +31,8 @@ studies/fgta_wq/
 │   ├── c1_flux_trend_output.txt
 │   ├── c1_gfn.py                  moving flow window: coverage of the total / C-Q / flow-regime parts (C1G_CACHE=DIR)
 │   ├── c1_gfn_output.txt
+│   ├── c2_censoring.py            roadmap C2: trend test and β at 30-50% censoring, constant and falling limits (C2_CACHE=DIR)
+│   ├── c2_censoring_output.txt
 │   ├── c3_mdt.py                  roadmap C3: is each record's own MDT / power / equivalence statement right? (C3_CACHE=DIR)
 │   ├── c3_mdt_output.txt
 │   ├── a2_robust_noise.py         roadmap A2: robust noise family + posterior null; off-family DGPs; oracle check
@@ -52,6 +54,8 @@ studies/fgta_wq/
 │   ├── step_scan_usgs.py          roadmap B3: unknown-date step scan of the 77 series, with and without trend in X0,
 │   │                              and a reporting-limit-change check (resumable: OUTDIR CACHE B)
 │   ├── step_scan_usgs_output.txt, step_scan_rows.csv
+│   ├── censored_usgs.py           roadmap C2: the censored series with kriging imputation and the censoring-aware test
+│   ├── censored_usgs_output.txt, censored_usgs_rows.csv
 │   ├── mdt_usgs.py                roadmap C3: minimum detectable trend and equivalence category per series (resumable)
 │   ├── mdt_usgs_output.txt, mdt_usgs_rows.csv
 │   ├── rich_design_usgs.py        richer flow terms for trends: 77-series trend comparison + A1 placebo rerun

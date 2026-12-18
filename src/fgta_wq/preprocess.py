@@ -22,15 +22,23 @@ def tobit_impute(y_cap: np.ndarray, censored: np.ndarray, X: np.ndarray) -> np.n
         return y
     p = X.shape[1]
 
+    Xo, Xc, yo, yc = X[~cens], X[cens], y[~cens], y[cens]
+
     def nll(th):
         b, ls = th[:p], th[p]
         s = np.exp(ls)
-        mu = X @ b
-        return -(np.sum(stats.norm.logpdf(y[~cens], mu[~cens], s)) + np.sum(stats.norm.logcdf((y[cens] - mu[cens]) / s)))
+        r = (yo - Xo @ b) / s
+        a = (yc - Xc @ b) / s
+        lc = stats.norm.logcdf(a)
+        lam = np.exp(stats.norm.logpdf(a) - lc)                       # inverse Mills ratio
+        f = -(np.sum(-0.5 * r * r - ls) + np.sum(lc))
+        gb = -(Xo.T @ r / s - Xc.T @ lam / s)
+        gs = -(np.sum(r * r - 1.0) - np.sum(lam * a))
+        return f, np.append(gb, gs)
 
     b0 = np.linalg.lstsq(X, y, rcond=None)[0]
     th0 = np.append(b0, np.log(np.std(y - X @ b0) + 1e-6))
-    th = optimize.minimize(nll, th0, method="BFGS").x
+    th = optimize.minimize(nll, th0, jac=True, method="BFGS").x
     mu, s = X @ th[:p], np.exp(th[p])
     a = (y[cens] - mu[cens]) / s
     y[cens] = mu[cens] - s * stats.norm.pdf(a) / np.maximum(stats.norm.cdf(a), 1e-12)
