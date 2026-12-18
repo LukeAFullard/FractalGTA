@@ -1,5 +1,0 @@
-null         raw rej=  5.2%  twin rej=  5.4%   median SE raw=0.0490 twin=0.0248 (-50.0%)
-power        raw rej= 17.0%  twin rej= 58.4%   median SE raw=0.0490 twin=0.0248 (-50.0%)
-regional     raw rej=  7.4%  twin rej=  5.4%   median SE raw=0.0490 twin=0.0248 (-50.0%)
-reftrend     raw rej=  5.2%  twin rej= 22.8%   median SE raw=0.0490 twin=0.0248 (-50.0%)
-onedisturbed raw rej=  5.2%  twin rej=  7.6%   median SE raw=0.0490 twin=0.0248 (-50.0%)   mean weight on disturbed ref=0.16

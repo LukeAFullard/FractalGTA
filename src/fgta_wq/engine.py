@@ -27,10 +27,10 @@ ETA_GRID_WIDE = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])       # nugg
 # Default: nugget fraction capped at 0.8. Without a cap the REML surface has a flat ridge to
 # "tiny, very red signal + huge nugget" solutions that wreck beta and inflate trend SEs.
 ETA_GRID_DEFAULT = ETA_GRID_WIDE[ETA_GRID_WIDE <= 4.0]
-# Prior on the nugget fraction f = eta / (1 + eta): Beta(1.2, 3), as in fgta_scaling. A flat prior lets the
+# Prior on the nugget fraction f = eta / (1 + eta): Beta(1.2, 3). A flat prior lets the
 # posterior slide along the beta-nugget ridge ("redder signal + bigger nugget"): +0.19 bias at beta = 1 with a
 # 25% nugget. Beta(1.2, 3) cuts all-beta RMSE from 0.239 to 0.222 over nugget fractions 0-0.6 and to 0.19-0.21
-# for nuggets <= 0.25 (studies/fgta_wq/validation/a3_beta_prior*.py). Pass nugget_frac_prior=None for flat.
+# for nuggets <= 0.25. Pass nugget_frac_prior=None for flat.
 NUGGET_FRAC_PRIOR_DEFAULT = (1.2, 3.0)
 
 

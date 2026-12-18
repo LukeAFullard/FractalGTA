@@ -1,0 +1,351 @@
+# API reference
+
+Everything below is imported from the top-level package:
+
+```python
+import fgta_wq as fw
+```
+
+**Conventions used throughout**
+
+- **Times** are integer days since an epoch (default 1970-01-01). Sample times `t_days` need not be regular.
+- **y** is log10 concentration for positive constituents, or natural units (for example dissolved oxygen).
+- **Daily discharge** is given as `q_day` (integer days, same epoch) and `q` (values). Start it several years
+  before the first sample.
+- **Designs:**
+  - `X`, `X0` are mean-model design matrices (n × k). They must include an intercept.
+  - `x1` is the single column being tested.
+- **Random numbers:** `rng` is a seed or a `numpy.random.Generator`.
+- **`B`** is the number of bootstrap replicates. Use at least 499 for published p-values.
+- **`**engine_kw`** passes options to `FractalEngine`.
+
+How to use each tool, with worked examples, is in the [user guide](user_guide.md). What the outputs mean is in
+[interpreting results](interpreting_results.md).
+
+---
+
+## One call for a whole record
+
+### `site_report(t_days, y, q_day=None, q=None, *, censored=None, dl=None, storm=None, name="", what="", units="", log10=True, ...)`
+
+Runs the standard analysis on one record. Each part is optional and switched off when its inputs are missing:
+- persistence β;
+- three trend tests (as measured, flow-adjusted, flow- and storage-adjusted), each with its detectable trend and
+  verdict;
+- the unknown-date step scan;
+- flow-normalised concentration and flux change;
+- flow memory and washout limits;
+- the flow-independent share.
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `censored`, `dl` | None | True where the value is "< limit" (y holds the limit), and the limit at every sample. Censoring switches the trend tests to `censored_signal_test` |
+| `storm` | None | mask of storm-targeted samples (β is also reported on routine samples only) |
+| `alpha` | 0.05 | significance level of the verdicts |
+| `margin_pct_per_decade` | 25.0 | "no change" margin for log10 records, % per decade |
+| `margin_per_decade` | None | "no change" margin for natural-unit records, units per decade |
+| `trend_flow` | "drift" | flow terms of the adjusted trend tests: "drift" (log Q, (log Q)², log Q × time), "plain" or "rich" |
+| `rich` | True | richer flow terms for flow normalisation |
+| `taus` | (90, 1095) | storage time scales in days |
+| `B`, `B_scan`, `B_memory`, `B_bands` | 499, 199, 199, 200 | replicates for each part |
+| `steps`, `flow_normalised`, `memory`, `washout`, `sources` | True, auto, True, True, False | switch parts on or off; set `washout=False` for quantities not delivered as inputs (DO) and `sources=True` for nutrients |
+| `load_factor`, `flux_units` | 1.0, "flux" | concentration × discharge → flux, for example 2.446576 for mg/L × ft³/s → kg/day |
+| `parts_fail_soft` | True | a failing part is recorded in `.errors` instead of stopping the report |
+
+Returns a **`SiteReport`**:
+
+| Member | Meaning |
+| :--- | :--- |
+| `summary()` | the plain-English report |
+| `figure(path=None, dpi=200)` | the nine-panel figure; returns the Matplotlib figure |
+| `row()` | one flat dict of every number, for a table across sites |
+| `trends` | dict `"raw"`, `"flow"`, `"sponge"` → `SignalTest` |
+| `category(model)` | the verdict for one model |
+| `steps` | dict `"step"`, `"beyond_trend"` → `StepScan` |
+| `fn` | flow-normalised series and change (as `DecompositionBands.fn`) |
+| `memory`, `sources` | `FlowMemory` and `LoadApportionment` (None when not run) |
+| `ttd`, `washout` | dicts of `TTDProfile` and `WashoutEnvelope` by scenario |
+| `beta`, `beta_routine` | `FitResult` of the flow-adjusted model, and of routine samples only |
+| `errors` | the parts that failed, with their messages |
+
+### `default_limits(t_days, y, censored)`
+
+Returns a reporting limit at every sample when only the censored values carry one. Each sample gets the limit of
+the nearest censored sample in time, lowered to any reported value below it.
+
+---
+
+## Persistence and the noise model
+
+### `estimate_beta(t_days, y, X, nugget_prior=None, **engine_kw) -> FitResult`
+
+Fits the 1/f^β + nugget noise model by REML for a given mean design `X`.
+
+`nugget_prior=(variance, log_sd)` is an optional log-normal prior on the nugget variance, for example from field
+duplicates.
+
+**`FitResult`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `beta` | posterior-median β |
+| `beta_ci95` | 95% interval for β |
+| `beta_map` | most probable β |
+| `nugget_fraction` | share of variance that is white noise |
+| `sigma2`, `eta` | scale of the 1/f part and the nugget-to-signal ratio |
+| `theta`, `cov_theta` | GLS coefficients of `X` and their covariance |
+| `beta_at_bound` | True when β sits at the edge of its grid |
+| `noise_shape` | the noise shape chosen, when `noise="robust"` |
+
+### `FractalEngine(t_days, y, X0, X1=None, betas=BETA_GRID_DEFAULT, M=M_DEFAULT, nugget_frac_prior=(1.2, 3.0), noise="powerlaw", ...)`
+
+The model engine that every function above builds on. It precomputes the eigendecompositions for a set of sample
+times and a design. Reuse one engine for many fits on the same design.
+
+- Its main method is `fit()`, which returns a `FitResult`. `X1` is an optional column to test, as in
+  `signal_test`.
+- `noise="robust"` adds non-power-law noise shapes: broken power laws and two linear stores.
+
+### `simulate_daily(beta, n_days, rng, M=65536)` and `acf_row(beta, M=65536)`
+
+- `simulate_daily` draws a daily 1/f^β series.
+- `acf_row` returns the model autocovariance by lag in days.
+
+Both are useful for simulation checks.
+
+---
+
+## Trend and change tests
+
+### `signal_test(t_days, y, X0, x1, B=499, rng=None, ci=True, null="h1", **engine_kw) -> SignalTest`
+
+Calibrated test that the coefficient of `x1` is zero, with nuisance design `X0`. `x1` can be a trend, a
+known-date step or a driver.
+
+- **Statistic:** the posterior-averaged GLS t.
+- **Null distribution:** a parametric bootstrap that re-estimates β and the nugget on every replicate.
+- **Interval:** a bootstrap-t confidence interval.
+- `null="h1post"` draws the noise parameters from their posterior. Use it with `noise="robust"`.
+
+**`SignalTest`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `estimate`, `se` | coefficient of `x1` and its standard error |
+| `p_boot` | calibrated two-sided p-value |
+| `p_plugin` | uncalibrated plug-in p-value, for reference only |
+| `ci95` | 95% bootstrap-t interval |
+| `p_direction`, `category` | probability of the estimated direction, and its wording ("very likely" …) |
+| `fit_h1` | the `FitResult` of the model that includes `x1` |
+
+**`SignalTest`** methods:
+
+| Method | Returns |
+| :--- | :--- |
+| `ci(level)` | interval at any level |
+| `power(theta, alpha=0.05)` | probability of detecting a true coefficient `theta` |
+| `mdt(power=0.8, alpha=0.05, direction="both")` | smallest detectable coefficient |
+| `equivalence(margin, alpha=0.05)` | True if the change is shown to lie inside ±margin (TOST) |
+| `statement(margin, alpha, power, scale, units)` | one-line verdict: change detected / no change larger than the margin / inconclusive |
+| `summary(units)` | short text summary |
+
+### `censored_signal_test(t_days, y, censored, dl, X0, x1, B=499, rng=None, ci=True, **engine_kw) -> SignalTest`
+
+The same test for left-censored data:
+1. Non-detects are imputed by kriging.
+2. Every bootstrap replicate is censored at the record's own reporting limits.
+3. Each replicate is re-imputed before it is refitted.
+
+### `impute_censored(t_days, y, censored, dl, X, engine=None, **engine_kw)`
+
+Kriging imputation. Each non-detect becomes its conditional mean given that it lies below its limit.
+
+### Test columns
+
+| Function | Column |
+| :--- | :--- |
+| `trend_column(t_days)` | centred time in years: coefficient = slope per year |
+| `step_column(t_days, t0)` | 0 before day t0, 1 after |
+| `ramp_column(t_days, t0, t1=None)` | years since t0, capped at t1 |
+| `driver_column(driver_day, driver_value, t_days, lag_days=0, smooth_days=None)` | an external driver series mapped to the sample dates, standardised |
+| `cq_drift(t_days, logq)` | log Q × time: gradual change of the concentration–flow slope |
+| `cq_step(t_days, logq, t0)` | log Q × step at t0. Returns `(x1, nuisance)`; add `nuisance` to X0 |
+| `pct_per_decade(slope)` | converts a log10 slope per year to % per decade |
+| `confidence_category(p_dir)` | the wording for a direction probability |
+
+### `change_tests(t_days, y, X0, signals, B=499, rng=None, ci=True, **engine_kw) -> ChangeTable`
+
+Runs several pre-specified tests on one record, sharing the expensive parts.
+
+- `signals` is a dict mapping a name to either `x1` or `(x1, extra nuisance columns)`.
+- `ChangeTable.results[name]` is a `SignalTest`; `table(units)` formats the results.
+
+### `step_scan(t_days, y, X0, B=499, rng=None, trim=0.15, null="h0post", ci=True, level=0.9, **engine_kw) -> StepScan`
+
+Looks for one level step at an unknown date. Its p-value accounts for searching every date.
+
+**`StepScan`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `day` | the most likely step date |
+| `size`, `se` | step size and its standard error |
+| `p_boot` | calibrated p-value |
+| `day_ci`, `size_ci` | intervals at `level` |
+| `t_profile` | the t statistic at every candidate date |
+
+`summary(units)` formats the result.
+
+### `regional_test(sites, B=499, rng=None, rho="exchangeable", **kw) -> RegionalResult`
+
+A pooled test of one common signal across sites whose noise is correlated, because they share weather.
+
+`sites` is a dict mapping a site name to a tuple `(t_days, y, X0, x1)`. All sites must use the same epoch, so
+that their noise is simulated on one calendar.
+
+**`RegionalResult`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `common` | `PooledEstimate` under a common-effect model |
+| `random` | `PooledEstimate` under a random-effects model |
+| `naive` | the uncalibrated meta-analysis, for reference |
+| `sites` | per-site results |
+| `rho` | estimated coherence between sites |
+| `beta_mu`, `beta_tau` | pooled β and its spread across sites |
+
+`table(units)` formats the result. `simulate_joint_noise(...)` draws correlated noise for simulation checks.
+
+---
+
+## Decomposition, prediction, bands and loads
+
+### `flow_features(q_day, q, sample_day, taus=(90, 1095), quadratic=True, season_interaction=False, cubic=False, cq_drift=False, rich=False) -> dict`
+
+Builds flow covariates. The dict holds:
+
+| Key | Contents |
+| :--- | :--- |
+| `"flow"`, `"flow_names"` | same-day log Q terms at the samples, and their names |
+| `"sponge"`, `"sponge_names"` | storage terms (exponentially weighted past log Q at each time scale in `taus`) and their names |
+| `"flow_daily"`, `"sponge_daily"`, `"day"` | the same terms on every day of the flow record, and the days |
+| `"burn_in_years"`, `"init_weight"` | flow record before the first sample, and how much its start still weighs there |
+
+`rich=True` adds the cubic, seasonal and drift terms.
+
+`ewma(x, tau_days)` is the storage filter on its own. `harmonics(t_days, n=2)` gives the seasonal columns.
+
+### `decompose(t_days, y, blocks=None, n_harmonics=2, trend=True, daily=None, **engine_kw) -> Decomposition`
+
+Splits y into additive parts: level, season, each covariate block, trend, the slow 1/f part and noise.
+
+- `blocks` is an ordered dict mapping a name to a covariate matrix, for example
+  `{"flow": f["flow"], "sponge": f["sponge"]}`.
+- `daily={"day": days, name: matrix, ...}` also returns a daily reconstruction.
+
+**`Decomposition`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `components` | each part at the sample times |
+| `component_se` | its standard error |
+| `variance_share` | each part's share of the variance |
+| `daily` | the daily reconstruction, if requested |
+
+`table()` formats the result.
+
+### `decompose_bands(t_days, y, blocks, daily, B=200, q=None, load_factor=1.0, flow_normalise=(), fn_window=None, ...) -> DecompositionBands`
+
+Posterior bands, from conditional simulation, for:
+- every daily component;
+- daily concentration;
+- daily and annual loads, when `q` is given.
+
+Flow normalisation:
+- `flow_normalise=("flow", "sponge")` adds flow-normalised concentration and flux by water year. It needs `q`
+  and `block_names`, for example `{"flow": f["flow_names"], "sponge": f["sponge_names"]}`.
+- `fn_window=k` uses a moving window of 2k+1 years of flows (for changing flow regimes).
+
+**`DecompositionBands`** fields and methods:
+
+| Member | Meaning |
+| :--- | :--- |
+| `band(name, level=0.9)` | lower and upper daily band of one quantity |
+| `annual` | water-year table |
+| `fn` | flow-normalised results |
+| `table()` | formats the annual table |
+| `fn_table()` | formats the flow-normalised results |
+
+### `predict(t_days, y, X, t_new, X_new, **engine_kw) -> Prediction`
+
+Kriged prediction of new samples, for gap filling or held-out checks.
+
+**`Prediction`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `mean`, `sd` | kriged prediction and its SD |
+| `regression`, `sd_regression` | the mean model alone, without kriging |
+
+---
+
+## Catchment memory and sources
+
+### `flow_memory(t_days, y, q_day, q, X0=None, B=199, rng=None, log10=True) -> FlowMemory`
+
+How long a wet or dry spell keeps acting on concentration. It profiles the storage time scale and tests it against
+same-day flow alone.
+
+**`FlowMemory`** fields:
+
+| Field | Meaning |
+| :--- | :--- |
+| `tau`, `tau_ci` | best storage time scale and its interval |
+| `p_value` | test against same-day flow alone |
+| `slow` | evidence of a slower memory |
+
+**`FlowMemory`** properties and methods:
+
+| Member | Returns |
+| :--- | :--- |
+| `half_life`, `half_life_ci` | half-life of the effect in days and its interval (properties) |
+| `detected` | whether a memory was detected at p < 0.05 (property) |
+| `remaining(days)` | share of the effect still present after `days` |
+| `effect()` | change for a +1 SD wetter store |
+| `statement()` | plain-English summary |
+
+### `ttd_profile(t_days, y, X0, ...) -> TTDProfile`, `pool_ttd(profiles)`, `washout_envelope(profile, point_share=0.0)`
+
+The zero-input washout thought experiment.
+
+- **`ttd_profile`** fits a gamma travel-time spectrum, with mean time scale τ0. A single record usually gives only
+  a lower limit for τ0.
+- **`pool_ttd`** combines the profiles of several catchments.
+- **`washout_envelope`** turns a profile into the range of washout curves after all inputs stop.
+
+`TTDProfile.to_dict()` and `TTDProfile.from_dict()` store and reload a profile for later pooling.
+`WashoutEnvelope.statement()` gives the plain-English result. `washout(t_years, alpha, tau0_years,
+point_share)` gives one washout curve.
+
+### `load_apportionment(t_days, c, q, B=199, rng=None) -> LoadApportionment`
+
+The share of concentration and load that does not rise with flow: effluent, septic or steady groundwater. It uses
+the Bowes et al. (2008) model on ln C, with season and trend terms. `c` is concentration in natural units.
+
+**`LoadApportionment`** fields and methods:
+
+| Member | Meaning |
+| :--- | :--- |
+| `conc_share`, `conc_share_ci` | flow-independent share of concentration and its interval |
+| `load_share`, `load_share_ci` | flow-independent share of the load and its interval |
+| `components(q)` | the two concentration parts at discharge q |
+| `statement()` | plain-English summary |
+
+---
+
+## Constants
+
+| Name | Value | Meaning |
+| :--- | :--- | :--- |
+| `BETA_GRID_DEFAULT` | −0.2 to 2.0 | β grid |
+| `M_DEFAULT` | 65,536 days | outer scale of the 1/f model: the period beyond which the spectrum flattens |

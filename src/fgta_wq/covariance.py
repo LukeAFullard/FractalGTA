@@ -75,12 +75,12 @@ def simulate_daily(beta: float, n_days: int, rng: np.random.Generator, M: int = 
     return x[start : start + n_days]
 
 
-# ----------------------------------------------------------------------------- non-power-law noise shapes (roadmap A2)
+# ----------------------------------------------------------------------------- non-power-law noise shapes
 def acf_row_spectrum(kind: str, params: tuple, M: int = M_DEFAULT) -> np.ndarray:
     """Autocovariance row (lag 0..M-1 days) of a daily process with a named spectral shape.
 
     kind="bpl"  broken power law: f^-b_hi above the break f_b, steeper or flatter f^-b_lo below it,
-                params = (b_lo, b_hi, break_period_days). The 'bilinear' log-log spectrum of fgta_scaling.
+                params = (b_lo, b_hi, break_period_days). A 'bilinear' log-log spectrum.
     kind="ou2"  two Ornstein-Uhlenbeck storages, params = (tau_fast_days, tau_slow_days, fast_variance_share).
     """
     key = (kind, tuple(float(p) for p in params), int(M))

@@ -1,8 +1,0 @@
-20 uncensored log series, flow-adjusted trend test, B = 99 (ratios relative to the plain flow terms)
-rich        MDT ratio median 1.11; SE ratio 1.11; beta change median +0.07
-no_drift    MDT ratio median 1.23; SE ratio 1.08; beta change median +0.05
-drift_only  MDT ratio median 0.96; SE ratio 1.01; beta change median +0.00
-Trend-column variance inflation from the flow design alone (OLS, all 78 series): plain 1.02, rich 1.03 (max 1.26)
-All 67 log series, earlier C3 table (plain) vs final table (rich): flow-adjusted MDT80 median 47.8 -> 58.1% per
-decade (ratio 1.12, larger in 43/67); flow + storage 33.7 -> 36.1% (ratio 1.00)
-Per-series rows: flow_terms_power_rows.csv

@@ -351,7 +351,7 @@ def ttd_profile(t_days, y, X0, alphas=ALPHAS_DEFAULT, tau0_years=TAU0_YEARS_DEFA
     if lags.max() >= M // 2:
         raise ValueError("record too long for the outer scale M")
     alphas, taus = np.asarray(alphas, float), np.asarray(tau0_years, float)
-    lp = eng.log_w_eta if nugget_prior else 0.0          # Beta(1.2, 3) nugget-fraction prior, as for beta (A3)
+    lp = eng.log_w_eta if nugget_prior else 0.0          # Beta(1.2, 3) nugget-fraction prior, as for beta
     LL = np.full((alphas.size, taus.size), -np.inf)
     for i, a in enumerate(alphas):
         for j, ty in enumerate(taus):

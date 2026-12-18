@@ -3,10 +3,10 @@ under 1/f^beta + nugget noise, by parametric bootstrap of the REML-GLS t statist
 
 Why a bootstrap: the plug-in GLS t test treats the estimated (beta, eta) as known. Under strong
 persistence beta-hat is uncertain (SD ~0.25 at beta = 1 for 25 yr of monthly data) and the
-plug-in test over-rejects (7-11% at nominal 5% in our checks). Re-estimating (beta, eta) on every
+plug-in test can over-reject. Re-estimating (beta, eta) on every
 bootstrap replicate carries that uncertainty into the p-value and the confidence interval.
 
-Power and minimum detectable change (roadmap C3). The refit on every replicate keeps the tested column x1 in the
+Power and minimum detectable change. The refit on every replicate keeps the tested column x1 in the
 REML model, so adding theta * x1 to a record leaves the (beta, eta) posterior and the SE unchanged and shifts the
 estimate by exactly theta. Each null replicate therefore also answers "would this test have rejected had the
 true coefficient been theta?": t(theta) = t_null + theta / se_null, judged against the same bootstrap critical value.
@@ -22,6 +22,14 @@ import numpy as np
 from scipy import stats
 
 from .engine import FractalEngine, FitResult
+
+
+def _num(v: float) -> str:
+    """Signed number rounded for reading: whole numbers from 10, one decimal from 1, two significant digits below."""
+    a = abs(v)
+    if not np.isfinite(v):
+        return "n/a"
+    return f"{v:+.0f}" if a >= 10 else f"{v:+.1f}" if a >= 1 else f"{v:+.2g}"
 
 
 def confidence_category(p_dir: float) -> str:
@@ -52,7 +60,7 @@ class SignalTest:
     se_null: np.ndarray | None = None     # their SEs
     tstar: np.ndarray | None = None       # studentised interval replicates (est* - est) / se*
 
-    # ------------------------------------------------------------------ power / detectable change (C3)
+    # ------------------------------------------------------------------ power / detectable change
     def critical(self, alpha: float = 0.05) -> float:
         """|t| above which p_boot <= alpha (the bootstrap critical value of the two-sided test)."""
         a = np.sort(np.abs(self.t_null))[::-1]
@@ -113,7 +121,7 @@ class SignalTest:
         'inconclusive', with the largest change consistent with the data and the minimum detectable change.
         scale converts the coefficient for display (e.g. lambda b: pct_per_decade(b) with units='% per decade')."""
         lo, hi = self.ci(1 - alpha)
-        f = lambda v: f"{scale(v):+.3g}"
+        f = lambda v: _num(scale(v))
         d = self.mdt(power, alpha)
         mdt_txt = f"detectable with {power:.0%} power: {f(-d)} / {f(d)} {units}"
         if self.p_boot <= alpha:
@@ -140,11 +148,12 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     Statistic (stat="bma"): posterior-averaged GLS coefficient / SD over the (beta, eta) grid.
     Null (null="h1"): replicates simulated with the noise parameters (beta, eta, sigma2) of the
     REML fit that INCLUDES x1, with theta set to 0, re-estimating everything on each replicate.
-    (null="h0" fits the noise without x1; that reads any real trend as extra persistence and was
-    badly conservative in our calibration study.) The CI is a bootstrap-t interval from the same fit.
-    null="h1post" draws the noise parameters per replicate from the H1-fit posterior instead; use it with
-    noise="robust" (extra non-power-law shapes) as a sensitivity check (guide section 3.2a).
+    The CI is a bootstrap-t interval from the same fit.
+    null="h1post" draws the noise parameters per replicate from the posterior of that fit instead; use it with
+    noise="robust" (extra non-power-law shapes) as a sensitivity check (docs/user_guide.md, section 13).
     """
+    if null not in ("h1", "h1post"):
+        raise ValueError("null must be 'h1' or 'h1post'")
     rng = np.random.default_rng(rng)
     eng = engine if engine is not None else FractalEngine(t_days, y, X0, np.asarray(x1)[:, None], **engine_kw)
     f1 = eng.fit(True)
@@ -156,8 +165,7 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
         # noise family is flexible (noise="robust"): one best-fitting shape can understate long memory.
         Z0 = eng.simulate_posterior(B, rng, use_X1=True, theta=np.zeros(eng.k))
     else:
-        fn = f1 if null == "h1" else f0
-        Z0 = eng.simulate_contrasts(fn.bi, fn.eta, fn.sigma2, None, B, rng)
+        Z0 = eng.simulate_contrasts(f1.bi, f1.eta, f1.sigma2, None, B, rng)
     rb = eng.refit_tstats(Z0, stat=stat)
     tb = rb[:, 2]
     p_boot = (1 + np.sum(np.abs(tb) >= abs(t_obs))) / (B + 1)

@@ -1,9 +1,0 @@
-# generated at commit 0f24c80 (WIP checkpoint: beta grid 0-2.2, nugget fraction up to 0.97); see git log
-DGP            trend    A:map/H0pt  B:bma/H0pt  C:bma/H0post  D:bma plug  E:map plug
-pure_b05        0.0         0.0%        0.0%        1.3%        2.7%        5.3%
-pure_b10        0.0         0.7%        0.7%        0.7%        0.7%        6.7%
-pure_b15        0.0         4.0%        3.3%        2.7%        3.3%       10.0%
-ou2             0.0         6.7%        7.3%        4.7%        6.0%       10.0%
-storage_dom     0.0         3.3%        2.7%        1.3%        5.3%       10.7%
-pure_b10        1.0        11.3%       10.7%        6.0%        7.3%       23.3%
-pure_b05        1.0        26.7%       23.3%       44.0%       66.0%       76.7%

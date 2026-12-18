@@ -1,0 +1,360 @@
+# User guide
+
+How to prepare data, run the standard site report, and use each tool on its own. What the outputs mean is in
+[interpreting_results.md](interpreting_results.md); how they are computed is in [methods.md](methods.md).
+
+Contents:
+1. [Preparing data](#1-preparing-data)
+2. [The site report](#2-the-site-report)
+3. [Many sites](#3-many-sites)
+4. [Trend tests with your own design](#4-trend-tests-with-your-own-design)
+5. [What could the record detect?](#5-what-could-the-record-detect)
+6. [Values below a reporting limit](#6-values-below-a-reporting-limit)
+7. [A change at a known date](#7-a-change-at-a-known-date)
+8. [A step at an unknown date](#8-a-step-at-an-unknown-date)
+9. [Regional pooling](#9-regional-pooling)
+10. [Decomposition, loads and flow-normalised change](#10-decomposition-loads-and-flow-normalised-change)
+11. [Catchment memory](#11-catchment-memory)
+12. [Persistence, prediction and gap filling](#12-persistence-prediction-and-gap-filling)
+13. [Sensitivity checks](#13-sensitivity-checks)
+14. [Run time](#14-run-time)
+
+## 1. Preparing data
+
+**Times are integer days** since a fixed epoch (default 1970-01-01). Use the same epoch for samples and flow, and
+for every site in a regional analysis.
+
+```python
+import numpy as np
+import pandas as pd
+import fgta_wq as fw
+
+EPOCH = pd.Timestamp("1970-01-01")
+t = (pd.to_datetime(samples["date"]) - EPOCH).dt.days.to_numpy().astype(float)
+q_day = (pd.to_datetime(flow["date"]) - EPOCH).dt.days.to_numpy()
+q = flow["q"].to_numpy()
+```
+
+**Concentrations on a log scale.** Positive constituents (nutrients, sediment, carbon, metals, bacteria) go in as
+log10 values, so trends are relative (% per decade) and the noise is closer to normal. Quantities that can be near
+zero or negative, or whose changes are naturally additive (dissolved oxygen, temperature, pH), stay linear: pass
+`log10=False` to `site_report`.
+
+**Daily discharge** must cover every sample date and should start 6–10 years before the first sample. The 3-year
+storage term is an exponential memory of past flow; with a short lead-in its starting value still matters at the
+first samples, and `flow_features` warns when more than 20% of that starting value remains. Gaps in the flow record
+are filled by log-linear interpolation; long gaps should be filled from a nearby gauge first.
+
+**Non-detects.** Put the reporting limit (on the same log scale) in place of each "< limit" value and pass a
+boolean `censored` array. Pass the limit at every sample date as `dl` if you have it; otherwise `site_report` uses
+the limit of the nearest non-detect in time (`fw.default_limits`).
+
+**Storm-targeted samples.** If some samples were collected because of a storm, pass a boolean `storm` array. The
+same-day flow term handles storm sampling in the trend tests; the flag adds a persistence estimate from routine
+samples only, as a check.
+
+**Quality-control replicates** are field duplicates. Remove them from the series (keep one value per date). Their
+spread can inform the measurement-noise estimate: see §12.
+
+**How much data.** The tools are designed for records of about 10–40 years of roughly monthly samples
+(100–1,500 samples). Shorter records run, but their intervals are wide and the memory tools have little to work with.
+
+## 2. The site report
+
+```python
+rep = fw.site_report(
+    t, y, q_day, q,
+    censored=cens, dl=dl, storm=storm,          # all optional
+    name="Patuxent", what="SRP", units="mg/L as P",
+    sources=True,                               # flow-independent share: for nutrients
+    load_factor=2.446576, flux_units="kg/day",  # concentration x discharge -> flux units
+)
+print(rep.summary())
+rep.figure("Patuxent_SRP.png")
+row = rep.row()
+```
+
+Without `q_day` and `q`, only the as-measured trend, the step scan and persistence are reported.
+
+### Options
+
+| Argument | Default | Meaning |
+| :--- | :--- | :--- |
+| `log10` | `True` | `y` is log10 concentration; trends in % per decade. `False`: trends in units per decade |
+| `alpha` | 0.05 | significance level for every test and verdict. 0.10 is common in water-quality reporting; choose before looking |
+| `margin_pct_per_decade` | 25 | the "no change" margin for log constituents, ± % per decade |
+| `margin_per_decade` | `None` | the margin for linear quantities, in units per decade (e.g. 0.25 mg/L for dissolved oxygen) |
+| `trend_flow` | `"drift"` | flow terms in the trend tests: `"drift"` = log Q, (log Q)², log Q × time; `"plain"` = log Q, (log Q)²; `"rich"` = also (log Q)³ and seasonal log Q terms |
+| `rich` | `True` | the richer flow terms for flow normalisation (best for prediction and loads) |
+| `taus` | (90, 1095) | storage memories in days |
+| `B` | 499 | bootstrap replicates for the trend tests (use ≥ 499 for published p-values) |
+| `B_scan`, `B_memory`, `B_bands` | 199, 199, 200 | replicates for the step scan, the memory tests and the flow-normalised bands |
+| `steps`, `flow_normalised`, `memory`, `washout`, `sources` | on, on, on, on, off | switch parts on or off. Set `washout=False` for quantities that are not delivered as inputs (dissolved oxygen, temperature) |
+| `load_factor`, `flux_units` | 1, `"flux"` | flux = factor × concentration × discharge, e.g. 2.446576 for mg/L × ft³/s → kg/day, 86.4 for mg/L × m³/s → kg/day |
+| `epoch` | `"1970-01-01"` | the epoch of the day numbers, for dates and water years |
+| `rng` | `None` | seed, for reproducible bootstrap results |
+
+A part that fails (for instance, too few samples for the step scan) is recorded in `rep.errors` and in the summary;
+the other parts still run.
+
+`SiteReport` objects pickle (about 0.1 MB), so figures can be redrawn later without re-running the analysis.
+
+## 3. Many sites
+
+`rep.row()` gives one flat dictionary per site. Run sites in parallel processes, one thread each:
+
+```python
+import os
+os.environ["OMP_NUM_THREADS"] = "1"          # before numpy is imported: one BLAS thread per process
+from concurrent.futures import ProcessPoolExecutor
+
+def one(args):
+    name, what, t, y, q_day, q = args
+    return fw.site_report(t, y, q_day, q, name=name, what=what, rng=hash((name, what)) % 2**32).row()
+
+with ProcessPoolExecutor(4) as ex:
+    table = pd.DataFrame(list(ex.map(one, jobs)))
+```
+
+[`validation/usgs/site_reports.py`](../validation/usgs/site_reports.py) is a complete, resumable example that
+downloads 78 USGS records and builds the results table, the reports and the figures.
+
+## 4. Trend tests with your own design
+
+`site_report` builds the designs for you. To test a trend under a design of your own, build the nuisance design
+`X0` (it must contain an intercept) and the trend column:
+
+```python
+from fgta_wq.design import harmonics, trend_column
+
+f = fw.flow_features(q_day, q, t.astype(int), taus=(90.0, 1095.0), cq_drift=True)
+one, H, tr = np.ones((t.size, 1)), harmonics(t, 2), trend_column(t)
+
+r_raw    = fw.signal_test(t, y, np.column_stack([one, H]), tr, B=499)
+r_flow   = fw.signal_test(t, y, np.column_stack([one, H, f["flow"]]), tr, B=499)
+r_sponge = fw.signal_test(t, y, np.column_stack([one, H, f["flow"], f["sponge"]]), tr, B=499)
+print(r_sponge.summary(), fw.pct_per_decade(r_sponge.estimate))
+```
+
+`trend_column(t)` is centred time in years, so the coefficient is a slope per year (log10 units per year for log
+data; `pct_per_decade` converts). `signal_test` tests any single column: a trend, a step, a driver series, or a
+before/after slope change.
+
+`flow_features` returns standardised same-day flow terms (`flow`), storage terms (`sponge`), their daily versions,
+and the column names. Its switches: `quadratic` (default on), `cubic`, `season_interaction`, `cq_drift`, and `rich`
+(all of them).
+
+**Which flow terms for a trend test.** log Q, (log Q)² and log Q × time (`cq_drift=True`, the `site_report`
+default) keep the test calibrated and give the trend at mean flow while letting the concentration–flow slope drift.
+The richer terms are also calibrated, but their curvature and seasonal terms make the residual look more persistent,
+which widens the flow-adjusted interval by about 12% on average. Use them for prediction, loads and flow
+normalisation, where their better fit matters.
+
+## 5. What could the record detect?
+
+Every `signal_test` result carries its own power curve:
+
+```python
+r = fw.signal_test(t, y, X0, tr, B=499)
+r.mdt(0.8)                      # smallest |slope| detected with 80% power at alpha = 0.05
+r.power(0.01)                   # power against a slope of 0.01 per year
+r.ci(0.90)                      # bootstrap-t interval at any level
+m = np.log10(1.25) / 10         # +-25% per decade, in log10 per year
+r.equivalence(m)                # True if the change is shown to lie inside +-m (TOST at 5%)
+print(r.statement(margin=m, scale=fw.pct_per_decade, units="% per decade"))
+```
+
+Every function takes `alpha` (e.g. `mdt(0.8, alpha=0.10)`). For a strict equivalence claim use
+`equivalence(m, alpha=0.025)`.
+
+## 6. Values below a reporting limit
+
+```python
+# y: log10 values with the limit in place of each non-detect; cens: True where "< limit";
+# dl: the limit at every sample date (for uncensored samples, the limit in force that day)
+X = np.column_stack([X0, tr])                                 # full mean design, trend included
+y_imp, fit = fw.impute_censored(t, y, cens, dl, X)            # kriging imputation; fit.beta is the censored-data β
+r = fw.censored_signal_test(t, y, cens, dl, X0, tr, B=499)    # trend test aware of the censoring
+```
+
+Use the censoring-aware test whenever more than about 15% of values are censored or the reporting limit changes.
+Do not substitute half the limit: when the limit falls over time, that alone creates a downward trend.
+
+## 7. A change at a known date
+
+A change whose shape and date are stated in advance is far easier to detect than a generic trend: a step of one
+standard deviation at a known date is found three to four times as often as a linear trend of the same total size.
+
+```python
+X0 = np.column_stack([one, H, f["flow"], f["sponge"], tr])          # storage-adjusted, trend included
+logq = f["flow"][:, 0]
+t0 = (pd.Timestamp("2010-07-01") - EPOCH).days                      # fixed BEFORE looking at the data
+cq_x, cq_nuis = fw.cq_step(t, logq, t0)
+tab = fw.change_tests(t, y, X0, {
+    "step at upgrade":            fw.step_column(t, t0),              # level change at t0
+    "ramp after upgrade":         fw.ramp_column(t, t0),              # change per year after t0
+    "fertiliser sales, 2-yr lag": fw.driver_column(sales_day, sales, t, lag_days=730),
+    "C-Q drift":                  fw.cq_drift(t, logq),               # gradual change of the C-Q slope
+    "C-Q change at upgrade":      (cq_x, np.column_stack([cq_nuis, fw.cq_drift(t, logq)])),
+}, B=999)
+print(tab.table())
+```
+
+A signal given as a pair `(column, extra nuisance columns)` adds the nuisance columns to `X0` for that test only.
+
+Rules:
+1. **Fix dates and drivers before looking at the data**, and report every planned test. A date picked from the same
+   record invalidates the p-value; use the step scan (§8) for that question.
+2. **Changes in the concentration–flow (C–Q) slope:** `cq_step` returns the level step at the date as a nuisance
+   column, which must go in X0, or a level shift masquerades as a slope change. To attribute a slope change to the
+   date rather than to a gradual drift, put `cq_drift` in X0 as well (as above). Without it, a gradual drift is
+   flagged as a dated change about 18% of the time.
+3. No multiplicity correction is applied across a planned set. Apply Holm's method if you want family-wise control.
+
+## 8. A step at an unknown date
+
+```python
+X0 = np.column_stack([one, H, f["flow"], f["sponge"]])      # "any abrupt change"
+r = fw.step_scan(t, y, X0, B=499)                            # add tr to X0: "a step beyond a linear trend"
+print(r.summary("log10"))
+r.day, r.prev_day      # the change happened after prev_day, on or before day
+r.day_ci, r.size_ci    # 90% bootstrap intervals for the date and the size
+r.t_profile            # t at every candidate date: several peaks mean the date is not well identified
+```
+
+Candidates are the sample dates that leave at least `trim` (15%) of the samples on each side. Check every
+significant step against method, laboratory and reporting-limit changes; then test the documented date with §7.
+
+## 9. Regional pooling
+
+Rivers in one region share weather, so their trend errors are correlated. A standard meta-analysis counts one wet
+decade as K separate pieces of evidence and reports false regional trends 28–43% of the time. `regional_test` pools
+honestly:
+
+```python
+sites = {name: (t, y, X0, x1) for name, ... in region}      # t on one calendar for all sites
+r = fw.regional_test(sites, B=499)
+print(r.table())     # per-site rows, three pooled estimates, pooled beta
+```
+
+`x1` must mean the same thing at every site (for example a trend in log10 per year). Three pooled estimates:
+
+| Estimate | Question | Use |
+| :--- | :--- | :--- |
+| `random` | Is the regional mean change non-zero, allowing sites to differ? | the headline |
+| `common` | Is there a change at any site, with power aimed at a shared direction? | a test of "no change anywhere"; read its estimate only when sites agree |
+| `naive` | the textbook independent meta-analysis | for comparison only: not calibrated |
+
+The pooled tests run at 2.5–9.5% false positives in simulation; treat a pooled p between 0.01 and 0.05 as moderate
+evidence. Each site also gets a shrunken (partially pooled) estimate and a pooled β.
+
+## 10. Decomposition, loads and flow-normalised change
+
+**Decomposition** (`decompose`): level, seasonal, flow, storage, trend, slow and fast 1/f parts and noise, at the
+sample dates and on a daily grid, with variance shares.
+
+```python
+dec = fw.decompose(t, y, {"flow": f["flow"], "sponge": f["sponge"]},
+                   daily={"day": f["day"], "flow": f["flow_daily"], "sponge": f["sponge_daily"]})
+print(dec.table())
+```
+
+**Bands, loads and flow normalisation** (`decompose_bands`): joint posterior draws of every daily component, the
+daily concentration and daily and water-year loads.
+
+```python
+f = fw.flow_features(q_day, q, t.astype(int), rich=True)
+s = (f["day"] >= t.min()) & (f["day"] <= t.max())               # daily grid covering the samples
+qd = np.interp(f["day"][s], q_day, q)                           # daily discharge on that grid
+r = fw.decompose_bands(
+    t, y, {"flow": f["flow"], "sponge": f["sponge"]},
+    {"day": f["day"][s], "flow": f["flow_daily"][s], "sponge": f["sponge_daily"][s]},
+    B=500, q=qd, log_base=10.0, load_factor=2.446576,            # mg/L x ft3/s -> kg/day
+    block_names={"flow": f["flow_names"], "sponge": f["sponge_names"]},
+    flow_normalise=("flow", "sponge"),                           # WRTDS-style flow normalisation
+)
+lo, hi = r.band("slow", 0.9)    # trend + slow 1/f, 90% band; also "conc", "load", "flow", "sponge", ...
+print(r.table())                # water-year load and mean concentration with 90% bands
+print(r.fn_table())             # flow-normalised flux and concentration, and the change with its band
+```
+
+- Use B ≥ 500 for published bands.
+- Annual loads and mean concentrations are the most reliable outputs; daily bands are slightly optimistic.
+- Loads depend on the shape of the concentration–flow curve at extreme flows, which few samples see. Check them with
+  the plain flow terms as well (`rich=False`), and flag series where the total moves by more than the band.
+- **When the flow regime changes** (wetter decades, regulation), add `fn_window=7` for a moving 15-year flow window.
+  The change then splits into a concentration–flow part and a flow-regime part. The flow-regime part depends on the
+  model's curve at extreme flows; check it against the plain design.
+
+## 11. Catchment memory
+
+```python
+fm = fw.flow_memory(t, y, q_day, q)            # half-life of the wet/dry-spell effect (and a slower store)
+print(fm.statement("SRP"))
+fm.remaining(90)                               # share of a spell's effect left after 90 days
+
+la = fw.load_apportionment(t, 10 ** y, q_on_sample_days, q_daily=q)    # flow-independent share
+print(la.statement("SRP"))
+
+X0 = np.column_stack([one, H, f["flow"]])
+p = fw.ttd_profile(t, y, X0)                   # one catchment's travel-time profile
+env = fw.washout_envelope(p)                   # zero-input washout: usually "at least" times
+print(env.statement("SRP"))
+```
+
+**Pooling catchments for washout ranges.** A single record rarely bounds the slow end of the washout. Profiles
+from catchments with a shared travel-time scale can be pooled:
+
+```python
+import json
+json.dump(p.to_dict(), open("site1_ttd.json", "w"))                    # store each site's profile
+P = fw.pool_ttd([fw.TTDProfile.from_dict(json.load(open(f))) for f in files])
+print(P.summary())                     # includes a heterogeneity p-value: a small p means "do not pool"
+env = fw.washout_envelope(P, point_share=la.conc_share_tuple)   # two-speed curve, if the share is effluent
+```
+
+Pool catchments you have physical reasons to group (geology, size, land use). The heterogeneity test can only
+reject; a large p is not evidence that pooling is right. Use each site's own profile for site-level statements.
+
+## 12. Persistence, prediction and gap filling
+
+```python
+fit = fw.estimate_beta(t, y, np.column_stack([one, H, f["flow"], tr]))
+fit.beta, fit.beta_ci95, fit.nugget_fraction
+
+# with field duplicates: their log-variance as a prior on the measurement noise
+fit = fw.estimate_beta(t, y, X, nugget_prior=(replicate_log10_variance, 0.75))
+
+pred = fw.predict(t, y, X, t_new, X_new)       # universal kriging under the fitted 1/f model
+```
+
+Always include same-day flow in the design when storm samples are present: without it, storm targeting biases β
+upward. Duplicates usually capture only part of the measurement noise (not sub-daily variation), so use a generous
+log-sd (0.5–1.0) for the prior.
+
+`predict` fills gaps and predicts held-out samples; with the rich flow terms and storage terms it predicts better
+than WRTDS-K, including whole missing years.
+
+## 13. Sensitivity checks
+
+**Noise shape.** The default noise model is a power law plus measurement noise. For headline claims, rerun the
+test with a wider family of noise shapes (broken power laws, two-store recessions):
+
+```python
+r_robust = fw.signal_test(t, y, X0, tr, B=499, noise="robust", null="h1post")
+```
+
+A trend significant under both is robust to the noise shape. One significant only under the default should be
+reported as "sensitive to the noise model". The robust option costs power (about half at β ≈ 1).
+
+**Flow terms.** For loads and flow-normalised flux, compare `rich=True` with the plain terms.
+
+**Significance level.** Decide α before looking; at α = 0.10 the test holds 10% on real rivers, so about 1 in 10
+trend-free records will be called a trend.
+
+## 14. Run time
+
+On one core: a trend test with B = 499 takes seconds for 250 samples and under a minute for 1,000; a full
+`site_report` takes one to three minutes for a 30-year record. The per-β eigendecompositions depend only on the
+sample times and the design, so every bootstrap replicate reuses them. Set `OMP_NUM_THREADS=1` when running sites in
+parallel processes.

@@ -1,4 +1,4 @@
-"""Uncertainty bands for the daily decomposition, daily concentration and loads (roadmap C1).
+"""Uncertainty bands for the daily decomposition, daily concentration and loads.
 
 `decompose` gives point estimates: GLS coefficients and the kriged (BLUP) 1/f residual. Here the same model is
 turned into JOINT posterior draws of everything on a daily grid, by conditional simulation:

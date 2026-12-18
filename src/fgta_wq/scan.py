@@ -1,4 +1,4 @@
-"""Unknown-date step scan (roadmap B3): did the level change abruptly somewhere in the record, and when?
+"""Unknown-date step scan: did the level change abruptly somewhere in the record, and when?
 
 For every candidate date tau (by default every sample date that leaves at least `trim` of the samples on each side),
 the step column step(tau) is fitted on top of the nuisance design X0 by REML-GLS, posterior-averaged over the
@@ -131,7 +131,7 @@ def step_scan(t_days, y, X0, B: int = 499, rng=None, trim: float = 0.15, candida
     null : noise of the null replicates. "h0post" (default): (beta, eta, sigma2) drawn per replicate from the posterior
            of the fit WITHOUT a step. "h0": that fit's REML optimum. "h1" / "h1post": the fit with the step at the best
            date (step set to 0); the selected step absorbs the largest slow excursion of the noise, so these
-           understate persistence and over-reject (8-9% at beta 0.5 and 1.5; see guide section 5b).
+           understate persistence and over-reject.
     ci_noise : noise of the interval replicates, simulated with the fitted step: "h1post" (default) or "h1".
     ci, level, B_ci : bootstrap intervals for the date and size (B_ci replicates, default B).
     """

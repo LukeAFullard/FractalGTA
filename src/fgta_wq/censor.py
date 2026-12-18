@@ -1,16 +1,16 @@
-"""Left-censored data (values below a reporting / detection limit), roadmap C2.
+"""Left-censored data (values below a reporting / detection limit).
 
 The exact censored REML likelihood under a 1/f covariance needs multivariate normal probabilities of dimension equal
 to the number of non-detects, which is out of reach for hundreds of them. Two pieces replace it:
 
-1. Kriging imputation (`impute_censored(..., method="kriging")`), an approximate EM for the censored likelihood.
+1. Kriging imputation (`impute_censored`), an approximate EM for the censored likelihood.
    Each non-detect is replaced by E[y_i | y_i < DL_i, all other values] under the fitted 1/f + nugget model with the
    full mean design (season, flow, trend ...): the leave-one-out universal-kriging mean and variance of y_i,
    truncated at its limit. The imputations and the REML fit are iterated. Unlike an independent-errors Tobit
-   (`tobit_impute`), a non-detect in a low period is imputed low, and one between two high values is imputed near
-   its limit.
+   imputation, a non-detect in a low period is imputed low, and one between two high values is imputed near its
+   limit.
 2. A censoring-aware bootstrap (`censored_signal_test`). Every null (and interval) replicate is simulated in data
-   space around the fitted mean, censored at the SAME limits as the data, and re-imputed with the same method
+   space around the fitted mean, censored at the SAME limits as the data, and re-imputed
    before it is refitted. The p-value therefore accounts for whatever the censoring and imputation do, including
    a reporting limit that changes during the record.
 
@@ -25,7 +25,6 @@ import numpy as np
 from scipy import stats
 
 from .engine import FractalEngine, FitResult
-from .preprocess import tobit_impute
 from .trend import SignalTest, confidence_category
 
 LOG10_HALF = np.log10(2.0)
@@ -89,37 +88,26 @@ class _Imputer:
         return y, self.eng.fit(False, z=self.eng.U0.T @ y)
 
 
-def impute_censored(t_days, y, censored, dl, X, method: str = "kriging", engine: FractalEngine | None = None,
-                    **engine_kw):
-    """Impute left-censored values. y holds the limit (or anything) where censored; dl the limit per sample
-    (same scale as y, e.g. log10). X: full mean design (intercept, season, flow, trend ...).
+def impute_censored(t_days, y, censored, dl, X, engine: FractalEngine | None = None, **engine_kw):
+    """Impute left-censored values by kriging: each non-detect becomes its conditional mean given that it lies below
+    its limit and given all other values, under the fitted 1/f + nugget model (iterated with the REML fit).
 
-    method "kriging": conditional mean given all other values under the fitted 1/f model (default).
-           "tobit":   conditional mean under an independent-errors Tobit regression on X (the old default).
-           "half":    substitution of half the limit (log10 scale: dl - log10 2), for comparison only.
+    y holds the limit (or anything) where censored; dl the limit per sample (same scale as y, e.g. log10).
+    X: full mean design (intercept, season, flow, trend ...).
     Returns (imputed y, REML fit of the full design on the imputed data)."""
     y = np.asarray(y, float)
     cens = np.asarray(censored, bool)
     dl = np.broadcast_to(np.asarray(dl, float), y.shape).astype(float)
     eng = engine if engine is not None else FractalEngine(t_days, y, X, None, **engine_kw)
-    if method == "half":
-        yi = np.where(cens, dl - LOG10_HALF, y)
-    elif method == "tobit":
-        yi = tobit_impute(np.where(cens, dl, y), cens, X)
-    elif method == "kriging":
-        return _Imputer(eng)(y, cens, dl)
-    else:
-        raise ValueError("method must be 'kriging', 'tobit' or 'half'")
-    return yi, eng.fit(False, z=eng.U0.T @ yi)
+    return _Imputer(eng)(y, cens, dl)
 
 
-def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None, method: str = "kriging",
-                         ci: bool = True, engines=None, **engine_kw) -> SignalTest:
+def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None, ci: bool = True, engines=None,
+                         **engine_kw) -> SignalTest:
     """Calibrated test of the single column x1 (e.g. a trend) on left-censored data.
 
-    The data are imputed with `method`; every bootstrap replicate is simulated around the fitted mean (x1 set to 0
-    for the null, to its estimate for the interval), censored at the same limits `dl`, re-imputed with the same
-    method and refitted. Noise of the replicates: the REML fit with x1 (as in `signal_test`, null="h1").
+    The data are imputed by kriging (`impute_censored`); every bootstrap replicate is simulated around the fitted mean (x1 set to 0
+    for the null, to its estimate for the interval), censored at the same limits `dl`, re-imputed and refitted. Noise of the replicates: the REML fit with x1 (as in `signal_test`, null="h1").
     engines: optional (imputation engine with design [X0, x1] and no X1, test engine with X0 and X1 = x1), to reuse
     eigendecompositions across calls on the same sampling and design.
     Returns a SignalTest; its power / mdt use the null replicates and are approximate here (censoring changes when
@@ -131,25 +119,16 @@ def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None
     dl = np.broadcast_to(np.asarray(dl, float), y.shape).astype(float)
     x1 = np.asarray(x1, float)
     X = np.column_stack([X0, x1])
-    if method not in ("kriging", "tobit", "half"):
-        raise ValueError("method must be 'kriging', 'tobit' or 'half'")
     if engines is not None:
         eng_i, eng = engines
     else:
-        eng_i = FractalEngine(t, y, X, None, **engine_kw) if method == "kriging" else None   # imputation engine
-        eng = FractalEngine(t, y, X0, x1[:, None], **engine_kw)                            # test engine
-    imp = _Imputer(eng_i) if method == "kriging" else None
+        eng_i = FractalEngine(t, y, X, None, **engine_kw)              # imputation engine
+        eng = FractalEngine(t, y, X0, x1[:, None], **engine_kw)        # test engine
+    imp = _Imputer(eng_i)
 
     def impute(Y, Cm):
         """Impute the columns of Y (n, B) censored where Cm."""
-        if method == "kriging":
-            return imp.batch(Y, Cm, dl)
-        out = Y.copy()
-        for j in np.where(Cm.any(axis=0))[0]:
-            c = Cm[:, j]
-            out[:, j] = (np.where(c, dl - LOG10_HALF, Y[:, j]) if method == "half"
-                         else tobit_impute(np.where(c, dl, Y[:, j]), c, X))
-        return out
+        return imp.batch(Y, Cm, dl)
 
     yi = impute(y[:, None], cens[:, None])[:, 0]
     z = eng.U0.T @ yi

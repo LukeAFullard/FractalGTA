@@ -299,19 +299,15 @@ def test_censored_imputation_and_censoring_aware_test():
     dl = np.where(t < mid, np.quantile(y, 0.45), np.quantile(y, 0.15))   # a limit that falls mid-record
     c = y < dl
     yc = np.where(c, dl, y)
-    out = {}
-    for m in ("half", "tobit", "kriging"):
-        yi, f = impute_censored(t, yc, c, dl, X, method=m, **kw)
-        assert np.array_equal(yi[~c], y[~c])                    # observed values untouched
-        if m != "half":
-            assert np.all(yi[c] <= dl[c] + 1e-12)               # conditional means stay below the limit
-        out[m] = np.sqrt(np.mean((yi[c] - y[c]) ** 2))
-    assert out["kriging"] < out["half"]
+    yi, f = impute_censored(t, yc, c, dl, X, **kw)
+    assert np.array_equal(yi[~c], y[~c])                        # observed values untouched
+    assert np.all(yi[c] <= dl[c] + 1e-12)                       # conditional means stay below the limit
+    rmse_krig = np.sqrt(np.mean((yi[c] - y[c]) ** 2))
+    rmse_half = np.sqrt(np.mean((dl[c] - np.log10(2.0) - y[c]) ** 2))   # half-limit substitution, for reference
+    assert rmse_krig < rmse_half
     r = censored_signal_test(t, yc, c, dl, X0, x1, B=49, rng=5, **kw)
     assert 0 < r.p_boot <= 1 and r.ci95[0] < r.estimate < r.ci95[1]
     assert r.t_null.size == 49 and np.all(np.isfinite(r.t_null))
-    with pytest.raises(ValueError):
-        censored_signal_test(t, yc, c, dl, X0, x1, B=9, method="nope", **kw)
 
 
 def test_memory_flow_store_washout_and_load_apportionment():

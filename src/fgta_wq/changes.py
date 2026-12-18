@@ -2,7 +2,7 @@
 
 A generic linear trend competes with the river's own slow wander (power ~17% for a 1-SD, 25-yr change at beta ~ 1).
 A change whose *shape and date are stated in advance* concentrates the evidence: a 1-SD step tested at its known date
-was detected ~63% of the time in the same setting (studies/fgta_wq/validation/step_vs_trend_power.py).
+was detected ~63% of the time in the same setting (validation/simulation/known_date_power.py).
 
 Every helper returns a test column x1 (and, where the hypothesis needs them, extra nuisance columns for X0).
 Pass them to `signal_test`, or run several at once with `change_tests`, which reuses the expensive per-beta
@@ -18,7 +18,7 @@ cq_drift(t, logq)                  logQ x (t - mean)/yr: gradual change of the c
 cq_step(t, logq, t0)               logQ x step(t0) with step(t0) returned as a nuisance column: C-Q slope change at t0
 
 Pre-specify. Choosing t0 (or the driver) after looking at the same data invalidates the p-value; use an
-unknown-date scan (roadmap B3) for that question instead. Report every test that was planned, not only the
+unknown-date scan (`step_scan`) for that question instead. Report every test that was planned, not only the
 significant ones.
 """
 
@@ -100,7 +100,7 @@ def cq_step(t_days, logq, t0):
     """C-Q slope change at a known date. Returns (x1, nuisance) where nuisance = step(t0) must be added to X0
     (a level step at t0 is the main effect; without it a level shift masquerades as a slope change).
     X0 must also contain logQ. To ask 'a change AT t0, beyond any gradual drift?', also add cq_drift to X0:
-    a gradual drift is otherwise flagged as a dated step ~28% of the time (review T4)."""
+    a gradual drift is otherwise flagged as a dated step ~28% of the time."""
     q = np.asarray(logq, float)
     s = step_column(t_days, t0)
     return (q - q.mean()) * s, s[:, None]

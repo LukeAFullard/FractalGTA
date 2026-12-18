@@ -1,0 +1,463 @@
+# Validation
+
+The evidence that `fgta_wq` does what it claims. Every number here is produced by a script in
+[`validation/`](../validation/README.md), which also says how to rerun it.
+
+The evidence comes in three kinds:
+- **simulation**, where the truth is known: are false-positive rates, intervals, detectable trends and recovered
+  components right?
+- **real rivers without ground truth**: placebo tests on 77 USGS records, where the true answer is known to be
+  zero by construction;
+- **real rivers against the reference method**: the same records analysed with WRTDS and WRTDS-K (EGRET), the
+  USGS tools for trends and loads.
+
+Contents:
+1. [Simulated rivers](#1-simulated-rivers)
+2. [Trend test: false positives, power and intervals](#2-trend-test-false-positives-power-and-intervals)
+3. [Persistence (β)](#3-persistence-β)
+4. [Detectable trend and equivalence](#4-detectable-trend-and-equivalence)
+5. [Censored values](#5-censored-values)
+6. [Known-date changes](#6-known-date-changes)
+7. [Unknown-date step scan](#7-unknown-date-step-scan)
+8. [Regional pooling](#8-regional-pooling)
+9. [Decomposition](#9-decomposition)
+10. [Bands, loads and flow-normalised change](#10-bands-loads-and-flow-normalised-change)
+11. [Catchment memory](#11-catchment-memory)
+12. [The robust noise option](#12-the-robust-noise-option)
+13. [Real rivers: placebo calibration](#13-real-rivers-placebo-calibration)
+14. [Real rivers: comparison with WRTDS](#14-real-rivers-comparison-with-wrtds)
+15. [Real rivers: results for 78 records](#15-real-rivers-results-for-78-records)
+16. [What has not been tested](#16-what-has-not-been-tested)
+
+Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
+records, about 1.5 points.
+
+## 1. Simulated rivers
+
+Unless stated otherwise each simulated record is 25 years of irregular monthly samples (about 255: ±10-day jitter
+and 15% of months missing), with a seasonal cycle, a 25% nugget, and one of these noise processes:
+
+| Name | Noise | Purpose |
+| :--- | :--- | :--- |
+| 1/f^0.5, 1/f^1.0, 1/f^1.5 | daily power-law noise sampled on the sample days | the model's own family, across the range of real rivers |
+| heavy-tailed nugget | 1/f^1 with Student-t(3) measurement errors (storm outliers) | outliers |
+| storage-dominated, storage-moderate | daily flow (1/f) driving a gamma-distributed store, plus 1/f noise | catchments where flow history drives concentration |
+| two-pool OU | two exponential stores (fast and slow), not a power law | a misspecified noise shape |
+
+## 2. Trend test: false positives, power and intervals
+
+`trend_calibration.py` (300 records per row, B = 199) and `standard_methods.py` (the same records, 200 per row).
+Rejection rate at α = 0.05 with no trend (false positives), and for a trend of 1 SD of y over the record (power):
+
+| Noise | **fgta_wq** | 95% CI coverage | OLS | Seasonal Kendall | Block bootstrap (WRTDS-style, 200 d) | Hamed–Rao MK | GLS with AR(1) errors |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1/f^0.5 | 8.0% | 90% | 16.5% | 14.5% | 14.5% | 18.0% | 12.0% |
+| 1/f^1.0 | **3.7%** | 96% | 62.5% | 59.0% | 48.5% | 38.5% | 24.0% |
+| 1/f^1.5 | 6.0% | 92% | 85.5% | 84.5% | 66.5% | 52.0% | 29.0% |
+| heavy-tailed nugget | 3.0% | 96% | 62.5% | 61.0% | 48.0% | 40.0% | 24.5% |
+| storage-dominated | 5.7% | 93% | 74.5% | 59.0% | 60.5% | 32.5% | 19.5% |
+| storage-moderate | 5.7% | 94% | 60.5% | 46.0% | 43.0% | 28.5% | 18.0% |
+| two-pool OU (misspecified) | 9.3% | 89% | 74.0% | 71.5% | 56.0% | 42.0% | 30.0% |
+| *power*: 1 SD trend, 1/f^1.0 | 14.7% | 95% | (78%) | (78%) | (72%) | (66%) | (46%) |
+| *power*: 1 SD trend, storage-moderate | 16.0% | 90% | (76%) | (60%) | (66%) | (46%) | (44%) |
+
+- **The standard tests are not usable on persistent records**: at β = 1 they report a trend in 24–62% of
+  trend-free records. Their high "power" in brackets is mostly false positives.
+- **fgta_wq holds its level** at 3.0–8.0% across the model family and the storage-driven rivers. It runs at
+  9.3% under the misspecified two-pool noise; the robust noise option (§12) brings that to 5%.
+- **Power is low by nature.** A 1-SD trend over 25 years at β = 1 is found 15–16% of the time. That is the
+  information in a persistent monthly record, not a defect: the same record detects a trend of about 3 SD with
+  80% power (§4).
+
+## 3. Persistence (β)
+
+`beta_accuracy.py` (60 records per β, 25 years monthly, 25% nugget, season and trend in the model):
+
+| True β | 0 | 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| RMSE (posterior median) | 0.26 | 0.13 | 0.23 | 0.21 | 0.20 | 0.21 | 0.17 |
+| bias | +0.22 | −0.02 | −0.13 | −0.02 | +0.08 | +0.07 | −0.02 |
+| profile 95% CI coverage | 98% | 100% | 98% | 98% | 97% | 98% | 95% |
+
+- A single record's β is uncertain by about ±0.2 (RMSE 0.20 over β 0.75–1.5), and its interval covers the truth
+  95–100% of the time.
+- Results are the same when the true process flattens below 1/45 yr (an outer scale four times shorter than the
+  model assumes): RMSE 0.21.
+- The posterior median is the most accurate point estimate; the maximum a posteriori estimate has RMSE 0.30–0.33.
+- Pooling sites (`regional_test`) reduces per-site β RMSE from about 0.21 to 0.14–0.16 (§8).
+
+## 4. Detectable trend and equivalence
+
+`detectable_trend.py` (300 trend-free records per row, B = 199). The exact true power of the test is known from
+the same records (§5 of [methods.md](methods.md)). Sizes are trends in SD of y over the record.
+
+| Scenario | True MDT80 | Record's own MDT80: median [10%, 90%] | Mean predicted power where the true power is 0.2 / 0.5 / 0.8 | False "no change" claims at the margin | Power at 1 SD |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| β 0.5 | 1.05 | 0.92 [0.61, 1.78] | 0.19 / 0.51 / 0.78 | 6.7% | 79% |
+| β 1.0 | 2.85 | 2.79 [2.10, 4.77] | 0.24 / 0.52 / 0.77 | 3.0% | 16% |
+| β 1.5 | 4.90 | 4.99 [3.22, 7.88] | 0.30 / 0.59 / 0.76 | 6.7% | 9% |
+| β 1.0, 10-year record | 3.60 | 3.39 [1.92, 6.09] | 0.32 / 0.56 / 0.77 | 5.3% | 12% |
+| heavy-tailed nugget | 2.90 | 2.80 [2.05, 4.87] | 0.22 / 0.53 / 0.77 | 5.0% | 17% |
+| storage-moderate | 3.35 | 2.93 [2.01, 5.36] | 0.24 / 0.55 / 0.80 | 6.3% | 15% |
+| two-pool OU (misspecified) | 3.20 | 3.30 [2.47, 4.73] | 0.24 / 0.58 / 0.75 | 8.7% | 15% |
+
+- **The detectable trend is right on average**: the median per-record MDT80 is within 13% of the truth in every
+  scenario, the misspecified one included.
+- **One record's MDT is uncertain**: its 10–90% range is roughly ×0.6 to ×1.7 of the truth. Report it rounded.
+- **Equivalence claims are close to calibrated**: 3.0–6.7% false "no change larger than m" claims when the true
+  trend is exactly ±m (nominal 5%); 8.7% under the misspecified noise.
+
+## 5. Censored values
+
+`censoring.py` (300 records per row, B = 199). Reporting limits are set at quantiles of the trend-free record;
+"falling 45→15%" means the limit sits at the 45% quantile in the first half of the record and the 15% quantile in
+the second (a laboratory improving its method), about 30% censored overall. Rejection rate at 5%:
+
+| Scenario | Uncensored data | Half the limit substituted | Tobit imputation | Kriging imputation | **Kriging + censoring-aware bootstrap** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| β 1.0, constant limit (30%) | 3.7% | 3.3% | 5.3% | 4.0% | 4.0% |
+| β 1.0, falling limit | 3.7% | 4.0% | 5.0% | 4.0% | 4.0% |
+| β 0.5, falling limit | 7.0% | 18.0% | 10.7% | 9.7% | 7.7% |
+| β 1.5, falling limit | 7.0% | 7.7% | 10.7% | 6.7% | 6.0% |
+| storage catchment, falling limit | 3.7% | 5.0% | 7.0% | 4.0% | 3.7% |
+| β 1.0, falling 65→35% (50% censored) | 3.7% | 6.7% | 9.3% | 2.7% | 2.7% |
+| *power*: β 1.0, constant limit, 1-SD trend | 11.3% | 13.3% | 17.7% | 12.7% | 13.0% |
+| *power*: β 1.0, falling limit, 1-SD trend | 11.3% | 8.3% | 19.7% | 11.7% | 11.7% |
+
+- **The censoring-aware test behaves like the uncensored data**: within one point of its false-positive rate in
+  every scenario at 30% censoring, and still calibrated at 50%, with the same power. 95% CI coverage 0.90–0.95;
+  slope bias at most 0.06 SD of y over the record.
+- **Substituting half the limit is biased** by −0.2 to −0.5 SD of y whenever the limit falls, and gives 18% false
+  positives at β = 0.5. An independent-errors Tobit imputation over-rejects (up to 10.7%), because imputed values
+  look less noisy than real ones.
+- β on censored data reads slightly high (+0.03 to +0.08).
+
+## 6. Known-date changes
+
+`known_date_power.py` (150 records, 1/f^1, B = 199; total change 1 SD of y):
+
+| Change | Rejection rate |
+| :--- | :---: |
+| none (step test) | 6.0% |
+| linear trend, tested as a trend | 16.7% |
+| step at mid-record, tested at the known date | 62.0% |
+| step at 80% of the record, tested at the known date | 63.3% |
+
+Knowing the shape and date of a change makes it three to four times easier to detect.
+
+`change_tests.py` (300 records per row, storage-moderate catchment, B = 199): concentration–flow (C–Q) slope
+changes. Rejection rate at 5%:
+
+| Truth | `cq_drift` | `cq_step` | `cq_step` with `cq_drift` in X0 |
+| :--- | :---: | :---: | :---: |
+| no C–Q change | 3.7% | 3.3% | 5.0% |
+| gradual drift, no event | 18.3% (power) | 18.0% (wrongly attributed to the date) | 4.3% |
+| step at the known date | 37.7% | 46.3% (power) | 15.7% (power) |
+
+Every test is calibrated under the null. To attribute a change to a date rather than a drift, put `cq_drift` in
+X0, at about a third of the power.
+
+**On real rivers** (`validation/usgs/cq_drift.py`, 77 records, B = 499, flow- and storage-adjusted model): the C–Q
+slope drifted at p < 0.05 in 31 of 77 records, against about 4 expected by chance (38 of 77 with cubic flow,
+seasonal C–Q and storm-sample terms added). A changing concentration–flow relation is common, which is why the
+default flow-adjusted trend model includes the drift term.
+
+## 7. Unknown-date step scan
+
+`step_scan.py` (300 records per row, B = 199; β = 1 unless stated; sizes in SD of y; 90% intervals). "Known
+date" is the known-date test with the true date supplied.
+
+| Scenario | Rejects at 5% | Known date | Median date error | Date covered | Size covered | Size bias |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| no step, β 0.5 / 1.0 / 1.5 | 4.0% / 2.0% / 6.3% | — | — | — | — | — |
+| no step, heavy-tailed nugget | 2.0% | — | — | — | — | — |
+| no step, trend in X0 | 2.7% | — | — | — | — | — |
+| no step, storage-moderate | 3.0% | — | — | — | — | — |
+| no step, two-pool OU (misspecified) | 3.7% | — | — | — | — | — |
+| 1-SD linear trend, no trend in X0 | 3.7% | — | — | — | — | — |
+| 1-SD step at 40% of the record | 11.3% | 67.0% | 0.65 yr | 0.95 | 0.86 | +20% |
+| 1-SD step at 80% | 10.7% | 64.3% | 0.30 yr | 0.72 | 0.85 | +23% |
+| 2-SD step at 40% | 86.7% | 100% | 0.00 yr | 0.95 | 0.86 | −2% |
+| 2-SD step at 40%, trend in X0 | 62.3% | 98.7% | 0.00 yr | 0.95 | 0.93 | +1% |
+| 1-SD step at 40%, β 0.5 | 89.0% | 99.0% | 0.15 yr | 0.91 | 0.84 | 0% |
+| 1-SD step at 40%, storage-moderate | 17.7% | 65.7% | 0.57 yr | 0.93 | 0.83 | +21% |
+
+- Calibrated (2.0–6.3%) under every null, including the misspecified noise.
+- Not knowing the date is expensive under persistent noise: a 1-SD step is found 11% of the time at β = 1,
+  against 67% with the date known. A gradual trend is not reported as a step (3.7%).
+- Dates of clear steps are accurate (median error 0–0.65 years); the date interval covers 91–95%, but 72% for
+  steps near the end of the searchable range. The size interval covers 0.83–0.93: read it as about an 85% interval.
+
+## 8. Regional pooling
+
+`regional_pooling.py` (8 sites, 25 years each, sampled on different days; 200 regions per row, B = 199).
+Rejection rate at 5%:
+
+| Sites' noise | True change | Common | Random effects | Naive meta-analysis | One site |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| independent | none | 4.0% | 2.5% | 4.0% | 3.8% |
+| coherence 0.5 (βᵢ 0.7–1.3) | none | 8.5% | 7.0% | **28.5%** | 5.1% |
+| coherence 0.8 | none | 4.5% | 2.5% | **29.5%** | 4.6% |
+| misspecified: regional 1/f^1.4 + local 1/f^0.8 | none | 8.0% | 8.5% | **42.5%** | 7.3% |
+| storage catchments, regional flow | none | 7.0% | 9.5% | **33.5%** | 4.9% |
+| independent | 1 SD at all sites | 59.5% | 54.5% | 64.5% | 14.1% |
+| coherence 0.5 | 1 SD at all sites | 32.0% | 31.0% | 72.0% | 16.0% |
+| storage catchments | 1 SD at all sites | 23.5% | 26.0% | 65.0% | 15.3% |
+
+- The textbook meta-analysis reports false regional trends 28–43% of the time whenever the sites' noise is
+  correlated. The calibrated pooled tests run at 2.5–9.5%; allow for about 7–9% at moderate coherence.
+- Pooling raises power most where sites are independent (14% → 60% for a 1-SD trend); with coherence 0.5 it
+  doubles it. Shared weather is shared noise.
+- The estimated coherence after bias correction is 0.49 (true 0.5) and 0.82 (true 0.8).
+- Pooling β cuts per-site β RMSE from 0.20–0.22 to 0.14–0.16 when the true βs differ, and to 0.03 when they are
+  equal.
+
+**On real rivers** (`validation/usgs/regional.py`, the 9 Chesapeake Bay rivers, B = 499): estimated coherence
+between sites is 0.14–0.62. The common regional C–Q drift is significant for NO3, TP, SRP, DO and DOC
+(p = 0.002); the regional trend is significant only for DOC (+4–5% per decade, p = 0.01–0.02) and, in the
+flow-adjusted model only, SSC (+12% per decade, p = 0.03). The naive meta-analysis would also have reported
+regional declines in NH4 and SRP (p = 0.0001–0.03 in both models) that the calibrated test does not support
+(p = 0.10–0.51).
+
+## 9. Decomposition
+
+`decomposition_recovery.py` (150 records; season + 0.3 × same-day log Q + storage + 1-SD trend + 1/f^1 residual +
+nugget; 10 years of flow lead-in). Median R² of each recovered component against the truth:
+
+| True storage | Flow | Storage | Trend | Slow 1/f (> 1 year) | Trend 95% CI coverage | Median β (true 1.0) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| one of the two filters | 0.99 | 0.98 | 0.73 | 0.57 | 89% | 1.05 |
+| gamma store (misspecified) | 0.99 | 0.86 | 0.60 | 0.26 | 89% | 1.14 |
+
+Same-day flow and storage are recovered well. The slow parts (storage, trend, slow 1/f) compete for the same
+long-period variance, so their split is only moderately accurate, and worse when the true store is not one of the
+two filters. Show them together, and use the calibrated test for inference on the trend.
+
+## 10. Bands, loads and flow-normalised change
+
+**Band coverage** (`uncertainty_bands.py`; 200 records per scenario, B = 200 draws, for which a perfectly
+calibrated pointwise 90% band covers 0.891 on average). Share of days, or water years, whose true value lies
+inside the 90% band:
+
+| Quantity | Storage terms exact | 1/f^1.5 residual | Storage misspecified |
+| :--- | :---: | :---: | :---: |
+| flow component | 0.885 | 0.885 | 0.890 |
+| storage component | 0.885 | 0.877 | *0.503* |
+| linear trend | 0.910 | *0.845* | 0.895 |
+| slow 1/f | 0.907 | 0.871 | 0.858 |
+| daily concentration (and daily load) | *0.862* | 0.913 | *0.829* |
+| **water-year load** | **0.894** | **0.892** | **0.888** |
+| **water-year mean concentration** | **0.902** | **0.886** | **0.899** |
+
+Water-year loads and mean concentrations are calibrated in every scenario. Daily bands are slightly optimistic.
+Component bands need a correct storage form; loads do not. Fixing the noise parameters at their best fit instead
+of integrating over them under-covers everything by 3–5 points.
+
+**Flow-normalised change** (`flow_normalised_change.py`, 200 records per scenario, B = 200):
+
+| Scenario | True flux change | Coverage | Band excludes 0 | True concentration change | Coverage | Band excludes 0 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| no change, β 1 | 0% | 0.950 | 0.050 | 0% | 0.945 | 0.055 |
+| trend, β 1 | −62% | 0.950 | 0.330 | −62% | 0.945 | 0.340 |
+| C–Q drift only | +58% | 0.950 | 0.135 | +22% | 0.945 | 0.065 |
+| no change, β 1.5 | 0% | 0.910 | 0.090 | 0% | 0.915 | 0.085 |
+| trend, wrong storage shape | −62% | 0.905 | 0.215 | −62% | 0.905 | 0.205 |
+
+The change bands are calibrated or slightly conservative (0.905–0.95 against 0.891); with no change a change is
+flagged in 5–9% of records.
+
+**Moving flow window** (`moving_flow_window.py`; flows that get wetter or drier by 0.8 SD of log Q over 25 years;
+15-year window): total and C–Q-part coverage 0.935–0.97, flow-regime part 0.87–0.90. The C–Q part flags a change in
+4.5–5% of records when there is none, even while flows trend strongly. Reading the stationary band as the total
+change is wrong whenever flows move: it covers the true total in only 55–63% of records.
+
+## 11. Catchment memory
+
+`catchment_memory.py` (25 years of monthly samples after 10 years of flow).
+
+**Flow memory** (200 records per row, B = 99):
+
+| Truth | Store detected | 95% range covers τ | Median τ̂ / τ |
+| :--- | ---: | ---: | ---: |
+| no store | 4% | – | – |
+| 7-day store | 98% | 0.93 | 1.00 |
+| 60-day store | 94% | 0.92 | 1.00 |
+| 365-day store | 80% | 0.94 | 1.00 |
+| 7-day + 365-day stores | 99% (second store 60%) | 0.77 (slow store 0.91) | 1.4 |
+
+**Travel-time scale τ0** (gamma noise, α between 0.4 and 0.6; pooled = groups of 10 catchments):
+
+| True τ0 | Site range covers | Site upper end open | Pooled range covers | Pooled range (median) |
+| :--- | ---: | ---: | ---: | :--- |
+| 1 yr | 0.96 | 85% | 1.00 | 0.5–2 yr |
+| 4 yr | 0.98 | 97% | 0.90 | 2–24 yr |
+| 16 yr | 0.94 | 94% | 0.95 | 2–64+ yr |
+| none (1/f) | 0.96 | 96% | 0.95 | 4–64+ yr |
+
+A single site's upper end is open in 85–97% of records: single-site washout times are lower limits. The
+heterogeneity test is weak: it rejected only 0–5% of pools that mixed 1-year and 16-year catchments, so pool only
+catchments with physical reasons to share a travel-time scale.
+
+**Flow-independent share** (200 records per row, B = 99): bias ≤ 0.011; 95% intervals cover 0.92–0.96; a lower
+limit above 5% in 0% of records when the true share is 0, and in 92–100% when it is 15% or 40%.
+
+## 12. The robust noise option
+
+`robust_noise.py` (200 records per row, B = 199). Rejection rate at 5%:
+
+| Noise | Default | Robust noise, posterior null |
+| :--- | :---: | :---: |
+| 1/f^0.5 | 7.5% | 3.5% |
+| 1/f^1.0 | 7.0% | 2.0% |
+| 1/f^1.5 | 8.0% | 7.0% |
+| two-pool OU | 10.0% | 5.0% |
+| heavy-tailed nugget | 3.0% | 1.0% |
+| storage-dominated / moderate | 3.0% / 5.0% | 2.0% / 2.5% |
+| off-family: three exponential stores | 2.5% | 2.0% |
+| off-family: flat below 2.5 yr, steep (f^−1.8) above | **23.5%** | **19.0%** |
+| *power*: 1-SD trend, β 1 | 15.5% | 8.0% |
+
+The robust option fixes the two-pool case at half the power. **One noise shape cannot be handled from the data**:
+a spectrum nearly flat at short periods and steep beyond a few years. Every test gives 19–27% false positives
+there; even with the true shape in the model the test is calibrated only when that shape gets 99% of the prior
+weight. 25 years of monthly samples cannot tell such low-frequency steepening from a trend. The real-river placebo
+test (§13) shows this case is not common in the USGS records.
+
+## 13. Real rivers: placebo calibration
+
+Simulation can only check the noise shapes someone thought of. The placebo test checks the method on real
+rivers, with no ground truth needed: on each of 77 USGS records (10 rivers × 8 constituents, 1995–2025, median 625
+samples), the tested signal is an **independent synthetic 1/f^b series** (b = 0.5, 1.0, 1.5; 4 draws each)
+sampled on the real sample dates. It cannot be related to the river, so its true effect is zero and the rejection
+rate is the real-data false-positive rate. 924 tests per design; intervals resample whole records.
+
+`placebo_calibration.py` (flow- and storage-adjusted design with log Q and (log Q)²):
+
+| Test | All placebos | b = 0.5 | b = 1.0 | b = 1.5 (trend-like) |
+| :--- | :---: | :---: | :---: | :---: |
+| **fgta_wq** | **5.3%** (3.8–6.9) | 6.5% | 4.5% | 4.9% |
+| GLS with AR(1) errors | 8.1% (6.4–9.8) | 5.8% | 9.1% | 9.4% |
+| OLS + 200-day block bootstrap (WRTDS-style) | 11.0% (9.0–13.2) | 7.1% | 9.7% | 16.2% |
+| OLS | 17.2% (14.2–20.5) | 7.5% | 14.9% | 29.2% |
+
+`trend_designs.py` (the `site_report` designs, with the C–Q drift term):
+
+| Design | False positives | b = 0.5 / 1.0 / 1.5 | p-value quantiles 5 / 10 / 25 / 50% |
+| :--- | :---: | :---: | :---: |
+| flow-adjusted (default) | **5.1%** (3.6–6.8) | 6.8% / 4.5% / 3.9% | 0.046 / 0.095 / 0.250 / 0.495 |
+| flow- and storage-adjusted (default) | **4.8%** (3.2–6.4) | 6.2% / 3.6% / 4.5% | 0.055 / 0.100 / 0.265 / 0.505 |
+| flow-adjusted, rich flow terms | 4.5% (3.2–6.2) | 5.2% / 4.9% / 3.6% | 0.051 / 0.110 / 0.245 / 0.508 |
+
+- **The noise model holds on real rivers.** p-values are uniform, so the test is right at any α (at α = 0.10 it
+  rejects about 10%). The standard methods over-reject most for red, trend-like signals, which is the case that
+  matters for trends.
+- By constituent (12 placebos per record, so ±3–4 points each): 1–9%. Total phosphorus is highest (9.2%, two
+  designs), dissolved oxygen and turbidity lowest (1–3%).
+- **Which flow terms.** All designs are calibrated, so the choice is about power. The rich flow terms widen the
+  flow-adjusted interval: the minimum detectable trend is 12% larger on average, and 20% or more in 20 of 67
+  records. Their curvature and seasonal terms remove storm-scale variance, so the residual looks more persistent.
+  With the storage terms the designs are equivalent. Trend estimates barely move between designs (rank correlation
+  0.98–0.99).
+
+## 14. Real rivers: comparison with WRTDS
+
+`validation/wrtds/` runs EGRET 3.0.12 (WRTDS and WRTDS-K) and `fgta_wq` on the same 77 records.
+
+**Prediction of held-out samples** (`compare_prediction.py`; every sample held out once; 44,682 held-out samples).
+Two designs: random 5-fold (gap filling) and whole calendar years held out. Skill = 1 − MSE / MSE(WRTDS), median
+over records:
+
+| Method | Random: skill | Best of 5 | Beats WRTDS-K | 90% coverage | Years: skill | Best of 5 | Beats WRTDS-K | 90% coverage |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| WRTDS | 0 | 10/77 | 29% | 0.90 | 0 | 17/77 | 78% | 0.88 |
+| WRTDS-K (AR(1) residual kriging) | +3.3% | 12/77 | — | **0.84** | −0.8% | 6/77 | — | 0.86 |
+| fgta_wq mean model only | −11.7% | 0/77 | 13% | 0.94 | −7.1% | 4/77 | 29% | 0.93 |
+| fgta_wq + kriged 1/f residual | +6.5% | 11/77 | 69% | 0.91 | −2.4% | 2/77 | 44% | 0.91 |
+| **fgta_wq + storage + kriged 1/f** | **+10.0%** | **44/77** | **82%** | 0.91 | **+5.2%** | **48/77** | **71%** | 0.91 |
+
+- The full model is the best predictor in both designs. Gains are largest for flow-history-driven constituents
+  (carbon +29%, phosphorus +10–17%).
+- WRTDS-K's 90% intervals are too narrow (84–86% coverage); fgta_wq's cover 91%.
+- WRTDS-K adds nothing for whole missing years, because its AR(1) correlation has decayed after a year; the 1/f
+  residual and the storage terms still carry information that far.
+- `prediction_flow_terms.py` adds the rich flow terms: the best predictor in 60 of 77 records for random gaps
+  (+15.8%) and 51 of 77 for whole years (+9.8%), with 91% interval coverage. Without the storage terms whole-year
+  skill falls from +11% to +3%.
+
+**Trend agreement** (WRTDS flow-normalised concentration trend against the fgta_wq flow-adjusted trend, both per
+decade, fgta_wq trends from the §15 site reports): rank correlation 0.80 (0.83 with the storage-adjusted trend),
+same sign in 79% of records; the WRTDS trend lies inside the fgta_wq 95% interval in all 77; all 11 records
+significant in fgta_wq have the same sign in WRTDS. The 16 sign disagreements are all far from significant in
+fgta_wq (p ≥ 0.40), mostly turbidity and sediment.
+
+**Annual loads** (`loads_and_flow_normalisation.py`; 59 records of NO3, NH4, TP, SRP, SSC and DOC; 1,702 water
+years):
+
+| | Total flux, fgta_wq / WRTDS-K | Log-flux correlation with WRTDS-K | WRTDS-K inside the fgta_wq 90% band | Band half-width |
+| :--- | :---: | :---: | :---: | :---: |
+| all (median over records) | 0.98 | 0.99 | 89% | ±15% |
+
+WRTDS without kriging runs 6% higher (13–14% for TP and SSC), and its annual fluxes fall inside the band in only
+64% of years. Swapping the rich flow terms for the plain ones changes the total flux by a median of 0.6%, but by
+more than 10% in 5 of 59 records: model structure at extreme flows is a separate uncertainty, not in the bands.
+
+**Flow-normalised change** (first to last full water year, the same 59 records):
+
+| | Rank correlation with WRTDS | Same sign | WRTDS change inside the fgta_wq 90% band | Band excludes 0 | Of those, WRTDS same sign |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| flux | 0.72 | 73% | 88% | 12 / 59 | 12 / 12 |
+| concentration | 0.85 | 85% | 97% | 20 / 59 | 19 / 20 |
+
+With a moving 15-year flow window (against EGRET's generalised flow normalisation), total and C–Q changes agree as
+well (rank correlation 0.72–0.86). The flow-regime part agrees less well (EGRET inside the band in 58–63% of
+records), because it depends on the concentration–flow curve at extreme flows, which the two methods model
+differently. Treat a large flow-regime part as uncertain.
+
+## 15. Real rivers: results for 78 records
+
+`site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.
+
+Median run time 98 s per record (4 workers); 45 records used the censoring-aware path; no record failed.
+Detection categories at α = 0.05, margin ±25% per decade (DO ±0.25 mg/L per decade):
+
+| Model | Decrease | Increase | No change larger than the margin | Inconclusive | Median MDT80, % per decade |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| as measured | 7 | 3 | 22 | 46 | 51 |
+| flow-adjusted | 7 | 5 | 21 | 45 | 48 |
+| flow- and storage-adjusted | 10 | 4 | 32 | 32 | 32 |
+
+By species, flow- and storage-adjusted model:
+
+| Species | Decrease | Increase | No change | Inconclusive |
+| :--- | :---: | :---: | :---: | :---: |
+| DO | 0 | 0 | 4 | 6 |
+| DOC | 0 | 1 | 6 | 3 |
+| NH4 | 2 | 0 | 4 | 4 |
+| NO3 | 1 | 1 | 4 | 4 |
+| SRP | 4 | 0 | 2 | 4 |
+| SSC | 0 | 1 | 3 | 6 |
+| TP | 2 | 1 | 7 | 0 |
+| TURB | 1 | 0 | 2 | 5 |
+
+- **β:** median 0.88; median 95% interval width 0.42.
+- **Steps:** an unknown-date step at p < 0.05 in 4 records; a step beyond the linear trend in 7 (about 4 expected
+  by chance), so there is little evidence of abrupt changes in these rivers.
+- **Flow-normalised change** (68 records): concentration fell with probability ≥ 0.95 in 15 and rose in 4; flux
+  fell in 9 and rose in 5.
+- **Memory:** flow memory detected in 67 records and a slower memory in 33; the flow-independent share of the
+  load is above 5% (lower limit) in 16 of 40 nutrient records.
+
+The full table is `validation/usgs/results_table.md`, the one-page summaries are `validation/usgs/site_reports.md`
+and the console output is `validation/usgs/site_reports_output.txt`.
+
+## 16. What has not been tested
+
+- **New data.** The real-river evidence uses the same 77–78 records throughout: 10 rivers, 9 of them in the
+  Chesapeake Bay basin, all with roughly monthly sampling and daily flow. Records from other climates, flashier or
+  regulated rivers, or very different sampling designs should be checked with the placebo test before relying on
+  the p-values.
+- **Known changes in real rivers.** The placebo test checks false positives, not whether real changes are found.
+  Power is checked in simulation only.
+- **Sub-monthly and sensor data.** The model handles any sample spacing, but has been validated only on records of
+  roughly monthly grabs.
+- **The noise shape in §12** that no test can handle.

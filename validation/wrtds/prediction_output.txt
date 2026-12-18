@@ -1,0 +1,103 @@
+# Held-out skill on 77 series (log10 RMSE; skill = 1 - MSE / MSE_WRTDS; 90% interval coverage)
+
+## fold_random (44682 held-out samples)
+method             median RMSE median skill  best in beats WRTDS-K  cov90
+WRTDS                   0.2054       +0.000    10/77           29%   0.90
+WRTDS-K                 0.2007       +0.033    12/77            0%   0.84
+fgta flow               0.2198       -0.117     0/77           13%   0.94
+fgta flow+krig          0.2022       +0.065    11/77           69%   0.91
+fgta sponge+krig        0.1949       +0.100    44/77           82%   0.91
+median skill by species (vs WRTDS): DO K -0.02 / fgta +0.03; DOC K +0.09 / fgta +0.29; NH4 K +0.05 / fgta +0.07; NO3 K +0.14 / fgta +0.17; SRP K +0.08 / fgta +0.13; SSC K +0.00 / fgta +0.05; TP K +0.05 / fgta +0.10; TURB K -0.01 / fgta +0.09
+
+## fold_year (44682 held-out samples)
+method             median RMSE median skill  best in beats WRTDS-K  cov90
+WRTDS                   0.2187       +0.000    17/77           78%   0.88
+WRTDS-K                 0.2191       -0.008     6/77            0%   0.86
+fgta flow               0.2269       -0.071     4/77           29%   0.93
+fgta flow+krig          0.2182       -0.024     2/77           44%   0.91
+fgta sponge+krig        0.2176       +0.052    48/77           71%   0.91
+median skill by species (vs WRTDS): DO K -0.00 / fgta +0.01; DOC K -0.01 / fgta +0.29; NH4 K -0.01 / fgta +0.02; NO3 K -0.01 / fgta +0.04; SRP K -0.00 / fgta +0.02; SSC K -0.01 / fgta +0.03; TP K -0.01 / fgta +0.17; TURB K -0.01 / fgta +0.12
+
+## Trend agreement (77 series; % per decade, DO in mg/L per decade)
+WRTDS FN vs fgta_flow  : Spearman 0.80, sign agreement 79%, median |difference| 2.96
+WRTDS FN vs fgta_sponge: Spearman 0.83, sign agreement 83%, median |difference| 3.22
+WRTDS FN trend inside the fgta flow-adjusted 95% CI: 100%
+fgta flow-adjusted p < 0.05: 11 series; WRTDS FN sign agrees in 100%
+        site species  wrtds_fn  fgta_flow  fgta_sponge  p_flow  p_sponge  lo_flow  hi_flow
+  Appomattox      DO     -0.15      -0.13        -0.14   +0.24     +0.25    -0.36    +0.08
+    Choptank      DO     +0.08      +0.11        +0.15   +0.37     +0.25    -0.17    +0.37
+       James      DO     -0.04      -0.06        -0.06   +0.52     +0.48    -0.25    +0.15
+      Kansas      DO     -0.40      -0.37        -0.42   +0.43     +0.41    -1.95    +0.83
+   Mattaponi      DO     -0.02      -0.03        -0.01   +0.62     +0.86    -0.17    +0.12
+    Pamunkey      DO     +0.07      -0.01        -0.02   +0.86     +0.64    -0.14    +0.11
+    Patuxent      DO     +0.03      +0.04        +0.16   +0.85     +0.33    -0.41    +0.50
+     Potomac      DO     -0.06      -0.02        -0.01   +0.90     +0.94    -0.43    +0.37
+Rappahannock      DO     +0.02      -0.01        -0.02   +0.91     +0.78    -0.22    +0.22
+ Susquehanna      DO     +0.33      +0.20        +0.27   +0.59     +0.46    -0.46    +0.84
+  Appomattox     DOC     +6.73      +4.48       +15.96   +0.72     +0.39   -19.67   +30.93
+    Choptank     DOC     +3.36      +6.45        +8.17   +0.00     +0.00    +2.62   +10.48
+       James     DOC     +4.82     +11.97        +2.50   +0.29     +0.58    -9.36   +40.64
+      Kansas     DOC     -7.80      -4.48        -4.78   +0.57     +0.32   -26.51   +16.83
+   Mattaponi     DOC     +7.60      +5.27       +10.70   +0.72     +0.05   -19.05   +33.51
+    Pamunkey     DOC    +10.15      +4.16        -1.90   +0.63     +0.44   -11.10   +22.01
+    Patuxent     DOC     -6.20      +2.23        -2.88   +0.94     +0.89   -46.45  +113.46
+     Potomac     DOC    -10.51     -34.95       -37.37   +0.31     +0.28   -71.69   +62.53
+Rappahannock     DOC     +9.56     +16.13        +0.13   +0.28     +0.99   -12.32   +58.45
+ Susquehanna     DOC     -1.96      +3.06        +1.73   +0.75     +0.82   -16.22   +30.49
+  Appomattox     NH4     +0.63      -0.47        -0.68   +0.95     +0.91   -10.79   +11.78
+    Choptank     NH4     +2.41      -2.38        -6.77   +0.59     +0.24   -11.96    +9.12
+       James     NH4    -15.57     -12.87       -12.35   +0.26     +0.15   -30.00   +10.43
+   Mattaponi     NH4     +2.56      +3.70        +6.18   +0.68     +0.48   -13.11   +23.30
+    Pamunkey     NH4    -10.26      -6.00        -7.67   +0.38     +0.22   -19.18   +11.10
+    Patuxent     NH4    -17.82     -17.34       -13.36   +0.01     +0.03   -27.19    -5.82
+     Potomac     NH4    -24.29     -20.85       -25.29   +0.16     +0.02   -44.39    +7.67
+Rappahannock     NH4     -8.51      -9.20       -11.09   +0.57     +0.25   -37.46   +37.30
+ Susquehanna     NH4    -15.72     -17.05       -17.84   +0.15     +0.09   -33.70    +7.64
+  Appomattox     NO3     +6.20      -2.06        -2.89   +0.90     +0.87   -30.49   +35.52
+    Choptank     NO3     +3.20      +1.43        +4.24   +0.88     +0.53   -20.23   +26.68
+       James     NO3     -9.93     -18.49       -18.50   +0.09     +0.07   -35.40    +2.13
+      Kansas     NO3     +1.79      -4.81        -9.63   +0.85     +0.70   -45.07   +68.09
+   Mattaponi     NO3    +15.88     +15.53       +17.93   +0.29     +0.03   -10.47   +46.88
+    Pamunkey     NO3    -10.26      -8.30        -7.58   +0.14     +0.12   -20.23    +5.66
+    Patuxent     NO3    -26.97     -23.61       -22.86   +0.08     +0.01   -43.72    -0.95
+     Potomac     NO3    -13.68     -12.52       -10.42   +0.59     +0.60   -46.44   +40.90
+Rappahannock     NO3     -2.74      -2.82        -2.95   +0.62     +0.66   -13.91    +9.81
+ Susquehanna     NO3     -7.03      -6.62        -7.55   +0.48     +0.37   -23.22   +10.49
+  Appomattox     SRP     -1.80      -3.32        -5.16   +0.71     +0.62   -19.28   +18.61
+    Choptank     SRP    +37.72     +15.10       +14.55   +0.69     +0.61   -43.83  +121.30
+       James     SRP    -59.56     -51.72       -52.00   +0.00     +0.00   -68.40   -26.98
+      Kansas     SRP    +26.95     +45.30       +34.41   +0.05     +0.11    +0.61   +99.56
+   Mattaponi     SRP    -22.80     -21.88       -21.21   +0.04     +0.07   -39.35    -1.68
+    Pamunkey     SRP    -39.34     -25.46       -26.73   +0.00     +0.00   -40.00    -8.66
+    Patuxent     SRP    -29.96     -31.98       -31.88   +0.04     +0.04   -53.12    +2.30
+     Potomac     SRP    -42.54     -43.23       -44.67   +0.05     +0.00   -65.69    -6.30
+Rappahannock     SRP     -2.02      -5.22        -6.58   +0.52     +0.43   -19.55   +13.93
+ Susquehanna     SRP     -6.56      -2.01        +0.96   +0.86     +0.94   -25.91   +22.14
+  Appomattox     SSC    +15.54     +15.66       +16.16   +0.02     +0.02    +3.21   +30.23
+    Choptank     SSC    +19.51     +24.11       +10.52   +0.01     +0.22    +6.02   +47.40
+       James     SSC    -10.73      +2.92        +6.47   +0.78     +0.27   -19.85   +34.68
+      Kansas     SSC    -26.31     -14.64       -24.36   +0.55     +0.09   -52.39   +52.96
+   Mattaponi     SSC     +2.68     +17.78       +14.16   +0.17     +0.24    -6.28   +49.73
+    Pamunkey     SSC     +8.64     +14.79       +13.28   +0.44     +0.14   -19.22   +59.73
+    Patuxent     SSC     +4.72      +2.91        +5.19   +0.90     +0.33   -44.42  +101.57
+     Potomac     SSC     +6.83      +7.42        +5.47   +0.72     +0.65   -28.65   +59.08
+Rappahannock     SSC     -0.36      +1.31        -8.51   +0.95     +0.33   -34.33   +53.48
+ Susquehanna     SSC     -0.66      +4.09        +0.57   +0.40     +0.92    -6.67   +14.63
+  Appomattox      TP     -1.14      -3.37        -7.38   +0.48     +0.27   -12.39    +7.14
+    Choptank      TP    +26.59     +33.71       +29.46   +0.01     +0.00   +11.22   +59.31
+       James      TP    -18.43     -18.94       -18.19   +0.06     +0.01   -36.34    +4.72
+      Kansas      TP     -7.40      +4.07        -4.15   +0.67     +0.36   -15.71   +30.72
+   Mattaponi      TP     -1.39      -0.99        -1.41   +0.87     +0.68   -11.75   +12.58
+    Pamunkey      TP     -6.92      -3.96        -5.94   +0.64     +0.22   -20.39   +14.22
+    Patuxent      TP    -12.25      -3.74        -7.28   +0.84     +0.15   -36.46   +43.53
+     Potomac      TP    -15.92     -13.86       -20.05   +0.40     +0.00   -40.60   +18.31
+Rappahannock      TP     -0.10      -3.92        -8.31   +0.74     +0.11   -23.69   +24.25
+ Susquehanna      TP     +4.52      +8.50       +10.77   +0.25     +0.10    -8.35   +26.61
+  Appomattox    TURB     +3.31      +0.85        -5.68   +0.95     +0.77   -22.69   +36.68
+       James    TURB    -12.61      +6.59        +3.90   +0.75     +0.64   -35.41   +66.17
+      Kansas    TURB    -38.78     -26.05       -33.06   +0.12     +0.01   -49.90    +8.58
+   Mattaponi    TURB     +7.05     +11.30        +2.16   +0.33     +0.78   -12.47   +46.14
+    Pamunkey    TURB    -13.03      +1.39       -11.92   +0.96     +0.25   -36.67   +55.48
+    Patuxent    TURB    -21.11      +9.96        -1.22   +0.87     +0.97   -67.75  +430.82
+Rappahannock    TURB     -8.86      +3.18        -9.47   +0.89     +0.30   -37.33   +63.74
+ Susquehanna    TURB    -17.12     -18.57       -18.91   +0.04     +0.06   -34.33    -1.34

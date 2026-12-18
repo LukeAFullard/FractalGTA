@@ -50,7 +50,7 @@ def flow_features(q_day: np.ndarray, q_values: np.ndarray, sample_day: np.ndarra
     cq_drift : add log Q x centred time in years (C-Q slope that drifts over the record). With it in the design the
         trend coefficient is the trend at mean log Q.
     rich : shorthand for quadratic + cubic + season_interaction + cq_drift, the flow model that predicted held-out
-        USGS grabs best (guide section 4a.1) and keeps the trend test calibrated (section 4a.2).
+        USGS grabs best (docs/validation.md) and is used for flow normalisation.
 
     Returns dict with 'flow' (n x 1-2[+2]) and 'sponge' (n x len(taus)) matrices, both
     standardised over the sample dates, plus the daily versions on the same scaling and

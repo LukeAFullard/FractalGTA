@@ -32,7 +32,6 @@ from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope,
                      pool_ttd, ttd_profile, washout, washout_envelope)
 from .report import SiteReport, default_limits, site_report
 from .regional import PooledEstimate, RegionalResult, regional_test, simulate_joint_noise
-from .preprocess import rank_gaussian, tobit_impute
 from .scan import StepScan, step_scan
 from .trend import SignalTest, confidence_category, pct_per_decade, signal_test
 
@@ -50,8 +49,8 @@ def estimate_beta(t_days, y, X, nugget_prior=None, **engine_kw) -> FitResult:
 __all__ = [
     "DecompositionBands", "decompose_bands",
     "BETA_GRID_DEFAULT", "M_DEFAULT", "acf_row", "simulate_daily", "Decomposition", "decompose", "ewma",
-    "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine", "rank_gaussian",
-    "tobit_impute", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "estimate_beta",
+    "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine",
+    "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "estimate_beta",
     "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
     "Prediction", "predict", "PooledEstimate", "RegionalResult", "regional_test", "simulate_joint_noise",
     "StepScan", "step_scan", "censored_signal_test", "impute_censored",

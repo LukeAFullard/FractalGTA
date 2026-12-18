@@ -1,11 +1,11 @@
-"""Regional partial pooling of trends (or any common signal) and of beta across sites (roadmap B2).
+"""Regional partial pooling of trends (or any common signal) and of beta across sites.
 
 Why pooling needs care under 1/f noise
 --------------------------------------
 Rivers in one region share weather: their slow 1/f wander is correlated. A wet decade raises (or lowers)
 concentrations at every site at once, so the sites' trend *errors* are correlated. A standard meta-analysis that
 treats the sites as independent then counts one regional wet decade as K independent pieces of evidence and reports
-false regional trends far too often (see studies/fgta_wq/validation/b2_regional_pooling.py).
+false regional trends far too often (see validation/simulation/regional_pooling.py).
 
 Model
 -----
@@ -19,7 +19,7 @@ Joint parametric bootstrap
 B joint draws of all sites' noise are simulated on one daily calendar and refitted site by site exactly as
 `signal_test` does (BMA estimate and SD, re-estimating beta and nugget). This gives (i) each site's calibrated p-value
 and (ii) the joint null distribution of the sites' studentised estimates, including their correlation. Four choices
-keep the pooled null honest, each found necessary in studies/fgta_wq/validation/b2_regional_pooling.py:
+keep the pooled null honest, each found necessary in validation/simulation/regional_pooling.py:
   * pooling is done on the studentised scale (estimate / its own SD, draw by draw), as raw estimates' bootstrap
     spread depends on the uncertain fitted beta (raw pooling: 14% false positives with independent sites);
   * the null is simulated at each site's POOLED beta, because single-site betas scatter more than the true ones and
@@ -385,7 +385,7 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
 
     # ---- propagate the uncertainty of the estimated coherence: each null draw gets its own rho, the estimate
     # shifted by one simulated estimation error of the annual-mean estimator. With the true rho plugged in the pooled
-    # tests ran at 6-7%; with the estimate plugged in, at 8.5-9.5% (coherence 0.5). See b2_regional_pooling.py.
+    # tests ran at 6-7%; with the estimate plugged in, at 8.5-9.5% (coherence 0.5). See validation/simulation/regional_pooling.py.
     R_draws = R
     if isinstance(rho, str) and propagate_rho:
         rs = pilot_bias(R)                                       # (K, K, pilot) estimates when the truth is R

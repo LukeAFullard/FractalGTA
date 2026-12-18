@@ -1,0 +1,120 @@
+# Validation
+
+The evidence behind every claim in [docs/validation.md](../docs/validation.md). Each script writes, or prints, the
+`*_output.txt` file next to it; the numbers in the documentation are copied from those files.
+
+```
+baselines.py      standard trend tests used for comparison (OLS, Seasonal Kendall, Hamed-Rao Mann-Kendall,
+                  block bootstrap, GLS with AR(1) errors) and simple censoring baselines
+simulation/       simulated rivers with known truth: calibration, power, coverage
+usgs/             78 real USGS records: placebo calibration, trend designs, standard site reports
+wrtds/            the same records against WRTDS and WRTDS-K (EGRET, the USGS reference method)
+figures/          example figures used in the documentation
+```
+
+## Setup
+
+```bash
+pip install -e ".[dev,validation]"
+```
+
+Every script uses one core per process and runs its trials in parallel where it can. Set these before a run so
+that NumPy does not oversubscribe the cores:
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+```
+
+Simulation runs take from minutes to several hours on 4 cores, depending on the number of records and bootstrap
+replicates. Most accept `CACHE=DIR`, which stores each finished record so an interrupted run resumes where it
+stopped.
+
+## Simulation studies (`simulation/`)
+
+| Script | What it checks | docs/validation.md |
+| :--- | :--- | :--- |
+| `trend_calibration.py` | false-positive rate, power and interval coverage of the trend test | §2 |
+| `standard_methods.py` | OLS, Seasonal Kendall, Hamed-Rao, block bootstrap and AR(1) on the same records | §2 |
+| `beta_accuracy.py` | bias and spread of the persistence estimate β | §3 |
+| `detectable_trend.py` | the detectable trend each record reports against the true power; equivalence | §4 |
+| `censoring.py` | tests with 30–50% non-detects and changing reporting limits | §5 |
+| `known_date_power.py` | power for a step at a known date against a linear trend | §6 |
+| `change_tests.py` | concentration–flow slope changes: drift and dated step | §6 |
+| `step_scan.py` | unknown-date step scan: false positives, power, date and size intervals | §7 |
+| `regional_pooling.py` | pooled regional tests under correlated noise | §8 |
+| `decomposition_recovery.py` | recovery of the flow, storage, trend and slow components | §9 |
+| `uncertainty_bands.py` | coverage of the daily component and load bands | §10 |
+| `flow_normalised_change.py` | flow-normalised flux and concentration change | §10 |
+| `moving_flow_window.py` | flow normalisation with a moving flow window | §10 |
+| `catchment_memory.py` | flow memory, travel-time washout limits, flow-independent share | §11 |
+| `robust_noise.py` | the robust noise option under noise shapes outside the model | §12 |
+
+Run with the defaults used in the documentation, for example:
+
+```bash
+python validation/simulation/trend_calibration.py > validation/simulation/trend_calibration_output.txt
+```
+
+```bash
+python validation/simulation/catchment_memory.py flow > validation/simulation/catchment_memory_flow_output.txt
+```
+
+Each script's docstring gives its arguments (number of records, bootstrap replicates) and settings.
+
+## Real rivers (`usgs/`)
+
+The data are 10 USGS sites (9 Chesapeake Bay tributaries and the Kansas River) and 8 constituents (NO3, NH4,
+TP, SRP, SSC, turbidity, dissolved oxygen, DOC), 1995–2025, with daily discharge from 1985. `usgs_data.py`
+downloads samples from the USGS Samples API and daily flow from NWIS on first use and caches them as compressed
+CSV in the directory you give (a few MB).
+
+| Script | What it checks | docs/validation.md |
+| :--- | :--- | :--- |
+| `placebo_calibration.py` | false-positive rate on real rivers, with a random signal that cannot be related to them | §13 |
+| `trend_designs.py` | the same for each `site_report` flow design, and their detectable trends | §13 |
+| `cq_drift.py` | drift of the concentration–flow slope on real rivers | §6 |
+| `regional.py` | regional pooling on the 9 Chesapeake rivers | §8 |
+| `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §15 |
+
+```bash
+python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt
+```
+
+```bash
+USGS_CACHE=CACHE_DIR python validation/usgs/site_reports.py 4 > validation/usgs/site_reports_output.txt
+```
+
+## Comparison with WRTDS (`wrtds/`)
+
+Needs R with the EGRET package (version 3.0.12 was used):
+
+```bash
+Rscript -e 'install.packages("EGRET")'
+```
+
+The steps share one work directory, which holds per-record inputs and results:
+
+```bash
+python validation/wrtds/compare_prediction.py prep  WORK CACHE_DIR
+```
+
+```bash
+python validation/wrtds/compare_prediction.py wrtds WORK Rscript 4
+```
+
+```bash
+python validation/wrtds/compare_prediction.py fgta  WORK CACHE_DIR 4
+```
+
+```bash
+python validation/wrtds/compare_prediction.py score WORK > validation/wrtds/prediction_output.txt
+```
+
+Then `loads_and_flow_normalisation.py` (stages `egret`, `fgta`, `score`, `score_fn`, `egret_gfn`, `fgta_gfn`,
+`score_gfn`) for loads and flow-normalised change, `prediction_flow_terms.py` for the richer flow terms, and
+`plot_loads.py` for the load figures. The prediction comparison takes several hours; the WRTDS-K runs dominate.
+
+## Reproducibility
+
+Every script uses fixed random seeds, so a rerun gives the same numbers.
+USGS data are revised from time to time, so a fresh download can change the real-river results slightly.

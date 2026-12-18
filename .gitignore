@@ -5,3 +5,7 @@ __pycache__/
 dist/
 build/
 outputs/
+validation/usgs/cache/
+validation/usgs/site_reports_work/
+examples/quickstart_report.png
+quickstart_report.png

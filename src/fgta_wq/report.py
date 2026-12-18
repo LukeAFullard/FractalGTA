@@ -18,7 +18,7 @@ What it runs (each part can be switched off; flow-based parts need daily dischar
   memory           flow-memory half-life, zero-input washout "at least" times for this site (with and without a trend
                    term), and optionally the flow-independent share of concentration (nutrients)
 
-Defaults follow the guide: trend tests use log Q, (log Q)^2 and a drifting C-Q slope (trend_flow="drift"), with a
+Defaults (docs/user_guide.md): trend tests use log Q, (log Q)^2 and a drifting C-Q slope (trend_flow="drift"), with a
 90-day and a 3-year storage filter; flow normalisation uses the richer flow terms (rich=True); B = 499 for
 the trend tests, 199 for the scans and memory, 200 posterior draws for the flow-normalised bands. Censored values
 enter the scans, flow normalisation and memory through their kriging imputation (approximate there).
@@ -260,7 +260,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     trend_flow : flow terms of the flow-adjusted and storage-adjusted trend tests (and the step scan): "drift"
         (default: log Q, (log Q)^2, log Q x time), "plain" (no drift) or "rich" (+ cubic and seasonal C-Q terms).
         All three are placebo-calibrated on real rivers (4.5-5.1%); "rich" raises beta and the detectable trend by
-        about 12% in the flow-adjusted model (usgs/drift_design_usgs.py). rich : flow terms for flow normalisation.
+        about 12% in the flow-adjusted model (validation/usgs/trend_designs.py). rich : flow terms for flow normalisation.
     margin_pct_per_decade / margin_per_decade : the 'no change' margin for log10 / natural-unit series (None: no
         equivalence statements).
     memory : flow-memory half-life and the travel-time profiles; washout : the zero-input washout thought experiment
@@ -310,13 +310,13 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     if aware:
         dl_ = default_limits(t, y, cens) if dl is None else np.broadcast_to(np.asarray(dl, float), y.shape)
         Xfull = np.column_stack([designs.get("sponge", designs["raw"]), tr])
-        yi, _ = impute_censored(t, y, cens, dl_, Xfull, method="kriging")
+        yi, _ = impute_censored(t, y, cens, dl_, Xfull)
     else:
         yi = y
     trends = {}
     for k, X0 in designs.items():
         if aware:
-            trends[k] = censored_signal_test(t, y, cens, dl_, X0, tr, B=B, rng=rng, method="kriging")
+            trends[k] = censored_signal_test(t, y, cens, dl_, X0, tr, B=B, rng=rng)
         else:
             trends[k] = signal_test(t, yi, X0, tr, B=B, rng=rng)
     beta = trends["flow" if has_flow else "raw"].fit_h1

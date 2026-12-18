@@ -1,0 +1,277 @@
+# Methods
+
+How `fgta_wq` computes each result. For what the results mean, see
+[interpreting_results.md](interpreting_results.md); for the evidence that each method works, see
+[validation.md](validation.md).
+
+Contents:
+1. [The model](#1-the-model)
+2. [Estimating persistence](#2-estimating-persistence)
+3. [Mean-model terms](#3-mean-model-terms)
+4. [The calibrated test](#4-the-calibrated-test)
+5. [Detectable trend and equivalence](#5-detectable-trend-and-equivalence)
+6. [Censored values](#6-censored-values)
+7. [Known-date changes](#7-known-date-changes)
+8. [Unknown-date step scan](#8-unknown-date-step-scan)
+9. [Regional pooling](#9-regional-pooling)
+10. [Decomposition and prediction](#10-decomposition-and-prediction)
+11. [Bands, loads and flow normalisation](#11-bands-loads-and-flow-normalisation)
+12. [Catchment memory](#12-catchment-memory)
+13. [The robust noise option](#13-the-robust-noise-option)
+14. [References](#14-references)
+
+## 1. The model
+
+Each record is modelled as
+
+```
+y = X b + e,      e ~ N(0, σ² (K_β + η I))
+```
+
+- `y`: the samples (usually log10 concentration), at irregular sample days.
+- `X b`: the mean model: intercept, seasonal harmonics, flow and storage terms, and whatever is tested (a trend,
+  a step, a driver).
+- `K_β`: the covariance of a **daily-resolution 1/f^β process**, evaluated at the exact separation in days of
+  each pair of samples. The spectrum is S(f) ∝ f^−β for f from 1/M to 1/2 cycles per day, with outer scale
+  M = 65,536 days (about 180 years); the autocovariance row comes from one inverse FFT of that spectrum. Because
+  the daily process is sampled exactly at the sample days, the aliasing that irregular point sampling causes is
+  part of the model, not an error to correct afterwards.
+- `η I`: a white "nugget": laboratory and sampling error, within-day variation and grab-to-grab scatter that no
+  other sample shares.
+
+1/f noise is the form found in long stream-chemistry records: catchments store and release solutes over a wide
+range of travel times, and the sum of many such stores is close to a power law (Kirchner, Feng and Neal 2000;
+Kirchner and Neal 2013). With β ≈ 1 a record has as much variance per octave at decades as at months, which is why
+slow wander so easily looks like trend.
+
+**Contrast-space REML.** All inference about the noise uses the contrasts of `y` orthogonal to the nuisance
+design `X0`: z = U0ᵀ y, where U0 is an orthonormal basis of the complement of `X0`. For each β on a grid, one
+eigendecomposition of U0ᵀ K_β U0 is computed. It depends only on the sample days and `X0`, never on `y`, so the
+likelihood over the (β, η) grid, the GLS estimates and every bootstrap refit are cheap vector operations. This is
+what makes a fully re-estimated bootstrap affordable for every series.
+
+## 2. Estimating persistence
+
+- **Grid.** β from −0.2 to 2.0; η on a log grid with the nugget fraction f = η / (1 + η) capped at 0.8. σ² is
+  profiled out analytically.
+- **Prior.** A Beta(1.2, 3) prior on the nugget fraction, integrated over each grid bin. With a flat prior the
+  likelihood has a ridge toward "very red signal plus a large nugget", which biases β upward; the prior removes
+  most of that bias (+0.08 at β = 1).
+- **Point estimate.** The posterior median of β, read from the grid posterior at bin edges. **Interval.** The
+  profile-likelihood 95% interval.
+- **Measurement-error anchor** (optional): field-duplicate pairs give the variance of measurement error, which
+  enters as a log-normal prior on the nugget variance (`nugget_prior=(variance, log_sd)`).
+- **Which design.** β is reported from the flow-adjusted model with a trend, so that neither flow-driven variance
+  nor a trend is read as persistence. Storm-targeted sampling then has no material effect on β (routine-only and
+  all-sample β differ by a median of 0.005 on the USGS records).
+
+## 3. Mean-model terms
+
+| Term | Construction |
+| :--- | :--- |
+| season | 2 annual harmonics (cos and sin of 2πt/365.25 and 4πt/365.25) |
+| trend | centred time in years; its coefficient is a slope per year |
+| same-day flow | log Q on the sample day, standardised over the sample days, and (log Q)² |
+| C–Q drift | log Q × centred time in years: lets the concentration–flow slope change linearly over the record; the trend coefficient is then the trend at mean log Q |
+| rich flow terms | also (log Q)³ and log Q × (cos, sin) of the annual cycle: a curved, season-dependent concentration–flow relation |
+| storage ("sponge") | causal exponential memories of daily log Q, S_τ(t) = a S_τ(t−1) + (1 − a) log Q(t) with a = e^(−1/τ), for τ = 90 days and 1,095 days; standardised over the sample days |
+
+The storage filters represent catchment wetness: S90 the seasonal wetting-up of soils and shallow groundwater,
+S1095 the multi-year state of deeper stores. A 30-day and a 90-day filter are almost the same covariate at trend
+time scales (correlation about 0.99), so one short and one long filter suffice.
+
+**Designs used by `site_report`:**
+
+| Model | Nuisance design X0 (trend tested on top) |
+| :--- | :--- |
+| as measured | intercept, season |
+| flow-adjusted | intercept, season, log Q, (log Q)², log Q × time |
+| flow- and storage-adjusted | the above, plus S90 and S1095 |
+
+Flow normalisation, loads and the decomposition use the rich flow terms with the storage terms, which predict
+held-out samples best.
+
+## 4. The calibrated test
+
+`signal_test(t, y, X0, x1)` tests H0: θ = 0 for a single column x1 (a trend, a step, a driver) given the nuisance
+design X0.
+
+1. **Statistic.** The GLS coefficient of x1 divided by its standard error, averaged over the (β, η) posterior
+   grid (a posterior-averaged t). Averaging stabilises the statistic along the β–nugget ridge.
+2. **Null distribution.** B replicates of pure noise are simulated in contrast space with the noise parameters
+   (β, η, σ²) of the REML fit that **includes** x1, with θ set to 0. Every replicate is refitted from scratch: β, η
+   and σ² are re-estimated and the statistic recomputed. The p-value is (1 + #{|t*| ≥ |t|}) / (B + 1).
+
+   The fit with x1 matters: a fit without it reads a real trend as extra persistence, which makes the null too
+   wide and the test badly conservative.
+3. **Interval.** A bootstrap-t interval: B replicates simulated with θ at its estimate, refitted, and the
+   quantiles of (θ* − θ̂) / SE* applied to the observed SE.
+4. **Direction.** P(increase) is the one-sided bootstrap probability; the reported probability of direction is
+   max(P(increase), 1 − P(increase)), mapped to the likelihood words of the IPCC/LAWA scale (virtually certain
+   ≥ 0.99, very likely ≥ 0.90, likely ≥ 0.67).
+
+Because the null replicates have this record's own sample days, design and fitted persistence, the p-value is
+calibrated for this record, not for an idealised regular series. A plug-in p-value (t against a t distribution) is
+also reported for reference; under 1/f noise it over-rejects, most for short records and trend columns.
+
+## 5. Detectable trend and equivalence
+
+The refit of every replicate keeps x1 in the REML model. Adding θ·x1 to a record then shifts its estimate by
+exactly θ and changes nothing else: the standard error, the β posterior and the critical value are unchanged.
+Each null replicate therefore also says whether the test would have rejected had the true slope been θ:
+|t* + θ/SE*| > c, with c the observed critical value. So, with no extra simulation:
+
+- `power(θ)` is the share of null replicates that would reject;
+- `mdt(p)` inverts it: the smallest |θ| detected with power p (in each direction);
+- `equivalence(m)` is a two one-sided tests (TOST) statement: the (1 − 2α) bootstrap-t interval lies inside ±m;
+- `statement(margin=m)` gives the verdict: *detected* (p ≤ α), *no change larger than m* (equivalence shown), or
+  *inconclusive*.
+
+The detectable trend is a property of the record's sampling and persistence. It is right on average but uncertain
+for any one record (roughly ×0.6 to ×1.7), because it inherits the uncertainty of β.
+
+## 6. Censored values
+
+The exact censored likelihood needs multivariate normal probabilities with one dimension per non-detect, often
+hundreds. Instead:
+
+- **Kriging imputation (approximate EM).** Each non-detect is replaced by its expected value given that it lies
+  below its limit and given every other sample, under the fitted 1/f + nugget model with the full mean design: the
+  leave-one-out universal-kriging mean and variance, truncated at the limit. Imputations and the REML fit are
+  iterated (5 outer steps). A non-detect in a low period is imputed low; one between two high values is imputed
+  near its limit.
+- **Censoring-aware bootstrap** (`censored_signal_test`). Every null and interval replicate is simulated around
+  the fitted mean, censored at the same limits as the data, and re-imputed before it is refitted. The p-value and
+  interval therefore carry whatever the censoring does, including a reporting limit that changes over time.
+- **Limits for detected samples.** Records often give a limit only for non-detects. `default_limits` uses the
+  limit of the nearest non-detect in time, lowered to the value where a reported value lies below it.
+
+## 7. Known-date changes
+
+`change_tests` runs several planned single-column tests through the same calibrated machinery, reusing one engine:
+
+| Column | Builder | Coefficient |
+| :--- | :--- | :--- |
+| step at t0 | `step_column(t, t0)` | level change at t0 |
+| ramp | `ramp_column(t, t0, t1)` | change per year after t0 (until t1) |
+| driver | `driver_column(day, value, t, lag_days, smooth_days)` | effect per unit of an external series (fertiliser sales, population), lagged and smoothed |
+| C–Q drift | `cq_drift(t, logq)` | change per year of the concentration–flow slope |
+| C–Q step | `cq_step(t, logq, t0)` | change of the concentration–flow slope at t0; returns the level step at t0 as a nuisance column, which must go in X0 |
+
+## 8. Unknown-date step scan
+
+`step_scan` asks whether the level changed abruptly at some date in the record.
+
+- **Candidates.** Every sample date leaving at least 15% of samples on each side, thinned to at most 300.
+- **Statistic.** At each candidate a step is fitted on top of X0 by the posterior-averaged GLS of §4; the scan
+  statistic is the largest t² (a sup-Wald statistic). A likelihood ratio is not used because the REML
+  log-determinant changes with the date.
+- **Null.** Each replicate draws (β, η, σ²) from the posterior of the fit **without** a step, simulates noise only,
+  and re-runs the whole scan. The selected step sits exactly where the noise made its largest slow excursion, so a
+  fit with that step reads part of the noise as signal and would make the null too smooth.
+- **Date and size.** A second bootstrap simulates the fitted step at the best date and re-scans. The date
+  interval is the percentile interval of the re-found dates; the size interval is a basic bootstrap interval, which
+  removes the first-order selection bias of the size at the best date.
+
+All candidates and replicates reuse the per-β eigendecompositions: a full scan with B = 499 takes about 15 s at
+N ≈ 260.
+
+## 9. Regional pooling
+
+`regional_test` pools one common signal across sites whose noise is correlated through shared weather.
+
+- Each site keeps its own fitted 1/f + nugget model. The sites' fractal parts are joined with one cross-site
+  coherence ρ, estimated from the correlation of annual-mean residuals and bias-corrected by simulation (detrending
+  and the nugget pull the raw correlation toward zero).
+- B joint draws of all sites' noise are simulated on one daily calendar and refitted site by site, as in §4.
+- The pooled statistic combines **studentised** site estimates (each divided by its own SE); each site is simulated
+  at its pooled β; each draw gets its own coherence, spread like the estimator's error; and the between-site SD
+  τ is drawn from its likelihood for the random-effects null.
+- Three pooled estimates: `random` (random-effects mean, the headline), `common` (fixed-effect GLS, a test of "no
+  change anywhere") and `naive` (independent meta-analysis, for comparison). Per-site shrunken estimates are the
+  random-effects BLUPs; per-site β uses an empirical-Bayes normal prior across sites.
+
+## 10. Decomposition and prediction
+
+`decompose` fits all mean-model blocks jointly by GLS under the fitted noise model, then splits the residual into
+the best linear prediction (kriging) of the 1/f part and the nugget. The kriged 1/f part is split by period into
+`fractal_slow` (periods over a year) and `fractal_fast`. Every component is available at the sample days and on a
+daily grid, with variance shares and plug-in standard errors (use the calibrated test for inference).
+
+`predict` is universal kriging of new samples under the fitted covariance, with prediction intervals.
+
+## 11. Bands, loads and flow normalisation
+
+`decompose_bands` returns joint posterior draws of everything `decompose` estimates, on a daily grid, by
+conditional simulation. Each of B draws:
+
+1. takes the noise parameters (β, η) from the REML grid posterior and σ² from its posterior;
+2. simulates a daily 1/f series with exactly the model covariance, plus nugget on the sample days;
+3. runs the same linear estimator (GLS coefficients, kriged daily residual and its slow band) on the simulated data;
+4. adds the difference between the simulated truth and its estimate to the estimate from the real data.
+
+Under the model this is an exact joint draw of coefficients and daily residual. Every output is a function of the
+same draws, so the bands are coherent: daily components, the daily concentration (with its lognormal correction),
+trend plus slow 1/f, daily loads Q × C, and water-year loads and mean concentrations. The nugget is treated as
+measurement error and left out of loads (`nugget_in_load=True` treats it as real within-day variation).
+
+**Flow normalisation** (`flow_normalise=("flow", "sponge")`), per draw:
+- the flow and storage blocks for a target day take the values of every grid day with the same calendar date
+  (stationary normalisation, as in WRTDS), and the model is averaged over them. The log Q × time column is rebuilt
+  as log Q of the source day times the time of the target day, so a drifting concentration–flow slope is kept;
+- the fast 1/f part enters as its lognormal mean factor;
+- the annual flow-normalised series includes the slow 1/f wander. The **change** is computed with the slow part
+  set to zero, from the last against the first full water year, so it measures trend plus C–Q drift only.
+
+**Moving flow window** (`fn_window=w`): year Y is normalised over the flows of years Y−w … Y+w only (EGRET's
+generalised flow normalisation; at the ends of the record the window shifts to keep its full width). The same
+draws give both normalisations, so the total change splits into a C–Q part (the stationary change) and a
+flow-regime part (total / C–Q part).
+
+## 12. Catchment memory
+
+**Flow memory** (`flow_memory`). An exponential store of daily log Q with e-folding memory τ is added to season +
+same-day flow + trend, under the 1/f + nugget noise model, and the REML likelihood is profiled over τ (2 days to
+5 years). Half-life = τ ln 2, with a profile-likelihood 95% range. Because τ is profiled, the usual χ² reference does
+not apply: detection is tested against parametric-bootstrap nulls. A second, slower store (τ ≥ 90 days) is tested
+the same way once the first is in the model.
+
+**Travel-time profile and washout** (`ttd_profile`, `pool_ttd`, `washout_envelope`). The residual spectrum is
+fitted with the gamma travel-time form S(f) = (1 + (2πf τ0)²)^−α (white input passed through a gamma travel-time
+distribution with shape α and scale τ0; Kirchner, Feng and Neal 2000), plus a nugget, by REML, and profiled over τ0
+(0.1 to 64 years, maximised over α). After a total input shut-off, concentration declines along the gamma survival
+curve with that α and τ0. The envelope is the range of washout curves over the τ0 values in the 95% profile
+interval; an interval that reaches the edge of the grid is reported as open ("at least"). `pool_ttd` adds
+per-site profiles (a common τ0, each site keeping its own α) and reports a likelihood-ratio heterogeneity p-value.
+`TTDProfile.to_dict()` stores a site's profile, so any set of catchments can be re-pooled later without refitting.
+With a flow-independent share, the "two-speed" curve removes that share at once and washes out the rest.
+
+**Flow-independent share** (`load_apportionment`). The load apportionment model of Bowes et al. (2008),
+C = A·Q^(b−1) + C_d·Q^(d−1) with b ∈ [0, 1] (load nearly independent of flow, so diluted) and d ≥ 1 (load rising
+with flow), fitted to ln C with seasonal harmonics and a trend multiplying both terms, so that season and
+long-term change are not read as flow dependence. Shares of time-averaged concentration and of load are averaged
+over the daily flow record. Intervals are parametric-bootstrap percentile intervals whose residual noise is the
+1/f + nugget model fitted to the residuals.
+
+## 13. The robust noise option
+
+`noise="robust"` widens the noise model beyond the power law: 24 extra spectral shapes join the β grid with half
+the prior mass: broken power laws that steepen or flatten below a 1-, 4- or 10-year period, and two-store
+(two-pool Ornstein–Uhlenbeck) recessions with 30–100-day and 3–27-year memories. With `null="h1post"` the null
+replicates draw their noise shape and parameters from the posterior of the fit with the tested column, rather than
+using one best-fitting shape, which can understate long memory. β is still reported from the power-law family.
+
+## 14. References
+
+- Bowes, M. J., Smith, J. T., Jarvie, H. P. and Neal, C. (2008). Modelling of phosphorus inputs to rivers from
+  diffuse and point sources. *Science of the Total Environment* 395, 125–138.
+- Hirsch, R. M., Moyer, D. L. and Archfield, S. A. (2010). Weighted regressions on time, discharge, and season
+  (WRTDS). *Journal of the American Water Resources Association* 46, 857–880.
+- Kirchner, J. W. (2003). A double paradox in catchment hydrology and geochemistry. *Hydrological Processes* 17,
+  871–874.
+- Kirchner, J. W., Feng, X. and Neal, C. (2000). Fractal stream chemistry and its implications for contaminant
+  transport in catchments. *Nature* 403, 524–527.
+- Kirchner, J. W. and Neal, C. (2013). Universal fractal scaling in stream chemistry and its implications for
+  solute transport and water quality trend detection. *PNAS* 110, 12213–12218.
+- Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by
+  accounting for serial correlation through an autoregressive model. *Water Resources Research* 55, 9705–9723.
