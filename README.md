@@ -32,7 +32,11 @@ is never mistaken for "no change".
 - **Grab samples:** dates and values, ideally 10 years or more and at least about 100 samples. Positive
   constituents go on a log10 scale (the default); dissolved oxygen and similar quantities can stay linear.
 - **Daily discharge** (optional, strongly recommended): starting 6–10 years before the first sample, so the
-  3-year storage term has a history to build on.
+  3-year storage term has a history to build on. Without it you still get the as-measured trend with its
+  calibrated p-value, the detectable trend, persistence (β) and the step scan: the 1/f noise model absorbs the
+  wet and dry years. Two things are lost. The test is less sensitive (median detectable trend ±51% per decade on
+  78 real records, against ±32% with flow and storage removed), and it cannot tell a change in the river from a
+  run of wet or dry years. Flow normalisation, loads and the memory tools need discharge.
 - Optional: which values are "< limit", the reporting limits, and which samples were storm-targeted.
 
 ## Install
@@ -69,6 +73,9 @@ rep = fw.site_report(
 print(rep.summary())              # plain-English report, with the caveats that apply to this record
 rep.figure("Patuxent_SRP.png")    # nine panels, each a question with its answer
 row = rep.row()                   # one flat dict, for a table of many sites
+
+# no discharge record: leave out the two flow arguments
+rep = fw.site_report(day(samples.date), np.log10(samples.value), name="Patuxent", what="SRP")
 ```
 
 A full report takes one to three minutes for a 30-year record. [`examples/quickstart.py`](examples/quickstart.py)

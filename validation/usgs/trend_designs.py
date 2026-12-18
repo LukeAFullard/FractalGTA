@@ -1,6 +1,7 @@
-"""Which flow terms for the trend tests? Calibration on real rivers (placebo test) and power, for six designs.
+"""Which flow terms for the trend tests? Calibration on real rivers (placebo test) and power, for seven designs.
 
-Six designs, all built with fgta_wq.flow_features exactly as site_report builds them (level + 2 harmonics + ...):
+Seven designs, all built with fgta_wq.flow_features exactly as site_report builds them (level + 2 harmonics + ...):
+  raw            no flow terms                                          (site_report's 'as measured' model)
   flow           log Q, (log Q)^2                                       (plain)
   flow_drift     flow + log Q x centred time                            (site_report's flow-adjusted model)
   rich_flow      rich=True: + (log Q)^3, log Q x season, log Q x time
@@ -11,7 +12,9 @@ Six designs, all built with fgta_wq.flow_features exactly as site_report builds 
 Stages (resumable per series in OUTDIR):
   trends   the trend test under every design on the same data, B and seed: estimate, SE, p, MDT80, beta
   placebo  the placebo test of placebo_calibration.py (12 independent synthetic 1/f^b covariates per series, true
-           effect zero, the same placebos) with flow_drift, sponge_drift and rich_flow as the mean model (+ trend)
+           effect zero, the same placebos) with raw, flow_drift, sponge_drift and rich_flow as the mean model (+ trend)
+Each design has its own seed, so a design added later leaves the others' results unchanged; a rerun computes only
+the designs missing from a series' file.
   score    summary (save as trend_designs_output.txt); writes trend_designs_rows.csv, trend_designs_placebo_rows.csv
 
 Usage: python trend_designs.py trends|placebo OUTDIR CACHE [B];   python trend_designs.py score OUTDIR
@@ -41,8 +44,9 @@ import usgs_data as ud  # noqa: E402
 import fgta_wq as fw  # noqa: E402
 from fgta_wq.design import harmonics, trend_column  # noqa: E402
 
-DESIGNS = ["flow", "flow_drift", "rich_flow", "sponge", "sponge_drift", "rich_sponge"]
-PLACEBO_DESIGNS = ["flow_drift", "sponge_drift", "rich_flow"]
+DESIGNS = ["raw", "flow", "flow_drift", "rich_flow", "sponge", "sponge_drift", "rich_sponge"]
+PLACEBO_DESIGNS = ["flow_drift", "sponge_drift", "rich_flow", "raw"]
+REF = {"raw": "flow"}                      # comparison design for the MDT and SE ratios (else plain flow / sponge)
 FLAGS = {"flow": {}, "flow_drift": {"cq_drift": True}, "rich_flow": {"rich": True}}
 
 
@@ -54,7 +58,7 @@ def load(w, q, sp, cache):
     qd = ud.fetch_daily_q(q, ud.Q0, ud.WQ1, cache)
     qday = ((pd.to_datetime(qd["date"]) - ud.EPOCH).dt.days).to_numpy()
     base = np.column_stack([np.ones(t.size), harmonics(t, 2)])
-    X = {}
+    X = {"raw": base}
     for nm, kw in FLAGS.items():
         F = fw.flow_features(qday, qd["q"].to_numpy(), t.astype(int), taus=(90.0, 1095.0), **kw)
         X[nm] = np.column_stack([base, F["flow"]])
@@ -65,16 +69,18 @@ def load(w, q, sp, cache):
 def trends_one(args):
     w, q, lab, sp, cache, outdir, B = args
     f = outdir / f"trend_{lab}_{sp}.json"
-    if f.exists():
-        return json.loads(f.read_text())
+    row = json.loads(f.read_text()) if f.exists() else {}
+    todo = [nm for nm in DESIGNS if f"p_{nm}" not in (row or {})]
+    if row is None or not todo:
+        return row
     d = load(w, q, sp, cache)
     if d is None:
         f.write_text("null")
         return None
     t, y, X, log10 = d
     tr = trend_column(t)
-    row = dict(site=lab, species=sp, N=int(t.size), log10=log10)
-    for nm in DESIGNS:
+    row.update(site=lab, species=sp, N=int(t.size), log10=log10)
+    for nm in todo:
         r = fw.signal_test(t, y, X[nm], tr, B=B, rng=np.random.default_rng(zlib.crc32(f"{lab}{sp}".encode())))
         row.update({f"slope_{nm}": r.estimate, f"se_{nm}": r.se, f"lo_{nm}": r.ci95[0], f"hi_{nm}": r.ci95[1],
                     f"p_{nm}": r.p_boot, f"mdt_{nm}": r.mdt(0.8), f"beta_{nm}": r.fit_h1.beta})
@@ -85,8 +91,11 @@ def trends_one(args):
 def placebo_one(args):
     w, q, lab, sp, cache, outdir, B = args
     f = outdir / f"placebo_{lab}_{sp}.json"
-    if f.exists():
-        return json.loads(f.read_text())
+    rows = json.loads(f.read_text()) if f.exists() else None
+    done = {r["design"] for r in rows or []}
+    todo = [nm for nm in PLACEBO_DESIGNS if nm not in done]
+    if (rows is not None and not rows) or not todo:      # [] marks a series that does not qualify
+        return rows
     d = load(w, q, sp, cache)
     if d is None:
         f.write_text("[]")
@@ -94,8 +103,8 @@ def placebo_one(args):
     t, y, X, _ = d
     rng = np.random.default_rng(zlib.crc32(f"placebo{lab}{sp}".encode()))      # same placebos as placebo_calibration.py
     pls = [(b, k, pc.placebo(b, t, rng)) for b in pc.PLACEBO_BETAS for k in range(4)]
-    rows = []
-    for nm in PLACEBO_DESIGNS:
+    rows = rows or []
+    for nm in todo:
         X0 = np.column_stack([X[nm], trend_column(t)])
         base = fw.FractalEngine(t, y, X0, pls[0][2][:, None])
         brng = np.random.default_rng(zlib.crc32(f"boot{lab}{sp}{nm}".encode()))
@@ -113,18 +122,18 @@ def score(outdir: Path):
     if len(T):
         T.to_csv(HERE / "trend_designs_rows.csv", index=False)
         lg = T.log10.astype(bool)
-        out.append(f"# Trend tests under six flow designs, {len(T)} series ({int(lg.sum())} log10; MDT80 in % per "
+        out.append(f"# Trend tests under seven flow designs, {len(T)} series ({int(lg.sum())} log10; MDT80 in % per "
                    f"decade for those)")
         out.append(f"{'design':14s} {'p<0.05':>7s} {'median MDT80':>13s} {'MDT vs plain':>13s} {'SE vs plain':>12s} "
                    f"{'median beta':>12s}")
         pct = lambda b: 100 * (10 ** (10 * b) - 1)
         for nm in DESIGNS:
-            ref = "flow" if "flow" in nm else "sponge"
+            ref = REF.get(nm, "flow" if "flow" in nm else "sponge")
             out.append(f"{nm:14s} {int((T[f'p_{nm}'] < 0.05).sum()):4d}/{len(T)} "
                        f"{np.median(pct(T.loc[lg, f'mdt_{nm}'])):12.1f}% "
                        f"{(T.loc[lg, f'mdt_{nm}'] / T.loc[lg, f'mdt_{ref}']).median():13.2f} "
                        f"{(T[f'se_{nm}'] / T[f'se_{ref}']).median():12.2f} {T[f'beta_{nm}'].median():12.2f}")
-        for a, b in [("flow", "flow_drift"), ("rich_flow", "flow_drift"), ("sponge", "sponge_drift"),
+        for a, b in [("raw", "flow_drift"), ("raw", "sponge_drift"), ("flow", "flow_drift"), ("rich_flow", "flow_drift"), ("sponge", "sponge_drift"),
                      ("rich_sponge", "sponge_drift")]:
             sa, sb = T[f"slope_{a}"], T[f"slope_{b}"]
             sig_a, sig_b = T[f"p_{a}"] < 0.05, T[f"p_{b}"] < 0.05
