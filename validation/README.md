@@ -79,6 +79,7 @@ CSV in the directory you give (a few MB).
 | `regional.py` | regional pooling on the 9 Chesapeake rivers | §8 |
 | `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §16 |
 | `specification_range.py` | the trend tests under alternative analysis settings | §17 |
+| `seasonal_variance.py` | how much the noise variance changes with season, and what modelling it could gain | §12 |
 
 ```bash
 python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt

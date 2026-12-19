@@ -1,0 +1,40 @@
+Seasonal noise variance: how large is it in the real records, and how much power could modelling it add?
+
+The trend test assumes the noise has the same variance all year. Part 1 measures the seasonal variance on the real
+records; part 2 computes, exactly, the most a model of it could gain.
+
+Part 1 (real records, usgs_data.load_series). Residuals of the flow- and storage-adjusted design with a trend (OLS),
+and of the season-only design. By calendar quarter (DJF, MAM, JJA, SON):
+  total   residual variance;
+  fast    variance within one quarter of one year (deviations from that quarter's mean);
+  slow    variance between years of a quarter's mean, minus the share of the fast part.
+Ratios are noisiest quarter / quietest quarter (by total variance). "chance" is the median ratio for white noise with
+the same number of samples per quarter.
+
+Part 2 (exact GLS, no simulation). 25 years of irregular monthly samples, season (2 harmonics) as nuisance, linear
+trend. The noise is 1/f^beta plus a nugget whose variance follows one annual cycle with the given max/min ratio
+("fast part seasonal"), or the whole noise is scaled by that cycle ("all seasonal"). The table gives the detectable
+trend when the seasonal variance is modelled exactly (true parameters, generalised least squares) divided by the
+detectable trend when it is ignored (homoscedastic GLS, true variance of that estimator). This is an upper bound:
+a real model would have to estimate the cycle.
+
+## Part 1: 77 real records, noisiest / quietest quarter
+design                     total ratio: median (IQR)   >= 4x   fast ratio: median   slow share of variance
+flow- and storage-adjusted     1.72 (1.51-2.14)        3        1.73            0.10
+season only                    1.86 (1.60-2.43)        4        1.85            0.16
+chance (white noise, same samples per quarter): median 1.26
+
+## Part 2: detectable trend, seasonal variance modelled exactly / ignored (1.00 = no gain)
+model              beta  nugget   ratio    2   ratio    4   ratio   20
+fast part seasonal  0.6    0.25         1.00         1.00         0.99
+fast part seasonal  0.6    0.50         1.00         0.99         0.96
+fast part seasonal  1.0    0.25         1.00         1.00         1.00
+fast part seasonal  1.0    0.50         1.00         1.00         0.99
+fast part seasonal  1.5    0.25         1.00         1.00         0.99
+fast part seasonal  1.5    0.50         1.00         1.00         0.99
+all seasonal        0.6    0.25         0.96         0.87         0.56
+all seasonal        0.6    0.50         0.97         0.88         0.58
+all seasonal        1.0    0.25         0.88         0.67         0.32
+all seasonal        1.0    0.50         0.91         0.73         0.38
+all seasonal        1.5    0.25         0.66         0.39         0.16
+all seasonal        1.5    0.50         0.80         0.53         0.23

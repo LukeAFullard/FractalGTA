@@ -350,6 +350,20 @@ white share unless stated). Rejection rate at 5%:
   a headline trend with the robust option.
 - **Seasonal variance** of up to 4× is harmless; at 20× the test is slightly liberal (7%, Monte Carlo interval
   4–10%).
+
+**Would modelling seasonal variance add power?** (`validation/usgs/seasonal_variance.py`.) Probably not:
+- **It is small in the real records once flow is in the model.** The residual variance of the noisiest calendar
+  quarter is a median 1.7 times that of the quietest (interquartile range 1.5–2.1; white noise alone gives 1.3).
+  Only 3 of 77 records reach 4×; without the flow terms, 4.
+- **It sits in the fast part.** The within-quarter scatter carries the same ratio. The slow, year-to-year part is
+  about a tenth of the residual variance, too little to tell whether it changes with season.
+- **A seasonal fast part is not worth modelling.** If only the fast scatter (the nugget) changes with season, the
+  exact gain from modelling it, with every parameter known, is at most 1% of the detectable trend at a 4× ratio
+  and up to 4% at 20×. Persistent wander, not scatter, limits trend detection.
+- **A large gain needs the slow wander itself to shrink in the quiet season.** If the whole noise changed by a
+  factor of 2, modelling it would cut the detectable trend by 3–12% (β 0.6–1), and by up to 34% at β 1.5. The
+  quiet season would then pin the trend down. The data cannot show whether the slow part behaves this way, and if
+  it does not, such a model would find trends that are not there. It has not been built.
 - **One-sided dips** (dilution, sampling problems) leave the test calibrated and cost no power.
 - The robust option is conservative everywhere except where the default fails (1–2% false positives), and costs
   power: use it as a check, not as the default.
