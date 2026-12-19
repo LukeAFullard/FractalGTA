@@ -77,8 +77,9 @@ Rejection rate at α = 0.05 with no trend (false positives), and for a trend of 
   separate measurement error, which irregular monthly grabs with a nugget are not, and fractional Gaussian noise
   cannot represent β ≥ 1. Run on these records it treats the samples as evenly spaced, as it would be in
   practice.
-- **The interval covers as it should.** It is the inverted test, so on the trend-free records it covers the true
-  value exactly when the test does not reject: 91–97%, and 90% under the misspecified noise.
+- **The interval covers as it should**: 91–97%, and 90% under the misspecified noise. It is the inverted test, so
+  on the trend-free records it misses the true value exactly when p ≤ 0.05 (the rejection rates in the table
+  count p < 0.05, which with B = 199 can differ by a record or two at p = 0.050).
 - **fgta_wq holds its level** at 3.0–8.0% across the model family and the storage-driven rivers. It runs at
   9.3% under the misspecified two-pool noise; the robust noise option (§12) brings that to 5%.
 - **Power is low by nature.** A 1-SD trend over 25 years at β = 1 is found 15–16% of the time. That is the
