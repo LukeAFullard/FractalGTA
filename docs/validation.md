@@ -59,15 +59,15 @@ Rejection rate at α = 0.05 with no trend (false positives), and for a trend of 
 
 | Noise | **fgta_wq** | 95% CI coverage | OLS | Seasonal Kendall | Block bootstrap (WRTDS-style, 200 d) | Hamed–Rao MK | Long-memory MK (Hamed 2008) | GLS with AR(1) errors |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1/f^0.5 | 8.0% | 90% | 16.5% | 14.5% | 14.5% | 18.0% | 11.5% | 12.0% |
+| 1/f^0.5 | 8.0% | 91% | 16.5% | 14.5% | 14.5% | 18.0% | 11.5% | 12.0% |
 | 1/f^1.0 | **3.7%** | 96% | 62.5% | 59.0% | 48.5% | 38.5% | 23.5% | 24.0% |
-| 1/f^1.5 | 6.0% | 92% | 85.5% | 84.5% | 66.5% | 52.0% | 29.5% | 29.0% |
-| heavy-tailed nugget | 3.0% | 96% | 62.5% | 61.0% | 48.0% | 40.0% | 22.5% | 24.5% |
-| storage-dominated | 5.7% | 93% | 74.5% | 59.0% | 60.5% | 32.5% | 17.0% | 19.5% |
+| 1/f^1.5 | 6.0% | 93% | 85.5% | 84.5% | 66.5% | 52.0% | 29.5% | 29.0% |
+| heavy-tailed nugget | 3.0% | 97% | 62.5% | 61.0% | 48.0% | 40.0% | 22.5% | 24.5% |
+| storage-dominated | 5.7% | 94% | 74.5% | 59.0% | 60.5% | 32.5% | 17.0% | 19.5% |
 | storage-moderate | 5.7% | 94% | 60.5% | 46.0% | 43.0% | 28.5% | 11.5% | 18.0% |
-| two-pool OU (misspecified) | 9.3% | 89% | 74.0% | 71.5% | 56.0% | 42.0% | 26.5% | 30.0% |
+| two-pool OU (misspecified) | 9.3% | 90% | 74.0% | 71.5% | 56.0% | 42.0% | 26.5% | 30.0% |
 | *power*: 1 SD trend, 1/f^1.0 | 14.7% | 95% | (78%) | (78%) | (72%) | (66%) | (54%) | (46%) |
-| *power*: 1 SD trend, storage-moderate | 16.0% | 90% | (76%) | (60%) | (66%) | (46%) | (30%) | (44%) |
+| *power*: 1 SD trend, storage-moderate | 16.0% | 92% | (76%) | (60%) | (66%) | (46%) | (30%) | (44%) |
 
 - **The standard tests are not usable on persistent records**: at β = 1 they report a trend in 24–62% of
   trend-free records. Their high "power" in brackets is mostly false positives.
@@ -77,6 +77,8 @@ Rejection rate at α = 0.05 with no trend (false positives), and for a trend of 
   separate measurement error, which irregular monthly grabs with a nugget are not, and fractional Gaussian noise
   cannot represent β ≥ 1. Run on these records it treats the samples as evenly spaced, as it would be in
   practice.
+- **The interval covers as it should.** It is the inverted test, so on the trend-free records it covers the true
+  value exactly when the test does not reject: 91–97%, and 90% under the misspecified noise.
 - **fgta_wq holds its level** at 3.0–8.0% across the model family and the storage-driven rivers. It runs at
   9.3% under the misspecified two-pool noise; the robust noise option (§12) brings that to 5%.
 - **Power is low by nature.** A 1-SD trend over 25 years at β = 1 is found 15–16% of the time. That is the
