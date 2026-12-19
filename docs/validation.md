@@ -110,19 +110,19 @@ the same records (§5 of [methods.md](methods.md)). Sizes are trends in SD of y 
 
 | Scenario | True MDT80 | Record's own MDT80: median [10%, 90%] | Mean predicted power where the true power is 0.2 / 0.5 / 0.8 | False "no change" claims at the margin | Power at 1 SD |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| β 0.5 | 1.05 | 0.92 [0.61, 1.78] | 0.19 / 0.51 / 0.78 | 6.7% | 79% |
-| β 1.0 | 2.85 | 2.79 [2.10, 4.77] | 0.24 / 0.52 / 0.77 | 3.0% | 16% |
-| β 1.5 | 4.90 | 4.99 [3.22, 7.88] | 0.30 / 0.59 / 0.76 | 6.7% | 9% |
+| β 0.5 | 1.05 | 0.92 [0.61, 1.78] | 0.19 / 0.51 / 0.78 | 5.7% | 79% |
+| β 1.0 | 2.85 | 2.79 [2.10, 4.77] | 0.24 / 0.52 / 0.77 | 2.7% | 16% |
+| β 1.5 | 4.90 | 4.99 [3.22, 7.88] | 0.30 / 0.59 / 0.76 | 5.0% | 9% |
 | β 1.0, 10-year record | 3.60 | 3.39 [1.92, 6.09] | 0.32 / 0.56 / 0.77 | 5.3% | 12% |
-| heavy-tailed nugget | 2.90 | 2.80 [2.05, 4.87] | 0.22 / 0.53 / 0.77 | 5.0% | 17% |
-| storage-moderate | 3.35 | 2.93 [2.01, 5.36] | 0.24 / 0.55 / 0.80 | 6.3% | 15% |
-| two-pool OU (misspecified) | 3.20 | 3.30 [2.47, 4.73] | 0.24 / 0.58 / 0.75 | 8.7% | 15% |
+| heavy-tailed nugget | 2.90 | 2.80 [2.05, 4.87] | 0.22 / 0.53 / 0.77 | 3.3% | 17% |
+| storage-moderate | 3.35 | 2.93 [2.01, 5.36] | 0.24 / 0.55 / 0.80 | 6.0% | 15% |
+| two-pool OU (misspecified) | 3.20 | 3.30 [2.47, 4.73] | 0.24 / 0.58 / 0.75 | 6.3% | 15% |
 
 - **The detectable trend is right on average**: the median per-record MDT80 is within 13% of the truth in every
   scenario, the misspecified one included.
 - **One record's MDT is uncertain**: its 10–90% range is roughly ×0.6 to ×1.7 of the truth. Report it rounded.
-- **Equivalence claims are close to calibrated**: 3.0–6.7% false "no change larger than m" claims when the true
-  trend is exactly ±m (nominal 5%); 8.7% under the misspecified noise.
+- **Equivalence claims are close to calibrated**: 2.7–6.0% false "no change larger than m" claims when the true
+  trend is exactly ±m (nominal 5%); 6.3% under the misspecified noise.
 
 **Planning a schedule** (`detectable_trend`; `monitoring_design.py`). For a planned schedule, the calibrated
 detectable decline is computed from 100 simulated records, then tested on 300 new records generated independently of
