@@ -188,7 +188,9 @@ for name, days in (("monthly", monthly), ("weekly", weekly)):
 
 - **Noise without a record:** `NoiseModel(beta=1.0, white_share=0.25, sd_year=0.15)`, with `sd_year` the standard
   deviation of the noise within one year (log10 units for log10 data) and `white_share` the part of its variance that
-  is measurement scatter. Typical values on the USGS records: β 0.7–1.0 and a white share around 0.2.
+  is measurement scatter. On the first halves of the 75 USGS records of 20 years or more (validation §4), β had an
+  interquartile range of 0.65–1.0; the white share was near zero for most records but above 0.5 for about one in ten,
+  so estimate it from a record of the same kind where you can.
 - **Two answers.** `mdt_exact` assumes the noise is known exactly and is instant, but too optimistic: a trend of
   that size is found only 43–70% of the time (validation §4). `calibrate=True` simulates records on the planned
   days and runs the real test on each; `mdt_calibrated` is the trend found with 80% power (78–87% in the check;

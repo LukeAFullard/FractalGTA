@@ -1,7 +1,8 @@
 Monitoring design on real rivers: can the first half of a record predict the detectable trend of the whole record?
 
 For every record spanning at least 20 years (usgs_data.load_series; season-only design, the 'as measured' model):
-  1. the noise is estimated from the first half of the record only (NoiseModel.from_record);
+  1. the noise is estimated from the first half of the record only, at the REML optimum of the trend test's fit
+     (NoiseModel.from_fit);
   2. fgta_wq.plan.detectable_trend predicts, on the whole record's actual sample days, the detectable trend (80%
      power, alpha 0.05) as the test would report it: median and spread over 50 simulated records;
   3. the whole record is tested (signal_test, B = 199) and its reported detectable trend compared with the prediction.
@@ -9,9 +10,9 @@ If the noise model and its estimate from half a record hold, the whole record's 
 25-75% range for about half the records and inside the 10-90% range for about 80%.
 
 75 records; first half: median 284 samples, whole record 655
-whole record's detectable trend / predicted (median over simulated records): median 0.85, IQR 0.70-1.00, rank correlation 0.90
-inside the predicted 25-75% range: 40% (target 50%); inside the 10-90% range: 67% (target 80%)
-noise-known value / predicted: median 0.85
-beta, whole record minus first half: median -0.05, IQR -0.09 to +0.02
-  beta of first half < 0.8   (38): ratio median 0.91; inside 25-75%: 50%, 10-90%: 76%
-  beta of first half >= 0.8  (37): ratio median 0.78; inside 25-75%: 30%, 10-90%: 57%
+whole record's detectable trend / predicted (median over simulated records): median 0.85, IQR 0.70-0.99, rank correlation 0.82
+inside the predicted 25-75% range: 36% (target 50%); inside the 10-90% range: 57% (target 80%)
+noise-known value / predicted: median 0.83
+beta, whole record minus first half: median -0.02, IQR -0.07 to +0.07
+  beta of first half < 0.8   (38): ratio median 0.91; inside 25-75%: 39%, 10-90%: 71%
+  beta of first half >= 0.8  (37): ratio median 0.74; inside 25-75%: 32%, 10-90%: 43%
