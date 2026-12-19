@@ -122,8 +122,8 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   numbers mainly check the implementation; the real-river numbers above are the test of the model.
 - **What it says it could detect, it could.** The detectable trend each record reports for itself is within
   13% of the true value on average. Known trends added to the 68 real log-scale records are found as often as
-  each record predicted (76% found against 79% predicted, flow- and storage-adjusted), never in the wrong
-  direction, and their flow-normalised size is recovered to within ±3% for half the records.
+  each record predicted (76% found against 80% predicted, flow- and storage-adjusted), never against the
+  record's net trend, and their flow-normalised size is recovered to within ±4% for half the records.
 - **Also on rivers it has never seen.** Frozen, and tested on 25 further US sites chosen, with pass criteria,
   before their data were downloaded: an unrelated signal comes out "significant" 3.7–4.2% of the time (125
   records from 22 rivers); injected changes are found as often as predicted, never in the wrong direction, with

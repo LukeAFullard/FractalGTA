@@ -488,34 +488,36 @@ record predicted for itself from its unchanged version:
 
 | Model | Predicted power | Decline found | Rise found | Mean | Uncensored: predicted / found | With non-detects: predicted / found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| as measured | 63% | 69% | 53% | 61% | 73% / 80% | 57% / 50% |
-| flow-adjusted | 66% | 66% | 56% | 61% | 68% / 64% | 65% / 59% |
-| flow- and storage-adjusted | 79% | 84% | 69% | 76% | 82% / 84% | 77% / 72% |
+| as measured | 63% | 69% | 54% | 62% | 73% / 78% | 57% / 52% |
+| flow-adjusted | 65% | 69% | 54% | 62% | 66% / 64% | 64% / 60% |
+| flow- and storage-adjusted | 80% | 87% | 65% | 76% | 82% / 80% | 78% / 73% |
 
 - **The trend estimate moves by the injected change.** In the 25 uncensored records it moves by exactly −30% or
   +43% per decade, with β unchanged (to 10⁻¹⁴): the trend is a coefficient of the model, so this follows from
   the method's construction. In the 43 records with non-detects the median shift is −29.8% (5–95%: −39 to −24) and
   +42.5% (+32 to +48). Part of a rise is hidden where values stay "< limit".
-- **What a record says it could detect, it detects.** Detection matches the predicted power within 2–5 points
+- **What a record says it could detect, it detects.** Detection matches the predicted power within 1–4 points
   on average. The records carry real trends of their own, mostly declines, which add to the injected one, so
-  declines are found more often than rises. Records with non-detects find 5–7 points fewer than predicted.
-- **No wrong answers.** No change was detected in the wrong direction (408 tests). "No change larger than ±25%"
-  was stated 8 times. In each case the record's own trend cancels most of the injected one, so its net
+  declines are found more often than rises. Records with non-detects find 4–5 points fewer than predicted.
+- **No wrong answers.** No detection contradicts the record's net trend (baseline estimate plus the injected
+  change; 408 tests). Two flow- and storage-adjusted runs report a decrease after a rise was injected (James and
+  Potomac SRP). Both records already fall by 45–52% per decade, more than the injected rise, so their net trend
+  is still a decline and a decrease is the right answer. "No change larger than ±25%" was stated 8 times. In each case the record's own trend cancels most of the injected one, so its net
   trend (baseline estimate plus the injected change) is inside ±25%, and the statement is right.
 - **Flow-normalised change is accurate.** First water year to last, the injected change is −64% (rise +181%). The
-  estimated change moves by −64% (+172%), with a median error of 0.0 and an interquartile range within ±3%, for both
-  concentration and flux.
+  estimated change moves by −64% (+171 to +172%), with a median error of 0.0 and an interquartile range within ±4%,
+  for both concentration and flux.
 
 **Step.**
 
-- **The scan finds 41% of the −40% steps** (48% of uncensored records, 37% of those with non-detects; 6% of
-  unchanged records). Dates of the steps found are accurate: median error 0.08 years, within a year in 82%. The
-  90% date interval covers the true date in 82–84% (simulation: 91–95%).
-- **Read the size interval as rough.** Steps found are larger than the truth (median −46% against −40%): a small
-  step is found only when noise makes it look bigger. The 90% size interval covers the true size in 74% of
-  records (64% of the steps found; simulation: 83–93%). Part of the shortfall is the records' own trends, which a
+- **The scan finds 44% of the −40% steps** (60% of uncensored records, 35% of those with non-detects; 6% of
+  unchanged records). Dates of the steps found are accurate: median error 0.09 years, within a year in 80%. The
+  90% date interval covers the true date in 87–88% (simulation: 91–95%).
+- **Read the size interval as rough.** Steps found are larger than the truth (median −47% against −40%): a small
+  step is found only when noise makes it look bigger. The 90% size interval covers the true size in 71% of
+  records (63% of the steps found; simulation: 83–93%). Part of the shortfall is the records' own trends, which a
   scan for a step without a trend reads into the step.
-- **The trend tests report a step as a trend** (40–56% detected a decrease, against 10–15% unchanged; the slope moves
+- **The trend tests report a step as a trend** (40–59% detected a decrease, against 10–13% unchanged; the slope moves
   by about −20% per decade). β barely moves (+0.03 to +0.08): a step is not mistaken for persistence.
 - **Flow-normalised change overstates a step.** Its smooth part is a straight line (plus the C–Q drift), and a
   straight line through a step overshoots at the ends: −47% against the true −40% first to last water year. Use
@@ -524,9 +526,9 @@ record predicted for itself from its unchanged version:
 **Effluent-like cut.**
 
 - **Flow normalisation gets it right.** True first-to-last change −22% in concentration and −12% in flux (the cut
-  acts at low flows, where little load moves); estimated −24% and −10%.
+  acts at low flows, where little load moves); estimated −23% and −10%.
 - **The trend tests find it less often** than a gradual 30% per decade change: 41% of records with the flow- and
-  storage-adjusted model (15% unchanged), 22–25% with the other two. The cut is smaller (it moves the trend
+  storage-adjusted model (13% unchanged), 19–25% with the other two. The cut is smaller (it moves the trend
   estimate by about −10% per decade) and confined to 2005–2010. When the date of an upgrade is known, the
   known-date tests of §6, including the change in the concentration–flow relation, are the sharper tool. This
   study did not test them.

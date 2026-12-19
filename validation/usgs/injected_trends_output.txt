@@ -29,36 +29,39 @@ Trend estimate moved by (injected run minus baseline), in % per decade of the in
 
 Detection (category 'decrease' for down, 'increase' for up) against the power each baseline record predicted for itself at 30% per decade:
 model    predicted   down     up   mean   uncens. pred / obs   non-det. pred / obs
-raw            63%    69%    53%    61%        73% /  80%             57% /  50%
-flow           66%    66%    56%    61%        68% /  64%             65% /  59%
-sponge         79%    84%    69%    76%        82% /  84%             77% /  72%
-Wrong-direction detections: raw 0, flow 0, sponge 0 (of 136 runs)
+raw            63%    69%    54%    62%        73% /  78%             57% /  52%
+flow           65%    69%    54%    62%        66% /  64%             64% /  60%
+sponge         80%    87%    65%    76%        82% /  80%             78% /  73%
+Detections opposite to the injected direction, and of those, the ones opposite to the record's net trend (baseline estimate + injected change), which would be wrong answers:
+  raw      0 of 136; against the net trend 0
+  flow     0 of 136; against the net trend 0
+  sponge   2 of 136; against the net trend 0
 The records carry their own real trends (mostly declines), which add to the injected one: `down` is detected more often than `up`, and their mean is the fair comparison with the predicted power.
 'No change larger than +-25%' claimed although +-30% was injected, and of those, the claims where the record's net trend (baseline estimate + injected change) is itself outside +-25%:
   raw      claimed 2 of 136; net trend outside the margin in 0
-  flow     claimed 1 of 136; net trend outside the margin in 0
-  sponge   claimed 5 of 136; net trend outside the margin in 0
+  flow     claimed 2 of 136; net trend outside the margin in 0
+  sponge   claimed 4 of 136; net trend outside the margin in 0
 
 ## Flow-normalised change, first to last water year: estimate moved by (injected minus baseline) against the truth, log10 units x 100 (so -15.5 = -30%)
-  down     conc (68): truth median  -44.9; estimate median  -44.7; error median  +0.0, IQR  -0.2 to  +0.6; rank correlation with truth 0.75
-  down     flux (68): truth median  -44.9; estimate median  -44.9; error median  +0.0, IQR  -0.2 to  +0.7; rank correlation with truth 0.79
-  up       conc (68): truth median  +44.9; estimate median  +43.4; error median  -0.0, IQR  -1.1 to  +0.0; rank correlation with truth 0.73
-  up       flux (68): truth median  +44.9; estimate median  +43.8; error median  -0.0, IQR  -1.1 to  +0.0; rank correlation with truth 0.79
-  step     conc (68): truth median  -22.2; estimate median  -27.5; error median  -5.3, IQR  -8.0 to  -3.6; truth the same in every record
-  step     flux (68): truth median  -22.2; estimate median  -27.2; error median  -5.0, IQR  -6.6 to  -3.2; truth the same in every record
-  lowflow  conc (68): truth median  -11.0; estimate median  -12.0; error median  -1.2, IQR  -3.5 to  +0.6; rank correlation with truth 0.68
-  lowflow  flux (68): truth median   -5.4; estimate median   -4.5; error median  +0.7, IQR  -1.1 to  +2.4; rank correlation with truth 0.57
+  down     conc (68): truth median  -44.9; estimate median  -44.6; error median  +0.0, IQR  -0.7 to  +0.5; rank correlation with truth 0.75
+  down     flux (68): truth median  -44.9; estimate median  -44.9; error median  +0.0, IQR  -0.0 to  +0.8; rank correlation with truth 0.81
+  up       conc (68): truth median  +44.9; estimate median  +43.3; error median  -0.0, IQR  -1.5 to  +0.0; rank correlation with truth 0.71
+  up       flux (68): truth median  +44.9; estimate median  +43.4; error median  -0.0, IQR  -1.1 to  +0.0; rank correlation with truth 0.80
+  step     conc (68): truth median  -22.2; estimate median  -27.8; error median  -5.6, IQR  -7.7 to  -4.1; truth the same in every record
+  step     flux (68): truth median  -22.2; estimate median  -27.7; error median  -5.5, IQR  -7.1 to  -3.4; truth the same in every record
+  lowflow  conc (68): truth median  -11.0; estimate median  -11.6; error median  -1.7, IQR  -3.6 to  +1.1; rank correlation with truth 0.71
+  lowflow  flux (68): truth median   -5.4; estimate median   -4.4; error median  +0.9, IQR  -1.1 to  +2.6; rank correlation with truth 0.62
 
 ## Abrupt -40% drop at 60% of the record (date not given)
-step scan p < 0.05: 41% of records (baseline 6%); uncensored 48%, with non-detects 37%
-  detected steps: |date error| median 0.08 yr, within 1 yr in 82%; 90% date interval covers the true date in 82%; size median -46% (truth -40%), 90% size interval covers it in 64%
-  all records: date within 1 yr in 56%; date interval covers in 84%; size interval covers in 74% (undetected 80%)
+step scan p < 0.05: 44% of records (baseline 6%); uncensored 60%, with non-detects 35%
+  detected steps: |date error| median 0.09 yr, within 1 yr in 80%; 90% date interval covers the true date in 87%; size median -47% (truth -40%), 90% size interval covers it in 63%
+  all records: date within 1 yr in 56%; date interval covers in 88%; size interval covers in 71% (undetected 76%)
 Trend tests on the same records (detected decrease; baseline in brackets) and beta (median change):
-  raw       49% (10%); estimate moved median -20.4% per decade; beta +0.03
+  raw       47% (12%); estimate moved median -20.4% per decade; beta +0.03
   flow      40% (10%); estimate moved median -19.6% per decade; beta +0.07
-  sponge    56% (15%); estimate moved median -20.3% per decade; beta +0.08
+  sponge    59% (13%); estimate moved median -20.3% per decade; beta +0.08
 
 ## Effluent-like cut at low flows, ramped in 2005-2010
-  raw      detected decrease  25% (baseline 10%), increase 0%; estimate moved median -9.9% per decade
-  flow     detected decrease  22% (baseline 10%), increase 0%; estimate moved median -9.3% per decade
-  sponge   detected decrease  41% (baseline 15%), increase 0%; estimate moved median -9.6% per decade
+  raw      detected decrease  25% (baseline 12%), increase 0%; estimate moved median -9.9% per decade
+  flow     detected decrease  19% (baseline 10%), increase 0%; estimate moved median -9.3% per decade
+  sponge   detected decrease  41% (baseline 13%), increase 0%; estimate moved median -9.6% per decade

@@ -232,9 +232,13 @@ def score(outdir):
         ob = lambda m: 0.5 * ((xd[m][f"{k}_cat"] == "decrease").mean() + (xu[m][f"{k}_cat"] == "increase").mean())
         print(f"{k:8s} {pr.mean():9.0%} {od:6.0%} {ou:6.0%} {0.5 * (od + ou):6.0%}   "
               f"{pr[u].mean():8.0%} / {ob(u):4.0%}        {pr[c].mean():8.0%} / {ob(c):4.0%}")
-    print("Wrong-direction detections: " + ", ".join(
-        f"{k} {int((xd[f'{k}_cat'] == 'increase').sum() + (xu[f'{k}_cat'] == 'decrease').sum())}" for k in MODELS)
-        + f" (of {2 * n_rec} runs)")
+    print("Detections opposite to the injected direction, and of those, the ones opposite to the record's net trend"
+          " (baseline estimate + injected change), which would be wrong answers:")
+    for k in MODELS:
+        wd, wu = xd[f"{k}_cat"] == "increase", xu[f"{k}_cat"] == "decrease"
+        net_d, net_u = xd[f"{k}_est_0"] + THETA, xu[f"{k}_est_0"] - THETA
+        wrong = int((wd & (net_d < 0)).sum() + (wu & (net_u > 0)).sum())
+        print(f"  {k:8s} {int(wd.sum() + wu.sum())} of {2 * n_rec}; against the net trend {wrong}")
     print("The records carry their own real trends (mostly declines), which add to the injected one: `down` is"
           " detected more often than `up`, and their mean is the fair comparison with the predicted power.")
     margin = np.log10(1.25) / 10
