@@ -379,6 +379,23 @@ def test_site_report_runs_end_to_end(tmp_path):
                        memory=False, rng=2)
     assert set(rep2.trends) == {"raw"} and rep2.censoring_aware and rep2.fn is None
     assert np.isfinite(rep2.row()["raw_trend"])
+    # wording of the confidence in direction: improving / degrading when the better direction is given
+    rep2.better = "decrease"
+    r2 = rep2.trends["raw"]
+    word = "improving" if r2.p_increase < 0.5 else "degrading"
+    assert f"{word} (C = {r2.p_direction:.2f})" in rep2.summary()
+    assert np.isclose(rep2.row()["raw_p_improving"], 1 - r2.p_increase)
+
+
+def test_confidence_scales():
+    from fgta_wq import confidence_category as cc
+    # LWP-TRENDS / Snelder et al. (2022): right-closed classes
+    assert [cc(v) for v in (0.5, 0.67, 0.671, 0.90, 0.901, 0.95, 0.951, 1.0)] == [
+        "As likely as not", "As likely as not", "Likely", "Likely", "Very likely", "Very likely", "Highly likely",
+        "Highly likely"]
+    # IPCC (Mastrandrea et al. 2010): inclusive
+    assert [cc(v, "ipcc") for v in (0.65, 0.66, 0.90, 0.99)] == [
+        "About as likely as not", "Likely", "Very likely", "Virtually certain"]
 
 
 def test_detectable_trend_white_noise_matches_ols():

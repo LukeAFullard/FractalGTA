@@ -196,8 +196,12 @@ class PooledEstimate:
     tau: float = 0.0
 
     @property
+    def p_direction(self):
+        return max(self.p_increase, 1.0 - self.p_increase)
+
+    @property
     def category(self):
-        return confidence_category(max(self.p_increase, 1.0 - self.p_increase))
+        return confidence_category(self.p_direction)
 
 
 @dataclass

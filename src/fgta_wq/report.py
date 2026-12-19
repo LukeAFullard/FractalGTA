@@ -39,7 +39,7 @@ from .engine import FitResult, FractalEngine
 from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope, flow_memory, load_apportionment,
                      ttd_profile, washout_envelope)
 from .scan import StepScan, step_scan
-from .trend import SignalTest, pct_per_decade, signal_test
+from .trend import CONFIDENCE_SCALES, SignalTest, confidence_category, pct_per_decade, signal_test
 
 MODEL_LABEL = {"raw": "as measured", "flow": "flow-adjusted", "sponge": "flow- and storage-adjusted"}
 
@@ -102,6 +102,8 @@ class SiteReport:
     washout: dict = field(default_factory=dict)        # "flow", "trend", "two_speed" -> WashoutEnvelope
     sources: LoadApportionment | None = None
     errors: dict = field(default_factory=dict)         # part -> message, for parts that failed
+    confidence_scale: str = "lwp"                      # wording of the confidence in direction (CONFIDENCE_SCALES)
+    better: str | None = None                          # "increase" / "decrease": which direction is an improvement
     _plot: dict = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------ helpers
@@ -123,6 +125,20 @@ class SiteReport:
         if self.margin is not None and r.equivalence(self.margin, self.alpha):
             return "no change > margin"
         return "inconclusive"
+
+    def direction(self, r):
+        """Direction of a trend result in words: 'increasing' / 'decreasing', or 'improving' / 'degrading' when
+        `better` is set."""
+        up = r.p_increase >= 0.5
+        if self.better is None:
+            return "increasing" if up else "decreasing"
+        return "improving" if up == (self.better == "increase") else "degrading"
+
+    def confidence_text(self, r):
+        """e.g. 'very likely decreasing (C = 0.98)': the confidence C that the true trend has the estimated direction,
+        and its wording on the report's scale."""
+        word = confidence_category(r.p_direction, self.confidence_scale)
+        return f"{word.lower()} {self.direction(r)} (C = {r.p_direction:.2f})"
 
     def _borderline(self, r):
         """Flag a p-value within two Monte Carlo standard errors of alpha: with B replicates its MC SE near alpha is
@@ -154,7 +170,7 @@ class SiteReport:
         for k, r in self.trends.items():
             L.append(f"- {MODEL_LABEL[k]}: " + r.statement(margin=m, alpha=self.alpha, scale=self.scale,
                                                            units=self.trend_units)
-                     + f" [p = {r.p_boot:.3f}, {r.category.lower()} {'increasing' if r.p_increase >= 0.5 else 'decreasing'}]"
+                     + f" [p = {r.p_boot:.3f}; {self.confidence_text(r)}]"
                      + self._borderline(r))
         if self.fn is not None:
             F, P = self.fn, self.fn_probs
@@ -205,9 +221,13 @@ class SiteReport:
             lo, hi = t.ci95
             r.update({f"{k}_trend": self.scale(t.estimate), f"{k}_lo": self.scale(lo), f"{k}_hi": self.scale(hi),
                       f"{k}_p": t.p_boot, f"{k}_pdir": t.p_direction,
+                      f"{k}_p_decrease": 1.0 - t.p_increase,
                       f"{k}_direction": "increasing" if t.p_increase >= 0.5 else "decreasing",
-                      f"{k}_confidence": t.category, f"{k}_category": self.category(k),
+                      f"{k}_confidence": confidence_category(t.p_direction, self.confidence_scale),
+                      f"{k}_category": self.category(k),
                       f"{k}_mdt80": self.scale(t.mdt(0.8, self.alpha)), f"{k}_beta": t.fit_h1.beta})
+            if self.better is not None:
+                r[f"{k}_p_improving"] = t.p_increase if self.better == "increase" else 1.0 - t.p_increase
         if self.fn is not None:
             P = self.fn_probs
             i5, i50, i95 = P.index(0.05), P.index(0.5), P.index(0.95)
@@ -251,7 +271,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                 B_bands: int = 200, steps: bool = True, flow_normalised: bool | None = None, memory: bool = True,
                 washout: bool = True,
                 sources: bool = False, load_factor: float = 1.0, flux_units: str = "flux", rng=None,
-                parts_fail_soft: bool = True) -> SiteReport:
+                parts_fail_soft: bool = True, confidence_scale: str = "lwp",
+                better: str | None = None) -> SiteReport:
     """Run the standard analysis on one record.
 
     t_days : integer sample days (days since `epoch`).  y : log10 concentration (log10=True) or natural units (DO).
@@ -271,7 +292,15 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     sources : also fit the flow-independent share (load apportionment; nutrients).
     load_factor, flux_units : concentration x discharge -> flux units (e.g. 2.446576 for mg/L x cfs -> kg/day).
     parts_fail_soft : a part that fails is recorded in .errors instead of stopping the report.
+    confidence_scale : wording of the confidence in the direction of each trend: "lwp" (default; Snelder et al.
+        2022 and LWP-TRENDS: highly likely > 0.95, very likely > 0.90, likely > 0.67) or "ipcc" (Mastrandrea et al.
+        2010). better : "increase" or "decrease" if one direction is an improvement (e.g. "decrease" for nutrients,
+        "increase" for clarity or dissolved oxygen); the report then says improving / degrading.
     """
+    if confidence_scale not in CONFIDENCE_SCALES:
+        raise ValueError(f"confidence_scale must be one of {sorted(CONFIDENCE_SCALES)}")
+    if better not in (None, "increase", "decrease"):
+        raise ValueError("better must be None, 'increase' or 'decrease'")
     # one independent random stream per part, named, so that no part's numbers depend on which other parts ran or
     # on how many random numbers they used
     seed0 = int(np.random.default_rng(rng).integers(2 ** 63))
@@ -334,7 +363,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     rep = SiteReport(name=name, what=what, units=units, log10=log10, epoch=epoch, n=n, first_day=int(t.min()),
                      last_day=int(t.max()), cens_frac=float(cens.mean()), storm_frac=float(st.mean()), alpha=alpha,
                      margin=margin, beta=beta, trends=trends, censoring_aware=aware, beta_routine=beta_routine,
-                     errors=errors)
+                     errors=errors, confidence_scale=confidence_scale, better=better)
     # for display: concentration with season (and same-day flow) removed, keeping level and trend (OLS)
     Xa = designs["flow" if has_flow else "raw"]
     b_ = np.linalg.lstsq(np.column_stack([Xa, tr]), yi, rcond=None)[0]

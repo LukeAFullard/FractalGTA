@@ -113,11 +113,17 @@ design X0.
    the shift property holds only approximately, because the reporting limits do not move with a trend; the
    censored test uses the same construction, so it too agrees with its p-value, and validation §5 checks its
    coverage.
-4. **Direction.** P(increase) is the one-sided bootstrap probability; the reported confidence in direction is
-   max(P(increase), 1 − P(increase)), mapped to the likelihood words of the IPCC calibrated language (Mastrandrea
-   et al. 2010), as used in New Zealand's LAWA trend reporting: virtually certain ≥ 0.99, very likely ≥ 0.90,
-   likely ≥ 0.67. This is a frequentist bootstrap confidence, not a posterior probability; the WRTDS bootstrap
-   (Hirsch, Archfield and De Cicco 2015) reports trend direction the same way.
+4. **Direction.** P(increase) is 1 minus the one-sided bootstrap p-value, and the confidence in direction is
+   C = max(P(increase), 1 − P(increase)), between 0.5 and 1. With a symmetric null distribution C = 1 − p/2, the
+   measure of Choquette et al. (2019) and Snelder, Fraser and Whitehead (2022); numerically it is the
+   "probability of direction" of a flat-prior posterior. Here it is a frequentist bootstrap confidence; the WRTDS
+   bootstrap (Hirsch, Archfield and De Cicco 2015) reports direction the same way. By default C is worded on the
+   scale of Snelder et al. (2022, Table 2) and the LWP-TRENDS functions, used in New Zealand water-quality trend
+   reporting: *highly likely* C > 0.95, *very likely* C > 0.90, *likely* C > 0.67, *as likely as not* otherwise
+   (classes closed on the right, so C = 0.95 is "very likely"). `confidence_scale="ipcc"` gives the IPCC
+   calibrated language instead (Mastrandrea et al. 2010: virtually certain ≥ 0.99, very likely ≥ 0.90, likely
+   ≥ 0.66). With `better` set, the direction is reported as improving or degrading. C comes from the same
+   calibrated null replicates as p, so it carries the record's persistence (validation §13).
 
 Because the null replicates have this record's own sample days, design and fitted persistence, the p-value is
 calibrated for this record, not for an idealised regular series. A plug-in p-value (t against a t distribution) is
@@ -297,6 +303,12 @@ The ingredients are standard: generalised least squares with a power-law covaria
 1971) and the parametric bootstrap. The contribution is their combination for irregular grab-sample records with
 flow covariates, and the evidence that the result is calibrated on real rivers (validation §13 and §18).
 
+**Confidence in direction.** Snelder, Fraser and Whitehead (2022) report C = 1 − p/2 from the (Seasonal)
+Mann–Kendall test in place of a significant / not significant verdict, and aggregate it over sites with a
+correction for correlation between sites. The site-level C inherits the Mann–Kendall variance, which assumes
+independent samples, so in persistent records it is too high in the same way as the p-value. `fgta_wq` reports the
+same quantity on the same scale, computed from its calibrated null (§4 item 4).
+
 **Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry
 persistence at decade scales. WRTDS-K (Zhang and Hirsch 2019) adds an AR(1) residual model. GAM-based trend models
@@ -338,6 +350,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
 - Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.
   *Biometrika* 58, 545–554.
+- Snelder, T. H., Fraser, C. and Whitehead, A. L. (2022). Continuous measures of confidence in direction of
+  environmental trends at site and other spatial scales. *Environmental Challenges* 9, 100601.
 - Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
   stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
 - Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by

@@ -28,13 +28,13 @@ false trends several times too often.
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
 - as measured: inconclusive: changes from -58 to +6.0 % per decade are consistent with the data; detectable with
-  80% power: -47 / +90 % per decade [p = 0.078, very likely decreasing]
+  80% power: -47 / +90 % per decade [p = 0.078; highly likely decreasing (C = 0.96)]
 - flow-adjusted: change detected: -32 % per decade (95% CI -52 to -2.6); detectable with 80% power: -45 / +80 %
-  per decade [p = 0.040, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat
-  it as marginal, or rerun with a larger B.
+  per decade [p = 0.040; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC
+  SE 0.010): treat it as marginal, or rerun with a larger B.
 - flow- and storage-adjusted: inconclusive: changes from -55 to +3.2 % per decade are consistent with the data;
-  detectable with 80% power: -46 / +87 % per decade [p = 0.058, very likely decreasing] Within Monte Carlo error
-  of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+  detectable with 80% power: -46 / +87 % per decade [p = 0.058; highly likely decreasing (C = 0.97)] Within
+  Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -68% [-85, -33]; P(decrease) = 0.99
@@ -136,10 +136,19 @@ worth about as much as doubling the record length. For nitrate, ammonium and dis
 - **p**: the calibrated p-value: the share of simulated trend-free records, with this record's sampling dates and
   persistence, that show a trend at least this large. At α = 0.05 a trend-free record should be called "detected"
   5% of the time; in the real-river checks the rate was 3.7–5.1% (validation §13 and §18).
-- **Likelihood words** ("very likely decreasing") translate the bootstrap confidence that the trend has the
-  reported sign (a frequentist confidence, as in the WRTDS bootstrap, not a Bayesian probability):
-  *virtually certain* ≥ 0.99, *very likely* ≥ 0.90, *likely* ≥ 0.67, *as likely as not* below that. These words
-  are about the direction only, not about whether the change matters.
+- **Confidence in direction** ("highly likely decreasing (C = 0.97)"): C is the confidence that the true trend
+  has the estimated sign, from 0.5 (either direction equally likely) to 1. It is a frequentist bootstrap
+  confidence, as in the WRTDS bootstrap, computed from the same persistence-aware simulations as p. The words
+  follow the scale used in New Zealand trend reporting (Snelder et al. 2022; LWP-TRENDS): *highly likely*
+  C > 0.95, *very likely* > 0.90, *likely* > 0.67, *as likely as not* otherwise. `confidence_scale="ipcc"` gives
+  the IPCC words instead, and `better="decrease"` (nutrients, sediment) or `better="increase"` (clarity,
+  dissolved oxygen) turns increasing / decreasing into improving / degrading. C is about the direction only, not
+  about whether the change matters: a long record can give a high C for a negligible trend, which is what the
+  margin and the "no change" verdict are for.
+- **C and p tell the same story at different thresholds.** C is about 1 − p/2, so a trend detected at α = 0.05
+  has C ≥ 0.975, and "highly likely" (C > 0.95) corresponds to p < 0.10. A trend can therefore be "inconclusive"
+  at α = 0.05 and "highly likely decreasing" at once, as the as-measured Patuxent result above is (p = 0.078,
+  C = 0.96). Both statements are right: the direction is fairly clear; the evidence does not reach the 0.05 line.
 - **Detectable with 80% power** (the minimum detectable trend, MDT): the smallest trend in each direction that this
   record would detect four times out of five. It is computed from the record itself and is right on average; read it
   as an order of magnitude ("about ±40% per decade"), not to two digits.
@@ -297,7 +306,7 @@ input, no `sources=True`) say so.
 | :--- | :--- |
 | `site`, `what`, `N`, `start`, `end`, `years`, `cens_frac`, `storm_frac` | the record |
 | `beta`, `beta_lo`, `beta_hi`, `nugget_frac`, `beta_routine` | persistence |
-| `{raw,flow,sponge}_trend`, `_lo`, `_hi`, `_p`, `_pdir`, `_direction`, `_confidence` | each trend model (`raw` = as measured, `flow` = flow-adjusted, `sponge` = flow- and storage-adjusted), in `trend_units` |
+| `{raw,flow,sponge}_trend`, `_lo`, `_hi`, `_p`, `_pdir` (C), `_p_decrease`, `_direction`, `_confidence` (C in words), `_p_improving` (with `better`) | each trend model (`raw` = as measured, `flow` = flow-adjusted, `sponge` = flow- and storage-adjusted), in `trend_units` |
 | `{raw,flow,sponge}_category`, `_mdt80`, `margin` | the verdict, the minimum detectable trend and the margin |
 | `fn_{conc,flux}_change`, `_lo90`, `_hi90`, `_pdecrease` | flow-normalised change, first to last water year |
 | `step_p`, `step_day`, `step_size`; `beyond_trend_p`, ... | the step scan |

@@ -441,6 +441,23 @@ red placebo would not be caught here.
 | OLS + 200-day block bootstrap (WRTDS-style) | 11.0% (9.0–13.2) | 7.1% | 9.7% | 16.2% |
 | OLS | 17.2% (14.2–20.5) | 7.5% | 14.9% | 29.2% |
 
+**Confidence in direction** on the same placebo tests. C is about 1 − p/2, so the share of placebo results above
+each word's threshold is the share with p below 2 × (1 − threshold); with no real effect it should be 66%, 20% and
+10%:
+
+| Test | Likely or higher (C > 0.67) | Very likely or higher (C > 0.90) | Highly likely (C > 0.95) | Highly likely, b = 1.5 placebos |
+| :--- | :---: | :---: | :---: | :---: |
+| expected | 66% | 20% | 10% | 10% |
+| **fgta_wq** | **66.5%** | **18.8%** | **9.6%** | **8.1%** |
+| GLS with AR(1) errors | 70.7% | 22.9% | 14.1% | 15.3% |
+| OLS + 200-day block bootstrap (WRTDS-style) | 72.2% | 28.9% | 18.1% | 23.7% |
+| OLS | 75.2% | 34.8% | 23.8% | 34.7% |
+
+The words therefore mean what they say on these rivers. A confidence computed from a test that ignores
+persistence calls an unrelated trend-like signal "highly likely" up to 3.5 times too often. (C is computed here
+as 1 − p/2 from the stored two-sided p-values; the report's C uses the one-sided count, which differs only by
+Monte Carlo noise.)
+
 `trend_designs.py` (the `site_report` designs, with the C–Q drift term):
 
 | Design | False positives | b = 0.5 / 1.0 / 1.5 | p-value quantiles 5 / 10 / 25 / 50% |

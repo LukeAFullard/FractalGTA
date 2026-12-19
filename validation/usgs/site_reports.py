@@ -198,11 +198,17 @@ def report(rows):
 
 
 def redraw(dpi=110):
-    """Redraw every figure and summary from the saved reports (no re-analysis): python site_reports.py redraw"""
+    """Redraw every figure, summary and table row from the saved reports (no re-analysis):
+    python site_reports.py redraw"""
     for f in sorted(OUT.glob("*.pkl")):
         rep = pickle.loads(f.read_bytes())
         rep.figure(f.with_suffix(".png"), dpi=dpi)
         f.with_suffix(".md").write_text(rep.summary() + "\n")
+        fj = f.with_suffix(".json")
+        old = json.loads(fj.read_text()) if fj.exists() else {}
+        row = rep.row()
+        row["seconds"] = old.get("seconds")
+        fj.write_text(json.dumps(row))
 
 
 if __name__ == "__main__":

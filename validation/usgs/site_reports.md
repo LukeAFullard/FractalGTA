@@ -6,9 +6,9 @@ Persistence: beta = 1.33 (95% CI 0.90 to 1.76), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.17
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.6 [p = 0.432, likely increasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +1.4 [p = 0.872, as likely as not increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.2 [p = 0.532, likely increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.6 [p = 0.432; likely increasing (C = 0.78)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +1.4 [p = 0.872; as likely as not increasing (C = 0.58)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.2 [p = 0.532; likely increasing (C = 0.70)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +16% [-15, +47]; P(decrease) = 0.20
@@ -32,9 +32,9 @@ Persistence: beta = 0.52 (95% CI 0.29 to 0.70), moderately persistent.
   routine grabs only: beta = 0.08
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.79 [p = 0.886, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -2.4 [p = 0.578, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.8 [p = 0.234, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.79 [p = 0.886; as likely as not decreasing (C = 0.56)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -2.4 [p = 0.578; likely decreasing (C = 0.70)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.8 [p = 0.234; likely decreasing (C = 0.87)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -20% [-46, +17]; P(decrease) = 0.83
@@ -58,9 +58,9 @@ Persistence: beta = 0.89 (95% CI 0.65 to 1.37), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.63
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: +34 % per decade (95% CI +16 to +55); detectable with 80% power: -21 / +26 % per decade [p = 0.004, virtually certain increasing]
-- flow-adjusted: change detected: +34 % per decade (95% CI +14 to +57); detectable with 80% power: -22 / +28 % per decade [p = 0.002, virtually certain increasing]
-- flow- and storage-adjusted: change detected: +29 % per decade (95% CI +14 to +47); detectable with 80% power: -18 / +23 % per decade [p = 0.004, virtually certain increasing]
+- as measured: change detected: +34 % per decade (95% CI +16 to +55); detectable with 80% power: -21 / +26 % per decade [p = 0.004; highly likely increasing (C = 1.00)]
+- flow-adjusted: change detected: +34 % per decade (95% CI +14 to +57); detectable with 80% power: -22 / +28 % per decade [p = 0.002; highly likely increasing (C = 1.00)]
+- flow- and storage-adjusted: change detected: +29 % per decade (95% CI +14 to +47); detectable with 80% power: -18 / +23 % per decade [p = 0.004; highly likely increasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +113% [+27, +254]; P(decrease) = 0.01
@@ -84,9 +84,9 @@ Persistence: beta = 1.70 (95% CI 1.25 to 2.00), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.77
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -4.4 to +88 % per decade are consistent with the data; detectable with 80% power: -44 / +77 % per decade [p = 0.090, very likely increasing]
-- flow-adjusted: inconclusive: changes from -46 to +146 % per decade are consistent with the data; detectable with 80% power: -62 / +165 % per decade [p = 0.700, likely increasing]
-- flow- and storage-adjusted: inconclusive: changes from -44 to +136 % per decade are consistent with the data; detectable with 80% power: -60 / +151 % per decade [p = 0.692, as likely as not increasing]
+- as measured: inconclusive: changes from -4.4 to +88 % per decade are consistent with the data; detectable with 80% power: -44 / +77 % per decade [p = 0.090; very likely increasing (C = 0.94)]
+- flow-adjusted: inconclusive: changes from -46 to +146 % per decade are consistent with the data; detectable with 80% power: -62 / +165 % per decade [p = 0.700; likely increasing (C = 0.68)]
+- flow- and storage-adjusted: inconclusive: changes from -44 to +136 % per decade are consistent with the data; detectable with 80% power: -60 / +151 % per decade [p = 0.692; as likely as not increasing (C = 0.66)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +60% [-81, +844]; P(decrease) = 0.33
@@ -110,9 +110,9 @@ Persistence: beta = 0.75 (95% CI 0.53 to 1.13), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.80
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: +26 % per decade (95% CI +2.7 to +55); detectable with 80% power: -27 / +37 % per decade [p = 0.032, very likely increasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow-adjusted: change detected: +24 % per decade (95% CI +5.6 to +46); detectable with 80% power: -23 / +30 % per decade [p = 0.014, virtually certain increasing]
-- flow- and storage-adjusted: inconclusive: changes from -7.1 to +31 % per decade are consistent with the data; detectable with 80% power: -24 / +32 % per decade [p = 0.224, likely increasing]
+- as measured: change detected: +26 % per decade (95% CI +2.7 to +55); detectable with 80% power: -27 / +37 % per decade [p = 0.032; highly likely increasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow-adjusted: change detected: +24 % per decade (95% CI +5.6 to +46); detectable with 80% power: -23 / +30 % per decade [p = 0.014; highly likely increasing (C = 1.00)]
+- flow- and storage-adjusted: inconclusive: changes from -7.1 to +31 % per decade are consistent with the data; detectable with 80% power: -24 / +32 % per decade [p = 0.224; likely increasing (C = 0.90)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +16% [-36, +141]; P(decrease) = 0.32
@@ -134,9 +134,9 @@ Persistence: beta = 0.70 (95% CI 0.54 to 0.82), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.68
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: inconclusive: changes from -0.15 to +0.37 mg/L per decade are consistent with the data; detectable with 80% power: -0.45 / +0.45 mg/L per decade [p = 0.392, likely increasing]
-- flow-adjusted: inconclusive: changes from -0.16 to +0.37 mg/L per decade are consistent with the data; detectable with 80% power: -0.41 / +0.41 mg/L per decade [p = 0.404, likely increasing]
-- flow- and storage-adjusted: inconclusive: changes from -0.12 to +0.41 mg/L per decade are consistent with the data; detectable with 80% power: -0.44 / +0.44 mg/L per decade [p = 0.252, likely increasing]
+- as measured: inconclusive: changes from -0.15 to +0.37 mg/L per decade are consistent with the data; detectable with 80% power: -0.45 / +0.45 mg/L per decade [p = 0.392; likely increasing (C = 0.85)]
+- flow-adjusted: inconclusive: changes from -0.16 to +0.37 mg/L per decade are consistent with the data; detectable with 80% power: -0.41 / +0.41 mg/L per decade [p = 0.404; likely increasing (C = 0.80)]
+- flow- and storage-adjusted: inconclusive: changes from -0.12 to +0.41 mg/L per decade are consistent with the data; detectable with 80% power: -0.44 / +0.44 mg/L per decade [p = 0.252; likely increasing (C = 0.87)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.22).
@@ -151,9 +151,9 @@ Persistence: beta = -0.03 (95% CI -0.20 to 0.64), close to white noise.
   routine grabs only: beta = 0.15
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +7.2 [p = 0.300, likely increasing]
-- flow-adjusted: change detected: +6.4 % per decade (95% CI +2.4 to +11); detectable with 80% power: -5.8 / +6.2 % per decade [p = 0.004, virtually certain increasing]
-- flow- and storage-adjusted: change detected: +8.2 % per decade (95% CI +3.5 to +13); detectable with 80% power: -6.6 / +7.0 % per decade [p = 0.002, virtually certain increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +7.2 [p = 0.300; likely increasing (C = 0.84)]
+- flow-adjusted: change detected: +6.4 % per decade (95% CI +2.4 to +11); detectable with 80% power: -5.8 / +6.2 % per decade [p = 0.004; highly likely increasing (C = 1.00)]
+- flow- and storage-adjusted: change detected: +8.2 % per decade (95% CI +3.5 to +13); detectable with 80% power: -6.6 / +7.0 % per decade [p = 0.002; highly likely increasing (C = 1.00)]
 
 Flow-normalised change, water years 2003-2025 (90% bands):
 - concentration: +16% [+9, +26]; P(decrease) = 0.00
@@ -175,9 +175,9 @@ Persistence: beta = 1.07 (95% CI 0.92 to 1.22), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.27
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -24 to +12 % per decade are consistent with the data; detectable with 80% power: -25 / +33 % per decade [p = 0.364, likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.6 [p = 0.494, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.5 [p = 0.344, likely decreasing]
+- as measured: inconclusive: changes from -24 to +12 % per decade are consistent with the data; detectable with 80% power: -25 / +33 % per decade [p = 0.364; likely decreasing (C = 0.83)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.6 [p = 0.494; likely decreasing (C = 0.75)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.5 [p = 0.344; likely decreasing (C = 0.85)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -31% [-58, +9]; P(decrease) = 0.91
@@ -201,9 +201,9 @@ Persistence: beta = 0.85 (95% CI 0.73 to 0.96), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.66
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -35 to +1.5 % per decade are consistent with the data; detectable with 80% power: -31 / +45 % per decade [p = 0.070, very likely decreasing]
-- flow-adjusted: inconclusive: changes from -35 to +6.5 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.138, very likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -34 to +2.6 % per decade are consistent with the data; detectable with 80% power: -29 / +40 % per decade [p = 0.078, very likely decreasing]
+- as measured: inconclusive: changes from -35 to +1.5 % per decade are consistent with the data; detectable with 80% power: -31 / +45 % per decade [p = 0.070; highly likely decreasing (C = 0.96)]
+- flow-adjusted: inconclusive: changes from -35 to +6.5 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.138; very likely decreasing (C = 0.93)]
+- flow- and storage-adjusted: inconclusive: changes from -34 to +2.6 % per decade are consistent with the data; detectable with 80% power: -29 / +40 % per decade [p = 0.078; highly likely decreasing (C = 0.97)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -46% [-75, +6]; P(decrease) = 0.93
@@ -227,9 +227,9 @@ Persistence: beta = 0.88 (95% CI 0.69 to 1.27), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.15
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -16 to +31 % per decade are consistent with the data; detectable with 80% power: -33 / +50 % per decade [p = 0.652, as likely as not increasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +8.5 [p = 0.238, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +11 [p = 0.090, very likely increasing]
+- as measured: inconclusive: changes from -16 to +31 % per decade are consistent with the data; detectable with 80% power: -33 / +50 % per decade [p = 0.652; as likely as not increasing (C = 0.64)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +8.5 [p = 0.238; likely increasing (C = 0.87)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +11 [p = 0.090; very likely increasing (C = 0.95)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +34% [+5, +86]; P(decrease) = 0.03
@@ -253,9 +253,9 @@ Persistence: beta = 0.80 (95% CI 0.66 to 0.89), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.01
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -35 to +31 % per decade are consistent with the data; detectable with 80% power: -42 / +71 % per decade [p = 0.646, likely decreasing]
-- flow-adjusted: inconclusive: changes from -25 to +28 % per decade are consistent with the data; detectable with 80% power: -32 / +47 % per decade [p = 0.856, as likely as not decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -24 to +34 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.946, as likely as not increasing]
+- as measured: inconclusive: changes from -35 to +31 % per decade are consistent with the data; detectable with 80% power: -42 / +71 % per decade [p = 0.646; likely decreasing (C = 0.69)]
+- flow-adjusted: inconclusive: changes from -25 to +28 % per decade are consistent with the data; detectable with 80% power: -32 / +47 % per decade [p = 0.856; as likely as not decreasing (C = 0.58)]
+- flow- and storage-adjusted: inconclusive: changes from -24 to +34 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.946; as likely as not increasing (C = 0.51)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -18% [-55, +48]; P(decrease) = 0.70
@@ -279,9 +279,9 @@ Persistence: beta = 0.64 (95% CI 0.48 to 0.78), moderately persistent.
   routine grabs only: beta = 0.80
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -42 to +56 % per decade are consistent with the data; detectable with 80% power: -55 / +122 % per decade [p = 0.860, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.1 [p = 0.436, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +0.57 [p = 0.898, as likely as not increasing]
+- as measured: inconclusive: changes from -42 to +56 % per decade are consistent with the data; detectable with 80% power: -55 / +122 % per decade [p = 0.860; as likely as not decreasing (C = 0.56)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.1 [p = 0.436; likely increasing (C = 0.76)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +0.57 [p = 0.898; as likely as not increasing (C = 0.55)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +11% [-18, +39]; P(decrease) = 0.29
@@ -303,9 +303,9 @@ Persistence: beta = 0.52 (95% CI 0.26 to 0.78), moderately persistent.
   routine grabs only: beta = 0.48
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -64 to +67 % per decade are consistent with the data; detectable with 80% power: -74 / +280 % per decade [p = 0.470, likely decreasing]
-- flow-adjusted: inconclusive: changes from -34 to +0.97 % per decade are consistent with the data; detectable with 80% power: -32 / +48 % per decade [p = 0.066, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow- and storage-adjusted: inconclusive: changes from -36 to +2.5 % per decade are consistent with the data; detectable with 80% power: -33 / +48 % per decade [p = 0.066, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: inconclusive: changes from -64 to +67 % per decade are consistent with the data; detectable with 80% power: -74 / +280 % per decade [p = 0.470; likely decreasing (C = 0.77)]
+- flow-adjusted: inconclusive: changes from -34 to +0.97 % per decade are consistent with the data; detectable with 80% power: -32 / +48 % per decade [p = 0.066; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow- and storage-adjusted: inconclusive: changes from -36 to +2.5 % per decade are consistent with the data; detectable with 80% power: -33 / +48 % per decade [p = 0.066; highly likely decreasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 2007-2025 (90% bands):
 - concentration: -28% [-46, -0]; P(decrease) = 0.95
@@ -327,9 +327,9 @@ Persistence: beta = 1.01 (95% CI 0.89 to 1.12), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.84
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: inconclusive: changes from -0.85 to +1.4 mg/L per decade are consistent with the data; detectable with 80% power: -1.6 / +1.6 mg/L per decade [p = 0.642, likely increasing]
-- flow-adjusted: inconclusive: changes from -0.59 to +0.98 mg/L per decade are consistent with the data; detectable with 80% power: -1.2 / +1.2 mg/L per decade [p = 0.566, likely increasing]
-- flow- and storage-adjusted: inconclusive: changes from -0.47 to +1.0 mg/L per decade are consistent with the data; detectable with 80% power: -1.1 / +1.1 mg/L per decade [p = 0.450, likely increasing]
+- as measured: inconclusive: changes from -0.85 to +1.4 mg/L per decade are consistent with the data; detectable with 80% power: -1.6 / +1.6 mg/L per decade [p = 0.642; likely increasing (C = 0.68)]
+- flow-adjusted: inconclusive: changes from -0.59 to +0.98 mg/L per decade are consistent with the data; detectable with 80% power: -1.2 / +1.2 mg/L per decade [p = 0.566; likely increasing (C = 0.70)]
+- flow- and storage-adjusted: inconclusive: changes from -0.47 to +1.0 mg/L per decade are consistent with the data; detectable with 80% power: -1.1 / +1.1 mg/L per decade [p = 0.450; likely increasing (C = 0.80)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.21).
@@ -344,9 +344,9 @@ Persistence: beta = 1.10 (95% CI 0.75 to 1.73), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.14
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.2 [p = 0.858, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.1 [p = 0.728, as likely as not increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +1.7 [p = 0.820, as likely as not increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.2 [p = 0.858; as likely as not decreasing (C = 0.57)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.1 [p = 0.728; as likely as not increasing (C = 0.67)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +1.7 [p = 0.820; as likely as not increasing (C = 0.60)]
 
 Flow-normalised change, water years 1996-2025 (90% bands):
 - concentration: -5% [-40, +35]; P(decrease) = 0.64
@@ -368,9 +368,9 @@ Persistence: beta = 1.27 (95% CI 1.07 to 1.53), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.08
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -25 % per decade (95% CI -33 to -17); detectable with 80% power: -16 / +19 % per decade [p = 0.002, virtually certain decreasing]
-- flow-adjusted: inconclusive: changes from -43 to +1.7 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.070, very likely decreasing]
-- flow- and storage-adjusted: change detected: -23 % per decade (95% CI -35 to -8.2); detectable with 80% power: -22 / +29 % per decade [p = 0.004, virtually certain decreasing]
+- as measured: change detected: -25 % per decade (95% CI -33 to -17); detectable with 80% power: -16 / +19 % per decade [p = 0.002; highly likely decreasing (C = 1.00)]
+- flow-adjusted: inconclusive: changes from -43 to +1.7 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.070; highly likely decreasing (C = 0.97)]
+- flow- and storage-adjusted: change detected: -23 % per decade (95% CI -35 to -8.2); detectable with 80% power: -22 / +29 % per decade [p = 0.004; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -58% [-72, -38]; P(decrease) = 1.00
@@ -394,9 +394,9 @@ Persistence: beta = 0.71 (95% CI 0.54 to 0.91), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.87
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -17 % per decade (95% CI -31 to -0.58); detectable with 80% power: -33 / +49 % per decade [p = 0.042, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow-adjusted: change detected: -17 % per decade (95% CI -29 to -4.4); detectable with 80% power: -20 / +24 % per decade [p = 0.008, virtually certain decreasing]
-- flow- and storage-adjusted: change detected: -13 % per decade (95% CI -24 to -0.69); detectable with 80% power: -18 / +22 % per decade [p = 0.046, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: change detected: -17 % per decade (95% CI -31 to -0.58); detectable with 80% power: -33 / +49 % per decade [p = 0.042; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow-adjusted: change detected: -17 % per decade (95% CI -29 to -4.4); detectable with 80% power: -20 / +24 % per decade [p = 0.008; highly likely decreasing (C = 1.00)]
+- flow- and storage-adjusted: change detected: -13 % per decade (95% CI -24 to -0.69); detectable with 80% power: -18 / +22 % per decade [p = 0.046; highly likely decreasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -28% [-51, +5]; P(decrease) = 0.91
@@ -420,9 +420,9 @@ Persistence: beta = 1.19 (95% CI 0.90 to 1.56), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.13
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -27 to +20 % per decade are consistent with the data; detectable with 80% power: -26 / +35 % per decade [p = 0.502, likely decreasing]
-- flow-adjusted: inconclusive: changes from -35 to +44 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.834, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.3 [p = 0.172, very likely decreasing]
+- as measured: inconclusive: changes from -27 to +20 % per decade are consistent with the data; detectable with 80% power: -26 / +35 % per decade [p = 0.502; likely decreasing (C = 0.75)]
+- flow-adjusted: inconclusive: changes from -35 to +44 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.834; as likely as not decreasing (C = 0.59)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.3 [p = 0.172; very likely decreasing (C = 0.92)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -29% [-49, -8]; P(decrease) = 0.96
@@ -446,9 +446,9 @@ Persistence: beta = 1.21 (95% CI 0.96 to 1.50), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.99
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -58 to +6.0 % per decade are consistent with the data; detectable with 80% power: -47 / +90 % per decade [p = 0.078, very likely decreasing]
-- flow-adjusted: change detected: -32 % per decade (95% CI -52 to -2.6); detectable with 80% power: -45 / +80 % per decade [p = 0.040, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow- and storage-adjusted: inconclusive: changes from -55 to +3.2 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.058, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: inconclusive: changes from -58 to +6.0 % per decade are consistent with the data; detectable with 80% power: -47 / +90 % per decade [p = 0.078; highly likely decreasing (C = 0.96)]
+- flow-adjusted: change detected: -32 % per decade (95% CI -52 to -2.6); detectable with 80% power: -45 / +80 % per decade [p = 0.040; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow- and storage-adjusted: inconclusive: changes from -55 to +3.2 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.058; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -68% [-85, -33]; P(decrease) = 0.99
@@ -472,9 +472,9 @@ Persistence: beta = 1.41 (95% CI 0.86 to 1.87), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.78
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.25 [p = 0.968, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -49 to +107 % per decade are consistent with the data; detectable with 80% power: -58 / +137 % per decade [p = 0.934, as likely as not increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +5.2 [p = 0.348, likely increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.25 [p = 0.968; as likely as not decreasing (C = 0.53)]
+- flow-adjusted: inconclusive: changes from -49 to +107 % per decade are consistent with the data; detectable with 80% power: -58 / +137 % per decade [p = 0.934; as likely as not increasing (C = 0.53)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +5.2 [p = 0.348; likely increasing (C = 0.84)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +20% [-2, +41]; P(decrease) = 0.07
@@ -495,9 +495,9 @@ Catchment memory:
 Persistence: beta = 1.58 (95% CI 1.00 to 2.00), strongly persistent (1/f-like): standard trend tests would report false trends several times too often.
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -38 to +19 % per decade are consistent with the data; detectable with 80% power: -39 / +65 % per decade [p = 0.384, likely decreasing]
-- flow-adjusted: inconclusive: changes from -77 to +436 % per decade are consistent with the data; detectable with 80% power: -87 / +658 % per decade [p = 0.864, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -66 to +190 % per decade are consistent with the data; detectable with 80% power: -73 / +274 % per decade [p = 0.966, as likely as not decreasing]
+- as measured: inconclusive: changes from -38 to +19 % per decade are consistent with the data; detectable with 80% power: -39 / +65 % per decade [p = 0.384; likely decreasing (C = 0.83)]
+- flow-adjusted: inconclusive: changes from -77 to +436 % per decade are consistent with the data; detectable with 80% power: -87 / +658 % per decade [p = 0.864; as likely as not increasing (C = 0.58)]
+- flow- and storage-adjusted: inconclusive: changes from -66 to +190 % per decade are consistent with the data; detectable with 80% power: -73 / +274 % per decade [p = 0.966; as likely as not decreasing (C = 0.54)]
 
 Flow-normalised change, water years 2005-2025 (90% bands):
 - concentration: -9% [-63, +170]; P(decrease) = 0.61
@@ -519,9 +519,9 @@ Persistence: beta = 0.90 (95% CI 0.79 to 0.98), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.92
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: inconclusive: changes from -0.38 to +0.44 mg/L per decade are consistent with the data; detectable with 80% power: -0.65 / +0.65 mg/L per decade [p = 0.866, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -0.39 to +0.47 mg/L per decade are consistent with the data; detectable with 80% power: -0.72 / +0.72 mg/L per decade [p = 0.864, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -0.17 to +0.48 mg/L per decade are consistent with the data; detectable with 80% power: -0.56 / +0.56 mg/L per decade [p = 0.344, likely increasing]
+- as measured: inconclusive: changes from -0.38 to +0.44 mg/L per decade are consistent with the data; detectable with 80% power: -0.65 / +0.65 mg/L per decade [p = 0.866; as likely as not increasing (C = 0.55)]
+- flow-adjusted: inconclusive: changes from -0.39 to +0.47 mg/L per decade are consistent with the data; detectable with 80% power: -0.72 / +0.72 mg/L per decade [p = 0.864; as likely as not increasing (C = 0.57)]
+- flow- and storage-adjusted: inconclusive: changes from -0.17 to +0.48 mg/L per decade are consistent with the data; detectable with 80% power: -0.56 / +0.56 mg/L per decade [p = 0.344; likely increasing (C = 0.83)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.28).
@@ -536,9 +536,9 @@ Persistence: beta = 1.81 (95% CI 1.36 to 2.00), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.32
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -44 to +80 % per decade are consistent with the data; detectable with 80% power: -53 / +115 % per decade [p = 0.998, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -46 to +95 % per decade are consistent with the data; detectable with 80% power: -58 / +139 % per decade [p = 0.944, as likely as not decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -41 to +61 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.900, as likely as not decreasing]
+- as measured: inconclusive: changes from -44 to +80 % per decade are consistent with the data; detectable with 80% power: -53 / +115 % per decade [p = 0.998; as likely as not decreasing (C = 0.52)]
+- flow-adjusted: inconclusive: changes from -46 to +95 % per decade are consistent with the data; detectable with 80% power: -58 / +139 % per decade [p = 0.944; as likely as not decreasing (C = 0.51)]
+- flow- and storage-adjusted: inconclusive: changes from -41 to +61 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.900; as likely as not decreasing (C = 0.52)]
 
 Flow-normalised change, water years 2003-2025 (90% bands):
 - concentration: -16% [-56, +108]; P(decrease) = 0.66
@@ -560,9 +560,9 @@ Persistence: beta = 1.23 (95% CI 1.11 to 1.35), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.14
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -70 to +141 % per decade are consistent with the data; detectable with 80% power: -80 / +396 % per decade [p = 0.726, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -47 to +44 % per decade are consistent with the data; detectable with 80% power: -55 / +121 % per decade [p = 0.572, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -43 to +40 % per decade are consistent with the data; detectable with 80% power: -48 / +91 % per decade [p = 0.614, likely decreasing]
+- as measured: inconclusive: changes from -70 to +141 % per decade are consistent with the data; detectable with 80% power: -80 / +396 % per decade [p = 0.726; as likely as not decreasing (C = 0.63)]
+- flow-adjusted: inconclusive: changes from -47 to +44 % per decade are consistent with the data; detectable with 80% power: -55 / +121 % per decade [p = 0.572; likely decreasing (C = 0.71)]
+- flow- and storage-adjusted: inconclusive: changes from -43 to +40 % per decade are consistent with the data; detectable with 80% power: -48 / +91 % per decade [p = 0.614; likely decreasing (C = 0.69)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -29% [-69, +108]; P(decrease) = 0.72
@@ -586,9 +586,9 @@ Persistence: beta = 0.93 (95% CI 0.78 to 1.11), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.92
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -21 % per decade (95% CI -35 to -4.6); detectable with 80% power: -26 / +34 % per decade [p = 0.020, very likely decreasing]
-- flow-adjusted: inconclusive: changes from -45 to +14 % per decade are consistent with the data; detectable with 80% power: -42 / +73 % per decade [p = 0.202, likely decreasing]
-- flow- and storage-adjusted: change detected: -25 % per decade (95% CI -40 to -6.9); detectable with 80% power: -26 / +36 % per decade [p = 0.014, virtually certain decreasing]
+- as measured: change detected: -21 % per decade (95% CI -35 to -4.6); detectable with 80% power: -26 / +34 % per decade [p = 0.020; highly likely decreasing (C = 0.99)]
+- flow-adjusted: inconclusive: changes from -45 to +14 % per decade are consistent with the data; detectable with 80% power: -42 / +73 % per decade [p = 0.202; likely decreasing (C = 0.90)]
+- flow- and storage-adjusted: change detected: -25 % per decade (95% CI -40 to -6.9); detectable with 80% power: -26 / +36 % per decade [p = 0.014; highly likely decreasing (C = 0.99)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -58% [-73, -34]; P(decrease) = 0.99
@@ -612,9 +612,9 @@ Persistence: beta = 1.09 (95% CI 0.90 to 1.32), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.18
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -41 to +12 % per decade are consistent with the data; detectable with 80% power: -42 / +72 % per decade [p = 0.222, likely decreasing]
-- flow-adjusted: inconclusive: changes from -40 to +24 % per decade are consistent with the data; detectable with 80% power: -42 / +72 % per decade [p = 0.436, likely decreasing]
-- flow- and storage-adjusted: change detected: -20 % per decade (95% CI -31 to -7.7); detectable with 80% power: -18 / +23 % per decade [p = 0.008, virtually certain decreasing]
+- as measured: inconclusive: changes from -41 to +12 % per decade are consistent with the data; detectable with 80% power: -42 / +72 % per decade [p = 0.222; likely decreasing (C = 0.89)]
+- flow-adjusted: inconclusive: changes from -40 to +24 % per decade are consistent with the data; detectable with 80% power: -42 / +72 % per decade [p = 0.436; likely decreasing (C = 0.78)]
+- flow- and storage-adjusted: change detected: -20 % per decade (95% CI -31 to -7.7); detectable with 80% power: -18 / +23 % per decade [p = 0.008; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -42% [-60, -9]; P(decrease) = 0.97
@@ -638,9 +638,9 @@ Persistence: beta = 1.04 (95% CI 0.89 to 1.19), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.15
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -45 % per decade (95% CI -65 to -12); detectable with 80% power: -53 / +113 % per decade [p = 0.012, virtually certain decreasing]
-- flow-adjusted: change detected: -43 % per decade (95% CI -65 to -7.8); detectable with 80% power: -52 / +108 % per decade [p = 0.016, virtually certain decreasing]
-- flow- and storage-adjusted: change detected: -45 % per decade (95% CI -60 to -23); detectable with 80% power: -40 / +65 % per decade [p = 0.002, virtually certain decreasing]
+- as measured: change detected: -45 % per decade (95% CI -65 to -12); detectable with 80% power: -53 / +113 % per decade [p = 0.012; highly likely decreasing (C = 0.99)]
+- flow-adjusted: change detected: -43 % per decade (95% CI -65 to -7.8); detectable with 80% power: -52 / +108 % per decade [p = 0.016; highly likely decreasing (C = 1.00)]
+- flow- and storage-adjusted: change detected: -45 % per decade (95% CI -60 to -23); detectable with 80% power: -40 / +65 % per decade [p = 0.002; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -82% [-92, -64]; P(decrease) = 1.00
@@ -664,9 +664,9 @@ Persistence: beta = 0.97 (95% CI 0.75 to 1.28), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.12
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -44 to +72 % per decade are consistent with the data; detectable with 80% power: -61 / +153 % per decade [p = 0.944, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -32 to +69 % per decade are consistent with the data; detectable with 80% power: -48 / +92 % per decade [p = 0.710, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -16 to +33 % per decade are consistent with the data; detectable with 80% power: -30 / +43 % per decade [p = 0.616, as likely as not increasing]
+- as measured: inconclusive: changes from -44 to +72 % per decade are consistent with the data; detectable with 80% power: -61 / +153 % per decade [p = 0.944; as likely as not decreasing (C = 0.55)]
+- flow-adjusted: inconclusive: changes from -32 to +69 % per decade are consistent with the data; detectable with 80% power: -48 / +92 % per decade [p = 0.710; as likely as not increasing (C = 0.67)]
+- flow- and storage-adjusted: inconclusive: changes from -16 to +33 % per decade are consistent with the data; detectable with 80% power: -30 / +43 % per decade [p = 0.616; as likely as not increasing (C = 0.66)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: +2% [-68, +203]; P(decrease) = 0.48
@@ -688,9 +688,9 @@ Persistence: beta = 0.80 (95% CI 0.64 to 0.98), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.83
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: inconclusive: changes from -0.42 to +0.38 mg/L per decade are consistent with the data; detectable with 80% power: -0.64 / +0.64 mg/L per decade [p = 0.892, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -0.4 to +0.35 mg/L per decade are consistent with the data; detectable with 80% power: -0.58 / +0.58 mg/L per decade [p = 0.918, as likely as not decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -0.34 to +0.31 mg/L per decade are consistent with the data; detectable with 80% power: -0.49 / +0.49 mg/L per decade [p = 0.914, as likely as not decreasing]
+- as measured: inconclusive: changes from -0.42 to +0.38 mg/L per decade are consistent with the data; detectable with 80% power: -0.64 / +0.64 mg/L per decade [p = 0.892; as likely as not decreasing (C = 0.57)]
+- flow-adjusted: inconclusive: changes from -0.4 to +0.35 mg/L per decade are consistent with the data; detectable with 80% power: -0.58 / +0.58 mg/L per decade [p = 0.918; as likely as not decreasing (C = 0.55)]
+- flow- and storage-adjusted: inconclusive: changes from -0.34 to +0.31 mg/L per decade are consistent with the data; detectable with 80% power: -0.49 / +0.49 mg/L per decade [p = 0.914; as likely as not decreasing (C = 0.50)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.32).
@@ -705,9 +705,9 @@ Persistence: beta = 1.67 (95% CI 1.37 to 2.00), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.94
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -21 % per decade (95% CI -34 to -4.3); detectable with 80% power: -25 / +34 % per decade [p = 0.016, virtually certain decreasing]
-- flow-adjusted: inconclusive: changes from -74 to +60 % per decade are consistent with the data; detectable with 80% power: -74 / +289 % per decade [p = 0.310, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -73 to +46 % per decade are consistent with the data; detectable with 80% power: -72 / +262 % per decade [p = 0.254, likely decreasing]
+- as measured: change detected: -21 % per decade (95% CI -34 to -4.3); detectable with 80% power: -25 / +34 % per decade [p = 0.016; highly likely decreasing (C = 0.99)]
+- flow-adjusted: inconclusive: changes from -74 to +60 % per decade are consistent with the data; detectable with 80% power: -74 / +289 % per decade [p = 0.310; likely decreasing (C = 0.85)]
+- flow- and storage-adjusted: inconclusive: changes from -73 to +46 % per decade are consistent with the data; detectable with 80% power: -72 / +262 % per decade [p = 0.254; likely decreasing (C = 0.89)]
 
 Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -79% [-97, +47]; P(decrease) = 0.92
@@ -729,9 +729,9 @@ Persistence: beta = 0.51 (95% CI 0.28 to 0.84), moderately persistent.
   routine grabs only: beta = 0.74
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -69 to +201 % per decade are consistent with the data; detectable with 80% power: -86 / +617 % per decade [p = 0.958, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -2.8 [p = 0.676, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -2.9 [p = 0.652, as likely as not decreasing]
+- as measured: inconclusive: changes from -69 to +201 % per decade are consistent with the data; detectable with 80% power: -86 / +617 % per decade [p = 0.958; as likely as not decreasing (C = 0.54)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -2.8 [p = 0.676; as likely as not decreasing (C = 0.61)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -2.9 [p = 0.652; as likely as not decreasing (C = 0.67)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -2% [-30, +26]; P(decrease) = 0.59
@@ -755,9 +755,9 @@ Persistence: beta = 0.84 (95% CI 0.61 to 1.19), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.55
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.7 [p = 0.272, likely decreasing]
-- flow-adjusted: inconclusive: changes from -39 to +36 % per decade are consistent with the data; detectable with 80% power: -46 / +84 % per decade [p = 0.596, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -28 to +9.2 % per decade are consistent with the data; detectable with 80% power: -26 / +35 % per decade [p = 0.212, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.7 [p = 0.272; likely decreasing (C = 0.87)]
+- flow-adjusted: inconclusive: changes from -39 to +36 % per decade are consistent with the data; detectable with 80% power: -46 / +84 % per decade [p = 0.596; likely decreasing (C = 0.71)]
+- flow- and storage-adjusted: inconclusive: changes from -28 to +9.2 % per decade are consistent with the data; detectable with 80% power: -26 / +35 % per decade [p = 0.212; likely decreasing (C = 0.89)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -28% [-56, +15]; P(decrease) = 0.89
@@ -781,9 +781,9 @@ Persistence: beta = 0.88 (95% CI 0.65 to 1.17), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.67
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -26 to +14 % per decade are consistent with the data; detectable with 80% power: -30 / +43 % per decade [p = 0.416, likely decreasing]
-- flow-adjusted: inconclusive: changes from -25 to +24 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.716, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -8.3 [p = 0.124, very likely decreasing]
+- as measured: inconclusive: changes from -26 to +14 % per decade are consistent with the data; detectable with 80% power: -30 / +43 % per decade [p = 0.416; likely decreasing (C = 0.79)]
+- flow-adjusted: inconclusive: changes from -25 to +24 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.716; as likely as not decreasing (C = 0.65)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -8.3 [p = 0.124; very likely decreasing (C = 0.95)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -16% [-38, +18]; P(decrease) = 0.81
@@ -807,9 +807,9 @@ Persistence: beta = 0.78 (95% CI 0.64 to 0.88), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.84
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -34 to +31 % per decade are consistent with the data; detectable with 80% power: -39 / +65 % per decade [p = 0.628, likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -5.2 [p = 0.542, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.6 [p = 0.406, likely decreasing]
+- as measured: inconclusive: changes from -34 to +31 % per decade are consistent with the data; detectable with 80% power: -39 / +65 % per decade [p = 0.628; likely decreasing (C = 0.71)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -5.2 [p = 0.542; likely decreasing (C = 0.73)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.6 [p = 0.406; likely decreasing (C = 0.79)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -19% [-54, +25]; P(decrease) = 0.81
@@ -833,9 +833,9 @@ Persistence: beta = 0.84 (95% CI 0.60 to 1.21), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.39
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -28 to +66 % per decade are consistent with the data; detectable with 80% power: -45 / +82 % per decade [p = 0.644, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -32 to +51 % per decade are consistent with the data; detectable with 80% power: -45 / +83 % per decade [p = 0.940, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -24 to +11 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.340, likely decreasing]
+- as measured: inconclusive: changes from -28 to +66 % per decade are consistent with the data; detectable with 80% power: -45 / +82 % per decade [p = 0.644; as likely as not increasing (C = 0.66)]
+- flow-adjusted: inconclusive: changes from -32 to +51 % per decade are consistent with the data; detectable with 80% power: -45 / +83 % per decade [p = 0.940; as likely as not increasing (C = 0.50)]
+- flow- and storage-adjusted: inconclusive: changes from -24 to +11 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.340; likely decreasing (C = 0.83)]
 
 Flow-normalised change, water years 2001-2024 (90% bands):
 - concentration: -33% [-67, +36]; P(decrease) = 0.83
@@ -857,9 +857,9 @@ Persistence: beta = 0.79 (95% CI 0.55 to 1.11), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.87
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -37 to +87 % per decade are consistent with the data; detectable with 80% power: -60 / +149 % per decade [p = 0.740, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -34 to +62 % per decade are consistent with the data; detectable with 80% power: -48 / +92 % per decade [p = 0.894, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -27 to +12 % per decade are consistent with the data; detectable with 80% power: -32 / +47 % per decade [p = 0.280, likely decreasing]
+- as measured: inconclusive: changes from -37 to +87 % per decade are consistent with the data; detectable with 80% power: -60 / +149 % per decade [p = 0.740; as likely as not increasing (C = 0.63)]
+- flow-adjusted: inconclusive: changes from -34 to +62 % per decade are consistent with the data; detectable with 80% power: -48 / +92 % per decade [p = 0.894; as likely as not increasing (C = 0.55)]
+- flow- and storage-adjusted: inconclusive: changes from -27 to +12 % per decade are consistent with the data; detectable with 80% power: -32 / +47 % per decade [p = 0.280; likely decreasing (C = 0.82)]
 
 Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: -33% [-60, +12]; P(decrease) = 0.93
@@ -881,9 +881,9 @@ Persistence: beta = 0.68 (95% CI 0.52 to 0.88), moderately persistent.
   routine grabs only: beta = 0.69
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.0079 [p = 0.944, as likely as not decreasing]
-- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.012 [p = 0.906, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.02 [p = 0.774, as likely as not decreasing]
+- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.0079 [p = 0.944; as likely as not decreasing (C = 0.54)]
+- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.012 [p = 0.906; as likely as not decreasing (C = 0.58)]
+- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.02 [p = 0.774; as likely as not decreasing (C = 0.62)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.32).
@@ -898,9 +898,9 @@ Persistence: beta = 1.00 (95% CI 0.82 to 1.16), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.05
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.2 [p = 0.240, likely increasing]
-- flow-adjusted: inconclusive: changes from -12 to +53 % per decade are consistent with the data; detectable with 80% power: -37 / +58 % per decade [p = 0.294, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +0.13 [p = 0.980, as likely as not increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.2 [p = 0.240; likely increasing (C = 0.88)]
+- flow-adjusted: inconclusive: changes from -12 to +53 % per decade are consistent with the data; detectable with 80% power: -37 / +58 % per decade [p = 0.294; likely increasing (C = 0.86)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +0.13 [p = 0.980; as likely as not increasing (C = 0.50)]
 
 Flow-normalised change, water years 2003-2024 (90% bands):
 - concentration: -1% [-23, +24]; P(decrease) = 0.54
@@ -922,9 +922,9 @@ Persistence: beta = 0.82 (95% CI 0.70 to 0.91), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.78
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.3 [p = 0.132, very likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -8.3 [p = 0.162, very likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.6 [p = 0.130, very likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.3 [p = 0.132; very likely decreasing (C = 0.93)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -8.3 [p = 0.162; very likely decreasing (C = 0.92)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.6 [p = 0.130; very likely decreasing (C = 0.94)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -27% [-44, -7]; P(decrease) = 0.97
@@ -948,9 +948,9 @@ Persistence: beta = 0.70 (95% CI 0.56 to 0.80), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.71
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.0 [p = 0.308, likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.0 [p = 0.426, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.7 [p = 0.216, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.0 [p = 0.308; likely decreasing (C = 0.85)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.0 [p = 0.426; likely decreasing (C = 0.79)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.7 [p = 0.216; likely decreasing (C = 0.90)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -28% [-48, +3]; P(decrease) = 0.93
@@ -974,9 +974,9 @@ Persistence: beta = 0.85 (95% CI 0.64 to 1.08), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.56
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.5 [p = 0.134, very likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.0 [p = 0.614, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -5.9 [p = 0.242, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -6.5 [p = 0.134; very likely decreasing (C = 0.93)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.0 [p = 0.614; likely decreasing (C = 0.70)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -5.9 [p = 0.242; likely decreasing (C = 0.87)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -29% [-44, -6]; P(decrease) = 0.97
@@ -1000,9 +1000,9 @@ Persistence: beta = 0.93 (95% CI 0.77 to 1.11), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.55
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -47 to +7.3 % per decade are consistent with the data; detectable with 80% power: -38 / +62 % per decade [p = 0.102, very likely decreasing]
-- flow-adjusted: change detected: -25 % per decade (95% CI -39 to -9.2); detectable with 80% power: -24 / +31 % per decade [p = 0.012, virtually certain decreasing]
-- flow- and storage-adjusted: change detected: -27 % per decade (95% CI -39 to -11); detectable with 80% power: -23 / +30 % per decade [p = 0.002, virtually certain decreasing]
+- as measured: inconclusive: changes from -47 to +7.3 % per decade are consistent with the data; detectable with 80% power: -38 / +62 % per decade [p = 0.102; very likely decreasing (C = 0.94)]
+- flow-adjusted: change detected: -25 % per decade (95% CI -39 to -9.2); detectable with 80% power: -24 / +31 % per decade [p = 0.012; highly likely decreasing (C = 0.99)]
+- flow- and storage-adjusted: change detected: -27 % per decade (95% CI -39 to -11); detectable with 80% power: -23 / +30 % per decade [p = 0.002; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -76% [-85, -61]; P(decrease) = 1.00
@@ -1026,9 +1026,9 @@ Persistence: beta = 0.86 (95% CI 0.65 to 1.11), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.78
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -8.5 to +48 % per decade are consistent with the data; detectable with 80% power: -35 / +54 % per decade [p = 0.208, very likely increasing]
-- flow-adjusted: inconclusive: changes from -22 to +69 % per decade are consistent with the data; detectable with 80% power: -45 / +83 % per decade [p = 0.492, likely increasing]
-- flow- and storage-adjusted: inconclusive: changes from -5.9 to +36 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.144, very likely increasing]
+- as measured: inconclusive: changes from -8.5 to +48 % per decade are consistent with the data; detectable with 80% power: -35 / +54 % per decade [p = 0.208; very likely increasing (C = 0.90)]
+- flow-adjusted: inconclusive: changes from -22 to +69 % per decade are consistent with the data; detectable with 80% power: -45 / +83 % per decade [p = 0.492; likely increasing (C = 0.74)]
+- flow- and storage-adjusted: inconclusive: changes from -5.9 to +36 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.144; very likely increasing (C = 0.92)]
 
 Flow-normalised change, water years 2000-2024 (90% bands):
 - concentration: +31% [-12, +92]; P(decrease) = 0.11
@@ -1050,9 +1050,9 @@ Persistence: beta = 0.93 (95% CI 0.74 to 1.07), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.45
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -26 to +30 % per decade are consistent with the data; detectable with 80% power: -40 / +67 % per decade [p = 0.870, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -38 to +65 % per decade are consistent with the data; detectable with 80% power: -55 / +120 % per decade [p = 0.936, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -31 to +12 % per decade are consistent with the data; detectable with 80% power: -35 / +55 % per decade [p = 0.258, likely decreasing]
+- as measured: inconclusive: changes from -26 to +30 % per decade are consistent with the data; detectable with 80% power: -40 / +67 % per decade [p = 0.870; as likely as not decreasing (C = 0.58)]
+- flow-adjusted: inconclusive: changes from -38 to +65 % per decade are consistent with the data; detectable with 80% power: -55 / +120 % per decade [p = 0.936; as likely as not increasing (C = 0.54)]
+- flow- and storage-adjusted: inconclusive: changes from -31 to +12 % per decade are consistent with the data; detectable with 80% power: -35 / +55 % per decade [p = 0.258; likely decreasing (C = 0.88)]
 
 Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: -18% [-47, +35]; P(decrease) = 0.76
@@ -1074,9 +1074,9 @@ Persistence: beta = 0.46 (95% CI 0.26 to 0.61), moderately persistent.
   routine grabs only: beta = 0.49
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.0016 [p = 0.984, as likely as not increasing]
-- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.009 [p = 0.888, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.023 [p = 0.630, likely decreasing]
+- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.0016 [p = 0.984; as likely as not increasing (C = 0.50)]
+- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.009 [p = 0.888; as likely as not decreasing (C = 0.58)]
+- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.023 [p = 0.630; likely decreasing (C = 0.68)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.89).
@@ -1091,9 +1091,9 @@ Persistence: beta = 1.00 (95% CI 0.83 to 1.15), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.10
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +0.75 [p = 0.904, as likely as not increasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.2 [p = 0.568, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.9 [p = 0.498, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +0.75 [p = 0.904; as likely as not increasing (C = 0.57)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.2 [p = 0.568; likely increasing (C = 0.71)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.9 [p = 0.498; likely decreasing (C = 0.79)]
 
 Flow-normalised change, water years 1996-2024 (90% bands):
 - concentration: -16% [-29, -3]; P(decrease) = 0.96
@@ -1115,9 +1115,9 @@ Persistence: beta = 0.96 (95% CI 0.80 to 1.14), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.98
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: +17 % per decade (95% CI +2.8 to +32); detectable with 80% power: -20 / +25 % per decade [p = 0.024, very likely increasing]
-- flow-adjusted: inconclusive: changes from -14 to +56 % per decade are consistent with the data; detectable with 80% power: -36 / +57 % per decade [p = 0.262, likely increasing]
-- flow- and storage-adjusted: change detected: +18 % per decade (95% CI +1.3 to +37); detectable with 80% power: -21 / +26 % per decade [p = 0.036, very likely increasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: change detected: +17 % per decade (95% CI +2.8 to +32); detectable with 80% power: -20 / +25 % per decade [p = 0.024; highly likely increasing (C = 0.99)]
+- flow-adjusted: inconclusive: changes from -14 to +56 % per decade are consistent with the data; detectable with 80% power: -36 / +57 % per decade [p = 0.262; likely increasing (C = 0.87)]
+- flow- and storage-adjusted: change detected: +18 % per decade (95% CI +1.3 to +37); detectable with 80% power: -21 / +26 % per decade [p = 0.036; highly likely increasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: +58% [+12, +142]; P(decrease) = 0.04
@@ -1141,9 +1141,9 @@ Persistence: beta = 0.73 (95% CI 0.60 to 0.83), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.63
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.7 [p = 0.618, likely increasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.7 [p = 0.682, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.2 [p = 0.452, likely increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.7 [p = 0.618; likely increasing (C = 0.69)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.7 [p = 0.682; likely increasing (C = 0.69)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.2 [p = 0.452; likely increasing (C = 0.76)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: +14% [-29, +69]; P(decrease) = 0.34
@@ -1167,9 +1167,9 @@ Persistence: beta = 0.82 (95% CI 0.63 to 0.98), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.80
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.9 [p = 0.688, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.99 [p = 0.848, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.4 [p = 0.670, as likely as not decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.9 [p = 0.688; as likely as not decreasing (C = 0.65)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.99 [p = 0.848; as likely as not decreasing (C = 0.55)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.4 [p = 0.670; as likely as not decreasing (C = 0.63)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -16% [-41, +5]; P(decrease) = 0.86
@@ -1193,9 +1193,9 @@ Persistence: beta = 0.99 (95% CI 0.85 to 1.12), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.98
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -23 % per decade (95% CI -39 to -1.4); detectable with 80% power: -31 / +45 % per decade [p = 0.040, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow-adjusted: change detected: -22 % per decade (95% CI -39 to -0.023); detectable with 80% power: -31 / +45 % per decade [p = 0.050, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow- and storage-adjusted: inconclusive: changes from -39 to +1.0 % per decade are consistent with the data; detectable with 80% power: -30 / +43 % per decade [p = 0.060, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: change detected: -23 % per decade (95% CI -39 to -1.4); detectable with 80% power: -31 / +45 % per decade [p = 0.040; highly likely decreasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow-adjusted: change detected: -22 % per decade (95% CI -39 to -0.023); detectable with 80% power: -31 / +45 % per decade [p = 0.050; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow- and storage-adjusted: inconclusive: changes from -39 to +1.0 % per decade are consistent with the data; detectable with 80% power: -30 / +43 % per decade [p = 0.060; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -54% [-76, -6]; P(decrease) = 0.96
@@ -1219,9 +1219,9 @@ Persistence: beta = 0.79 (95% CI 0.60 to 0.96), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.85
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -7.8 to +43 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.206, likely increasing]
-- flow-adjusted: inconclusive: changes from -10 to +54 % per decade are consistent with the data; detectable with 80% power: -35 / +55 % per decade [p = 0.190, likely increasing]
-- flow- and storage-adjusted: inconclusive: changes from -8.5 to +43 % per decade are consistent with the data; detectable with 80% power: -27 / +38 % per decade [p = 0.242, likely increasing]
+- as measured: inconclusive: changes from -7.8 to +43 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.206; likely increasing (C = 0.88)]
+- flow-adjusted: inconclusive: changes from -10 to +54 % per decade are consistent with the data; detectable with 80% power: -35 / +55 % per decade [p = 0.190; likely increasing (C = 0.90)]
+- flow- and storage-adjusted: inconclusive: changes from -8.5 to +43 % per decade are consistent with the data; detectable with 80% power: -27 / +38 % per decade [p = 0.242; likely increasing (C = 0.89)]
 
 Flow-normalised change, water years 1998-2024 (90% bands):
 - concentration: +34% [-16, +138]; P(decrease) = 0.13
@@ -1243,9 +1243,9 @@ Persistence: beta = 0.78 (95% CI 0.50 to 1.25), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.02
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -15 to +33 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.520, likely increasing]
-- flow-adjusted: inconclusive: changes from -12 to +41 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.336, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.2 [p = 0.776, as likely as not increasing]
+- as measured: inconclusive: changes from -15 to +33 % per decade are consistent with the data; detectable with 80% power: -33 / +49 % per decade [p = 0.520; likely increasing (C = 0.70)]
+- flow-adjusted: inconclusive: changes from -12 to +41 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.336; likely increasing (C = 0.84)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.2 [p = 0.776; as likely as not increasing (C = 0.61)]
 
 Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: +9% [-19, +42]; P(decrease) = 0.28
@@ -1267,9 +1267,9 @@ Persistence: beta = 0.53 (95% CI 0.38 to 0.63), moderately persistent.
   routine grabs only: beta = 0.55
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate +0.0043 [p = 0.980, as likely as not increasing]
-- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.032 [p = 0.596, likely decreasing]
-- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.013 [p = 0.856, as likely as not decreasing]
+- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate +0.0043 [p = 0.980; as likely as not increasing (C = 0.53)]
+- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.032 [p = 0.596; likely decreasing (C = 0.72)]
+- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.013 [p = 0.856; as likely as not decreasing (C = 0.57)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.94).
@@ -1284,9 +1284,9 @@ Persistence: beta = 1.31 (95% CI 1.08 to 1.61), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.28
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.1 [p = 0.818, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -20 to +38 % per decade are consistent with the data; detectable with 80% power: -34 / +51 % per decade [p = 0.664, as likely as not increasing]
-- flow- and storage-adjusted: change detected: +11 % per decade (95% CI +0.63 to +22); detectable with 80% power: -13 / +15 % per decade [p = 0.036, very likely increasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.1 [p = 0.818; as likely as not increasing (C = 0.55)]
+- flow-adjusted: inconclusive: changes from -20 to +38 % per decade are consistent with the data; detectable with 80% power: -34 / +51 % per decade [p = 0.664; as likely as not increasing (C = 0.67)]
+- flow- and storage-adjusted: change detected: +11 % per decade (95% CI +0.63 to +22); detectable with 80% power: -13 / +15 % per decade [p = 0.036; highly likely increasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1996-2024 (90% bands):
 - concentration: +24% [+2, +60]; P(decrease) = 0.04
@@ -1308,9 +1308,9 @@ Persistence: beta = 0.77 (95% CI 0.63 to 0.91), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.85
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -77 to +193 % per decade are consistent with the data; detectable with 80% power: -88 / +755 % per decade [p = 0.780, as likely as not decreasing]
-- flow-adjusted: change detected: -18 % per decade (95% CI -34 to -0.046); detectable with 80% power: -28 / +40 % per decade [p = 0.050, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow- and storage-adjusted: inconclusive: changes from -37 to +4.6 % per decade are consistent with the data; detectable with 80% power: -36 / +57 % per decade [p = 0.110, very likely decreasing]
+- as measured: inconclusive: changes from -77 to +193 % per decade are consistent with the data; detectable with 80% power: -88 / +755 % per decade [p = 0.780; as likely as not decreasing (C = 0.66)]
+- flow-adjusted: change detected: -18 % per decade (95% CI -34 to -0.046); detectable with 80% power: -28 / +40 % per decade [p = 0.050; highly likely decreasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow- and storage-adjusted: inconclusive: changes from -37 to +4.6 % per decade are consistent with the data; detectable with 80% power: -36 / +57 % per decade [p = 0.110; highly likely decreasing (C = 0.95)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -41% [-74, +21]; P(decrease) = 0.89
@@ -1334,9 +1334,9 @@ Persistence: beta = 0.79 (95% CI 0.66 to 0.87), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.79
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -32 to +11 % per decade are consistent with the data; detectable with 80% power: -35 / +53 % per decade [p = 0.200, likely decreasing]
-- flow-adjusted: inconclusive: changes from -32 to +11 % per decade are consistent with the data; detectable with 80% power: -33 / +48 % per decade [p = 0.260, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -26 to +3.7 % per decade are consistent with the data; detectable with 80% power: -25 / +34 % per decade [p = 0.120, very likely decreasing]
+- as measured: inconclusive: changes from -32 to +11 % per decade are consistent with the data; detectable with 80% power: -35 / +53 % per decade [p = 0.200; likely decreasing (C = 0.89)]
+- flow-adjusted: inconclusive: changes from -32 to +11 % per decade are consistent with the data; detectable with 80% power: -33 / +48 % per decade [p = 0.260; likely decreasing (C = 0.88)]
+- flow- and storage-adjusted: inconclusive: changes from -26 to +3.7 % per decade are consistent with the data; detectable with 80% power: -25 / +34 % per decade [p = 0.120; very likely decreasing (C = 0.94)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -28% [-61, +11]; P(decrease) = 0.89
@@ -1360,9 +1360,9 @@ Persistence: beta = 0.91 (95% CI 0.69 to 1.20), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.11
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -23 % per decade (95% CI -40 to -1.6); detectable with 80% power: -30 / +43 % per decade [p = 0.042, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow-adjusted: inconclusive: changes from -38 to +5.4 % per decade are consistent with the data; detectable with 80% power: -35 / +54 % per decade [p = 0.088, very likely decreasing]
-- flow- and storage-adjusted: change detected: -18 % per decade (95% CI -27 to -8.1); detectable with 80% power: -17 / +20 % per decade [p = 0.004, virtually certain decreasing]
+- as measured: change detected: -23 % per decade (95% CI -40 to -1.6); detectable with 80% power: -30 / +43 % per decade [p = 0.042; highly likely decreasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow-adjusted: inconclusive: changes from -38 to +5.4 % per decade are consistent with the data; detectable with 80% power: -35 / +54 % per decade [p = 0.088; highly likely decreasing (C = 0.96)]
+- flow- and storage-adjusted: change detected: -18 % per decade (95% CI -27 to -8.1); detectable with 80% power: -17 / +20 % per decade [p = 0.004; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -37% [-54, -14]; P(decrease) = 0.99
@@ -1386,9 +1386,9 @@ Persistence: beta = 1.09 (95% CI 0.91 to 1.33), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.33
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: change detected: -51 % per decade (95% CI -68 to -24); detectable with 80% power: -48 / +94 % per decade [p = 0.010, virtually certain decreasing]
-- flow-adjusted: change detected: -52 % per decade (95% CI -69 to -25); detectable with 80% power: -48 / +92 % per decade [p = 0.008, virtually certain decreasing]
-- flow- and storage-adjusted: change detected: -52 % per decade (95% CI -67 to -30); detectable with 80% power: -42 / +72 % per decade [p = 0.004, virtually certain decreasing]
+- as measured: change detected: -51 % per decade (95% CI -68 to -24); detectable with 80% power: -48 / +94 % per decade [p = 0.010; highly likely decreasing (C = 1.00)]
+- flow-adjusted: change detected: -52 % per decade (95% CI -69 to -25); detectable with 80% power: -48 / +92 % per decade [p = 0.008; highly likely decreasing (C = 1.00)]
+- flow- and storage-adjusted: change detected: -52 % per decade (95% CI -67 to -30); detectable with 80% power: -42 / +72 % per decade [p = 0.004; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -91% [-97, -78]; P(decrease) = 1.00
@@ -1412,9 +1412,9 @@ Persistence: beta = 0.73 (95% CI 0.44 to 1.33), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.55
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -35 to +93 % per decade are consistent with the data; detectable with 80% power: -60 / +151 % per decade [p = 0.622, likely increasing]
-- flow-adjusted: inconclusive: changes from -20 to +32 % per decade are consistent with the data; detectable with 80% power: -32 / +46 % per decade [p = 0.774, as likely as not increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.5 [p = 0.280, likely increasing]
+- as measured: inconclusive: changes from -35 to +93 % per decade are consistent with the data; detectable with 80% power: -60 / +151 % per decade [p = 0.622; likely increasing (C = 0.67)]
+- flow-adjusted: inconclusive: changes from -20 to +32 % per decade are consistent with the data; detectable with 80% power: -32 / +46 % per decade [p = 0.774; as likely as not increasing (C = 0.58)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.5 [p = 0.280; likely increasing (C = 0.88)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -18% [-52, +40]; P(decrease) = 0.71
@@ -1436,9 +1436,9 @@ Persistence: beta = 0.83 (95% CI 0.51 to 1.68), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.44
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -41 to +98 % per decade are consistent with the data; detectable with 80% power: -67 / +202 % per decade [p = 0.792, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -39 to +85 % per decade are consistent with the data; detectable with 80% power: -56 / +129 % per decade [p = 0.734, as likely as not increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.9 [p = 0.676, as likely as not increasing]
+- as measured: inconclusive: changes from -41 to +98 % per decade are consistent with the data; detectable with 80% power: -67 / +202 % per decade [p = 0.792; as likely as not increasing (C = 0.60)]
+- flow-adjusted: inconclusive: changes from -39 to +85 % per decade are consistent with the data; detectable with 80% power: -56 / +129 % per decade [p = 0.734; as likely as not increasing (C = 0.62)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +3.9 [p = 0.676; as likely as not increasing (C = 0.66)]
 
 Flow-normalised change, water years 2004-2024 (90% bands):
 - concentration: -19% [-41, +3]; P(decrease) = 0.92
@@ -1460,9 +1460,9 @@ Persistence: beta = 0.67 (95% CI 0.50 to 0.86), moderately persistent.
   routine grabs only: beta = 0.75
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.057 [p = 0.510, likely decreasing]
-- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.062 [p = 0.536, likely decreasing]
-- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.064 [p = 0.472, likely decreasing]
+- as measured: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.057 [p = 0.510; likely decreasing (C = 0.74)]
+- flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.062 [p = 0.536; likely decreasing (C = 0.74)]
+- flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.064 [p = 0.472; likely decreasing (C = 0.80)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.48).
@@ -1477,9 +1477,9 @@ Persistence: beta = 1.04 (95% CI 0.82 to 1.35), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.85
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.5 [p = 0.230, likely increasing]
-- flow-adjusted: inconclusive: changes from -14 to +45 % per decade are consistent with the data; detectable with 80% power: -31 / +45 % per decade [p = 0.356, likely increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.5 [p = 0.600, likely increasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +6.5 [p = 0.230; likely increasing (C = 0.89)]
+- flow-adjusted: inconclusive: changes from -14 to +45 % per decade are consistent with the data; detectable with 80% power: -31 / +45 % per decade [p = 0.356; likely increasing (C = 0.82)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +2.5 [p = 0.600; likely increasing (C = 0.70)]
 
 Flow-normalised change, water years 2003-2024 (90% bands):
 - concentration: +6% [-15, +23]; P(decrease) = 0.30
@@ -1501,9 +1501,9 @@ Persistence: beta = 0.95 (95% CI 0.83 to 1.05), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.79
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -25 to +28 % per decade are consistent with the data; detectable with 80% power: -38 / +61 % per decade [p = 0.856, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -31 to +39 % per decade are consistent with the data; detectable with 80% power: -45 / +82 % per decade [p = 0.914, as likely as not decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -31 to +37 % per decade are consistent with the data; detectable with 80% power: -45 / +82 % per decade [p = 0.856, as likely as not decreasing]
+- as measured: inconclusive: changes from -25 to +28 % per decade are consistent with the data; detectable with 80% power: -38 / +61 % per decade [p = 0.856; as likely as not decreasing (C = 0.54)]
+- flow-adjusted: inconclusive: changes from -31 to +39 % per decade are consistent with the data; detectable with 80% power: -45 / +82 % per decade [p = 0.914; as likely as not decreasing (C = 0.54)]
+- flow- and storage-adjusted: inconclusive: changes from -31 to +37 % per decade are consistent with the data; detectable with 80% power: -45 / +82 % per decade [p = 0.856; as likely as not decreasing (C = 0.57)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -4% [-59, +92]; P(decrease) = 0.54
@@ -1527,9 +1527,9 @@ Persistence: beta = 0.62 (95% CI 0.46 to 0.73), moderately persistent.
   routine grabs only: beta = 0.53
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.2 [p = 0.902, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.47 [p = 0.948, as likely as not decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.68 [p = 0.930, as likely as not decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -1.2 [p = 0.902; as likely as not decreasing (C = 0.54)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.47 [p = 0.948; as likely as not decreasing (C = 0.53)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -0.68 [p = 0.930; as likely as not decreasing (C = 0.53)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -0% [-32, +40]; P(decrease) = 0.51
@@ -1553,9 +1553,9 @@ Persistence: beta = 0.71 (95% CI 0.47 to 0.96), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.65
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -27 to +24 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.694, likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -3.4 [p = 0.510, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.4 [p = 0.250, likely decreasing]
+- as measured: inconclusive: changes from -27 to +24 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.694; likely decreasing (C = 0.69)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -3.4 [p = 0.510; likely decreasing (C = 0.75)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -7.4 [p = 0.250; likely decreasing (C = 0.87)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -19% [-47, +8]; P(decrease) = 0.87
@@ -1579,9 +1579,9 @@ Persistence: beta = 0.88 (95% CI 0.76 to 0.97), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.88
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -3.7 [p = 0.702, as likely as not decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -3.3 [p = 0.714, as likely as not decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -23 to +17 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.656, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -3.7 [p = 0.702; as likely as not decreasing (C = 0.61)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -3.3 [p = 0.714; as likely as not decreasing (C = 0.61)]
+- flow- and storage-adjusted: inconclusive: changes from -23 to +17 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.656; likely decreasing (C = 0.68)]
 
 Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -16% [-48, +38]; P(decrease) = 0.73
@@ -1605,9 +1605,9 @@ Persistence: beta = 0.55 (95% CI 0.25 to 1.04), moderately persistent.
   routine grabs only: beta = 0.48
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -20 to +89 % per decade are consistent with the data; detectable with 80% power: -52 / +107 % per decade [p = 0.314, likely increasing]
-- flow-adjusted: change detected: +16 % per decade (95% CI +2.6 to +30); detectable with 80% power: -17 / +21 % per decade [p = 0.024, very likely increasing]
-- flow- and storage-adjusted: change detected: +16 % per decade (95% CI +4.1 to +30); detectable with 80% power: -17 / +20 % per decade [p = 0.020, very likely increasing]
+- as measured: inconclusive: changes from -20 to +89 % per decade are consistent with the data; detectable with 80% power: -52 / +107 % per decade [p = 0.314; likely increasing (C = 0.86)]
+- flow-adjusted: change detected: +16 % per decade (95% CI +2.6 to +30); detectable with 80% power: -17 / +21 % per decade [p = 0.024; highly likely increasing (C = 0.99)]
+- flow- and storage-adjusted: change detected: +16 % per decade (95% CI +4.1 to +30); detectable with 80% power: -17 / +20 % per decade [p = 0.020; highly likely increasing (C = 0.99)]
 
 Flow-normalised change, water years 2000-2024 (90% bands):
 - concentration: +35% [+14, +71]; P(decrease) = 0.01
@@ -1629,9 +1629,9 @@ Persistence: beta = 0.73 (95% CI 0.47 to 0.96), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.68
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -66 to +220 % per decade are consistent with the data; detectable with 80% power: -83 / +498 % per decade [p = 0.938, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -27 to +39 % per decade are consistent with the data; detectable with 80% power: -43 / +76 % per decade [p = 0.958, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -36 to +39 % per decade are consistent with the data; detectable with 80% power: -46 / +84 % per decade [p = 0.754, as likely as not decreasing]
+- as measured: inconclusive: changes from -66 to +220 % per decade are consistent with the data; detectable with 80% power: -83 / +498 % per decade [p = 0.938; as likely as not increasing (C = 0.54)]
+- flow-adjusted: inconclusive: changes from -27 to +39 % per decade are consistent with the data; detectable with 80% power: -43 / +76 % per decade [p = 0.958; as likely as not increasing (C = 0.52)]
+- flow- and storage-adjusted: inconclusive: changes from -36 to +39 % per decade are consistent with the data; detectable with 80% power: -46 / +84 % per decade [p = 0.754; as likely as not decreasing (C = 0.60)]
 
 Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: -13% [-58, +72]; P(decrease) = 0.64
@@ -1653,9 +1653,9 @@ Persistence: beta = 0.74 (95% CI 0.57 to 0.93), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.73
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: inconclusive: changes from -0.39 to +0.11 mg/L per decade are consistent with the data; detectable with 80% power: -0.4 / +0.4 mg/L per decade [p = 0.260, likely decreasing]
-- flow-adjusted: inconclusive: changes from -0.35 to +0.099 mg/L per decade are consistent with the data; detectable with 80% power: -0.36 / +0.36 mg/L per decade [p = 0.222, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -0.39 to +0.11 mg/L per decade are consistent with the data; detectable with 80% power: -0.39 / +0.39 mg/L per decade [p = 0.234, very likely decreasing]
+- as measured: inconclusive: changes from -0.39 to +0.11 mg/L per decade are consistent with the data; detectable with 80% power: -0.4 / +0.4 mg/L per decade [p = 0.260; likely decreasing (C = 0.86)]
+- flow-adjusted: inconclusive: changes from -0.35 to +0.099 mg/L per decade are consistent with the data; detectable with 80% power: -0.36 / +0.36 mg/L per decade [p = 0.222; likely decreasing (C = 0.88)]
+- flow- and storage-adjusted: inconclusive: changes from -0.39 to +0.11 mg/L per decade are consistent with the data; detectable with 80% power: -0.39 / +0.39 mg/L per decade [p = 0.234; very likely decreasing (C = 0.92)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.20).
@@ -1670,9 +1670,9 @@ Persistence: beta = 1.00 (95% CI 0.83 to 1.14), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.09
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -29 to +47 % per decade are consistent with the data; detectable with 80% power: -44 / +80 % per decade [p = 0.884, as likely as not increasing]
-- flow-adjusted: inconclusive: changes from -16 to +29 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.686, likely increasing]
-- flow- and storage-adjusted: inconclusive: changes from -15 to +59 % per decade are consistent with the data; detectable with 80% power: -34 / +51 % per decade [p = 0.342, likely increasing]
+- as measured: inconclusive: changes from -29 to +47 % per decade are consistent with the data; detectable with 80% power: -44 / +80 % per decade [p = 0.884; as likely as not increasing (C = 0.58)]
+- flow-adjusted: inconclusive: changes from -16 to +29 % per decade are consistent with the data; detectable with 80% power: -28 / +39 % per decade [p = 0.686; likely increasing (C = 0.68)]
+- flow- and storage-adjusted: inconclusive: changes from -15 to +59 % per decade are consistent with the data; detectable with 80% power: -34 / +51 % per decade [p = 0.342; likely increasing (C = 0.82)]
 
 Flow-normalised change, water years 2003-2024 (90% bands):
 - concentration: +30% [-20, +183]; P(decrease) = 0.22
@@ -1694,9 +1694,9 @@ Persistence: beta = 0.78 (95% CI 0.49 to 1.19), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.77
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -66 to +110 % per decade are consistent with the data; detectable with 80% power: -82 / +453 % per decade [p = 0.668, likely decreasing]
-- flow-adjusted: inconclusive: changes from -49 to +78 % per decade are consistent with the data; detectable with 80% power: -72 / +259 % per decade [p = 0.838, as likely as not decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -48 to +58 % per decade are consistent with the data; detectable with 80% power: -68 / +217 % per decade [p = 0.656, as likely as not decreasing]
+- as measured: inconclusive: changes from -66 to +110 % per decade are consistent with the data; detectable with 80% power: -82 / +453 % per decade [p = 0.668; likely decreasing (C = 0.68)]
+- flow-adjusted: inconclusive: changes from -49 to +78 % per decade are consistent with the data; detectable with 80% power: -72 / +259 % per decade [p = 0.838; as likely as not decreasing (C = 0.57)]
+- flow- and storage-adjusted: inconclusive: changes from -48 to +58 % per decade are consistent with the data; detectable with 80% power: -68 / +217 % per decade [p = 0.656; as likely as not decreasing (C = 0.67)]
 
 Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: +12% [-58, +164]; P(decrease) = 0.42
@@ -1720,9 +1720,9 @@ Persistence: beta = 1.13 (95% CI 0.69 to 2.00), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.96
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -37 to +13 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.188, very likely decreasing]
-- flow-adjusted: inconclusive: changes from -95 to +1868 % per decade are consistent with the data; detectable with 80% power: -97 / +3164 % per decade [p = 0.996, as likely as not increasing]
-- flow- and storage-adjusted: inconclusive: changes from -42 to +25 % per decade are consistent with the data; detectable with 80% power: -54 / +118 % per decade [p = 0.248, likely decreasing]
+- as measured: inconclusive: changes from -37 to +13 % per decade are consistent with the data; detectable with 80% power: -34 / +52 % per decade [p = 0.188; very likely decreasing (C = 0.91)]
+- flow-adjusted: inconclusive: changes from -95 to +1868 % per decade are consistent with the data; detectable with 80% power: -97 / +3164 % per decade [p = 0.996; as likely as not increasing (C = 0.54)]
+- flow- and storage-adjusted: inconclusive: changes from -42 to +25 % per decade are consistent with the data; detectable with 80% power: -54 / +118 % per decade [p = 0.248; likely decreasing (C = 0.87)]
 
 Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -21% [-55, +32]; P(decrease) = 0.79
@@ -1746,9 +1746,9 @@ Persistence: beta = 0.92 (95% CI 0.63 to 1.31), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.88
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -27 to +26 % per decade are consistent with the data; detectable with 80% power: -38 / +62 % per decade [p = 0.696, likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.1 [p = 0.668, as likely as not increasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.2 [p = 0.302, likely decreasing]
+- as measured: inconclusive: changes from -27 to +26 % per decade are consistent with the data; detectable with 80% power: -38 / +62 % per decade [p = 0.696; likely decreasing (C = 0.69)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate +4.1 [p = 0.668; as likely as not increasing (C = 0.66)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.2 [p = 0.302; likely decreasing (C = 0.86)]
 
 Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -5% [-32, +36]; P(decrease) = 0.64
@@ -1772,9 +1772,9 @@ Persistence: beta = 0.97 (95% CI 0.71 to 1.27), strongly persistent (1/f-like): 
   routine grabs only: beta = 0.97
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -0.54 to +98 % per decade are consistent with the data; detectable with 80% power: -50 / +100 % per decade [p = 0.058, very likely increasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow-adjusted: change detected: +45 % per decade (95% CI +1.7 to +108); detectable with 80% power: -49 / +97 % per decade [p = 0.046, very likely increasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow- and storage-adjusted: inconclusive: changes from -5.4 to +91 % per decade are consistent with the data; detectable with 80% power: -50 / +100 % per decade [p = 0.064, very likely increasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- as measured: inconclusive: changes from -0.54 to +98 % per decade are consistent with the data; detectable with 80% power: -50 / +100 % per decade [p = 0.058; highly likely increasing (C = 0.96)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow-adjusted: change detected: +45 % per decade (95% CI +1.7 to +108); detectable with 80% power: -49 / +97 % per decade [p = 0.046; highly likely increasing (C = 0.98)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
+- flow- and storage-adjusted: inconclusive: changes from -5.4 to +91 % per decade are consistent with the data; detectable with 80% power: -50 / +100 % per decade [p = 0.064; highly likely increasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: +106% [-34, +592]; P(decrease) = 0.14
@@ -1798,9 +1798,9 @@ Persistence: beta = 1.08 (95% CI 0.77 to 1.57), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.08
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -65 to +22 % per decade are consistent with the data; detectable with 80% power: -66 / +197 % per decade [p = 0.156, very likely decreasing]
-- flow-adjusted: inconclusive: changes from -49 to +42 % per decade are consistent with the data; detectable with 80% power: -58 / +138 % per decade [p = 0.546, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -46 to +5.6 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.102, very likely decreasing]
+- as measured: inconclusive: changes from -65 to +22 % per decade are consistent with the data; detectable with 80% power: -66 / +197 % per decade [p = 0.156; very likely decreasing (C = 0.93)]
+- flow-adjusted: inconclusive: changes from -49 to +42 % per decade are consistent with the data; detectable with 80% power: -58 / +138 % per decade [p = 0.546; likely decreasing (C = 0.74)]
+- flow- and storage-adjusted: inconclusive: changes from -46 to +5.6 % per decade are consistent with the data; detectable with 80% power: -46 / +87 % per decade [p = 0.102; highly likely decreasing (C = 0.96)]
 
 Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -49% [-75, +11]; P(decrease) = 0.92
@@ -1822,9 +1822,9 @@ Persistence: beta = 0.97 (95% CI 0.78 to 1.15), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.04
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -67 to +31 % per decade are consistent with the data; detectable with 80% power: -67 / +201 % per decade [p = 0.176, very likely decreasing]
-- flow-adjusted: inconclusive: changes from -49 to +8.3 % per decade are consistent with the data; detectable with 80% power: -45 / +81 % per decade [p = 0.096, very likely decreasing]
-- flow- and storage-adjusted: change detected: -33 % per decade (95% CI -47 to -16); detectable with 80% power: -33 / +49 % per decade [p = 0.010, virtually certain decreasing]
+- as measured: inconclusive: changes from -67 to +31 % per decade are consistent with the data; detectable with 80% power: -67 / +201 % per decade [p = 0.176; very likely decreasing (C = 0.91)]
+- flow-adjusted: inconclusive: changes from -49 to +8.3 % per decade are consistent with the data; detectable with 80% power: -45 / +81 % per decade [p = 0.096; highly likely decreasing (C = 0.96)]
+- flow- and storage-adjusted: change detected: -33 % per decade (95% CI -47 to -16); detectable with 80% power: -33 / +49 % per decade [p = 0.010; highly likely decreasing (C = 1.00)]
 
 Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -62% [-79, -36]; P(decrease) = 0.99
@@ -1846,9 +1846,9 @@ Persistence: beta = 1.14 (95% CI 0.65 to 2.00), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.18
 
 Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no change': +-0.25 mg/L per decade.
-- as measured: inconclusive: changes from -2.6 to +2.0 mg/L per decade are consistent with the data; detectable with 80% power: -2.6 / +2.6 mg/L per decade [p = 0.652, as likely as not decreasing]
-- flow-adjusted: inconclusive: changes from -1.7 to +0.99 mg/L per decade are consistent with the data; detectable with 80% power: -1.4 / +1.4 mg/L per decade [p = 0.414, likely decreasing]
-- flow- and storage-adjusted: inconclusive: changes from -2.1 to +1.3 mg/L per decade are consistent with the data; detectable with 80% power: -2.0 / +2.0 mg/L per decade [p = 0.400, likely decreasing]
+- as measured: inconclusive: changes from -2.6 to +2.0 mg/L per decade are consistent with the data; detectable with 80% power: -2.6 / +2.6 mg/L per decade [p = 0.652; as likely as not decreasing (C = 0.66)]
+- flow-adjusted: inconclusive: changes from -1.7 to +0.99 mg/L per decade are consistent with the data; detectable with 80% power: -1.4 / +1.4 mg/L per decade [p = 0.414; likely decreasing (C = 0.79)]
+- flow- and storage-adjusted: inconclusive: changes from -2.1 to +1.3 mg/L per decade are consistent with the data; detectable with 80% power: -2.0 / +2.0 mg/L per decade [p = 0.400; likely decreasing (C = 0.80)]
 
 Abrupt change at an unknown date (step scan):
 - a step: none beyond chance (p = 0.07).
@@ -1863,9 +1863,9 @@ Persistence: beta = 1.04 (95% CI 0.64 to 2.00), strongly persistent (1/f-like): 
   routine grabs only: beta = 1.00
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -5.2 [p = 0.486, likely decreasing]
-- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.5 [p = 0.584, likely decreasing]
-- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.8 [p = 0.308, likely decreasing]
+- as measured: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -5.2 [p = 0.486; likely decreasing (C = 0.76)]
+- flow-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.5 [p = 0.584; likely decreasing (C = 0.70)]
+- flow- and storage-adjusted: no change larger than -20 / +25 % per decade (equivalence, TOST at 0.05); estimate -4.8 [p = 0.308; likely decreasing (C = 0.84)]
 
 Flow-normalised change, water years 2013-2025 (90% bands):
 - concentration: -5% [-13, +3]; P(decrease) = 0.82

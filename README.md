@@ -25,6 +25,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Question | What you get |
 | :--- | :--- |
 | Has concentration changed over the record? | Trend in % per decade with a 95% interval and a calibrated p-value, as measured, after removing flow, and after removing flow and catchment storage |
+| How sure are we of the direction? | Confidence that the trend is up or down (C, 0.5–1), in the words of New Zealand trend reporting: *highly likely*, *very likely*, *likely*, or improving / degrading. Persistence is accounted for, so the words keep their meaning on real rivers |
 | Is "no trend" real, or could the record simply not tell? | The smallest trend the record could detect, and a verdict: **change detected**, **no change larger than a margin you set**, or **inconclusive** |
 | How long, and how often, must we sample to detect a change of a given size? | The detectable trend of a planned schedule, from the noise of an existing record or assumed values |
 | Is the load changing, at average flows? | Flow-normalised concentration and flux by water year, with uncertainty bands (as WRTDS does, plus bands) |

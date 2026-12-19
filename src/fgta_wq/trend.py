@@ -38,14 +38,25 @@ def _num(v: float) -> str:
     return f"{v:+.0f}" if a >= 10 else f"{v:+.1f}" if a >= 1 else f"{v:+.2g}"
 
 
-def confidence_category(p_dir: float) -> str:
-    if p_dir >= 0.99:
-        return "Virtually certain"
-    if p_dir >= 0.90:
-        return "Very likely"
-    if p_dir >= 0.67:
-        return "Likely"
-    return "As likely as not"
+# Wording of the confidence in the direction of a change (a number between 0.5 and 1).
+# "lwp" (default): the four categories of Snelder, Fraser and Whitehead (2022, Table 2) and LWP-TRENDS, as used in New
+#   Zealand water-quality trend reporting; classes are right-closed (0.95 exactly is "Very likely").
+# "ipcc": the IPCC calibrated likelihood language (Mastrandrea et al. 2010); thresholds inclusive.
+CONFIDENCE_SCALES = {
+    "lwp": (((0.95, "Highly likely"), (0.90, "Very likely"), (0.67, "Likely")), "As likely as not", False),
+    "ipcc": (((0.99, "Virtually certain"), (0.90, "Very likely"), (0.66, "Likely")), "About as likely as not", True),
+}
+
+
+def confidence_category(p_dir: float, scale: str = "lwp") -> str:
+    """Word for the confidence in direction p_dir (0.5 to 1) on the named scale (see CONFIDENCE_SCALES)."""
+    if scale not in CONFIDENCE_SCALES:
+        raise ValueError(f"scale must be one of {sorted(CONFIDENCE_SCALES)}")
+    levels, bottom, inclusive = CONFIDENCE_SCALES[scale]
+    for thr, word in levels:
+        if p_dir >= thr if inclusive else p_dir > thr:
+            return word
+    return bottom
 
 
 @dataclass
@@ -57,8 +68,8 @@ class SignalTest:
     p_plugin: float          # naive plug-in t-test p-value, for comparison only
     ci95: tuple              # 95% confidence interval (the test inverted; see ci)
     p_increase: float        # bootstrap confidence that the true coefficient is > 0
-    p_direction: float
-    category: str
+    p_direction: float       # confidence in the estimated direction, max(p_increase, 1 - p_increase)
+    category: str            # its wording on the default scale (confidence_category)
     fit_h1: FitResult
     fit_h0: FitResult
     B: int
