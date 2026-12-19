@@ -244,9 +244,9 @@ line.
 The noise of a 1/f^β process plus white scatter around the mean model: `sd_year` is its standard deviation within
 one year (data units), `white_share` the part of that variance that is white. Both are the same for any record
 length, so plans of different lengths compare on one scale. `from_record` estimates them from an existing record
-(its nuisance design `X0`, without the trend): β at the posterior median, and the nugget best supported at that β.
-`from_fit` takes the single REML optimum of a `FitResult` instead (the point the trend test simulates its null
-from), which can sit on the "very red signal plus large nugget" ridge.
+(its nuisance design `X0`, without the trend) at the REML optimum of a fit with a trend column: the noise the trend
+test simulates its null from. `from_fit` does the same from a `FitResult` you already have (for example
+`signal_test(...).fit_h1`).
 
 ### `sampling_days(years, per_year, start_day=0, jitter_days=0, missing=0, rng=None)`, `compare_designs(plans, noise, **kw)`
 

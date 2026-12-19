@@ -200,7 +200,8 @@ for name, days in (("monthly", monthly), ("weekly", weekly)):
   samples takes it to −32%. More frequent sampling also helps loads.
 - **Extending a record:** pass the existing and the planned days together, as above. On real rivers the plan is
   cautious: records doubled in length detected trends about 15% smaller than predicted from their first half
-  (validation §4), because the power law expects more extra slow wander than the rivers showed.
+  (validation §4), because the power law expects more extra slow wander than the rivers showed. The predicted
+  spread was also too narrow: the actual value fell inside the predicted 10–90% range for 57% of records.
 - **Flow-adjusted trends:** take the noise from the flow-adjusted design (`NoiseModel.from_record(t, y, X0_flow)`)
   and plan with the default seasonal design. Future flows are unknown, and the flow terms themselves cost the trend
   little precision.

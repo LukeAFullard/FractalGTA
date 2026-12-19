@@ -65,17 +65,13 @@ class NoiseModel:
 
     @classmethod
     def from_record(cls, t_days, y, X0, M: int = M_DEFAULT, **engine_kw) -> "NoiseModel":
-        """The noise of an existing record (recommended): beta at the posterior median of a fit with a trend column,
-        and the nugget and scale best supported at that beta (posterior mode over the nugget grid). X0: the record's
-        nuisance design, without the trend. More stable than the single REML optimum (`from_fit`), which can sit on
-        the 'very red signal plus large nugget' ridge."""
+        """The noise of an existing record: fits the record with a trend column (X0: its nuisance design, without the
+        trend) and returns the noise at the REML optimum, as `from_fit` does. These are the noise parameters the
+        trend test simulates its null from."""
         t = np.asarray(t_days, float)
+        X0 = np.asarray(X0, float)
         eng = FractalEngine(t, np.asarray(y, float), X0, trend_column(t)[:, None], M=M, **engine_kw)
-        fit = eng.fit(True)
-        bi = int(np.argmin(np.abs(eng.betas[: eng.n_pl] - fit.beta)))
-        ll, _, _, s2 = eng.loglik_grid(eng._rotate(eng.z[:, None]), True)
-        ei = int(np.argmax(ll[bi, :, 0] + eng.log_w_eta))
-        return cls._from_params(float(eng.betas[bi]), float(s2[bi, ei, 0]), float(eng.etas[ei]), eng.sc[bi], M)
+        return cls.from_fit(eng.fit(True), t, X0, M=M, betas=eng.betas[: eng.n_pl])
 
     @classmethod
     def from_fit(cls, fit: FitResult, t_days, X0, M: int = M_DEFAULT, betas=BETA_GRID_DEFAULT) -> "NoiseModel":

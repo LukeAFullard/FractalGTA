@@ -137,22 +137,16 @@ Noise: 1/f^β with a 25% white share; 10% of samples missing.
 noise is estimated from the first half of the record only, and the detectable trend of the whole record is
 predicted on its actual sample days, then compared with what the whole record reports (season-only model).
 
-This check was run twice. The first run took the noise at the single REML optimum of the trend test's fit
-(`NoiseModel.from_fit`; `monitoring_design_check.py CACHE 4 fit`): rank correlation 0.82, whole record / predicted
-0.85, coverage of the predicted 25–75% and 10–90% ranges 36% and 57%. That optimum can sit on the "very red signal
-plus large nugget" ridge, and the engine's recommended estimate of β is the posterior median, so `from_record` was
-added after the first run and the check repeated. The numbers below are from the second run, on the same records:
-the improvement was seen on the data that prompted it, so it is not an independent confirmation.
-
-- **The ranking is right**: rank correlation 0.90 between predicted and actual.
+- **The ranking is right**: rank correlation 0.82 between predicted and actual.
 - **The prediction is cautious**: the whole records detect trends a median 15% smaller than predicted
-  (interquartile range of the ratio 0.70–1.00), 22% smaller where β ≥ 0.8 and 9% where β < 0.8. The actual value
-  falls inside the predicted 25–75% range for 40% of records (target 50%) and inside the 10–90% range for 67%
-  (target 80%); for β < 0.8, 50% and 76%.
-- **Why**: β barely changes (whole record minus first half: median −0.05). A power law fitted to 15 years expects
+  (interquartile range of the ratio 0.70–0.99), 26% smaller where β ≥ 0.8 and 9% where β < 0.8.
+- **The predicted range is too narrow**: the actual value falls inside the predicted 25–75% range for 36% of records
+  (target 50%) and inside the 10–90% range for 57% (target 80%); for β < 0.8, 39% and 71%; for β ≥ 0.8, 32% and
+  43%.
+- **Why**: β barely changes (whole record minus first half: median −0.02). A power law fitted to 15 years expects
   more additional slow wander over the next 15 than these rivers showed, so extending a record pays off somewhat
   more than the plan says. Read a plan's detectable trend as an upper estimate when extending a persistent record
-  well beyond its current length.
+  well beyond its current length, and its range as narrower than the real uncertainty.
 
 ## 5. Censored values
 
@@ -704,8 +698,7 @@ was fixed before the first run.
   together within storm days. No daily model can recover that. Without those records TP coverage is 78% (monthly)
   and 68% (weekly). For nitrate the within-day part is nil, so its short coverage is the bands' own.
 - **What this means:** the bands carry the uncertainty within the model. They cannot include storm responses that
-  the grabs never sampled, or within-day peaks that a daily model does not see, so on records like these a 90% band
-  behaves like a 60–75% band. The method has not been changed because of this result: a correction fitted to these
+  the grabs never sampled, or within-day peaks that a daily model does not see. The method has not been changed because of this result: a correction fitted to these
   records could not be tested on them. This is the first test of the load bands against measured truth, on short
   (3–11 year), flashy records; how far it carries to large rivers with longer records is not known.
 

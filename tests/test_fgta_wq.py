@@ -416,11 +416,11 @@ def test_noise_model_from_fit_round_trip():
     assert np.isclose(a * eng.sc[fit.bi], fit.sigma2, rtol=1e-8)
 
 
-def test_noise_model_from_record_matches_posterior_median():
+def test_noise_model_from_record_matches_from_fit():
     from fgta_wq.plan import NoiseModel
     t, y = _series(n_years=15)
     X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
     nm = NoiseModel.from_record(t, y, X0)
-    fit = FractalEngine(t, y, X0, trend_column(t)[:, None]).fit(True)
-    assert abs(nm.beta - fit.beta) <= 0.025 + 1e-9
-    assert 0.0 <= nm.white_share < 1.0 and nm.sd_year > 0
+    ref = NoiseModel.from_fit(FractalEngine(t, y, X0, trend_column(t)[:, None]).fit(True), t, X0)
+    assert np.isclose(nm.beta, ref.beta) and np.isclose(nm.white_share, ref.white_share)
+    assert np.isclose(nm.sd_year, ref.sd_year)
