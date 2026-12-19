@@ -4,9 +4,9 @@ Placebo tests (placebo_calibration.py) show that the tests do not find changes t
 known change to each real record (its real noise, sampling dates, flows, censoring and reporting limits) and asks
 what each output of site_report says about it.
 
-The 68 log-scale records (dissolved oxygen, on a linear scale, is left out). The change multiplies the measured
-concentration before censoring:
-  none     no change (the baseline; it reproduces results_rows.csv)
+The log-scale records (68 in the development set; dissolved oxygen, on a linear scale, is left out). The change
+multiplies the measured concentration before censoring:
+  none     no change (the baseline; in the development set it reproduces results_rows.csv)
   down     gradual decline of 30% per decade over the whole record
   up       gradual rise of 43% per decade (the same size as `down` on the log scale, opposite sign)
   step     abrupt drop of 40% at 60% of the record (the date is not given to the method)

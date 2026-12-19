@@ -6,8 +6,9 @@ The evidence that `fgta_wq` does what it claims. Every number here is produced b
 The evidence comes in three kinds:
 - **simulation**, where the truth is known: are false-positive rates, intervals, detectable trends and recovered
   components right?
-- **real rivers without ground truth**: placebo tests on 77 USGS records, where the true answer is known to be
-  zero by construction;
+- **real rivers with a known answer**: placebo tests, where the true answer is zero by construction, and known
+  changes added to real records; on 77 USGS records, and again on about 120 records from 22 further rivers that
+  were held out until the method was frozen (§18);
 - **real rivers against the reference method**: the same records analysed with WRTDS and WRTDS-K (EGRET), the
   USGS tools for trends and loads.
 
@@ -29,7 +30,8 @@ Contents:
 15. [Real rivers: comparison with WRTDS](#15-real-rivers-comparison-with-wrtds)
 16. [Real rivers: results for 78 records](#16-real-rivers-results-for-78-records)
 17. [Real rivers: sensitivity to the analysis settings](#17-real-rivers-sensitivity-to-the-analysis-settings)
-18. [What has not been tested](#18-what-has-not-been-tested)
+18. [Real rivers: out-of-sample test](#18-real-rivers-out-of-sample-test)
+19. [What has not been tested](#19-what-has-not-been-tested)
 
 Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
 records, about 1.5 points.
@@ -577,15 +579,51 @@ would be fragile.
   predict for a conservative test. Most of these were marginal, but not all (James SRP, flow- and storage-adjusted:
   p = 0.003 by default, 0.12 robust).
 
-## 18. What has not been tested
+## 18. Real rivers: out-of-sample test
 
-- **New data.** The real-river evidence uses the same 77–78 records throughout: 10 rivers, 9 of them in the
-  Chesapeake Bay basin, all with roughly monthly sampling and daily flow. Records from other climates, flashier or
-  regulated rivers, or very different sampling designs should be checked with the placebo test before relying on
-  the p-values.
+Every real-river check above uses the same 77–78 records, on which the method's defaults were chosen. To test
+it on data it has never seen, the method was frozen and 25 further USGS sites (mostly National Water Quality
+Network large rivers, none in the Chesapeake Bay or Kansas basins) were fixed, with the tests and pass criteria,
+before any of their data were downloaded. The protocol is [validation/holdout/PROTOCOL.md](../validation/holdout/PROTOCOL.md)
+and the full results [validation/holdout/RESULTS.md](../validation/holdout/RESULTS.md).
+
+**Placebo test** (125 records from 22 rivers, 12 placebos each):
+
+| Model | False positives | 95% interval | Criterion: at most 7.5%, interval includes 5% |
+| :--- | :---: | :---: | :---: |
+| as measured | 3.7% | 2.9–4.8% | fails (below 5%) |
+| flow-adjusted | 3.9% | 3.0–4.9% | fails (below 5%) |
+| flow- and storage-adjusted | 4.2% | 3.3–5.3% | passes |
+
+No model gives more false positives than it claims. Two are slightly conservative: a test at α = 0.05 behaves like
+one at about 0.04. The criterion was two-sided, so this is reported as a failure. It costs a little power, not wrong
+claims.
+
+**Injected changes** (112 records, the design of §14). Every criterion passes:
+
+- found as often as predicted: 47–54% against 49–58% predicted (within 10 points);
+- no detection in the wrong direction (672 tests);
+- flow-normalised concentration change: median error 0.0, interquartile range within 1.3 (log10 × 100, about ±3%);
+- step scan: 8% of unchanged records show a step; 82% of detected steps are dated within a year.
+
+Not scored: the 90% date interval of a detected step covers the true date in only 64% (§14: 82%), so read it as a
+rough range; the size interval covers in 74%; the flow-normalised change overstates a step, as in §14.
+
+**Not computed**: the three longest records (suspended sediment at the Rio Grande, San Joaquin and Mohawk; 3,233–4,132
+sample dates). Memory grows with the square of the number of sample dates: the longest ran out of memory on a
+15 GB machine, and the other two would have taken over an hour per report. They were left out by length before any
+result for them was seen.
+
+## 19. What has not been tested
+
+- **Records longer than about 2,300 sample dates.** The longest record tested has 2,259 (17 minutes and 3.9 GB
+  per report); see §18.
+- **Other countries.** The real-river evidence covers 32 US rivers (§13–§18), all with daily flow. Records from
+  other climates or very different monitoring programmes should be checked with the placebo test before relying
+  on the p-values.
 - **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
   clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have
   not been used as test cases.
-- **Sub-monthly and sensor data.** The model handles any sample spacing, but has been validated only on records of
-  roughly monthly grabs.
+- **Sensor data.** The model handles any sample spacing. It has been validated on monthly grab samples and, in §18,
+  on a few sediment records sampled about weekly (up to 73 sample dates a year), not on continuous sensor records.
 - **The noise shape in §12** that no test can handle.

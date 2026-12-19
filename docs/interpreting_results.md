@@ -212,9 +212,11 @@ reporting limit or the sampling programme. Before reading it as a change in the 
 against those records. If a documented event explains it, test that event directly with a known-date test
 (`change_tests`), which is far more powerful. Do not reuse the scan's p-value for that test.
 
-The date is usually accurate (within a year for most clear steps). The size is not: a step that is found tends
-to be larger than the truth, because a small step is found only when the noise makes it look bigger. On real records
-the 90% size interval covered the true size about 3 times in 4. Read it as rough.
+The date is usually accurate (within a year for most clear steps), but its 90% interval is too narrow on real
+records: it covered the true date 64–84% of the time (validation §14, §18). The size is less accurate: a step that
+is found tends to be larger than the truth, because a small step is found only when the noise makes it look
+bigger. On real records the 90% size interval covered the true size about 3 times in 4. Read both intervals as
+rough.
 
 Under strong persistence (β ≈ 1) the scan is weak: a step of one standard deviation is found only about 1 time in
 10. "None beyond chance" therefore does not mean "no step".

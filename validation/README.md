@@ -8,6 +8,7 @@ baselines.py      standard trend tests used for comparison (OLS, Seasonal Kendal
                   block bootstrap, GLS with AR(1) errors) and simple censoring baselines
 simulation/       simulated rivers with known truth: calibration, power, coverage
 usgs/             78 real USGS records: placebo calibration, trend designs, standard site reports
+holdout/          the out-of-sample test on 25 further USGS sites: protocol, inventory, results
 wrtds/            the same records against WRTDS and WRTDS-K (EGRET, the USGS reference method)
 figures/          example figures used in the documentation
 ```
@@ -96,6 +97,35 @@ python validation/usgs/injected_trends.py score WORK_DIR > validation/usgs/injec
 ```
 
 The injected-change study runs 340 reports (2–3 hours on 4 cores); both long runs resume where they stopped.
+
+## Out-of-sample test (`holdout/`)
+
+[PROTOCOL.md](holdout/PROTOCOL.md) fixes 25 further USGS sites, the tests and the pass criteria, written before
+any of their data were downloaded; [RESULTS.md](holdout/RESULTS.md) reports the outcome (docs/validation.md §18).
+The same scripts run on these sites when `FGTA_SITES=holdout` is set; their tables are then written to `holdout/`.
+
+```bash
+python validation/holdout/inventory.py CACHE_DIR > validation/holdout/inventory_output.txt
+```
+
+```bash
+FGTA_SITES=holdout python validation/usgs/trend_designs.py placebo WORK_DIR CACHE_DIR
+```
+
+```bash
+FGTA_SITES=holdout python validation/usgs/trend_designs.py score WORK_DIR > validation/holdout/placebo_output.txt
+```
+
+```bash
+FGTA_SITES=holdout python validation/usgs/injected_trends.py run WORK_DIR CACHE_DIR 2 499
+```
+
+```bash
+FGTA_SITES=holdout python validation/usgs/injected_trends.py score WORK_DIR > validation/holdout/injected_output.txt
+```
+
+Records of more than about 1,500 sample dates need several GB per process: run them with fewer workers (`NWORK`
+for `trend_designs.py`, the worker count for `injected_trends.py`).
 
 ## Comparison with WRTDS (`wrtds/`)
 

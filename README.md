@@ -115,6 +115,12 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   13% of the true value on average. Known trends added to the 68 real log-scale records are found as often as
   each record predicted (76% found against 79% predicted, flow- and storage-adjusted), never in the wrong
   direction, and their flow-normalised size is recovered to within ±3% for half the records.
+- **Also on rivers it has never seen.** Frozen, and tested on 25 further US sites chosen, with pass criteria,
+  before their data were downloaded: an unrelated signal comes out "significant" 3.7–4.2% of the time (125
+  records from 22 rivers); injected changes are found as often as predicted, never in the wrong direction, with
+  flow-normalised sizes recovered to within ±3% for half the records. The test is slightly conservative there,
+  which fails the protocol's two-sided criterion for two of the three models
+  ([results](validation/holdout/RESULTS.md)).
 - **Agrees with the USGS reference method where it should.** Flow-normalised concentration changes correlate
   0.85 with WRTDS; annual loads agree with WRTDS-K within 2% on average. Held-out samples are predicted better than
   by WRTDS-K in 82% of series, with honest 90% intervals (91% coverage against WRTDS-K's 84%).
@@ -128,12 +134,14 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   sharply beyond a few years, every test, this one included, gives too many false positives. Check headline claims
   with the robust noise option (`noise="robust", null="h1post"`).
 - **Steps are dated well but sized roughly.** The step scan dates a clear step to within a year in most
-  records, but its size interval is too narrow. The trend and the flow-normalised change draw a step as a
+  records, but its date and size intervals are too narrow. The trend and the flow-normalised change draw a step as a
   straight line; the flow-normalised change then overstates its size by about a sixth.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
   half-lives and one-sided washout limits, not ages.
-- **The method has been checked on 78 records from 10 US rivers**, 9 of them in the Chesapeake Bay basin.
-  Records from very different climates or sampling designs should be checked with the placebo test in
+- **Very long records are slow.** Memory grows with the square of the number of sample dates: a record of about
+  2,300 dates takes 4 GB and 17 minutes per report; one of 4,000 dates needs more than 15 GB.
+- **The method has been checked on about 200 records from 32 US rivers.** Records from other countries or very
+  different monitoring programmes should be checked with the placebo test in
   `validation/usgs/placebo_calibration.py`.
 
 ## Documentation
