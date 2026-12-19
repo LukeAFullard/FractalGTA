@@ -132,16 +132,18 @@ Noise: 1/f^β with a 25% white share; 10% of samples missing.
   noise better. Doubling the length gains most (−66% → −32%).
 
 **On real rivers** (`monitoring_design_check.py`): for the 75 development records spanning at least 20 years, the
-noise is estimated from the first half of the record only, and the detectable trend of the whole record is
-predicted on its actual sample days, then compared with what the whole record reports (season-only model).
+noise is estimated from the first half of the record only (`NoiseModel.from_record`), and the detectable trend of
+the whole record is predicted on its actual sample days, then compared with what the whole record reports
+(season-only model).
 
-- **The ranking is right**: rank correlation 0.82 between predicted and actual.
+- **The ranking is right**: rank correlation 0.90 between predicted and actual.
 - **The prediction is cautious**: the whole records detect trends a median 15% smaller than predicted
-  (interquartile range of the ratio 0.70–0.99), 26% smaller where β ≥ 0.8. The actual value falls inside the
-  predicted 25–75% range for 36% of records (target 50%) and inside the 10–90% range for 57% (target 80%).
-- **Why**: β itself is stable (whole record minus first half: median −0.02). A power law fitted to 15 years
-  expects more additional slow wander over the next 15 than these rivers showed, so extending a record pays off
-  somewhat more than the plan says. Read a plan's detectable trend as an upper estimate when extending a record
+  (interquartile range of the ratio 0.70–1.00), 22% smaller where β ≥ 0.8 and 9% where β < 0.8. The actual value
+  falls inside the predicted 25–75% range for 40% of records (target 50%) and inside the 10–90% range for 67%
+  (target 80%); for β < 0.8, 50% and 76%.
+- **Why**: β barely changes (whole record minus first half: median −0.05). A power law fitted to 15 years expects
+  more additional slow wander over the next 15 than these rivers showed, so extending a record pays off somewhat
+  more than the plan says. Read a plan's detectable trend as an upper estimate when extending a persistent record
   well beyond its current length.
 
 ## 5. Censored values
