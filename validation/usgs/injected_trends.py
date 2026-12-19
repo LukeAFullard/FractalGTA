@@ -305,7 +305,8 @@ if __name__ == "__main__":
     B = int(sys.argv[5]) if len(sys.argv) > 5 else 499
     for s in SCENARIOS:
         (outdir / s).mkdir(parents=True, exist_ok=True)
-    jobs = [(w, q, lab, sp, s, B, cache, outdir) for s in SCENARIOS for w, q, lab in ud.SITES for sp in ud.SPECIES]
+    jobs = [(w, q, lab, sp, s, B, cache, outdir) for s in SCENARIOS for w, q, lab in ud.SITES for sp in ud.SPECIES
+            if not ud.left_out(lab, sp, "injected")]
     with ProcessPoolExecutor(workers) as ex:
         for r in ex.map(run, jobs, chunksize=1):
             if r is not None:

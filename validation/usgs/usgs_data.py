@@ -138,6 +138,14 @@ HOLDOUT = os.environ.get("FGTA_SITES", "") == "holdout"
 if HOLDOUT:
     SITES = HOLDOUT_SITES
 ROWS = Path(__file__).resolve().parents[1] / ("holdout" if HOLDOUT else "usgs")
+# Out-of-sample records left out by length alone, before any result for them was seen (holdout/RESULTS.md): memory
+# grows with the square of the number of sample dates.
+HOLDOUT_LEFT_OUT = {("RioGrande", "SSC"): ("placebo", "injected"), ("SanJoaquin", "SSC"): ("placebo", "injected"),
+                    ("Mohawk", "SSC"): ("injected",)}
+
+
+def left_out(lab, sp, test):
+    return HOLDOUT and test in HOLDOUT_LEFT_OUT.get((lab, sp), ())
 # name: (USGS parameter code, analysed on a log10 scale)
 SPECIES = {"NO3": ("00631", True), "NH4": ("00608", True), "TP": ("00665", True), "SRP": ("00671", True),
            "SSC": ("80154", True), "TURB": ("63680", True), "DO": ("00300", False), "DOC": ("00681", True)}

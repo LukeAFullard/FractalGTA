@@ -176,7 +176,8 @@ if __name__ == "__main__":
     cache = Path(sys.argv[3])
     B = int(sys.argv[4]) if len(sys.argv) > 4 else (299 if stage == "trends" else 199)
     outdir.mkdir(parents=True, exist_ok=True)
-    jobs = [(w, q, lab, sp, cache, outdir, B) for w, q, lab in ud.SITES for sp in ud.SPECIES]
+    jobs = [(w, q, lab, sp, cache, outdir, B) for w, q, lab in ud.SITES for sp in ud.SPECIES
+            if not ud.left_out(lab, sp, stage)]
     fn = trends_one if stage == "trends" else placebo_one
     with ProcessPoolExecutor(int(os.environ.get("NWORK", 4))) as ex:
         for r in ex.map(fn, jobs):
