@@ -218,6 +218,43 @@ that their noise is simulated on one calendar.
 
 ---
 
+## Monitoring design
+
+### `detectable_trend(t_days, noise, X0=None, power=0.8, alpha=0.05, calibrate=False, n_records=100, B=199, log10=True, rng=None, **engine_kw) -> DesignResult`
+
+The smallest linear trend a record sampled on the planned days `t_days` would detect, under the noise model
+`noise`. `X0` defaults to an intercept and 2 seasonal harmonics. To plan the extension of a record, pass its existing
+and planned days together.
+
+**`DesignResult`** fields and methods:
+
+| Field | Meaning |
+| :--- | :--- |
+| `mdt_exact` | detectable trend (per year) with the noise known exactly: instant, but too optimistic |
+| `mdt_calibrated` | (`calibrate=True`) the trend the real test detects with the given power on records simulated on the planned days |
+| `mdt_reported`, `mdt_reported_range` | median and 25–75% range of what single simulated records report as their own detectable trend |
+| `mdt` | `mdt_calibrated` if computed, else `mdt_exact` |
+| `n`, `years`, `se_exact` | number of samples, span, exact standard error of the trend |
+
+`pct_per_decade("down")` / `pct_per_decade("up")` convert `mdt` to % per decade (log10 data); `summary()` gives one
+line.
+
+### `NoiseModel(beta, white_share, sd_year)`, `NoiseModel.from_record(t_days, y, X0)`, `NoiseModel.from_fit(fit, t_days, X0)`
+
+The noise of a 1/f^β process plus white scatter around the mean model: `sd_year` is its standard deviation within
+one year (data units), `white_share` the part of that variance that is white. Both are the same for any record
+length, so plans of different lengths compare on one scale. `from_record` estimates them from an existing record
+(its nuisance design `X0`, without the trend): β at the posterior median, and the nugget best supported at that β.
+`from_fit` takes the single REML optimum of a `FitResult` instead (the point the trend test simulates its null
+from), which can sit on the "very red signal plus large nugget" ridge.
+
+### `sampling_days(years, per_year, start_day=0, jitter_days=0, missing=0, rng=None)`, `compare_designs(plans, noise, **kw)`
+
+Integer sample days of a regular schedule, with optional jitter and a share of samples missing at random; and
+`detectable_trend` for a dict of plans `{name: days}`.
+
+---
+
 ## Decomposition, prediction, bands and loads
 
 ### `flow_features(q_day, q, sample_day, taus=(90, 1095), quadratic=True, season_interaction=False, cubic=False, cq_drift=False, rich=False) -> dict`

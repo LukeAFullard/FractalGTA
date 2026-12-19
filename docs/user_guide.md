@@ -167,6 +167,45 @@ print(r.statement(margin=m, scale=fw.pct_per_decade, units="% per decade"))
 Every function takes `alpha` (e.g. `mdt(0.8, alpha=0.10)`). For a strict equivalence claim use
 `equivalence(m, alpha=0.025)`.
 
+### Planning a monitoring programme
+
+`detectable_trend` answers the same question before the samples exist: what trend would a planned schedule
+detect? It takes the planned sample days and a noise model, either estimated from an existing record or assumed.
+
+```python
+from fgta_wq import NoiseModel, detectable_trend, sampling_days
+
+# the noise of an existing record (its nuisance design X0, without the trend)
+noise = NoiseModel.from_record(t, y, X0)          # beta, white share, within-year SD
+
+# ten more years of monthly samples, or the same ten years weekly
+monthly = np.concatenate([t, sampling_days(10, 12, start_day=int(t.max()) + 30)])
+weekly = np.concatenate([t, sampling_days(10, 52, start_day=int(t.max()) + 7)])
+for name, days in (("monthly", monthly), ("weekly", weekly)):
+    d = detectable_trend(days, noise, calibrate=True)
+    print(name, d.summary())
+```
+
+- **Noise without a record:** `NoiseModel(beta=1.0, white_share=0.25, sd_year=0.15)`, with `sd_year` the standard
+  deviation of the noise within one year (log10 units for log10 data) and `white_share` the part of its variance that
+  is measurement scatter. Typical values on the USGS records: β 0.65–1.0; the white share is near zero in most
+  records and large (around 0.6) in about one in five.
+- **Two answers.** `mdt_exact` assumes the noise is known exactly and is instant, but too optimistic: a trend of
+  that size is found only 43–70% of the time (validation §4). `calibrate=True` simulates records on the planned
+  days and runs the real test on each; `mdt_calibrated` is the trend found with 80% power (78–87% in the check;
+  about 20 s for 100 records of monthly data). Use it for decisions.
+- **Expect length to matter more than frequency.** Slow wander does not average out with more samples, so with the
+  noise known, sampling every two weeks instead of monthly barely changes the detectable trend. The real test must
+  also estimate the persistence and the white share, and more samples estimate them better: over 15 years the
+  detectable decline goes from −66% to −53% per decade at β ≈ 1. Doubling the record to 30 years of monthly
+  samples takes it to −32%. More frequent sampling also helps loads.
+- **Extending a record:** pass the existing and the planned days together, as above. On real rivers the plan is
+  cautious: records doubled in length detected trends about 15% smaller than predicted from their first half
+  (validation §4), because the power law expects more extra slow wander than the rivers showed.
+- **Flow-adjusted trends:** take the noise from the flow-adjusted design (`NoiseModel.from_record(t, y, X0_flow)`)
+  and plan with the default seasonal design. Future flows are unknown, and the flow terms themselves cost the trend
+  little precision.
+
 ## 6. Values below a reporting limit
 
 ```python

@@ -111,6 +111,39 @@ the same records (§5 of [methods.md](methods.md)). Sizes are trends in SD of y 
 - **Equivalence claims are close to calibrated**: 3.0–6.7% false "no change larger than m" claims when the true
   trend is exactly ±m (nominal 5%); 8.7% under the misspecified noise.
 
+**Planning a schedule** (`detectable_trend`; `monitoring_design.py`). For a planned schedule, the calibrated
+detectable decline is computed from 100 simulated records, then tested on 300 new records generated independently of
+the engine (directly from the model covariance, β off the engine's grid) with a decline of exactly that size.
+Noise: 1/f^β with a 25% white share; 10% of samples missing.
+
+| Plan | Noise known: decline | its power | Calibrated: decline | its power |
+| :--- | :---: | :---: | :---: | :---: |
+| 15 yr monthly, β 0.55 | −20% per decade | 59% | −29% per decade | 78% |
+| 15 yr monthly, β 0.95 | −43% | 43% | −66% | 87% |
+| 30 yr monthly, β 0.95 | −23% | 58% | −32% | 84% |
+| 30 yr monthly, β 1.4 | −59% | 70% | −68% | 79% |
+| 15 yr every 2 weeks, β 0.95 | −42% | 60% | −53% | 84% |
+
+- **The calibrated value is right or slightly cautious**: 78–87% power against the target 80% (Monte Carlo error
+  about ±2 points from the new records and ±4 from the 100 calibration records).
+- **The noise-known value is too optimistic** (43–70% power): the test pays for estimating β and the white share.
+- **Frequency helps the test, but less than length.** With the noise known, sampling every two weeks instead of
+  monthly hardly matters (−43% → −42%). The real test gains more (−66% → −53%), because more samples estimate the
+  noise better. Doubling the length gains most (−66% → −32%).
+
+**On real rivers** (`monitoring_design_check.py`): for the 75 development records spanning at least 20 years, the
+noise is estimated from the first half of the record only, and the detectable trend of the whole record is
+predicted on its actual sample days, then compared with what the whole record reports (season-only model).
+
+- **The ranking is right**: rank correlation 0.82 between predicted and actual.
+- **The prediction is cautious**: the whole records detect trends a median 15% smaller than predicted
+  (interquartile range of the ratio 0.70–0.99), 26% smaller where β ≥ 0.8. The actual value falls inside the
+  predicted 25–75% range for 36% of records (target 50%) and inside the 10–90% range for 57% (target 80%).
+- **Why**: β itself is stable (whole record minus first half: median −0.02). A power law fitted to 15 years
+  expects more additional slow wander over the next 15 than these rivers showed, so extending a record pays off
+  somewhat more than the plan says. Read a plan's detectable trend as an upper estimate when extending a record
+  well beyond its current length.
+
 ## 5. Censored values
 
 `censoring.py` (300 records per row, B = 199). Reporting limits are set at quantiles of the trend-free record;

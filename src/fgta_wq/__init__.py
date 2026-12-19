@@ -18,6 +18,7 @@ flow_memory(t, y, q_day, q)       half-life of the flow-storage (wet/dry spell) 
 ttd_profile / pool_ttd / washout_envelope   gamma travel-time tau0 and zero-input washout envelopes
 load_apportionment(t, c, q)       flow-independent (point-like) vs flow-dependent (diffuse) share of concentration
 site_report(t, y, q_day, q, ...)  everything above on one record: plain-English summary, table row and figure
+detectable_trend(t_plan, noise)    the trend a planned sampling schedule could detect (monitoring design)
 """
 
 from .bands import DecompositionBands, decompose_bands
@@ -28,6 +29,7 @@ from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
 from .decompose import Decomposition, Prediction, decompose, predict
 from .design import ewma, flow_features, harmonics, trend_column
 from .engine import FitResult, FractalEngine
+from .plan import DesignResult, NoiseModel, compare_designs, detectable_trend, sampling_days
 from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope, flow_memory, load_apportionment,
                      pool_ttd, ttd_profile, washout, washout_envelope)
 from .report import SiteReport, default_limits, site_report
@@ -56,4 +58,5 @@ __all__ = [
     "StepScan", "step_scan", "censored_signal_test", "impute_censored",
     "FlowMemory", "LoadApportionment", "TTDProfile", "WashoutEnvelope", "flow_memory", "load_apportionment",
     "pool_ttd", "ttd_profile", "washout", "washout_envelope", "SiteReport", "default_limits", "site_report",
+    "DesignResult", "NoiseModel", "compare_designs", "detectable_trend", "sampling_days",
 ]

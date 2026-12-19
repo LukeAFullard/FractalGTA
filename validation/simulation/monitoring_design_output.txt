@@ -1,0 +1,15 @@
+Monitoring design (fgta_wq.plan.detectable_trend): is the detectable trend it predicts for a planned schedule the
+trend that the test really detects with 80% power?
+
+For each design: the calibrated detectable trend (100 simulated records), then 300 new records generated
+independently of the engine (Cholesky of the model covariance, beta off the engine's grid) with a decline of exactly
+that size, each tested with signal_test (B = 199). Power should be 80% (Monte Carlo SE 2.3 points). The same with the
+noise-known (exact GLS) value shows how optimistic a plan that ignores the estimation of the noise would be.
+Noise: 1/f^beta plus a 25% white share, within-year SD 0.15 log10 units; season (2 harmonics) as nuisance.
+
+design                              n   noise known  power    calibrated  power   reported by single records (median, IQR)
+15 yr monthly, beta 0.55          162          -20%  59.0%          -29%  78.3%   -25% (-36% to -20%)
+15 yr monthly, beta 0.95          162          -43%  43.0%          -66%  87.0%   -58% (-73% to -51%)
+30 yr monthly, beta 0.95          324          -23%  58.0%          -32%  84.3%   -31% (-37% to -27%)
+30 yr monthly, beta 1.4           324          -59%  70.0%          -68%  79.0%   -66% (-74% to -58%)
+15 yr every 2 weeks, beta 0.95    351          -42%  60.0%          -53%  83.7%   -52% (-62% to -45%)

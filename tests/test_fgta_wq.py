@@ -379,3 +379,48 @@ def test_site_report_runs_end_to_end(tmp_path):
                        memory=False, rng=2)
     assert set(rep2.trends) == {"raw"} and rep2.censoring_aware and rep2.fn is None
     assert np.isfinite(rep2.row()["raw_trend"])
+
+
+def test_detectable_trend_white_noise_matches_ols():
+    from fgta_wq.plan import NoiseModel, detectable_trend, sampling_days
+    from scipy import stats
+    t = sampling_days(10, 12, jitter_days=3, rng=0).astype(float)
+    r = detectable_trend(t, NoiseModel(beta=1.0, white_share=1.0, sd_year=0.2))
+    X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
+    x = trend_column(t)
+    xr = x - X0 @ np.linalg.lstsq(X0, x, rcond=None)[0]
+    se = 0.2 / np.sqrt(np.sum(xr ** 2))
+    assert np.isclose(r.se_exact, se, rtol=1e-6)
+    assert np.isclose(r.mdt_exact, (stats.norm.ppf(0.975) + stats.norm.ppf(0.8)) * se, rtol=1e-6)
+
+
+def test_detectable_trend_length_beats_frequency_under_persistence():
+    from fgta_wq.plan import NoiseModel, detectable_trend, sampling_days
+    nm = NoiseModel(beta=1.0, white_share=0.25, sd_year=0.15)
+    m20 = detectable_trend(sampling_days(20, 12, rng=0), nm).mdt_exact
+    w20 = detectable_trend(sampling_days(20, 52, rng=0), nm).mdt_exact
+    m30 = detectable_trend(sampling_days(30, 12, rng=0), nm).mdt_exact
+    assert 0.9 * m20 < w20 < m20          # weekly helps little
+    assert m30 < 0.75 * m20               # ten more years help a lot
+
+
+def test_noise_model_from_fit_round_trip():
+    from fgta_wq.plan import NoiseModel
+    t, y = _series(n_years=15)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    eng = FractalEngine(t, y, X0, trend_column(t)[:, None])
+    fit = eng.fit(True)
+    nm = NoiseModel.from_fit(fit, t, X0)
+    a, nug = nm.scales()
+    assert np.isclose(nug, fit.sigma2 * fit.eta, rtol=1e-8)
+    assert np.isclose(a * eng.sc[fit.bi], fit.sigma2, rtol=1e-8)
+
+
+def test_noise_model_from_record_matches_posterior_median():
+    from fgta_wq.plan import NoiseModel
+    t, y = _series(n_years=15)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    nm = NoiseModel.from_record(t, y, X0)
+    fit = FractalEngine(t, y, X0, trend_column(t)[:, None]).fit(True)
+    assert abs(nm.beta - fit.beta) <= 0.025 + 1e-9
+    assert 0.0 <= nm.white_share < 1.0 and nm.sd_year > 0

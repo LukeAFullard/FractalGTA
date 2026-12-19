@@ -38,6 +38,7 @@ stopped.
 | `standard_methods.py` | OLS, Seasonal Kendall, Hamed-Rao, block bootstrap and AR(1) on the same records | §2 |
 | `beta_accuracy.py` | bias and spread of the persistence estimate β | §3 |
 | `detectable_trend.py` | the detectable trend each record reports against the true power; equivalence | §4 |
+| `monitoring_design.py` | the detectable trend predicted for a planned schedule against the test's real power | §4 |
 | `censoring.py` | tests with 30–50% non-detects and changing reporting limits | §5 |
 | `known_date_power.py` | power for a step at a known date against a linear trend | §6 |
 | `change_tests.py` | concentration–flow slope changes: drift and dated step | §6 |
@@ -79,6 +80,7 @@ CSV in the directory you give (a few MB).
 | `regional.py` | regional pooling on the 9 Chesapeake rivers | §8 |
 | `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §16 |
 | `specification_range.py` | the trend tests under alternative analysis settings | §17 |
+| `monitoring_design_check.py` | the whole record's detectable trend predicted from its first half | §4 |
 | `seasonal_variance.py` | how much the noise variance changes with season, and what modelling it could gain | §12 |
 
 ```bash

@@ -19,6 +19,7 @@ is never mistaken for "no change".
 | :--- | :--- |
 | Has concentration changed over the record? | Trend in % per decade with a 95% interval and a calibrated p-value, as measured, after removing flow, and after removing flow and catchment storage |
 | Is "no trend" real, or could the record simply not tell? | The smallest trend the record could detect, and a verdict: **change detected**, **no change larger than a margin you set**, or **inconclusive** |
+| How long, and how often, must we sample to detect a change of a given size? | The detectable trend of a planned schedule, from the noise of an existing record or assumed values |
 | Is the load changing, at average flows? | Flow-normalised concentration and flux by water year, with uncertainty bands (as WRTDS does, plus bands) |
 | Did something change at a known date (an upgrade, a new rule)? | Tests of steps, ramps, driver series and changes in the concentration–flow relation at that date |
 | Did the level change abruptly at some unknown date? | Date and size of the most likely step, with a p-value that pays for searching every date |
