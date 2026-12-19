@@ -267,10 +267,10 @@ Rejection rate at 5%:
 
 **On real rivers** (`validation/usgs/regional.py`, the 9 Chesapeake Bay rivers, B = 499): estimated coherence
 between sites is 0.14–0.62. The common regional C–Q drift is significant for NO3, TP, SRP, DO and DOC
-(p = 0.002); the regional trend is significant only for DOC (+4–5% per decade, p = 0.01–0.02) and, in the
-flow-adjusted model only, SSC (+12% per decade, p = 0.03). The naive meta-analysis would also have reported
-regional declines in NH4 and SRP (p = 0.0001–0.03 in both models) that the calibrated test does not support
-(p = 0.10–0.51).
+(p = 0.002); the regional trend is significant only for DOC (+4–5% per decade, p = 0.008–0.02). SSC rises by
+about 11% per decade in the flow-adjusted model, short of significance (p = 0.06). The naive meta-analysis would
+also have reported regional declines in NH4 and SRP (p = 0.0001–0.03 in both models), and a rise in SSC
+(p = 0.001–0.009), that the calibrated test does not support (p = 0.06–0.55).
 
 ## 9. Decomposition
 
