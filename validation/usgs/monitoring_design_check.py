@@ -1,13 +1,14 @@
 """Monitoring design on real rivers: can the first half of a record predict the detectable trend of the whole record?
 
 For every record spanning at least 20 years (usgs_data.load_series; season-only design, the 'as measured' model):
-  1. the noise is estimated from the first half of the record only (NoiseModel.from_record);
+  1. the noise is estimated from the first half of the record only (NoiseModel.from_record; with the argument
+     "fit", NoiseModel.from_fit on the trend test's fit, as in the first run of this check);
   2. fgta_wq.plan.detectable_trend predicts, on the whole record's actual sample days, the detectable trend (80%
      power, alpha 0.05) as the test would report it: median and spread over 50 simulated records;
   3. the whole record is tested (signal_test, B = 199) and its reported detectable trend compared with the prediction.
 If the noise model and its estimate from half a record hold, the whole record's value falls inside the predicted
 25-75% range for about half the records and inside the 10-90% range for about 80%.
-Usage: python monitoring_design_check.py CACHE_DIR [workers]
+Usage: python monitoring_design_check.py CACHE_DIR [workers] [record|fit]
 """
 import os
 import sys
@@ -34,7 +35,7 @@ def design(t):
 
 
 def one(args):
-    w, q, lab, sp, cache = args
+    w, q, lab, sp, cache, noise = args
     d = ud.load_series(w, q, sp, cache)
     if d is None:
         return None
@@ -43,8 +44,12 @@ def one(args):
         return None
     rng = np.random.default_rng(zlib.crc32(f"{lab}{sp}".encode()))
     half = t <= t.min() + (t.max() - t.min()) / 2
-    X0h, _ = design(t[half])
-    nm = NoiseModel.from_record(t[half], y[half], X0h)
+    X0h, x1h = design(t[half])
+    if noise == "fit":       # the first run: the single REML optimum of the trend test's fit
+        fit = fw.signal_test(t[half], y[half], X0h, x1h, B=199, rng=rng, ci=False).fit_h1
+        nm = NoiseModel.from_fit(fit, t[half], X0h)
+    else:
+        nm = NoiseModel.from_record(t[half], y[half], X0h)
     p = detectable_trend(t, nm, calibrate=True, n_records=50, B=199, rng=rng)
     X0, x1 = design(t)
     full = fw.signal_test(t, y, X0, x1, B=199, rng=rng, ci=False)
@@ -59,11 +64,13 @@ def one(args):
 if __name__ == "__main__":
     cache = Path(sys.argv[1])
     workers = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+    noise = sys.argv[3] if len(sys.argv) > 3 else "record"
     print(__doc__.split("Usage:")[0].rstrip())
-    jobs = [(w, q, lab, sp, cache) for w, q, lab in ud.SITES for sp in ud.SPECIES]
+    jobs = [(w, q, lab, sp, cache, noise) for w, q, lab in ud.SITES for sp in ud.SPECIES]
     with ProcessPoolExecutor(workers) as ex:
         D = pd.DataFrame([r for r in ex.map(one, jobs) if r])
-    D.to_csv(Path(__file__).with_name("monitoring_design_check_rows.csv"), index=False)
+    D.to_csv(Path(__file__).with_name("monitoring_design_check_rows.csv" if noise == "record"
+                                      else f"monitoring_design_check_{noise}_rows.csv"), index=False)
     r = D.actual / D.predicted
     print(f"\n{len(D)} records; first half: median {D.n_half.median():.0f} samples, whole record {D.n.median():.0f}")
     print(f"whole record's detectable trend / predicted (median over simulated records): median {r.median():.2f}, "

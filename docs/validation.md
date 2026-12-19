@@ -134,9 +134,15 @@ Noise: 1/f^β with a 25% white share; 10% of samples missing.
   noise better. Doubling the length gains most (−66% → −32%).
 
 **On real rivers** (`monitoring_design_check.py`): for the 75 development records spanning at least 20 years, the
-noise is estimated from the first half of the record only (`NoiseModel.from_record`), and the detectable trend of
-the whole record is predicted on its actual sample days, then compared with what the whole record reports
-(season-only model).
+noise is estimated from the first half of the record only, and the detectable trend of the whole record is
+predicted on its actual sample days, then compared with what the whole record reports (season-only model).
+
+This check was run twice. The first run took the noise at the single REML optimum of the trend test's fit
+(`NoiseModel.from_fit`; `monitoring_design_check.py CACHE 4 fit`): rank correlation 0.82, whole record / predicted
+0.85, coverage of the predicted 25–75% and 10–90% ranges 36% and 57%. That optimum can sit on the "very red signal
+plus large nugget" ridge, and the engine's recommended estimate of β is the posterior median, so `from_record` was
+added after the first run and the check repeated. The numbers below are from the second run, on the same records:
+the improvement was seen on the data that prompted it, so it is not an independent confirmation.
 
 - **The ranking is right**: rank correlation 0.90 between predicted and actual.
 - **The prediction is cautious**: the whole records detect trends a median 15% smaller than predicted
@@ -697,9 +703,11 @@ was fixed before the first run.
   load is 12–30% larger than daily mean concentration × daily mean flow, because concentration and flow peak
   together within storm days. No daily model can recover that. Without those records TP coverage is 78% (monthly)
   and 68% (weekly). For nitrate the within-day part is nil, so its short coverage is the bands' own.
-- **What to do with this:** read a 90% load band as roughly a 60–75% band, or widen it. This is the first test of
-  the load bands against measured truth, on short (3–11 year), flashy records; how far it carries to large rivers
-  with longer records is not known.
+- **What this means:** the bands carry the uncertainty within the model. They cannot include storm responses that
+  the grabs never sampled, or within-day peaks that a daily model does not see, so on records like these a 90% band
+  behaves like a 60–75% band. The method has not been changed because of this result: a correction fitted to these
+  records could not be tested on them. This is the first test of the load bands against measured truth, on short
+  (3–11 year), flashy records; how far it carries to large rivers with longer records is not known.
 
 ## 20. What has not been tested
 
