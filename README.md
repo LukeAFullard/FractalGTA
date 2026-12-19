@@ -176,3 +176,7 @@ examples/        a runnable quick start on synthetic data
 docs/            documentation
 validation/      the evidence: simulation studies, USGS real-data runs, comparison with WRTDS (EGRET)
 ```
+
+## License
+
+MIT; see [LICENSE](LICENSE).

@@ -7,6 +7,8 @@ name = "fgta-wq"
 version = "0.1.0"
 description = "Calibrated trend tests, flow normalisation and catchment-memory analysis for river water-quality records with persistent (1/f) noise"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
