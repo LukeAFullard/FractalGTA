@@ -12,7 +12,8 @@ ttd   y = 0.4 sin(season) + 0.3 lnQ + gamma-TTD noise (alpha ~ U(0.4, 0.6), tau0
       'powerlaw' uses 1/f^1.0 noise (no tau0: the right answer is an interval open at the top).
       Reported: coverage of the 95% tau0 interval, share with the upper end open, share whose lower bound is <= the
       true tau0 (one-sided validity, what a washout lower limit needs), median alpha; pooled over groups of 10
-      records with a common tau0: coverage and heterogeneity-test rejection rate (should be ~5%).
+      records with a common tau0: coverage and heterogeneity-test rejection rate (should be ~5%); and pools that mix
+      two tau0 values: does the heterogeneity test notice, and does the pooled lower limit stay valid?
 lam   ln C = ln(A Q^(b-1) + Q^(d-1)) + 0.3 sin(season) - 0.3 tt + 1/f^beta noise (sd 0.4) + nugget 0.3,
       b = 0.2, d = 1.6, A set so the flow-independent share of time-averaged concentration equals s.
       Reported: median (estimate - truth); coverage of the 95% percentile / basic / bias-corrected bootstrap
