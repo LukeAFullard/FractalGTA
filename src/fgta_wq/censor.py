@@ -102,16 +102,18 @@ def impute_censored(t_days, y, censored, dl, X, engine: FractalEngine | None = N
     return _Imputer(eng)(y, cens, dl)
 
 
-def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None, ci: bool = True, engines=None,
+def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None, engines=None,
                          **engine_kw) -> SignalTest:
     """Calibrated test of the single column x1 (e.g. a trend) on left-censored data.
 
-    The data are imputed by kriging (`impute_censored`); every bootstrap replicate is simulated around the fitted mean (x1 set to 0
-    for the null, to its estimate for the interval), censored at the same limits `dl`, re-imputed and refitted. Noise of the replicates: the REML fit with x1 (as in `signal_test`, null="h1").
+    The data are imputed by kriging (`impute_censored`); every null replicate is simulated around the fitted mean with
+    x1 set to 0, censored at the same limits `dl`, re-imputed and refitted. Noise of the replicates: the REML fit with
+    x1 (as in `signal_test`, null="h1"). The interval uses the critical value of these replicates, as in
+    `signal_test`, so it agrees with the p-value.
     engines: optional (imputation engine with design [X0, x1] and no X1, test engine with X0 and X1 = x1), to reuse
     eigendecompositions across calls on the same sampling and design.
-    Returns a SignalTest; its power / mdt use the null replicates and are approximate here (censoring changes when
-    a trend is added)."""
+    Returns a SignalTest. Its interval, power and mdt use the null replicates, which is approximate here: the limits
+    do not move with a trend, so censoring changes when one is added (validation §5 checks the coverage)."""
     rng = np.random.default_rng(rng)
     t = np.asarray(t_days, float)
     y = np.asarray(y, float)
@@ -152,12 +154,7 @@ def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None
     p_up = (1 + np.sum(tb >= t_obs)) / (B + 1)
     p_inc = 1.0 - p_up
     p_dir = max(p_inc, 1.0 - p_inc)
-    tstar = None
-    ci95 = (np.nan, np.nan)
-    if ci:
-        r1 = replicates(est)
-        tstar = (r1[:, 0] - est) / r1[:, 1]
-        q_lo, q_hi = np.quantile(tstar, [0.025, 0.975])
-        ci95 = (est - q_hi * se, est - q_lo * se)
-    return SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), ci95, float(p_inc),
-                      float(p_dir), confidence_category(p_dir), f1, f0, B, t_null=tb, se_null=rb[:, 1], tstar=tstar)
+    res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
+                     float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B, t_null=tb, se_null=rb[:, 1])
+    res.ci95 = res.ci(0.95)
+    return res

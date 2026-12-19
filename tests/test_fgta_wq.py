@@ -435,3 +435,16 @@ def test_signal_test_interval_is_the_inverted_test():
         assert np.isclose(lo, r.estimate - c * r.se) and np.isclose(hi, r.estimate + c * r.se)
         assert (r.p_boot <= 1 - level) == (lo > 0 or hi < 0)
     assert r.ci95 == r.ci(0.95)
+
+
+def test_censored_interval_agrees_with_p():
+    from fgta_wq import censored_signal_test
+    t, y = _series(n_years=12)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    dl = np.full_like(y, np.quantile(y, 0.2))
+    cens = y < dl
+    r = censored_signal_test(t, np.where(cens, dl, y), cens, dl, X0, trend_column(t), B=49, rng=5)
+    lo, hi = r.ci95
+    assert (r.p_boot <= 0.05) == (lo > 0 or hi < 0)
+    c = r.critical(0.05)
+    assert np.isclose(hi - lo, 2 * c * r.se)

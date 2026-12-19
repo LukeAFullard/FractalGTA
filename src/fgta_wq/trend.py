@@ -64,7 +64,6 @@ class SignalTest:
     B: int
     t_null: np.ndarray | None = None      # t of the B null replicates
     se_null: np.ndarray | None = None     # their SEs
-    tstar: np.ndarray | None = None       # censored test only: interval replicates (est* - est) / se* at the estimate
 
     # ------------------------------------------------------------------ power / detectable change
     def critical(self, alpha: float = 0.05) -> float:
@@ -109,12 +108,7 @@ class SignalTest:
 
     def ci(self, level: float = 0.95) -> tuple:
         """Confidence interval at any level: the values theta0 that the test does not reject at 1 - level,
-        estimate +- critical(1 - level) * se. For the censored test (censored_signal_test), where censoring breaks the
-        shift equivariance, an equal-tailed bootstrap-t interval from replicates simulated at the estimate."""
-        if self.tstar is not None:
-            a = (1 - level) / 2
-            q_lo, q_hi = np.quantile(self.tstar, [a, 1 - a])
-            return (self.estimate - q_hi * self.se, self.estimate - q_lo * self.se)
+        estimate +- critical(1 - level) * se. It excludes 0 exactly when p_boot <= 1 - level."""
         if self.t_null is None:
             raise ValueError("no null replicates stored")
         c = self.critical(1 - level)

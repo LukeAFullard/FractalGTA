@@ -150,7 +150,7 @@ known-date step or a driver.
 | `statement(margin, alpha, power, scale, units)` | one-line verdict: change detected / no change larger than the margin / inconclusive |
 | `summary(units)` | short text summary |
 
-### `censored_signal_test(t_days, y, censored, dl, X0, x1, B=499, rng=None, ci=True, **engine_kw) -> SignalTest`
+### `censored_signal_test(t_days, y, censored, dl, X0, x1, B=499, rng=None, **engine_kw) -> SignalTest`
 
 The same test for left-censored data:
 1. Non-detects are imputed by kriging.

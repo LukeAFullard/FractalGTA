@@ -110,8 +110,9 @@ design X0.
    of θ0 the test does not reject: θ̂ ± c·SE, with c the bootstrap critical value. It excludes 0 exactly when
    p ≤ α, so the interval and the p-value never disagree, and it needs no simulation of its own. A symmetric
    bootstrap-t interval also has smaller coverage error than an equal-tailed one (Hall 1992). With censored values
-   the shift property fails, and the censored test uses an equal-tailed bootstrap-t interval from replicates
-   simulated at θ̂ (§6).
+   the shift property holds only approximately, because the reporting limits do not move with a trend; the
+   censored test uses the same construction, so it too agrees with its p-value, and validation §5 checks its
+   coverage.
 4. **Direction.** P(increase) is the one-sided bootstrap probability; the reported confidence in direction is
    max(P(increase), 1 − P(increase)), mapped to the likelihood words of the IPCC calibrated language (Mastrandrea
    et al. 2010), as used in New Zealand's LAWA trend reporting: virtually certain ≥ 0.99, very likely ≥ 0.90,
