@@ -34,7 +34,8 @@ y = X b + e,      e ~ N(0, σ² (K_β + η I))
   a step, a driver).
 - `K_β`: the covariance of a **daily-resolution 1/f^β process**, evaluated at the exact separation in days of
   each pair of samples. The spectrum is S(f) ∝ f^−β for f from 1/M to 1/2 cycles per day, with outer scale
-  M = 65,536 days (about 180 years); the autocovariance row comes from one inverse FFT of that spectrum. Because
+  M = 65,536 days (about 180 years; halving it or making it four times longer changes no conclusion on the real
+  records, validation §17); the autocovariance row comes from one inverse FFT of that spectrum. Because
   the daily process is sampled exactly at the sample days, the aliasing that irregular point sampling causes is
   part of the model, not an error to correct afterwards.
 - `η I`: a white "nugget": laboratory and sampling error, within-day variation and grab-to-grab scatter that no

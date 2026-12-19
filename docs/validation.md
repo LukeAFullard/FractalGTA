@@ -652,7 +652,9 @@ and the console output is `validation/usgs/site_reports_output.txt`.
 time (B = 299, the same seed per record in every setting): 1 or 3 seasonal harmonics instead of 2; storage terms of
 60 and 730 days, or 180 and 1825 days, instead of 90 and 1095; no (log Q)² term; a flat prior on the nugget share;
 nugget shares up to 0.97 instead of 0.8; and the robust noise option. A result that holds only under one setting
-would be fragile.
+would be fragile. The outer scale of the power law (the period beyond which the spectrum stops rising, 65,536 days
+by default) is checked separately at 32,768 and 262,144 days; the table leaves those two settings out because they
+reproduce the reference so closely that they would inflate the "most settings" count.
 
 | Model | Significant (reference) | … under every alternative setting except robust | … under most settings | Sign flips | Rank correlation of estimates |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -662,7 +664,9 @@ would be fragile.
 
 - **The estimates do not depend on the settings.** Rank correlations with the reference are 0.97–1.00, and no
   significant result changes sign under any setting.
-- **The prior and the nugget cap do not matter** (0–1 records change in any model).
+- **The prior, the nugget cap and the outer scale do not matter** (0–1 records change in any model). Halving the
+  outer scale or making it four times longer leaves the estimates unchanged (rank correlation 1.00, same sign in
+  every record), the detectable trend within 1% and β unchanged; it gains one significant result and loses none.
 - **Results that change sit at the threshold.** Every reference-significant result lost under one of the ordinary
   settings had p between 0.007 and 0.04, and most between 0.02 and 0.04. A result at p = 0.04 is a marginal
   result whatever the method.
