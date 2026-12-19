@@ -4,7 +4,7 @@ The evidence behind every claim in [docs/validation.md](../docs/validation.md). 
 `*_output.txt` file next to it; the numbers in the documentation are copied from those files.
 
 ```
-baselines.py      standard trend tests used for comparison (OLS, Seasonal Kendall, Hamed-Rao Mann-Kendall,
+baselines.py      standard trend tests used for comparison (OLS, Seasonal Kendall, Hamed-Rao and long-memory Mann-Kendall,
                   block bootstrap, GLS with AR(1) errors) and simple censoring baselines
 simulation/       simulated rivers with known truth: calibration, power, coverage
 usgs/             78 real USGS records: placebo calibration, trend designs, standard site reports
@@ -36,7 +36,7 @@ stopped.
 | Script | What it checks | docs/validation.md |
 | :--- | :--- | :--- |
 | `trend_calibration.py` | false-positive rate, power and interval coverage of the trend test | §2 |
-| `standard_methods.py` | OLS, Seasonal Kendall, Hamed-Rao, block bootstrap and AR(1) on the same records | §2 |
+| `standard_methods.py` | OLS, Seasonal Kendall, Hamed-Rao, long-memory Mann-Kendall (Hamed 2008), block bootstrap and AR(1) on the same records | §2 |
 | `beta_accuracy.py` | bias and spread of the persistence estimate β | §3 |
 | `detectable_trend.py` | the detectable trend each record reports against the true power; equivalence | §4 |
 | `monitoring_design.py` | the detectable trend predicted for a planned schedule against the test's real power | §4 |

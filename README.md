@@ -5,13 +5,20 @@
 Most river water quality is measured from a grab sample taken about once a month. Those records are *persistent*:
 a wet decade, slow groundwater, or legacy stores make concentrations wander for years at a time without any
 change in what is put into the catchment. Standard trend tests (OLS, Seasonal Kendall, regression with
-autocorrelated errors) read that wander as trend. On simulated rivers with typical persistence they report a
-"significant trend" in **a quarter to two thirds of trend-free records**, not the 5% they promise.
+autocorrelated errors) read that wander as trend. On 77 real USGS records, ordinary regression called an unrelated
+random signal "significant" **17% of the time instead of 5%**; on simulated records with typical persistence,
+standard tests report a trend in a quarter to two thirds of trend-free records. The problem is long known in
+hydrology (Cohn and Lins 2005). The existing correction for long-term persistence, Hamed's (2008) Mann–Kendall
+test, assumes evenly spaced records without measurement error, and on simulated monthly grab samples it still
+reports a trend in 12–30% of trend-free records.
 
 `fgta_wq` models the persistence directly as 1/f ("fractal") noise, the form found in long stream-chemistry
-records, and calibrates every test by simulation. A result that says "5% false positives" means 5% on real rivers too, as
-shown on 78 USGS records. It also tells you **what the record could have detected**, so "no significant trend"
-is never mistaken for "no change".
+records (Kirchner and Neal 2013), sampled on the actual sample days, and calibrates every test by simulation.
+On real rivers its false-positive rate stays close to the stated 5%: 3.7–5.1% in checks on 202 records from 32 US
+rivers, 125 of them from sites whose data were downloaded only after the method was frozen. It also tells you
+**what the record could have detected**, so "no significant trend" is never mistaken for "no change". The
+statistical ingredients are standard; how they relate to existing methods, and the references, are in
+[methods §14–15](docs/methods.md#14-relation-to-existing-methods).
 
 ## What you can use it for
 
@@ -104,14 +111,15 @@ The full guide to every number and panel is [docs/interpreting_results.md](docs/
 
 Every claim below is reproduced by a script in [`validation/`](validation/README.md).
 
-- **False positives at the stated rate.** On simulated records with typical persistence (β = 1) the trend test
-  rejects 3.7% of trend-free records at α = 0.05; OLS rejects 62%, Seasonal Kendall 59%, a WRTDS-style block
-  bootstrap 49% and regression with AR(1) errors 24%. Across other persistence levels and storage-driven rivers it
-  stays at 3–8%; under a noise shape outside its model (two linear stores) it reaches 9%, and the robust noise
-  option brings that back to 5%.
-- **Also on real rivers.** An unrelated random signal tested on 77 real USGS records comes out "significant"
-  4.8–5.1% of the time with the default flow-adjusted models and 5.1% with no flow terms at all, against 17%
-  for OLS and 11% for a WRTDS-style bootstrap.
+- **False positives at the stated rate on real rivers.** An unrelated random signal tested on 77 real USGS records
+  comes out "significant" 4.8–5.1% of the time with the default flow-adjusted models and 5.1% with no flow terms
+  at all, against 8% for regression with AR(1) errors, 11% for a WRTDS-style bootstrap and 17% for OLS.
+- **And in simulation.** On simulated records with typical persistence (β = 1) the trend test rejects 3.7% of
+  trend-free records at α = 0.05; OLS rejects 62%, Seasonal Kendall 59%, a WRTDS-style block bootstrap 49%,
+  regression with AR(1) errors 24% and the long-memory Mann–Kendall test 24%. Across other persistence levels and
+  storage-driven rivers it stays at 3–8%; under a noise shape outside its model (two linear stores) it reaches 9%,
+  and the robust noise option brings that back to 5%. Most of this noise is the model's own family, so these
+  numbers mainly check the implementation; the real-river numbers above are the test of the model.
 - **What it says it could detect, it could.** The detectable trend each record reports for itself is within
   13% of the true value on average. Known trends added to the 68 real log-scale records are found as often as
   each record predicted (76% found against 79% predicted, flow- and storage-adjusted), never in the wrong
@@ -144,9 +152,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   from monthly data), but the 90% band contains the truth in only 54–72% of years. Treat the bands as too narrow; do not rescale them.
 - **Very long records are slow.** Memory grows with the square of the number of sample dates: a record of about
   2,300 dates takes 4 GB and 17 minutes per report; one of 4,000 dates needs more than 15 GB.
-- **The method has been checked on about 200 records from 32 US rivers.** Records from other countries or very
-  different monitoring programmes should be checked with the placebo test in
-  `validation/usgs/placebo_calibration.py`.
+- **The method has been checked on about 200 records from 32 US rivers.** Its trend tests have not been checked
+  outside the US. Records from other countries or very different monitoring programmes should be checked with the
+  placebo test in `validation/usgs/placebo_calibration.py`.
 
 ## Documentation
 

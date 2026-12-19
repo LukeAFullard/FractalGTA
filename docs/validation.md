@@ -53,22 +53,30 @@ and 15% of months missing), with a seasonal cycle, a 25% nugget, and one of thes
 ## 2. Trend test: false positives, power and intervals
 
 `trend_calibration.py` (300 records per row, B = 199) and `standard_methods.py` (the same records, 200 per row).
+The simulated noise is mostly the model's own family, so these rows chiefly check the implementation; the
+storage-driven and two-pool rows are outside it, and the real-river checks are in §13–§18.
 Rejection rate at α = 0.05 with no trend (false positives), and for a trend of 1 SD of y over the record (power):
 
-| Noise | **fgta_wq** | 95% CI coverage | OLS | Seasonal Kendall | Block bootstrap (WRTDS-style, 200 d) | Hamed–Rao MK | GLS with AR(1) errors |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1/f^0.5 | 8.0% | 90% | 16.5% | 14.5% | 14.5% | 18.0% | 12.0% |
-| 1/f^1.0 | **3.7%** | 96% | 62.5% | 59.0% | 48.5% | 38.5% | 24.0% |
-| 1/f^1.5 | 6.0% | 92% | 85.5% | 84.5% | 66.5% | 52.0% | 29.0% |
-| heavy-tailed nugget | 3.0% | 96% | 62.5% | 61.0% | 48.0% | 40.0% | 24.5% |
-| storage-dominated | 5.7% | 93% | 74.5% | 59.0% | 60.5% | 32.5% | 19.5% |
-| storage-moderate | 5.7% | 94% | 60.5% | 46.0% | 43.0% | 28.5% | 18.0% |
-| two-pool OU (misspecified) | 9.3% | 89% | 74.0% | 71.5% | 56.0% | 42.0% | 30.0% |
-| *power*: 1 SD trend, 1/f^1.0 | 14.7% | 95% | (78%) | (78%) | (72%) | (66%) | (46%) |
-| *power*: 1 SD trend, storage-moderate | 16.0% | 90% | (76%) | (60%) | (66%) | (46%) | (44%) |
+| Noise | **fgta_wq** | 95% CI coverage | OLS | Seasonal Kendall | Block bootstrap (WRTDS-style, 200 d) | Hamed–Rao MK | Long-memory MK (Hamed 2008) | GLS with AR(1) errors |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1/f^0.5 | 8.0% | 90% | 16.5% | 14.5% | 14.5% | 18.0% | 11.5% | 12.0% |
+| 1/f^1.0 | **3.7%** | 96% | 62.5% | 59.0% | 48.5% | 38.5% | 23.5% | 24.0% |
+| 1/f^1.5 | 6.0% | 92% | 85.5% | 84.5% | 66.5% | 52.0% | 29.5% | 29.0% |
+| heavy-tailed nugget | 3.0% | 96% | 62.5% | 61.0% | 48.0% | 40.0% | 22.5% | 24.5% |
+| storage-dominated | 5.7% | 93% | 74.5% | 59.0% | 60.5% | 32.5% | 17.0% | 19.5% |
+| storage-moderate | 5.7% | 94% | 60.5% | 46.0% | 43.0% | 28.5% | 11.5% | 18.0% |
+| two-pool OU (misspecified) | 9.3% | 89% | 74.0% | 71.5% | 56.0% | 42.0% | 26.5% | 30.0% |
+| *power*: 1 SD trend, 1/f^1.0 | 14.7% | 95% | (78%) | (78%) | (72%) | (66%) | (54%) | (46%) |
+| *power*: 1 SD trend, storage-moderate | 16.0% | 90% | (76%) | (60%) | (66%) | (46%) | (30%) | (44%) |
 
 - **The standard tests are not usable on persistent records**: at β = 1 they report a trend in 24–62% of
   trend-free records. Their high "power" in brackets is mostly false positives.
+- **Nor is the long-memory Mann–Kendall test on grab samples.** Hamed's (2008) test, implemented as in
+  HKprocess::MannKendallLTP (the variance of S checked against the exact quadruple sum), rejects 12–30% of
+  trend-free records. It assumes an evenly spaced, complete record of fractional Gaussian noise with no
+  separate measurement error, which irregular monthly grabs with a nugget are not, and fractional Gaussian noise
+  cannot represent β ≥ 1. Run on these records it treats the samples as evenly spaced, as it would be in
+  practice.
 - **fgta_wq holds its level** at 3.0–8.0% across the model family and the storage-driven rivers. It runs at
   9.3% under the misspecified two-pool noise; the robust noise option (§12) brings that to 5%.
 - **Power is low by nature.** A 1-SD trend over 25 years at β = 1 is found 15–16% of the time. That is the
@@ -412,6 +420,14 @@ rivers, with no ground truth needed: on each of 77 USGS records (10 rivers × 8 
 samples), the tested signal is an **independent synthetic 1/f^b series** (b = 0.5, 1.0, 1.5; 4 draws each)
 sampled on the real sample dates. It cannot be related to the river, so its true effect is zero and the rejection
 rate is the real-data false-positive rate. 924 tests per design; intervals resample whole records.
+
+Why random signals stand in for a trend: a test of a column x1 is calibrated when the noise model is right at the
+time scales x1 occupies. A linear trend sits at the longest time scales of the record, and so does a red
+(b = 1.5) placebo, which is a slow wander of a different shape in every draw; regressing on such a series is the
+classic setting for spurious significance (Granger and Newbold 1974). A real record cannot be placebo-tested with
+the trend itself, because its true trend is unknown. The trend is covered by known changes added to the real
+records (§14), and by the out-of-sample test (§18). A misfit of the noise model that affects a straight line but no
+red placebo would not be caught here.
 
 `placebo_calibration.py` (flow- and storage-adjusted design with log Q and (log Q)²):
 

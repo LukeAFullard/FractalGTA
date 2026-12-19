@@ -312,6 +312,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
+- Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
+  111–120.
 - Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.
 - Hamed, K. H. (2008). Trend detection in hydrologic data: the Mann–Kendall trend test under the scaling
   hypothesis. *Journal of Hydrology* 349, 350–363.

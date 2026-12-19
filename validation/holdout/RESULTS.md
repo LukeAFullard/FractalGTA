@@ -95,3 +95,12 @@ Reported without a criterion:
   new: the step date interval covers less often than stated. Read it as a rough range.
 - **Record length is a practical limit.** Records of a few thousand sample dates (samples several times a week)
   need several GB and up to an hour per report; above about 4,000 dates they need more than 15 GB.
+
+## Code version
+
+These results were produced by the package as of commit `8dc635e` and are kept as run: rerunning a pre-registered
+test with later code would no longer be the pre-registered test. One later change touches what this test reports:
+the trend confidence interval became the inverted test (methods §4), and the parts of `site_report` received
+separate random streams. No pass criterion uses the trend interval. The equivalence statements above (reported
+without a criterion) used the earlier, equal-tailed interval, and a rerun would change the other numbers by Monte
+Carlo noise only.
