@@ -177,8 +177,9 @@ the second (a laboratory improving its method), about 30% censored overall. Reje
 | *power*: β 1.0, falling limit, 1-SD trend | 11.3% | 8.3% | 19.7% | 11.7% | 11.7% |
 
 - **The censoring-aware test behaves like the uncensored data**: within one point of its false-positive rate in
-  every scenario at 30% censoring, and still calibrated at 50%, with the same power. 95% CI coverage 0.90–0.95;
-  slope bias at most 0.06 SD of y over the record.
+  every scenario at 30% censoring, and still calibrated at 50%, with the same power. 95% CI coverage 0.92–0.97
+  (the interval is the inverted test, which is only approximate with censoring: methods §4); slope bias at most
+  0.06 SD of y over the record.
 - **Substituting half the limit is biased** by −0.2 to −0.5 SD of y whenever the limit falls, and gives 18% false
   positives at β = 0.5. An independent-errors Tobit imputation over-rejects (up to 10.7%), because imputed values
   look less noisy than real ones.
