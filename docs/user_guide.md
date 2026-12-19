@@ -158,7 +158,7 @@ Every `signal_test` result carries its own power curve:
 r = fw.signal_test(t, y, X0, tr, B=499)
 r.mdt(0.8)                      # smallest |slope| detected with 80% power at alpha = 0.05
 r.power(0.01)                   # power against a slope of 0.01 per year
-r.ci(0.90)                      # bootstrap-t interval at any level
+r.ci(0.90)                      # confidence interval at any level (the inverted test)
 m = np.log10(1.25) / 10         # +-25% per decade, in log10 per year
 r.equivalence(m)                # True if the change is shown to lie inside +-m (TOST at 5%)
 print(r.statement(margin=m, scale=fw.pct_per_decade, units="% per decade"))

@@ -699,6 +699,8 @@ was fixed before the first run.
 | TP, monthly | 72% | −10% | 26% | 35% | 79% | 21% |
 | TP, weekly | 58% | −7% | 12% | 20% | 62% | 7% |
 
+- **TP "truth" is itself an estimate**: it comes from turbidity through the authors' site-wide relation, so the TP
+  rows test the method against a sensor-based proxy; the nitrate rows are against measured concentrations.
 - **The estimates are accurate.** From monthly grabs the mean error of an annual load is 20% for nitrate and 35%
   for TP; McDowell et al. report mean uncertainties of 29% and 52% for annual yields from monthly data (on all their
   sites and their own sub-samples, so the comparison is indicative). Weekly grabs cut the median error to 6% and
@@ -714,8 +716,8 @@ was fixed before the first run.
   together within storm days. No daily model can recover that. Without those records TP coverage is 78% (monthly)
   and 68% (weekly). For nitrate the within-day part is nil, so its short coverage is the bands' own.
 - **What this means:** the bands carry the uncertainty within the model. They cannot include storm responses that
-  the grabs never sampled, or within-day peaks that a daily model does not see. The method has not been changed because of this result: a correction fitted to these
-  records could not be tested on them. This is the first test of the load bands against measured truth, on short
+  the grabs never sampled, or within-day peaks that a daily model does not see. The method has not been changed
+  because of this result: a correction fitted to these records could not be tested on them. This is the first test of the load bands against measured truth, on short
   (3–11 year), flashy records; how far it carries to large rivers with longer records is not known.
 
 ## 20. What has not been tested

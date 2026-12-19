@@ -131,7 +131,7 @@ Each null replicate therefore also says whether the test would have rejected had
 
 - `power(θ)` is the share of null replicates that would reject;
 - `mdt(p)` inverts it: the smallest |θ| detected with power p (in each direction);
-- `equivalence(m)` is a two one-sided tests (TOST) statement: the (1 − 2α) bootstrap-t interval lies inside ±m;
+- `equivalence(m)` is a two one-sided tests (TOST) statement: the (1 − 2α) confidence interval lies inside ±m;
 - `statement(margin=m)` gives the verdict: *detected* (p ≤ α), *no change larger than m* (equivalence shown), or
   *inconclusive*.
 
