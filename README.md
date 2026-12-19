@@ -139,6 +139,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   straight line; the flow-normalised change then overstates its size by about a sixth.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
   half-lives and one-sided washout limits, not ages.
+- **Load bands are too narrow.** Against true loads measured by sensors in New Zealand rivers, annual loads from
+  monthly grabs are accurate (mean error 20% for nitrate and 35% for TP; the published study reports 29% and 52%
+  from monthly data), but the 90% band contains the truth in only 54–72% of years. Read it as roughly a 60–75% band.
 - **Very long records are slow.** Memory grows with the square of the number of sample dates: a record of about
   2,300 dates takes 4 GB and 17 minutes per report; one of 4,000 dates needs more than 15 GB.
 - **The method has been checked on about 200 records from 32 US rivers.** Records from other countries or very

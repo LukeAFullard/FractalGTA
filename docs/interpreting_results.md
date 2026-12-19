@@ -332,4 +332,5 @@ the raw data, and use the calibrated tests for inference about any one of them.
 | "Half the phosphorus washes out in 1.6 years." | *At least* 1.6 years; the record cannot rule out much longer. |
 | "β = 0.8 here and 1.0 there, so the second river has more memory." | Differences below about 0.3 are within the uncertainty. |
 | "The flow-normalised flux fell 30%, so loads fell 30%." | Flow-normalised flux removes the effect of the flows that happened. Actual loads also depend on the weather. |
+| "The 90% load band contains the true annual load 9 times in 10." | Against loads measured by sensors it did so only 5 to 7 times in 10, mostly missing storm loads (validation §19). Read it as roughly a 60–75% band. |
 | "The trend is significant as measured, so management worked." | Check the flow- and storage-adjusted model; the as-measured trend includes weather. |

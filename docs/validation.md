@@ -10,7 +10,8 @@ The evidence comes in three kinds:
   changes added to real records; on 77 USGS records, and again on about 120 records from 22 further rivers that
   were held out until the method was frozen (§18);
 - **real rivers against the reference method**: the same records analysed with WRTDS and WRTDS-K (EGRET), the
-  USGS tools for trends and loads.
+  USGS tools for trends and loads;
+- **real loads against measured truth**: monthly and weekly grabs drawn from New Zealand sensor records (§19).
 
 Contents:
 1. [Simulated rivers](#1-simulated-rivers)
@@ -31,7 +32,8 @@ Contents:
 16. [Real rivers: results for 78 records](#16-real-rivers-results-for-78-records)
 17. [Real rivers: sensitivity to the analysis settings](#17-real-rivers-sensitivity-to-the-analysis-settings)
 18. [Real rivers: out-of-sample test](#18-real-rivers-out-of-sample-test)
-19. [What has not been tested](#19-what-has-not-been-tested)
+19. [Real loads: against high-frequency sensor records](#19-real-loads-against-high-frequency-sensor-records)
+20. [What has not been tested](#20-what-has-not-been-tested)
 
 Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
 records, about 1.5 points.
@@ -663,16 +665,53 @@ sample dates). Memory grows with the square of the number of sample dates: the l
 15 GB machine, and the other two would have taken over an hour per report. They were left out by length before any
 result for them was seen.
 
-## 19. What has not been tested
+## 19. Real loads: against high-frequency sensor records
+
+Every load check above uses simulation or agreement with WRTDS-K; neither knows the true load. Here the truth is
+measured. McDowell et al. (2025, doi:10.1038/s43247-025-02238-9) published 10–15-minute nitrate-N and turbidity
+records, with discharge, from New Zealand rivers; their total P is computed from turbidity by one site-wide relation.
+`validation/nz/high_frequency_loads.py` sub-samples each record of at least 3 years (6 nitrate, 12 TP) to midday
+grabs, monthly (4 replicate days of the month) and weekly (2 replicate weekdays). It estimates daily loads with
+`decompose_bands` (defaults, flow and storage terms from the record's daily discharge) and compares them with the
+true load over the days the sensors cover completely, by July–June water year and for the whole record. The design
+was fixed before the first run.
+
+| Constituent, grabs | Water-year loads: 90% band covers | median error | median abs. error | mean abs. error | Whole record: covers | median abs. error |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| nitrate, monthly | 54% | −2% | 17% | 20% | 58% | 9% |
+| nitrate, weekly | 67% | −3% | 6% | 8% | 67% | 2% |
+| TP, monthly | 72% | −10% | 26% | 35% | 79% | 21% |
+| TP, weekly | 58% | −7% | 12% | 20% | 62% | 7% |
+
+- **The estimates are accurate.** From monthly grabs the mean error of an annual load is 20% for nitrate and 35%
+  for TP; McDowell et al. report mean uncertainties of 29% and 52% for annual yields from monthly data (on all their
+  sites and their own sub-samples, so the comparison is indicative). Weekly grabs cut the median error to 6% and
+  12%.
+- **The bands are too narrow.** The 90% band covers the true annual load in 54–72% of years with monthly grabs and
+  58–67% with weekly grabs (per record from 21% to 100%). More frequent sampling narrows the bands as fast as it
+  shrinks the error, so coverage does not improve.
+- **Misses are mostly underestimates.** The true load lies above the band in 23–32% of years and below it in 5–17%.
+  Midday grabs rarely catch storm peaks, and a storm response that the flow terms do not capture is not in the
+  model's uncertainty.
+- **Part of the TP shortfall is within the day.** In three flashy streams (Mangati, Pauatahanui, Porirua) the true
+  load is 12–30% larger than daily mean concentration × daily mean flow, because concentration and flow peak
+  together within storm days. No daily model can recover that. Without those records TP coverage is 78% (monthly)
+  and 68% (weekly). For nitrate the within-day part is nil, so its short coverage is the bands' own.
+- **What to do with this:** read a 90% load band as roughly a 60–75% band, or widen it. This is the first test of
+  the load bands against measured truth, on short (3–11 year), flashy records; how far it carries to large rivers
+  with longer records is not known.
+
+## 20. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259 (17 minutes and 3.9 GB
   per report); see §18.
-- **Other countries.** The real-river evidence covers 32 US rivers (§13–§18), all with daily flow. Records from
-  other climates or very different monitoring programmes should be checked with the placebo test before relying
-  on the p-values.
+- **Trend tests outside the US.** The trend evidence covers 32 US rivers (§13–§18), all with daily flow; only the
+  load bands have been tested elsewhere (New Zealand, §19). Records from other climates or very different
+  monitoring programmes should be checked with the placebo test before relying on the p-values.
 - **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
   clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have
   not been used as test cases.
-- **Sensor data.** The model handles any sample spacing. It has been validated on monthly grab samples and, in §18,
-  on a few sediment records sampled about weekly (up to 73 sample dates a year), not on continuous sensor records.
+- **Trend tests on sensor data.** The model handles any sample spacing. Its trend tests have been validated on
+  monthly grab samples and, in §18, on a few sediment records sampled about weekly (up to 73 sample dates a year),
+  not on continuous sensor records. Sensor records have so far served only as load truth (§19).
 - **The noise shape in §12** that no test can handle.

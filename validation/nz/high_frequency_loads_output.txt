@@ -1,0 +1,70 @@
+Load bands against true loads from high-frequency sensor records (New Zealand, McDowell et al. 2025).
+
+Data: the 15-minute (some 10-minute) nitrate-N and discharge records of 9 sites, and turbidity and discharge records
+of 15 sites with total P computed from turbidity by the paper's site-wide relation TP = exp(0.51328 ln(turbidity) -
+4.0867) mg/L (0.0005 where turbidity <= 0), from the data of McDowell et al. (2025), "High flows contributed a large
+part of annual contaminant yields in New Zealand's rivers", Communications Earth & Environment,
+doi:10.1038/s43247-025-02238-9 (data: the workbooks "Nitrate, flow high freq data.xlsx" and "Turbidity flow and total
+P high freq data.xlsx").
+
+Design, fixed before the first run:
+  records    every site with at least 3 years of high-frequency data;
+  truth      daily load = mean over the day of C x Q (kg/day), on days where both are present for at least 90% of the
+             day's readings ("complete days"); annual load = sum over the complete days of a July-June water year
+             with at least 300 complete days; record load = sum over all complete days;
+  grabs      monthly: one grab per month on day D of the month at 12:00 (nearest reading with both C and Q within
+             2 hours), D = 5, 12, 19, 26 (4 replicates); weekly: one grab per week on weekday W at 12:00, W = Tuesday,
+             Thursday (2 replicates);
+  estimate   decompose_bands with its defaults (B = 200, trend, 2 harmonics), blocks: flow = log Q and (log Q)^2,
+             sponge = storage terms with time constants 90 and 1095 days, from the record's daily mean discharge;
+             log10 concentration; the estimated daily load is summed over the same complete days as the truth;
+  scores     coverage of the 90% band (5-95%) of annual and record loads; error of the median estimate,
+             100 x (estimate / truth - 1).
+
+Records: 24; with at least 3 years: 18
+Runs failed: 0
+
+Coverage of the 90% band and error of the median estimate (% of the true load)
+constituent scheme   unit          records  cases  coverage      by record  median error  median |error|  mean |error|  band width
+NO3         monthly  water year          6     84       54%    21-100%           -2%             17%           20%         33%
+NO3         monthly  whole record        6     24       58%    25-100%           +1%              9%           15%         20%
+NO3         weekly   water year          6     42       67%    25-100%           -3%              6%            8%         19%
+NO3         weekly   whole record        6     12       67%     0-100%           -2%              2%            4%          8%
+TP          monthly  water year         11    152       72%    38-100%          -10%             26%           35%         59%
+TP          monthly  whole record       12     48       79%    50-100%           +4%             21%           32%         61%
+TP          weekly   water year         11     76       58%     0-100%           -7%             12%           20%         29%
+TP          weekly   whole record       12     24       62%     0-100%           -4%              7%           15%         22%
+
+Missed cases, water years: share with the truth above the band (load underestimated) / below it
+  NO3 monthly: above 30%, below 17%
+  NO3 weekly: above 26%, below 7%
+  TP monthly: above 23%, below 5%
+  TP weekly: above 32%, below 11%
+
+Within-day part of the load, which no daily model can see: true load / (daily mean C x daily mean Q), complete days of each water year
+  NO3: median 0.999, 10-90% 0.993-1.022
+  TP: median 1.025, 10-90% 0.978-1.314
+  records above 1.05: TP_TAR-Mangati 1.12, TP_WEL-Pauatahanui 1.26, TP_WEL-Porirua 1.30
+  without them, NO3 monthly, water years: coverage 54%, median |error| 17%
+  without them, NO3 weekly, water years: coverage 67%, median |error| 6%
+  without them, TP monthly, water years: coverage 78%, median |error| 20%
+  without them, TP weekly, water years: coverage 68%, median |error| 8%
+
+Per record, monthly grabs, water years: coverage and median error
+  NO3_Aparima                              years  6  coverage   21%  median error   -22%  beta 1.47
+  NO3_Hurunui                              years  2  coverage   88%  median error    -1%  beta 1.38
+  NO3_Kakanui_at_McCones                   years  6  coverage   67%  median error    -8%  beta 1.09
+  NO3_Kiapoi                               years  1  coverage  100%  median error    +1%  beta 1.76
+  NO3_Shag_at_Craig                        years  4  coverage   44%  median error    -7%  beta 1.61
+  NO3_Windermere                           years  2  coverage   75%  median error   +11%  beta 1.77
+  TP_HOR-Manawatu                          years  1  coverage  100%  median error   +19%  beta 0.60
+  TP_HOR-Mangatainoka                      years  1  coverage  100%  median error    +1%  beta 0.61
+  TP_HOR-Ohura                             years  4  coverage   81%  median error    +6%  beta 1.60
+  TP_HOR-Pohangina                         years  3  coverage   83%  median error    -7%  beta 0.69
+  TP_HOR-Rangitikei                        years  1  coverage  100%  median error    -7%  beta 0.69
+  TP_HOR-Tiraumea                          years  1  coverage   75%  median error    +0%  beta 1.21
+  TP_TAR-Mangati                           years  4  coverage  100%  median error   +23%  beta 0.42
+  TP_TAS-Wakapuaka                         years  4  coverage   75%  median error   -17%  beta 1.48
+  TP_WEL-Horokiri                          years  7  coverage   68%  median error   -18%  beta 0.79
+  TP_WEL-Pauatahanui                       years  6  coverage   38%  median error   -28%  beta 0.75
+  TP_WEL-Porirua                           years  6  coverage   67%  median error   -37%  beta 1.46

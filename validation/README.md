@@ -9,6 +9,7 @@ baselines.py      standard trend tests used for comparison (OLS, Seasonal Kendal
 simulation/       simulated rivers with known truth: calibration, power, coverage
 usgs/             78 real USGS records: placebo calibration, trend designs, standard site reports
 holdout/          the out-of-sample test on 25 further USGS sites: protocol, inventory, results
+nz/               loads against true loads from New Zealand high-frequency sensor records
 wrtds/            the same records against WRTDS and WRTDS-K (EGRET, the USGS reference method)
 figures/          example figures used in the documentation
 ```
@@ -129,6 +130,26 @@ FGTA_SITES=holdout python validation/usgs/injected_trends.py score WORK_DIR > va
 
 Records of more than about 1,500 sample dates need several GB per process: run them with fewer workers (`NWORK`
 for `trend_designs.py`, the worker count for `injected_trends.py`).
+
+## Loads against sensor records (`nz/`)
+
+`high_frequency_loads.py` uses the 10–15-minute nitrate, turbidity and discharge records published with McDowell et
+al. (2025), "High flows contributed a large part of annual contaminant yields in New Zealand's rivers",
+Communications Earth & Environment (doi:10.1038/s43247-025-02238-9; data linked from its Data availability
+statement). Download the two workbooks "Nitrate, flow high freq data.xlsx" and "Turbidity flow and total P high freq
+data.xlsx" into one directory, then (docs/validation.md §19; about 10 minutes on 4 cores):
+
+```bash
+python validation/nz/high_frequency_loads.py prep XLSX_DIR WORK_DIR
+```
+
+```bash
+python validation/nz/high_frequency_loads.py run WORK_DIR 4
+```
+
+```bash
+python validation/nz/high_frequency_loads.py score WORK_DIR > validation/nz/high_frequency_loads_output.txt
+```
 
 ## Comparison with WRTDS (`wrtds/`)
 
