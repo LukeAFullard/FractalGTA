@@ -77,13 +77,13 @@ Reported without a criterion:
   non-detects, which find 3–6 points fewer (as on the development records).
 - **"No change larger than ±25%"** was stated once in 672 tests where ±30% per decade had been injected; that
   record's net trend (its own trend plus the injected one) is within ±25%, so the statement is right.
-- **Step scan**: finds 35% of the −40% steps (51% of uncensored records, 21% with non-detects). Detected steps are
+- **Step scan**: finds 35% of the −40% steps (50% of uncensored records, 21% with non-detects). Detected steps are
   dated with a median error of 0.25 years. The 90% date interval covers the true date for 64% of the detected
   steps, against 82% on the development records and 91–95% in simulation: **the date interval is too narrow**
   on these records. The 90% size interval covers the true size in 74% of the detected steps (development: 64%).
 - **Flow-normalised change across a step** is overstated, as on the development records: −26.3 against a true
   −22.2 (log10 × 100), about −45% against −40%.
-- **Effluent-like cut at low flows**: flow-normalised concentration −12.5 against a true −11.3, flux −8.0 against
+- **Effluent-like cut at low flows**: flow-normalised concentration −12.5 against a true −11.3, flux −7.7 against
   −8.1; the trend tests detect it in 16–23% of records.
 
 ## What follows
@@ -93,5 +93,5 @@ Reported without a criterion:
 - **Detections, sizes and flow-normalised changes behave as on the development records.**
 - **Two weaknesses are confirmed**: step sizes are rough, and the flow-normalised change overstates a step. One is
   new: the step date interval covers less often than stated. Read it as a rough range.
-- **Record length is a practical limit.** Records of a few thousand sample dates (daily or sub-daily sampling)
+- **Record length is a practical limit.** Records of a few thousand sample dates (samples several times a week)
   need several GB and up to an hour per report; above about 4,000 dates they need more than 15 GB.

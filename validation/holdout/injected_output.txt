@@ -1,0 +1,63 @@
+Known changes injected into the real USGS records: does site_report find what is really there?
+
+Placebo tests (placebo_calibration.py) show that the tests do not find changes that are not there. This study adds a
+known change to each real record (its real noise, sampling dates, flows, censoring and reporting limits) and asks
+what each output of site_report says about it.
+
+The log-scale records (68 in the development set; dissolved oxygen, on a linear scale, is left out). The change
+multiplies the measured concentration before censoring:
+  none     no change (the baseline; in the development set it reproduces results_rows.csv)
+  down     gradual decline of 30% per decade over the whole record
+  up       gradual rise of 43% per decade (the same size as `down` on the log scale, opposite sign)
+  step     abrupt drop of 40% at 60% of the record (the date is not given to the method)
+  lowflow  an effluent-like cut ramped in from 2005 to 2010: concentration falls by 50% x Qm / (Q + Qm), with Q the
+           flow on the sample day and Qm the median flow (25% at median flow, up to 50% at low flow, little at high
+           flow): what a wastewater upgrade looks like
+A value pushed below the record's reporting limit becomes "< limit". A value already reported "< limit" stays so
+(for `up` this hides part of the rise in censored records).
+
+112 records; 58 with values below a reporting limit. Errors: 0.
+
+## Gradual change, -30% / +43% per decade (equal size on the log scale)
+Trend estimate moved by (injected run minus baseline), in % per decade of the injected direction; truth -30 (down) and +43 (up)
+  down uncensored        (54): raw: median -30.0, 5-95% -30.0 to -30.0 | flow: median -30.0, 5-95% -30.0 to -30.0 | sponge: median -30.0, 5-95% -30.0 to -30.0
+  down with non-detects  (58): raw: median -29.5, 5-95% -31.7 to -23.8 | flow: median -29.5, 5-95% -31.9 to -24.3 | sponge: median -29.6, 5-95% -35.5 to -22.7
+  equivariance, uncensored records: largest |estimate shift - truth| 5.1e-16 log10/yr, largest beta change 2.6e-14
+  up   uncensored        (54): raw: median +42.9, 5-95% +42.9 to +42.9 | flow: median +42.9, 5-95% +42.9 to +42.9 | sponge: median +42.9, 5-95% +42.9 to +42.9
+  up   with non-detects  (58): raw: median +41.5, 5-95% +33.8 to +49.4 | flow: median +42.1, 5-95% +34.7 to +50.2 | sponge: median +42.0, 5-95% +33.6 to +51.7
+
+Detection (category 'decrease' for down, 'increase' for up) against the power each baseline record predicted for itself at 30% per decade:
+model    predicted   down     up   mean   uncens. pred / obs   non-det. pred / obs
+raw            49%    56%    38%    47%        58% /  61%             40% /  34%
+flow           51%    56%    43%    50%        58% /  59%             44% /  41%
+sponge         58%    64%    45%    54%        66% /  65%             51% /  45%
+Wrong-direction detections: raw 0, flow 0, sponge 0 (of 224 runs)
+The records carry their own real trends (mostly declines), which add to the injected one: `down` is detected more often than `up`, and their mean is the fair comparison with the predicted power.
+'No change larger than +-25%' claimed although +-30% was injected, and of those, the claims where the record's net trend (baseline estimate + injected change) is itself outside +-25%:
+  raw      claimed 1 of 224; net trend outside the margin in 0
+  flow     claimed 0 of 224; net trend outside the margin in 0
+  sponge   claimed 0 of 224; net trend outside the margin in 0
+
+## Flow-normalised change, first to last water year: estimate moved by (injected minus baseline) against the truth, log10 units x 100 (so -15.5 = -30%)
+  down     conc (112): truth median  -44.9; estimate median  -42.3; error median  +0.0, IQR  -0.0 to  +1.3; rank correlation with truth 0.78
+  down     flux (112): truth median  -44.9; estimate median  -42.8; error median  +0.0, IQR  -0.0 to  +1.2; rank correlation with truth 0.77
+  up       conc (112): truth median  +44.9; estimate median  +44.5; error median  -0.0, IQR  -0.8 to  +0.0; rank correlation with truth 0.83
+  up       flux (112): truth median  +44.9; estimate median  +44.3; error median  +0.0, IQR  -0.6 to  +0.0; rank correlation with truth 0.86
+  step     conc (112): truth median  -22.2; estimate median  -26.3; error median  -4.1, IQR  -7.8 to  -1.6; truth the same in every record
+  step     flux (112): truth median  -22.2; estimate median  -26.9; error median  -4.7, IQR  -7.2 to  -1.3; truth the same in every record
+  lowflow  conc (112): truth median  -11.3; estimate median  -12.5; error median  -1.1, IQR  -2.6 to  +1.1; rank correlation with truth 0.82
+  lowflow  flux (112): truth median   -8.1; estimate median   -7.7; error median  -0.4, IQR  -2.1 to  +1.4; rank correlation with truth 0.78
+
+## Abrupt -40% drop at 60% of the record (date not given)
+step scan p < 0.05: 35% of records (baseline 8%); uncensored 50%, with non-detects 21%
+  detected steps: |date error| median 0.25 yr, within 1 yr in 82%; 90% date interval covers the true date in 64%; size median -44% (truth -40%), 90% size interval covers it in 74%
+  all records: date within 1 yr in 55%; date interval covers in 81%; size interval covers in 73% (undetected 73%)
+Trend tests on the same records (detected decrease; baseline in brackets) and beta (median change):
+  raw       35% (6%); estimate moved median -19.7% per decade; beta +0.06
+  flow      33% (8%); estimate moved median -19.2% per decade; beta +0.06
+  sponge    34% (8%); estimate moved median -20.2% per decade; beta +0.10
+
+## Effluent-like cut at low flows, ramped in 2005-2010
+  raw      detected decrease  22% (baseline 6%), increase 0%; estimate moved median -11.2% per decade
+  flow     detected decrease  16% (baseline 8%), increase 0%; estimate moved median -9.8% per decade
+  sponge   detected decrease  23% (baseline 8%), increase 0%; estimate moved median -10.2% per decade
