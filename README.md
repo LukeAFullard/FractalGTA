@@ -42,8 +42,8 @@ statistical ingredients are standard; how they relate to existing methods, and t
 - **Daily discharge** (optional, strongly recommended): starting 6–10 years before the first sample, so the
   3-year storage term has a history to build on. Without it you still get the as-measured trend with its
   calibrated p-value (5.1% false positives on real rivers), the detectable trend, persistence (β) and the step scan: the 1/f noise model absorbs the
-  wet and dry years. Two things are lost. The test is less sensitive (median detectable trend ±51% per decade on
-  78 real records, against ±32% with flow and storage removed), and it cannot tell a change in the river from a
+  wet and dry years. Two things are lost. The test is less sensitive (median detectable trend ±52% per decade on
+  78 real records, against ±33% with flow and storage removed), and it cannot tell a change in the river from a
   run of wet or dry years. Flow normalisation, loads and the memory tools need discharge.
 - Optional: which values are "< limit", the reporting limits, and which samples were storm-targeted.
 

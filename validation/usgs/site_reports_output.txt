@@ -10,30 +10,30 @@ Per series (resumable, in OUT): a JSON row, the plain-English summary, the figur
 and the pickled report. Then results_table.md, results_rows.csv and site_reports.md here; the console
 summary is site_reports_output.txt.
 
-series: 78 (parts with errors in 0); censoring-aware: 45; median run time 98 s
+series: 78 (parts with errors in 0); censoring-aware: 45; median run time 96 s
 
 ## Trend categories (alpha 0.05, margin +-25% per decade; DO +-0.25 mg/L per decade)
-as measured                  {'inconclusive': 46, 'no change > margin': 22, 'decrease': 7, 'increase': 3}
-flow-adjusted                {'inconclusive': 45, 'no change > margin': 21, 'decrease': 7, 'increase': 5}
-flow- and storage-adjusted   {'no change > margin': 32, 'inconclusive': 32, 'decrease': 10, 'increase': 4}
+as measured                  {'inconclusive': 45, 'no change > margin': 22, 'decrease': 8, 'increase': 3}
+flow-adjusted                {'inconclusive': 43, 'no change > margin': 23, 'decrease': 7, 'increase': 5}
+flow- and storage-adjusted   {'inconclusive': 34, 'no change > margin': 30, 'decrease': 9, 'increase': 5}
 
 by species, flow- and storage-adjusted model:
 sponge_category  decrease  inconclusive  increase  no change > margin
 what                                                                 
 DO                      0             6         0                   4
-DOC                     0             3         1                   6
+DOC                     0             3         2                   5
 NH4                     2             4         0                   4
 NO3                     1             4         1                   4
-SRP                     4             4         0                   2
+SRP                     3             6         0                   1
 SSC                     0             6         1                   3
 TP                      2             0         1                   7
 TURB                    1             5         0                   2
 
-median minimum detectable trend (80% power): {'raw': 51.0, 'flow': 47.7, 'sponge': 32.4} % per decade (log species)
+median minimum detectable trend (80% power): {'raw': 52.0, 'flow': 48.7, 'sponge': 32.7} % per decade (log species)
 median beta 0.88; beta CI width median 0.42
 
-## Abrupt changes (step scan, p < 0.05): 4 series; beyond a linear trend: 7 (expected by chance ~3.9)
+## Abrupt changes (step scan, p < 0.05): 4 series; beyond a linear trend: 9 (expected by chance ~3.9)
 
-## Flow-normalised change (68 series): concentration decrease with P >= 0.95 in 15, increase (P(decrease) <= 0.05) in 4; flux decrease 9, increase 5
+## Flow-normalised change (68 series): concentration decrease with P >= 0.95 in 15, increase (P(decrease) <= 0.05) in 6; flux decrease 10, increase 5
 
-## Memory: flow memory detected in 67; slower memory in 33; flow-independent share > 5% (lower limit) in 16 of 40 nutrient series
+## Memory: flow memory detected in 68; slower memory in 34; flow-independent share > 5% (lower limit) in 16 of 40 nutrient series

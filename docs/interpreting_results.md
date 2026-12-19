@@ -27,31 +27,37 @@ Persistence: beta = 1.21 (95% CI 0.96 to 1.50), strongly persistent (1/f-like): 
 false trends several times too often.
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
-- as measured: inconclusive: changes from -58 to +1.0 % per decade are consistent with the data; detectable with
-  80% power: -48 / +91 % per decade [p = 0.070, very likely decreasing]
-- flow-adjusted: change detected: -32 % per decade (95% CI -53 to +2.3) ... Borderline: the p-value and the
-  interval fall on opposite sides of the line (both are bootstrap estimates); treat it as marginal.
-- flow- and storage-adjusted: change detected: -32 % per decade (95% CI -49 to -4.9); detectable with 80% power:
-  -41 / +69 % per decade [p = 0.042, very likely decreasing]
+- as measured: inconclusive: changes from -58 to +6.0 % per decade are consistent with the data; detectable with
+  80% power: -47 / +90 % per decade [p = 0.078, very likely decreasing]
+- flow-adjusted: change detected: -32 % per decade (95% CI -52 to -2.6); detectable with 80% power: -45 / +80 %
+  per decade [p = 0.040, very likely decreasing] Within Monte Carlo error of the 0.05 line (MC SE 0.010): treat
+  it as marginal, or rerun with a larger B.
+- flow- and storage-adjusted: inconclusive: changes from -55 to +3.2 % per decade are consistent with the data;
+  detectable with 80% power: -46 / +87 % per decade [p = 0.058, very likely decreasing] Within Monte Carlo error
+  of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
 Flow-normalised change, water years 1995-2025 (90% bands):
-- concentration: -70% [-87, -40]; P(decrease) = 0.98
-- flux: -66% [-85, -28]; P(decrease) = 0.98
+- concentration: -68% [-85, -33]; P(decrease) = 0.99
+- flux: -64% [-83, -27]; P(decrease) = 0.98
 
 Abrupt change at an unknown date (step scan):
-- a step: none beyond chance (p = 0.22).
+- a step: none beyond chance (p = 0.17).
+- a step beyond a linear trend: none beyond chance (p = 0.60).
 
 Catchment memory:
 - A wet or dry spell keeps affecting SRP with a half-life of about 42 days (95% range 16-171 days) ...
-- Flow-independent sources ... supply about 34% of time-averaged SRP (95% range 23-74%) ...
+- Flow-independent sources ... supply about 34% of time-averaged SRP (95% range 25-80%) ...
 - Thought experiment, this site alone: If all inputs stopped, SRP would fall to half after at least 1.6 yr ...
 ```
 
-Read in plain words: SRP in the Patuxent has fallen by about a third per decade once flow and catchment wetness
-are accounted for, and flow-normalised concentration and load are both down by about two thirds since 1995. The
-evidence is moderate (p ≈ 0.04, close to the line); as measured, the record cannot separate the decline from slow
-natural wander. There is no sign of a sudden drop. About a third of SRP comes from sources that do not rise with
-flow, which on this river, with large wastewater discharges, is likely effluent.
+Read in plain words: SRP in the Patuxent has fallen by about a third per decade once flow is accounted for, and
+flow-normalised concentration and load are both down by about two thirds since 1995. The evidence for the
+linear trend is marginal: p = 0.040 with flow removed and p = 0.058 with flow and catchment wetness removed, both
+within Monte Carlo error of the line, with nearly the same estimate (−32% per decade). Treat the two models as
+agreeing on a moderate decline, not as one detection and one non-detection; a run with a larger `B` would settle
+which side of 0.05 the p-values fall. As measured, the record cannot separate the decline from slow natural
+wander. There is no sign of a sudden drop. About a third of SRP comes from sources that do not rise with flow,
+which on this river, with large wastewater discharges, is likely effluent.
 
 ## 2. Persistence (β)
 
@@ -151,9 +157,11 @@ Each model gets one of four verdicts, at the margin you set (default ±25% per d
 Choose the margin before looking at the results: it is a statement of what size of change matters. Changing the
 margin after seeing the data turns the verdict into a choice.
 
-**Borderline.** When the p-value and the 95% interval fall on opposite sides of the line (p just below 0.05 while
-the interval just touches zero, or the reverse), the report says so. Both are bootstrap estimates; treat the result
-as marginal, not as a clean detection or a clean null.
+**Close to the line.** The p-value is itself estimated from B simulated records, so it has Monte Carlo error:
+about ±0.01 near 0.05 with the default B = 499. When p is within two of those standard errors of 0.05 the report
+says so. A rerun with other random numbers could land on the other side, so treat the result as marginal, or
+rerun with a larger B (B = 1999 halves the error). The 95% interval is the inverted test, so it always agrees with
+the p-value: it excludes zero exactly when p ≤ 0.05.
 
 ### When the models disagree
 

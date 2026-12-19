@@ -125,10 +125,12 @@ class SiteReport:
         return "inconclusive"
 
     def _borderline(self, r):
-        lo, hi = r.ci(1 - self.alpha)
-        if (r.p_boot <= self.alpha) == (lo < 0 < hi):
-            return (" Borderline: the p-value and the interval fall on opposite sides of the line (both are "
-                    "bootstrap estimates); treat it as marginal.")
+        """Flag a p-value within two Monte Carlo standard errors of alpha: with B replicates its MC SE near alpha is
+        sqrt(alpha (1 - alpha) / (B + 1)), so a rerun with other random numbers could land on the other side."""
+        mc = np.sqrt(self.alpha * (1 - self.alpha) / (r.B + 1))
+        if abs(r.p_boot - self.alpha) < 2 * mc:
+            return (f" Within Monte Carlo error of the {self.alpha:g} line (MC SE {mc:.3f}): treat it as marginal, or "
+                    f"rerun with a larger B.")
         return ""
 
     # ------------------------------------------------------------------ plain words

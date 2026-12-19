@@ -455,7 +455,7 @@ red placebo would not be caught here.
   matters for trends.
 - **Without flow the test is still calibrated.** The as-measured model has no flow terms: the noise model absorbs
   the wet and dry years, with a higher β. It is less sensitive than the flow- and storage-adjusted model (median
-  detectable trend 48% per decade against 32%) and answers a different question
+  detectable trend 52% per decade against 33%, §16) and answers a different question
   ([interpreting results](interpreting_results.md#which-question-each-model-answers)).
 - By constituent (12 placebos per record, so ±3–4 points each): 1–9%. Total phosphorus is highest (9.2%, two
   designs), dissolved oxygen and turbidity lowest (1–3%).
@@ -558,9 +558,10 @@ over records:
 
 **Trend agreement** (WRTDS flow-normalised concentration trend against the fgta_wq flow-adjusted trend, both per
 decade, fgta_wq trends from the §16 site reports): rank correlation 0.80 (0.83 with the storage-adjusted trend),
-same sign in 79% of records; the WRTDS trend lies inside the fgta_wq 95% interval in all 77; all 11 records
-significant in fgta_wq have the same sign in WRTDS. The 16 sign disagreements are all far from significant in
-fgta_wq (p ≥ 0.40), mostly turbidity and sediment.
+same sign in 79% of records; the WRTDS trend lies inside the fgta_wq 95% interval in 76 of 77 (just outside in
+Pamunkey SRP: −39% against an interval of −39 to −9%); all 10 records significant in fgta_wq have the same sign in
+WRTDS. The 16 sign disagreements are all far from significant in fgta_wq (p ≥ 0.43), mostly turbidity and
+sediment.
 
 **Annual loads** (`loads_and_flow_normalisation.py`; 59 records of NO3, NH4, TP, SRP, SSC and DOC; 1,702 water
 years):
@@ -589,34 +590,37 @@ differently. Treat a large flow-regime part as uncertain.
 
 `site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.
 
-Median run time 98 s per record (4 workers); 45 records used the censoring-aware path; no record failed.
+Median run time 96 s per record (4 workers); 45 records used the censoring-aware path; no record failed.
 Detection categories at α = 0.05, margin ±25% per decade (DO ±0.25 mg/L per decade):
 
 | Model | Decrease | Increase | No change larger than the margin | Inconclusive | Median MDT80, % per decade |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| as measured | 7 | 3 | 22 | 46 | 51 |
-| flow-adjusted | 7 | 5 | 21 | 45 | 48 |
-| flow- and storage-adjusted | 10 | 4 | 32 | 32 | 32 |
+| as measured | 8 | 3 | 22 | 45 | 52 |
+| flow-adjusted | 7 | 5 | 23 | 43 | 49 |
+| flow- and storage-adjusted | 9 | 5 | 30 | 34 | 33 |
 
 By species, flow- and storage-adjusted model:
 
 | Species | Decrease | Increase | No change | Inconclusive |
 | :--- | :---: | :---: | :---: | :---: |
 | DO | 0 | 0 | 4 | 6 |
-| DOC | 0 | 1 | 6 | 3 |
+| DOC | 0 | 2 | 5 | 3 |
 | NH4 | 2 | 0 | 4 | 4 |
 | NO3 | 1 | 1 | 4 | 4 |
-| SRP | 4 | 0 | 2 | 4 |
+| SRP | 3 | 0 | 1 | 6 |
 | SSC | 0 | 1 | 3 | 6 |
 | TP | 2 | 1 | 7 | 0 |
 | TURB | 1 | 0 | 2 | 5 |
 
 - **β:** median 0.88; median 95% interval width 0.42.
-- **Steps:** an unknown-date step at p < 0.05 in 4 records; a step beyond the linear trend in 7 (about 4 expected
+- **Close to the line:** 17 of the 234 trend results (78 records, three models) have p within two Monte Carlo
+  standard errors of 0.05 (|p − 0.05| < 0.02 at B = 499); the report flags them as marginal. The interval
+  agrees with p in all 234.
+- **Steps:** an unknown-date step at p < 0.05 in 4 records; a step beyond the linear trend in 9 (about 4 expected
   by chance), so there is little evidence of abrupt changes in these rivers.
-- **Flow-normalised change** (68 records): concentration fell with probability ≥ 0.95 in 15 and rose in 4; flux
-  fell in 9 and rose in 5.
-- **Memory:** flow memory detected in 67 records and a slower memory in 33; the flow-independent share of the
+- **Flow-normalised change** (68 records): concentration fell with probability ≥ 0.95 in 15 and rose in 6; flux
+  fell in 10 and rose in 5.
+- **Memory:** flow memory detected in 68 records and a slower memory in 34; the flow-independent share of the
   load is above 5% (lower limit) in 16 of 40 nutrient records.
 
 The full table is `validation/usgs/results_table.md`, the one-page summaries are `validation/usgs/site_reports.md`
