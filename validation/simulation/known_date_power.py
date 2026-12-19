@@ -36,7 +36,7 @@ def run(args):
         y2, x1 = y, (t >= t0_mid).astype(float)
     elif kind == "step_as_trend":
         y2, x1 = y + sd * (t >= t0_mid), trend_column(t)
-    r = fw.signal_test(t, y2, X0, x1, B=199, rng=seed, ci=False)
+    r = fw.signal_test(t, y2, X0, x1, B=199, rng=seed)
     return r.p_boot < 0.05
 
 

@@ -11,7 +11,13 @@ REML model, so adding theta * x1 to a record leaves the (beta, eta) posterior an
 estimate by exactly theta. Each null replicate therefore also answers "would this test have rejected had the
 true coefficient been theta?": t(theta) = t_null + theta / se_null, judged against the same bootstrap critical value.
 `SignalTest.power(theta)` averages that over the replicates, and `mdt(power)` inverts it, with no extra simulation.
-`equivalence(margin)` is the two-one-sided-tests (TOST) statement from the bootstrap-t interval.
+`equivalence(margin)` is the two-one-sided-tests (TOST) statement from the confidence interval.
+
+Confidence interval. By the same equivariance, testing H0: theta = theta0 gives the statistic t - theta0 / se against
+the same null replicates, so the interval is the set of theta0 the test does not reject: estimate +- c * se, with c
+the bootstrap critical value (`critical`). The interval and the p-value therefore always agree (0 lies outside the
+(1 - alpha) interval exactly when p_boot <= alpha), and it needs no simulation of its own. A symmetric bootstrap-t
+interval also has smaller coverage error than an equal-tailed one (Hall 1992).
 """
 
 from __future__ import annotations
@@ -49,7 +55,7 @@ class SignalTest:
     t: float
     p_boot: float            # two-sided bootstrap p-value (calibrated)
     p_plugin: float          # naive plug-in t-test p-value, for comparison only
-    ci95: tuple              # bootstrap-t interval
+    ci95: tuple              # 95% confidence interval (the test inverted; see ci)
     p_increase: float        # bootstrap confidence that the true coefficient is > 0
     p_direction: float
     category: str
@@ -58,7 +64,7 @@ class SignalTest:
     B: int
     t_null: np.ndarray | None = None      # t of the B null replicates
     se_null: np.ndarray | None = None     # their SEs
-    tstar: np.ndarray | None = None       # studentised interval replicates (est* - est) / se*
+    tstar: np.ndarray | None = None       # censored test only: interval replicates (est* - est) / se* at the estimate
 
     # ------------------------------------------------------------------ power / detectable change
     def critical(self, alpha: float = 0.05) -> float:
@@ -102,16 +108,21 @@ class SignalTest:
         return max(one(1.0), one(-1.0))
 
     def ci(self, level: float = 0.95) -> tuple:
-        """Bootstrap-t interval at any level (needs ci=True in signal_test)."""
-        if self.tstar is None:
-            raise ValueError("signal_test was run with ci=False")
-        a = (1 - level) / 2
-        q_lo, q_hi = np.quantile(self.tstar, [a, 1 - a])
-        return (self.estimate - q_hi * self.se, self.estimate - q_lo * self.se)
+        """Confidence interval at any level: the values theta0 that the test does not reject at 1 - level,
+        estimate +- critical(1 - level) * se. For the censored test (censored_signal_test), where censoring breaks the
+        shift equivariance, an equal-tailed bootstrap-t interval from replicates simulated at the estimate."""
+        if self.tstar is not None:
+            a = (1 - level) / 2
+            q_lo, q_hi = np.quantile(self.tstar, [a, 1 - a])
+            return (self.estimate - q_hi * self.se, self.estimate - q_lo * self.se)
+        if self.t_null is None:
+            raise ValueError("no null replicates stored")
+        c = self.critical(1 - level)
+        return (self.estimate - c * self.se, self.estimate + c * self.se)
 
     def equivalence(self, margin: float, alpha: float = 0.05) -> bool:
         """TOST: True if the change is shown to lie inside (-margin, +margin) at level alpha, i.e. the
-        (1 - 2 alpha) bootstrap-t interval lies inside the margin."""
+        (1 - 2 alpha) confidence interval lies inside the margin."""
         lo, hi = self.ci(1 - 2 * alpha)
         return bool(-margin < lo and hi < margin)
 
@@ -142,13 +153,13 @@ class SignalTest:
 
 
 def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine | None = None,
-                ci: bool = True, stat: str = "bma", null: str = "h1", **engine_kw) -> SignalTest:
+                stat: str = "bma", null: str = "h1", **engine_kw) -> SignalTest:
     """Test H0: theta = 0 for the single column x1, with nuisance design X0 (must include intercept).
 
     Statistic (stat="bma"): posterior-averaged GLS coefficient / SD over the (beta, eta) grid.
     Null (null="h1"): replicates simulated with the noise parameters (beta, eta, sigma2) of the
     REML fit that INCLUDES x1, with theta set to 0, re-estimating everything on each replicate.
-    The CI is a bootstrap-t interval from the same fit.
+    The CI inverts the test: the coefficients it does not reject (SignalTest.ci).
     null="h1post" draws the noise parameters per replicate from the posterior of that fit instead; use it with
     noise="robust" (extra non-power-law shapes) as a sensitivity check (docs/user_guide.md, section 13).
     """
@@ -172,21 +183,11 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     p_up = (1 + np.sum(tb >= t_obs)) / (B + 1)      # one-sided p for H1: theta > 0
     p_inc = 1.0 - p_up
     p_dir = max(p_inc, 1.0 - p_inc)
-    if ci:
-        if null == "h1post":
-            Z1 = eng.simulate_posterior(B, rng, use_X1=True, theta=np.full(eng.k, est))
-        else:
-            Z1 = eng.simulate_contrasts(f1.bi, f1.eta, f1.sigma2, [est], B, rng)
-        r = eng.refit_tstats(Z1, stat=stat)
-        tstar = (r[:, 0] - est) / r[:, 1]
-        q_lo, q_hi = np.quantile(tstar, [0.025, 0.975])
-        ci95 = (est - q_hi * se, est - q_lo * se)
-    else:
-        ci95 = (np.nan, np.nan)
-        tstar = None
-    return SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), ci95,
-                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B,
-                      t_null=tb, se_null=rb[:, 1], tstar=tstar)
+    res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
+                     float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B,
+                     t_null=tb, se_null=rb[:, 1])
+    res.ci95 = res.ci(0.95)
+    return res
 
 
 def pct_per_decade(slope_log10_per_yr: float) -> float:

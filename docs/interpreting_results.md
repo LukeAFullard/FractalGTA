@@ -128,9 +128,10 @@ worth about as much as doubling the record length. For nitrate, ammonium and dis
 - **95% CI**: the range of trends consistent with the data, from a bootstrap that knows about persistence. It is
   asymmetric in % because the test works in logs.
 - **p**: the calibrated p-value: the share of simulated trend-free records, with this record's sampling dates and
-  persistence, that show a trend at least this large. At α = 0.05 a trend-free record is called "detected" 5% of
-  the time, on real rivers too.
-- **Likelihood words** ("very likely decreasing") translate the probability that the trend has the reported sign:
+  persistence, that show a trend at least this large. At α = 0.05 a trend-free record should be called "detected"
+  5% of the time; in the real-river checks the rate was 3.7–5.1% (validation §13 and §18).
+- **Likelihood words** ("very likely decreasing") translate the bootstrap confidence that the trend has the
+  reported sign (a frequentist confidence, as in the WRTDS bootstrap, not a Bayesian probability):
   *virtually certain* ≥ 0.99, *very likely* ≥ 0.90, *likely* ≥ 0.67, *as likely as not* below that. These words
   are about the direction only, not about whether the change matters.
 - **Detectable with 80% power** (the minimum detectable trend, MDT): the smallest trend in each direction that this

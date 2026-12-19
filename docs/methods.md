@@ -18,7 +18,8 @@ Contents:
 11. [Bands, loads and flow normalisation](#11-bands-loads-and-flow-normalisation)
 12. [Catchment memory](#12-catchment-memory)
 13. [The robust noise option](#13-the-robust-noise-option)
-14. [References](#14-references)
+14. [Relation to existing methods](#14-relation-to-existing-methods)
+15. [References](#15-references)
 
 ## 1. The model
 
@@ -104,11 +105,18 @@ design X0.
 
    The fit with x1 matters: a fit without it reads a real trend as extra persistence, which makes the null too
    wide and the test badly conservative.
-3. **Interval.** A bootstrap-t interval: B replicates simulated with θ at its estimate, refitted, and the
-   quantiles of (θ* − θ̂) / SE* applied to the observed SE.
-4. **Direction.** P(increase) is the one-sided bootstrap probability; the reported probability of direction is
-   max(P(increase), 1 − P(increase)), mapped to the likelihood words of the IPCC/LAWA scale (virtually certain
-   ≥ 0.99, very likely ≥ 0.90, likely ≥ 0.67).
+3. **Interval.** The test inverted. Adding θ0·x1 to a record shifts the estimate by θ0 and changes nothing else
+   (§5), so testing θ = θ0 compares (θ̂ − θ0) / SE with the same null replicates. The (1 − α) interval is the set
+   of θ0 the test does not reject: θ̂ ± c·SE, with c the bootstrap critical value. It excludes 0 exactly when
+   p ≤ α, so the interval and the p-value never disagree, and it needs no simulation of its own. A symmetric
+   bootstrap-t interval also has smaller coverage error than an equal-tailed one (Hall 1992). With censored values
+   the shift property fails, and the censored test uses an equal-tailed bootstrap-t interval from replicates
+   simulated at θ̂ (§6).
+4. **Direction.** P(increase) is the one-sided bootstrap probability; the reported confidence in direction is
+   max(P(increase), 1 − P(increase)), mapped to the likelihood words of the IPCC calibrated language (Mastrandrea
+   et al. 2010), as used in New Zealand's LAWA trend reporting: virtually certain ≥ 0.99, very likely ≥ 0.90,
+   likely ≥ 0.67. This is a frequentist bootstrap confidence, not a posterior probability; the WRTDS bootstrap
+   (Hirsch, Archfield and De Cicco 2015) reports trend direction the same way.
 
 Because the null replicates have this record's own sample days, design and fitted persistence, the p-value is
 calibrated for this record, not for an idealised regular series. A plug-in p-value (t against a t distribution) is
@@ -261,17 +269,73 @@ the prior mass: broken power laws that steepen or flatten below a 1-, 4- or 10-y
 replicates draw their noise shape and parameters from the posterior of the fit with the tested column, rather than
 using one best-fitting shape, which can understate long memory. β is still reported from the power-law family.
 
-## 14. References
+## 14. Relation to existing methods
+
+**Persistence and false trends.** That long-term persistence (the Hurst phenomenon) makes standard trend tests
+report too many trends is well established in hydrology (Koutsoyiannis 2003; Cohn and Lins 2005), and Kirchner and
+Neal (2013) drew the same conclusion for 1/f stream chemistry. `fgta_wq` does not claim that finding; it builds a
+test for grab-sample records that takes it into account.
+
+**Existing corrections.** Hamed and Rao (1998) correct the Mann–Kendall variance for short-range autocorrelation;
+Hamed (2008) corrects it for long-term persistence (fractional Gaussian noise with a Hurst exponent estimated from
+the series). Cohn and Lins (2005) test trends by a likelihood ratio under long-memory noise. These methods assume an
+evenly spaced, complete series, no white measurement error separate from the persistent part, no covariates (or
+only a trend), and they rely on asymptotic distributions. Monthly water-quality records break each assumption:
+samples are irregular and gappy, laboratory and grab scatter is large, and flow and season must be in the model.
+
+**What `fgta_wq` does differently.**
+- The noise is a daily 1/f^β process sampled on the actual sample days, plus a nugget, so irregular sampling and its
+  aliasing are part of the model (§1).
+- Any generalised least squares mean model (season, flow, storage, steps) is allowed; inference uses REML
+  contrasts orthogonal to it (§1–3).
+- The test is calibrated by a parametric bootstrap that re-estimates β, the nugget and the scale in every replicate
+  (§4), rather than by asymptotics. The plug-in version of the same test, which corresponds to the asymptotic
+  approach, over-rejects in short records (validation §2).
+
+The ingredients are standard: generalised least squares with a power-law covariance, REML (Patterson and Thompson
+1971) and the parametric bootstrap. The contribution is their combination for irregular grab-sample records with
+flow covariates, and the evidence that the result is calibrated on real rivers (validation §13 and §18).
+
+**Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
+season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry
+persistence at decade scales. WRTDS-K (Zhang and Hirsch 2019) adds an AR(1) residual model. GAM-based trend models
+(Murphy et al. 2019) model the mean flexibly; where they model serial correlation it is short-memory (AR(1) or
+continuous-time AR(1), the error model of the CAR(1) comparison in validation §2 and §13). `fgta_wq` borrows the flow-normalisation idea of WRTDS
+and the generalised flow normalisation of Choquette et al. (2019), and replaces the short-memory error model with
+the 1/f model. Validation §2, §13 and §15 compare them on the same records.
+
+## 15. References
 
 - Bowes, M. J., Smith, J. T., Jarvie, H. P. and Neal, C. (2008). Modelling of phosphorus inputs to rivers from
   diffuse and point sources. *Science of the Total Environment* 395, 125–138.
+- Choquette, A. F., Hirsch, R. M., Murphy, J. C., Johnson, L. T. and Confesor, R. B. (2019). Tracking changes in
+  nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
+  *Journal of Great Lakes Research* 45, 21–39.
+- Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
+- Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.
+- Hamed, K. H. (2008). Trend detection in hydrologic data: the Mann–Kendall trend test under the scaling
+  hypothesis. *Journal of Hydrology* 349, 350–363.
+- Hamed, K. H. and Rao, A. R. (1998). A modified Mann–Kendall trend test for autocorrelated data. *Journal of
+  Hydrology* 204, 182–196.
+- Hirsch, R. M., Archfield, S. A. and De Cicco, L. A. (2015). A bootstrap method for estimating uncertainty of
+  water quality trends. *Environmental Modelling & Software* 73, 148–166.
 - Hirsch, R. M., Moyer, D. L. and Archfield, S. A. (2010). Weighted regressions on time, discharge, and season
   (WRTDS). *Journal of the American Water Resources Association* 46, 857–880.
 - Kirchner, J. W. (2003). A double paradox in catchment hydrology and geochemistry. *Hydrological Processes* 17,
   871–874.
-- Kirchner, J. W., Feng, X. and Neal, C. (2000). Fractal stream chemistry and its implications for contaminant
-  transport in catchments. *Nature* 403, 524–527.
 - Kirchner, J. W. and Neal, C. (2013). Universal fractal scaling in stream chemistry and its implications for
   solute transport and water quality trend detection. *PNAS* 110, 12213–12218.
+- Kirchner, J. W., Feng, X. and Neal, C. (2000). Fractal stream chemistry and its implications for contaminant
+  transport in catchments. *Nature* 403, 524–527.
+- Koutsoyiannis, D. (2003). Climate change, the Hurst phenomenon, and hydrological statistics. *Hydrological
+  Sciences Journal* 48, 3–24.
+- Mastrandrea, M. D. et al. (2010). *Guidance Note for Lead Authors of the IPCC Fifth Assessment Report on
+  Consistent Treatment of Uncertainties*. Intergovernmental Panel on Climate Change.
+- Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating
+  water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
+- Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.
+  *Biometrika* 58, 545–554.
+- Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
+  stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
 - Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by
   accounting for serial correlation through an autoregressive model. *Water Resources Research* 55, 9705–9723.

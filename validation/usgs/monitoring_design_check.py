@@ -45,11 +45,11 @@ def one(args):
     rng = np.random.default_rng(zlib.crc32(f"{lab}{sp}".encode()))
     half = t <= t.min() + (t.max() - t.min()) / 2
     X0h, x1h = design(t[half])
-    fit = fw.signal_test(t[half], y[half], X0h, x1h, B=199, rng=rng, ci=False).fit_h1
+    fit = fw.signal_test(t[half], y[half], X0h, x1h, B=199, rng=rng).fit_h1
     nm = NoiseModel.from_fit(fit, t[half], X0h)
     p = detectable_trend(t, nm, calibrate=True, n_records=50, B=199, rng=rng)
     X0, x1 = design(t)
-    full = fw.signal_test(t, y, X0, x1, B=199, rng=rng, ci=False)
+    full = fw.signal_test(t, y, X0, x1, B=199, rng=rng)
     q10, q25, q75, q90 = np.quantile(p.mdt_records, [0.1, 0.25, 0.75, 0.9])
     act = full.mdt(0.8)
     return dict(site=lab, species=sp, n_half=int(half.sum()), n=int(t.size), beta_half=nm.beta,

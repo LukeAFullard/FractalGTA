@@ -109,7 +109,7 @@ def placebo_one(args):
         base = fw.FractalEngine(t, y, X0, pls[0][2][:, None])
         brng = np.random.default_rng(zlib.crc32(f"boot{lab}{sp}{nm}".encode()))
         for b, k, x1 in pls:
-            r = fw.signal_test(t, y, X0, x1, B=B, rng=brng, ci=False, engine=base.with_signal(x1[:, None]))
+            r = fw.signal_test(t, y, X0, x1, B=B, rng=brng, engine=base.with_signal(x1[:, None]))
             rows.append(dict(site=lab, species=sp, design=nm, N=int(t.size), placebo_beta=b, draw=k,
                              p_boot=r.p_boot, p_plug=r.p_plugin))
     f.write_text(json.dumps(rows))

@@ -66,7 +66,7 @@ def trial(args):
     drift = fw.cq_drift(t, q0)
     x_step, nuis = fw.cq_step(t, q0, mid)
     sig = {"cq_drift": drift, "cq_step": (x_step, nuis), "cq_step|drift": (x_step, np.column_stack([nuis, drift]))}
-    tab = fw.change_tests(t, y, X0, sig, B=B, rng=seed, ci=False)
+    tab = fw.change_tests(t, y, X0, sig, B=B, rng=seed)
     return [r.p_boot < 0.05 for r in tab.results] + [r.p_plugin < 0.05 for r in tab.results]
 
 

@@ -75,7 +75,7 @@ def trial(args):
     x1 = trend_column(t)
     out = []
     for kw in VARIANTS.values():
-        r = fw.signal_test(t, y, X0, x1, B=B, rng=seed, ci=True, **kw)
+        r = fw.signal_test(t, y, X0, x1, B=B, rng=seed, **kw)
         out += [r.p_boot < 0.05, r.ci95[0] <= true_slope <= r.ci95[1], r.ci95[1] - r.ci95[0],
                 not r.fit_h1.noise_shape.startswith("powerlaw")]
     out = np.array(out, float)

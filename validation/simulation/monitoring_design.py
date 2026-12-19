@@ -41,7 +41,7 @@ def power_at(args):
     X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
     x1 = trend_column(t)
     y = L @ rng.standard_normal(t.size) - theta * x1
-    return fw.signal_test(t, y, X0, x1, B=B, rng=rng, ci=False).p_boot <= 0.05
+    return fw.signal_test(t, y, X0, x1, B=B, rng=rng).p_boot <= 0.05
 
 
 if __name__ == "__main__":

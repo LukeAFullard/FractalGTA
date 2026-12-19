@@ -63,7 +63,7 @@ def run_series(args):
     base = fw.FractalEngine(t, y, X0, pls[0][2][:, None])
     rows = []
     for b, k, x1 in pls:
-        r = fw.signal_test(t, y, X0, x1, B=B, rng=rng, ci=False, engine=base.with_signal(x1[:, None]))
+        r = fw.signal_test(t, y, X0, x1, B=B, rng=rng, engine=base.with_signal(x1[:, None]))
         X = np.column_stack([X0, x1])
         j = X.shape[1] - 1
         coef, *_ = np.linalg.lstsq(X, y, rcond=None)

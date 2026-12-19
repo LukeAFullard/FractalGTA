@@ -272,7 +272,7 @@ def draw(rep, path=None, dpi=200):
         ax.set_ylim(nat(a_lo - padv), nat(a_hi + 2.5 * padv))
         if rep.log10:
             plain_log(ax)
-        note = ("orange: mean level before / after the step;\nshading: 90% range for its date" if s.p_boot < rep.alpha
+        note = ("orange: mean level before / after the step;\nshading: nominal 90% range for its date\n(too narrow: it covered 64-82% in tests)" if s.p_boot < rep.alpha
                 else "grey dashes: the best-fitting step, which is\nno larger than noise alone often produces")
         ax.text(0.01, 0.99, note, transform=ax.transAxes, va="top", color=INK2, fontsize=8,
                 bbox=dict(fc="white", ec="none", alpha=0.8, pad=1))

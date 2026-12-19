@@ -119,7 +119,7 @@ class ChangeTable:
         return "\n".join(lines)
 
 
-def change_tests(t_days, y, X0, signals: dict, B: int = 499, rng=None, ci: bool = True, **engine_kw) -> ChangeTable:
+def change_tests(t_days, y, X0, signals: dict, B: int = 499, rng=None, **engine_kw) -> ChangeTable:
     """Run several pre-specified single-column tests on one series with the same nuisance design X0.
 
     signals : {name: x1} or {name: (x1, extra_nuisance)}; signals with extra nuisance columns get their own
@@ -143,6 +143,6 @@ def change_tests(t_days, y, X0, signals: dict, B: int = 499, rng=None, ci: bool 
             if base is None:
                 base = FractalEngine(t_days, y, X0, np.asarray(x1)[:, None], **engine_kw)
             eng = base.with_signal(np.asarray(x1)[:, None])
-        res.append(signal_test(t_days, y, X0s, x1, B=B, rng=rng, ci=ci, engine=eng))
+        res.append(signal_test(t_days, y, X0s, x1, B=B, rng=rng, engine=eng))
         names.append(name)
     return ChangeTable(names, res)

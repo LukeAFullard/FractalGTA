@@ -27,6 +27,7 @@ enter the scans, flow normalisation and memory through their kriging imputation 
 from __future__ import annotations
 
 import warnings
+import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -269,7 +270,10 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     load_factor, flux_units : concentration x discharge -> flux units (e.g. 2.446576 for mg/L x cfs -> kg/day).
     parts_fail_soft : a part that fails is recorded in .errors instead of stopping the report.
     """
-    rng = np.random.default_rng(rng)
+    # one independent random stream per part, named, so that no part's numbers depend on which other parts ran or
+    # on how many random numbers they used
+    seed0 = int(np.random.default_rng(rng).integers(2 ** 63))
+    stream = lambda name: np.random.default_rng([seed0, zlib.crc32(name.encode())])
     t = np.asarray(t_days, float)
     y = np.asarray(y, float)
     n = t.size
@@ -316,9 +320,9 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     trends = {}
     for k, X0 in designs.items():
         if aware:
-            trends[k] = censored_signal_test(t, y, cens, dl_, X0, tr, B=B, rng=rng)
+            trends[k] = censored_signal_test(t, y, cens, dl_, X0, tr, B=B, rng=stream(f"trend {k}"))
         else:
-            trends[k] = signal_test(t, yi, X0, tr, B=B, rng=rng)
+            trends[k] = signal_test(t, yi, X0, tr, B=B, rng=stream(f"trend {k}"))
     beta = trends["flow" if has_flow else "raw"].fit_h1
     st = np.zeros(n, bool) if storm is None else np.asarray(storm, bool)
     beta_routine = None
@@ -340,8 +344,9 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     # ---------------------------------------------------------------- abrupt change
     if steps:
         X0s = designs["flow" if has_flow else "raw"]
-        s1 = soft("step scan", lambda: step_scan(t, yi, X0s, B=B_scan, rng=rng))
-        s2 = soft("step scan beyond trend", lambda: step_scan(t, yi, np.column_stack([X0s, tr]), B=B_scan, rng=rng))
+        s1 = soft("step scan", lambda: step_scan(t, yi, X0s, B=B_scan, rng=stream("step scan")))
+        s2 = soft("step scan beyond trend", lambda: step_scan(t, yi, np.column_stack([X0s, tr]), B=B_scan,
+                                                                          rng=stream("step scan beyond trend")))
         rep.steps = {k: v for k, v in (("step", s1), ("beyond_trend", s2)) if v is not None}
 
     # ---------------------------------------------------------------- flow-normalised concentration and flux
@@ -356,7 +361,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
             s = (full >= a) & (full <= int(t.max()))
             qd = np.interp(full[s], np.asarray(q_day, float), np.asarray(q, float))
             daily = {"day": full[s], "flow": feats["flow_daily"][s], "sponge": feats["sponge_daily"][s]}
-            r = decompose_bands(t, yi, {"flow": feats["flow"], "sponge": feats["sponge"]}, daily, B=B_bands, rng=rng,
+            r = decompose_bands(t, yi, {"flow": feats["flow"], "sponge": feats["sponge"]}, daily, B=B_bands,
+                                rng=stream("bands"),
                                 q=qd, log_base=10.0, load_factor=load_factor, epoch=epoch,
                                 flow_normalise=("flow", "sponge"),
                                 block_names={"flow": feats["flow_names"], "sponge": feats["sponge_names"]})
@@ -367,7 +373,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
 
     # ---------------------------------------------------------------- catchment memory
     if memory and has_flow:
-        rep.memory = soft("flow memory", lambda: flow_memory(t, yi, q_day, q, B=B_memory, rng=rng, log10=log10))
+        rep.memory = soft("flow memory", lambda: flow_memory(t, yi, q_day, q, B=B_memory,
+                                                                 rng=stream("flow memory"), log10=log10))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             fp = flow_features(np.asarray(q_day), np.asarray(q, float), t.astype(int), taus=(90.0,))
@@ -382,7 +389,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
             span = np.asarray(q, float)[(np.asarray(q_day) >= t.min()) & (np.asarray(q_day) <= t.max())]
             c = 10 ** yi if log10 else yi
             rep.sources = soft("flow-independent share",
-                               lambda: load_apportionment(t, c, qs, q_daily=span, B=B_memory, rng=rng))
+                               lambda: load_apportionment(t, c, qs, q_daily=span, B=B_memory, rng=stream("sources")))
             if rep.sources is not None and "flow" in rep.ttd:
                 rep.washout["two_speed"] = washout_envelope(rep.ttd["flow"], point_share=rep.sources.conc_share_tuple)
     return rep

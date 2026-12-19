@@ -63,7 +63,7 @@ def gen(dgp, seed, trend_sd):
 def trial(args):
     dgp, seed, trend_sd, B = args
     t, y, X0, true_slope = gen(dgp, seed, trend_sd)
-    r = fw.signal_test(t, y, X0, trend_column(t), B=B, rng=seed, ci=True)
+    r = fw.signal_test(t, y, X0, trend_column(t), B=B, rng=seed)
     cover = r.ci95[0] <= true_slope <= r.ci95[1]
     return [r.p_plugin < 0.05, r.p_boot < 0.05, cover, r.fit_h1.beta, r.se]
 

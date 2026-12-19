@@ -11,6 +11,8 @@ Settings (reference = site_report's defaults):
   flatprior    flat prior on the nugget share
   widenugget   nugget share allowed up to 0.97 (engine.ETA_GRID_WIDE)
   robust       robust noise family with the posterior null (noise="robust", null="h1post")
+  outer_short  outer scale of the power law M = 16,384 days (45 years) instead of 65,536
+  outer_long   outer scale M = 262,144 days (718 years)
 Models: as measured (raw), flow-adjusted (flow), flow- and storage-adjusted (sponge). Same seed per record in every
 setting, B = 299 (as trend_designs.py).
 
@@ -51,6 +53,8 @@ SPECS = {
     "flatprior": {"engine": {"nugget_frac_prior": None}},
     "widenugget": {"engine": {"eta_grid": ETA_GRID_WIDE}},
     "robust": {"engine": {"noise": "robust"}, "null": "h1post"},
+    "outer_short": {"engine": {"M": 16384}},
+    "outer_long": {"engine": {"M": 262144}},
 }
 
 

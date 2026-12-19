@@ -72,7 +72,7 @@ def trial(args):
     r = fw.step_scan(t, y, X0, B=B, rng=seed + 1, null=null, ci=kind == "step")
     out = [r.p_boot < 0.05, np.nan, np.nan, np.nan, np.nan, np.nan, r.fit_h1.beta]
     if kind == "step":
-        k = fw.signal_test(t, y, X0, (t >= t_true).astype(float), B=B, rng=seed + 2, ci=False)
+        k = fw.signal_test(t, y, X0, (t >= t_true).astype(float), B=B, rng=seed + 2)
         # the true change point lies between two samples; any date in (prev, day] is the same step
         prev = t[t < t_true].max()
         nxt = t[t >= t_true].min()

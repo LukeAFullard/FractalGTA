@@ -424,3 +424,14 @@ def test_noise_model_from_record_matches_from_fit():
     ref = NoiseModel.from_fit(FractalEngine(t, y, X0, trend_column(t)[:, None]).fit(True), t, X0)
     assert np.isclose(nm.beta, ref.beta) and np.isclose(nm.white_share, ref.white_share)
     assert np.isclose(nm.sd_year, ref.sd_year)
+
+def test_signal_test_interval_is_the_inverted_test():
+    t, y = _series(n_years=15)
+    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
+    r = signal_test(t, y, X0, trend_column(t), B=99, rng=3)
+    for level in (0.9, 0.95):
+        lo, hi = r.ci(level)
+        c = r.critical(1 - level)
+        assert np.isclose(lo, r.estimate - c * r.se) and np.isclose(hi, r.estimate + c * r.se)
+        assert (r.p_boot <= 1 - level) == (lo > 0 or hi < 0)
+    assert r.ci95 == r.ci(0.95)

@@ -117,14 +117,15 @@ Both are useful for simulation checks.
 
 ## Trend and change tests
 
-### `signal_test(t_days, y, X0, x1, B=499, rng=None, ci=True, null="h1", **engine_kw) -> SignalTest`
+### `signal_test(t_days, y, X0, x1, B=499, rng=None, null="h1", **engine_kw) -> SignalTest`
 
 Calibrated test that the coefficient of `x1` is zero, with nuisance design `X0`. `x1` can be a trend, a
 known-date step or a driver.
 
 - **Statistic:** the posterior-averaged GLS t.
 - **Null distribution:** a parametric bootstrap that re-estimates β and the nugget on every replicate.
-- **Interval:** a bootstrap-t confidence interval.
+- **Interval:** the test inverted: the coefficients it does not reject (estimate ± bootstrap critical value ×
+  SE). It excludes 0 exactly when `p_boot` ≤ 1 − level, and needs no extra simulation.
 - `null="h1post"` draws the noise parameters from their posterior. Use it with `noise="robust"`.
 
 **`SignalTest`** fields:
@@ -134,8 +135,8 @@ known-date step or a driver.
 | `estimate`, `se` | coefficient of `x1` and its standard error |
 | `p_boot` | calibrated two-sided p-value |
 | `p_plugin` | uncalibrated plug-in p-value, for reference only |
-| `ci95` | 95% bootstrap-t interval |
-| `p_direction`, `category` | probability of the estimated direction, and its wording ("very likely" …) |
+| `ci95` | 95% confidence interval |
+| `p_direction`, `category` | bootstrap confidence in the estimated direction, and its wording ("very likely" …) |
 | `fit_h1` | the `FitResult` of the model that includes `x1` |
 
 **`SignalTest`** methods:
@@ -173,7 +174,7 @@ Kriging imputation. Each non-detect becomes its conditional mean given that it l
 | `pct_per_decade(slope)` | converts a log10 slope per year to % per decade |
 | `confidence_category(p_dir)` | the wording for a direction probability |
 
-### `change_tests(t_days, y, X0, signals, B=499, rng=None, ci=True, **engine_kw) -> ChangeTable`
+### `change_tests(t_days, y, X0, signals, B=499, rng=None, **engine_kw) -> ChangeTable`
 
 Runs several pre-specified tests on one record, sharing the expensive parts.
 

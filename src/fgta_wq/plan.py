@@ -170,7 +170,7 @@ def detectable_trend(t_days, noise: NoiseModel, X0=None, power: float = 0.8, alp
     for j in range(n_records):
         e = copy.copy(eng)
         e.z = Z[:, j]
-        r = signal_test(t, None, X0, x1, B=B, rng=rng, engine=e, ci=False)
+        r = signal_test(t, None, X0, x1, B=B, rng=rng, engine=e)
         tt[j], se_r[j], cc[j], rep[j] = r.t, r.se, r.critical(alpha), r.mdt(power, alpha)
 
     def theta_at(sign):

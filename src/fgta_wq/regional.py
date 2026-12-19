@@ -425,8 +425,12 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     def summarise(name, val, se, T_obs, T_null, w=None, tau=0.0):
         p = (1 + np.sum(np.abs(T_null) >= abs(T_obs))) / (B + 1)
         p_up = (1 + np.sum(T_null >= T_obs)) / (B + 1)
-        q_lo, q_hi = np.quantile(T_null, [0.025, 0.975])
-        return PooledEstimate(name, float(val), float(se), float(p), (float(val - q_hi * se), float(val - q_lo * se)),
+        # the test inverted, as in signal_test: the pooled values it does not reject, so the interval excludes 0
+        # exactly when p <= 0.05
+        a = np.sort(np.abs(T_null))[::-1]
+        k = int(np.floor(0.05 * (B + 1) - 1))
+        c = float(a[k]) if k >= 0 else np.inf
+        return PooledEstimate(name, float(val), float(se), float(p), (float(val - c * se), float(val + c * se)),
                               float(1.0 - p_up), w, tau)
 
     T_c, den = pooled_t(est[:, 2], 1.0 / se_obs)

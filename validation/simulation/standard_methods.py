@@ -7,6 +7,8 @@ Each method is given the same mean model as fgta_wq (level + 2 harmonics [+ same
   SK      Seasonal Kendall (12 monthly seasons) on the residuals of the mean model without the trend
   HR-MK   Hamed and Rao (1998) modified Mann-Kendall on the same residuals (the usual autocorrelation-corrected MK,
           treating the irregular samples as an evenly spaced series)
+  LTP-MK  Hamed (2008) Mann-Kendall under the scaling hypothesis (long-term persistence) on the same residuals, as
+          in HKprocess::MannKendallLTP (again treating the samples as evenly spaced)
   CAR1    REML GLS with continuous-time AR(1) covariance + nugget and a plug-in t-test (the error model of GAM-based
           trend tools)
 The methods are implemented in ../baselines.py.
@@ -26,11 +28,11 @@ from fgta_wq.design import trend_column
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from baselines import block_boot, car1, hamed_rao, ols_fit, seasonal_kendall  # noqa: E402
+from baselines import block_boot, car1, hamed_ltp, hamed_rao, ols_fit, seasonal_kendall  # noqa: E402
 from trend_calibration import gen  # noqa: E402
 
 warnings.filterwarnings("ignore")
-METHODS = ["OLS", "WBT", "SK", "HR-MK", "CAR1"]
+METHODS = ["OLS", "WBT", "SK", "HR-MK", "LTP-MK", "CAR1"]
 
 
 def trial(args):
@@ -43,7 +45,7 @@ def trial(args):
     p_ols = 2 * stats.t.sf(abs(b[j] / np.sqrt(cov[j, j])), len(y) - X.shape[1])
     p_wbt = 2 * stats.norm.sf(abs(b[j] / block_boot(t, y, X, j, rng)))
     _, _, r0 = ols_fit(X0, y)
-    return [p_ols, p_wbt, seasonal_kendall(t, r0), hamed_rao(r0), car1(t, y, X, j)]
+    return [p_ols, p_wbt, seasonal_kendall(t, r0), hamed_rao(r0), hamed_ltp(r0), car1(t, y, X, j)]
 
 
 if __name__ == "__main__":
