@@ -42,9 +42,13 @@ def _num(v: float) -> str:
 # "lwp" (default): the four categories of Snelder, Fraser and Whitehead (2022, Table 2) and LWP-TRENDS, as used in New
 #   Zealand water-quality trend reporting; classes are right-closed (0.95 exactly is "Very likely").
 # "ipcc": the IPCC calibrated likelihood language (Mastrandrea et al. 2010); thresholds inclusive.
+# "lawa": the five categories of Land, Air, Water Aotearoa trend reporting (very likely / likely improving or
+#   degrading at 0.90 and 0.67, otherwise indeterminate); right-closed like "lwp". Pass `better` to site_report to
+#   word directions as improving / degrading, as LAWA does.
 CONFIDENCE_SCALES = {
     "lwp": (((0.95, "Highly likely"), (0.90, "Very likely"), (0.67, "Likely")), "As likely as not", False),
     "ipcc": (((0.99, "Virtually certain"), (0.90, "Very likely"), (0.66, "Likely")), "About as likely as not", True),
+    "lawa": (((0.90, "Very likely"), (0.67, "Likely")), "Indeterminate", False),
 }
 
 

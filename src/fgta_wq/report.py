@@ -138,6 +138,8 @@ class SiteReport:
         """e.g. 'very likely decreasing (C = 0.98)': the confidence C that the true trend has the estimated direction,
         and its wording on the report's scale."""
         word = confidence_category(r.p_direction, self.confidence_scale)
+        if word == "Indeterminate":          # the LAWA scale names no direction below 0.67
+            return f"indeterminate (C = {r.p_direction:.2f})"
         return f"{word.lower()} {self.direction(r)} (C = {r.p_direction:.2f})"
 
     def _borderline(self, r):
@@ -293,7 +295,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     load_factor, flux_units : concentration x discharge -> flux units (e.g. 2.446576 for mg/L x cfs -> kg/day).
     parts_fail_soft : a part that fails is recorded in .errors instead of stopping the report.
     confidence_scale : wording of the confidence in the direction of each trend: "lwp" (default; Snelder et al.
-        2022 and LWP-TRENDS: highly likely > 0.95, very likely > 0.90, likely > 0.67) or "ipcc" (Mastrandrea et al.
+        2022 and LWP-TRENDS: highly likely > 0.95, very likely > 0.90, likely > 0.67), "lawa" (LAWA's five
+        categories: very likely > 0.90, likely > 0.67, otherwise indeterminate) or "ipcc" (Mastrandrea et al.
         2010). better : "increase" or "decrease" if one direction is an improvement (e.g. "decrease" for nutrients,
         "increase" for clarity or dissolved oxygen); the report then says improving / degrading.
     """

@@ -396,6 +396,9 @@ def test_confidence_scales():
     # IPCC (Mastrandrea et al. 2010): inclusive
     assert [cc(v, "ipcc") for v in (0.65, 0.66, 0.90, 0.99)] == [
         "About as likely as not", "Likely", "Very likely", "Virtually certain"]
+    # LAWA: five categories, no direction named below 0.67
+    assert [cc(v, "lawa") for v in (0.5, 0.67, 0.671, 0.90, 0.901, 0.99)] == [
+        "Indeterminate", "Indeterminate", "Likely", "Likely", "Very likely", "Very likely"]
 
 
 def test_detectable_trend_white_noise_matches_ols():

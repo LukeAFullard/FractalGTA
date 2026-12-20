@@ -91,7 +91,7 @@ Without `q_day` and `q`, only the as-measured trend, the step scan and persisten
 | `B_scan`, `B_memory`, `B_bands` | 199, 199, 200 | replicates for the step scan, the memory tests and the flow-normalised bands |
 | `steps`, `flow_normalised`, `memory`, `washout`, `sources` | on, on, on, on, off | switch parts on or off. Set `washout=False` for quantities that are not delivered as inputs (dissolved oxygen, temperature) |
 | `load_factor`, `flux_units` | 1, `"flux"` | flux = factor × concentration × discharge, e.g. 2.446576 for mg/L × ft³/s → kg/day, 86.4 for mg/L × m³/s → kg/day |
-| `confidence_scale` | `"lwp"` | wording of the confidence in direction C: `"lwp"` = highly likely > 0.95, very likely > 0.90, likely > 0.67 (Snelder et al. 2022; LWP-TRENDS, as in New Zealand reporting); `"ipcc"` = the IPCC likelihood words |
+| `confidence_scale` | `"lwp"` | wording of the confidence in direction C: `"lwp"` = highly likely > 0.95, very likely > 0.90, likely > 0.67 (Snelder et al. 2022; LWP-TRENDS, as in New Zealand reporting); `"lawa"` = LAWA's categories: very likely > 0.90, likely > 0.67, otherwise indeterminate (use with `better` for improving / degrading); `"ipcc"` = the IPCC likelihood words |
 | `better` | `None` | `"decrease"` (nutrients, sediment, E. coli) or `"increase"` (clarity, dissolved oxygen): report improving / degrading instead of increasing / decreasing |
 | `epoch` | `"1970-01-01"` | the epoch of the day numbers, for dates and water years |
 | `rng` | `None` | seed, for reproducible bootstrap results |

@@ -140,8 +140,9 @@ worth about as much as doubling the record length. For nitrate, ammonium and dis
   has the estimated sign, from 0.5 (either direction equally likely) to 1. It is a frequentist bootstrap
   confidence, as in the WRTDS bootstrap, computed from the same persistence-aware simulations as p. The words
   follow the scale used in New Zealand trend reporting (Snelder et al. 2022; LWP-TRENDS): *highly likely*
-  C > 0.95, *very likely* > 0.90, *likely* > 0.67, *as likely as not* otherwise. `confidence_scale="ipcc"` gives
-  the IPCC words instead, and `better="decrease"` (nutrients, sediment) or `better="increase"` (clarity,
+  C > 0.95, *very likely* > 0.90, *likely* > 0.67, *as likely as not* otherwise. `confidence_scale="lawa"` gives
+  the five categories of LAWA (Land, Air, Water Aotearoa): *very likely* > 0.90, *likely* > 0.67, otherwise
+  *indeterminate*; `confidence_scale="ipcc"` gives the IPCC words, and `better="decrease"` (nutrients, sediment) or `better="increase"` (clarity,
   dissolved oxygen) turns increasing / decreasing into improving / degrading. C is about the direction only, not
   about whether the change matters: a long record can give a high C for a negligible trend, which is what the
   margin and the "no change" verdict are for.

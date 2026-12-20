@@ -51,7 +51,7 @@ Runs the standard analysis on one record. Each part is optional and switched off
 | `steps`, `flow_normalised`, `memory`, `washout`, `sources` | True, auto, True, True, False | switch parts on or off; set `washout=False` for quantities not delivered as inputs (DO) and `sources=True` for nutrients |
 | `load_factor`, `flux_units` | 1.0, "flux" | concentration × discharge → flux, for example 2.446576 for mg/L × ft³/s → kg/day |
 | `parts_fail_soft` | True | a failing part is recorded in `.errors` instead of stopping the report |
-| `confidence_scale` | "lwp" | wording of the confidence in direction: "lwp" (Snelder et al. 2022; LWP-TRENDS) or "ipcc" |
+| `confidence_scale` | "lwp" | wording of the confidence in direction: "lwp" (Snelder et al. 2022; LWP-TRENDS), "lawa" (very likely > 0.90, likely > 0.67, otherwise indeterminate) or "ipcc" |
 | `better` | None | "increase" or "decrease": the direction that is an improvement; the report then says improving / degrading |
 
 Returns a **`SiteReport`**:
@@ -175,7 +175,7 @@ Kriging imputation. Each non-detect becomes its conditional mean given that it l
 | `cq_drift(t_days, logq)` | log Q × time: gradual change of the concentration–flow slope |
 | `cq_step(t_days, logq, t0)` | log Q × step at t0. Returns `(x1, nuisance)`; add `nuisance` to X0 |
 | `pct_per_decade(slope)` | converts a log10 slope per year to % per decade |
-| `confidence_category(p_dir, scale="lwp")` | the wording for a confidence in direction; scales in `CONFIDENCE_SCALES` ("lwp": highly likely > 0.95, very likely > 0.90, likely > 0.67; "ipcc") |
+| `confidence_category(p_dir, scale="lwp")` | the wording for a confidence in direction; scales in `CONFIDENCE_SCALES` ("lwp": highly likely > 0.95, very likely > 0.90, likely > 0.67; "lawa": very likely > 0.90, likely > 0.67, indeterminate; "ipcc") |
 
 ### `change_tests(t_days, y, X0, signals, B=499, rng=None, **engine_kw) -> ChangeTable`
 

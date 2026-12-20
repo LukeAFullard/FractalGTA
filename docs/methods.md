@@ -121,7 +121,9 @@ design X0.
    bootstrap (Hirsch, Archfield and De Cicco 2015) reports direction the same way. By default C is worded on the
    scale of Snelder et al. (2022, Table 2) and the LWP-TRENDS functions, used in New Zealand water-quality trend
    reporting: *highly likely* C > 0.95, *very likely* C > 0.90, *likely* C > 0.67, *as likely as not* otherwise
-   (classes closed on the right, so C = 0.95 is "very likely"). `confidence_scale="ipcc"` gives the IPCC
+   (classes closed on the right, so C = 0.95 is "very likely"). `confidence_scale="lawa"` gives the five
+   categories of LAWA trend reporting: very likely improving / degrading above 0.90, likely above 0.67, otherwise
+   indeterminate (no direction named). `confidence_scale="ipcc"` gives the IPCC
    calibrated language instead (Mastrandrea et al. 2010: virtually certain ≥ 0.99, very likely ≥ 0.90, likely
    ≥ 0.66). With `better` set, the direction is reported as improving or degrading. C comes from the same
    calibrated null replicates as p, so it carries the record's persistence (validation §13).
