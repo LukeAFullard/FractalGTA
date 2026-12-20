@@ -102,6 +102,16 @@ def acf_row_spectrum(kind: str, params: tuple, M: int = M_DEFAULT) -> np.ndarray
     return _CACHE[key]
 
 
+# Shapes added to the power-law grid by noise="twoslope", for dense (daily or sub-daily) records. At daily resolution
+# the spectrum of stream concentration is often bilinear on a log-log plot: steep (f^-1.5 to f^-3, storm recessions,
+# as for discharge) at periods shorter than days to months, and close to 1/f beyond (Kirchner and Neal 2013; Aubert
+# et al. 2014). One power law fitted to such a record is set by the many short periods and overstates long-period
+# variance. The grid is fixed: short-period exponents 1.5-3, long-period exponents 0-2 (including steeper-than-1/f, so
+# the family can still represent long-period steepening), breaks from 3 days to a year.
+TWO_SLOPE_SHAPES = [("bpl", (b_lo, b_hi, float(per))) for b_hi in (1.5, 2.0, 2.5, 3.0)
+                    for b_lo in (0.0, 0.5, 1.0, 1.5, 2.0) if b_lo != b_hi       # equal slopes: a plain power law
+                    for per in (3, 7, 14, 30, 60, 120, 365)]
+
 # Shapes added to the power-law grid by noise="robust": spectra a single 1/f^beta cannot follow over a 10-30 yr record.
 # Low-frequency steepening (more multi-year power than the power law fitted at shorter scales implies) is the
 # direction that inflates false trends, so most shapes steepen below the break.

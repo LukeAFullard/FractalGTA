@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, ROBUST_SHAPES, acf_row_spectrum, cov_matrix, lag_matrix
+from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, ROBUST_SHAPES, TWO_SLOPE_SHAPES, acf_row_spectrum, cov_matrix, lag_matrix
 
 ETA_GRID_WIDE = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])       # nugget fraction up to 0.97
 # Default: nugget fraction capped at 0.8. Without a cap the REML surface has a flat ridge to
@@ -85,11 +85,14 @@ class FitResult:
 class FractalEngine:
     def __init__(self, t_days, y, X0, X1=None, betas=BETA_GRID_DEFAULT, eta_grid=ETA_GRID_DEFAULT,
                  M: int = M_DEFAULT, nugget_frac_prior=NUGGET_FRAC_PRIOR_DEFAULT, noise: str = "powerlaw",
-                 extra_shapes=None, extra_weight: float = 0.5):
+                 extra_shapes=None, extra_weight: float = 0.5, vectors_dir=None):
         """noise="robust" adds the non-power-law shapes of covariance.ROBUST_SHAPES (broken power laws, two-pool OU)
         to the grid. Trend / signal tests then average over noise families as well as over beta and the nugget
         (prior mass `extra_weight` on the extra shapes). beta estimates are always conditional on the power-law family.
-        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum."""
+        noise="twoslope" adds covariance.TWO_SLOPE_SHAPES instead (two-slope spectra of dense, daily records).
+        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum.
+        vectors_dir: keep the eigenvectors in a temporary file in this directory instead of in memory (same results;
+        for large shape grids on long dense records, whose eigenvectors take (shapes x n^2 x 8) bytes)."""
         self.t = np.asarray(t_days, dtype=float)
         self.y = np.asarray(y, dtype=float)
         self.X0 = np.asarray(X0, dtype=float)
@@ -106,8 +109,10 @@ class FractalEngine:
         lags = lag_matrix(self.t)
         if extra_shapes is None and noise == "robust":
             extra_shapes = ROBUST_SHAPES
-        elif noise not in ("powerlaw", "robust"):
-            raise ValueError("noise must be 'powerlaw' or 'robust'")
+        elif extra_shapes is None and noise == "twoslope":
+            extra_shapes = TWO_SLOPE_SHAPES
+        elif noise not in ("powerlaw", "robust", "twoslope"):
+            raise ValueError("noise must be 'powerlaw', 'robust' or 'twoslope'")
         self.extra_shapes = list(extra_shapes or [])
         self.n_pl = self.betas.size
         if self.extra_shapes and lags.max() >= M // 2:
@@ -117,7 +122,12 @@ class FractalEngine:
         shapes = [(b, None) for b in self.betas] + [(None, sp) for sp in self.extra_shapes]
         ns = len(shapes)
         self.lam = np.empty((ns, self.m0))
-        self.V = np.empty((ns, self.m0, self.m0))
+        if vectors_dir is None:
+            self.V = np.empty((ns, self.m0, self.m0))
+        else:
+            import tempfile
+            self._vfile = tempfile.TemporaryFile(dir=vectors_dir)          # removed when the engine is freed
+            self.V = np.memmap(self._vfile, dtype=np.float64, mode="w+", shape=(ns, self.m0, self.m0))
         self.sc = []
         for i, (b, sp) in enumerate(shapes):
             K = cov_matrix(b, lags, M) if sp is None else acf_row_spectrum(sp[0], sp[1], M)[lags]
