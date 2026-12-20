@@ -145,6 +145,8 @@ HOLDOUT_LEFT_OUT = {("RioGrande", "SSC"): ("placebo", "injected"), ("SanJoaquin"
 
 
 def left_out(lab, sp, test):
+    if NZ:
+        return (lab, sp) not in NZ_SELECTED
     return HOLDOUT and test in HOLDOUT_LEFT_OUT.get((lab, sp), ())
 # name: (USGS parameter code, analysed on a log10 scale)
 SPECIES = {"NO3": ("00631", True), "NH4": ("00608", True), "TP": ("00665", True), "SRP": ("00671", True),
@@ -184,3 +186,19 @@ def load_series(wq_site, q_site, sp, cache):
         X = np.column_stack([np.ones(t.size), harmonics(t, 2), feats["flow"][:, :1], trend_column(t)])
         y = tobit_impute(y, g.censored.to_numpy(), X)
     return g, t, y, feats, rep_var, n_rep
+
+
+# New Zealand records (validation/nz/PROTOCOL.md): FGTA_SITES=nz takes the site list, constituents and the sample and
+# discharge functions from validation/nz/nz_data.py; result tables then go to validation/nz/.
+NZ = os.environ.get("FGTA_SITES", "") == "nz"
+NZ_SELECTED = set()
+if NZ:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nz"))
+    import nz_data as _nz  # noqa: E402
+
+    SITES, NZ_SELECTED = _nz.selected()
+    SPECIES = _nz.SPECIES
+    WQ0, WQ1, Q0 = _nz.WQ0, _nz.WQ1, _nz.Q0
+    fetch_samples, fetch_daily_q = _nz.fetch_samples, _nz.fetch_daily_q
+    ROWS = Path(__file__).resolve().parents[1] / "nz"
+

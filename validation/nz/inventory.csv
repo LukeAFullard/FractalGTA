@@ -1,0 +1,358 @@
+server,site,gauge,gauge_name,label,km,species,measurement,n_all,n,years,cens_frac,q_cover,selected,reason
+gw,Whareama River at Gauge,25902,Whareama at Waiteko,WhareamaAtWaiteko_25902,0.165,DO,Dissolved Oxygen (Field),216,213,19.2,0.0,0.994,1,
+gw,Whareama River at Gauge,25902,Whareama at Waiteko,WhareamaAtWaiteko_25902,0.165,NH4,Ammoniacal Nitrogen,218,215,19.2,0.577,0.994,1,
+gw,Whareama River at Gauge,25902,Whareama at Waiteko,WhareamaAtWaiteko_25902,0.165,NO3,Nitrite-Nitrate Nitrogen,218,215,19.2,0.335,0.994,1,
+gw,Whareama River at Gauge,25902,Whareama at Waiteko,WhareamaAtWaiteko_25902,0.165,SRP,Dissolved Reactive Phosphorus,218,215,19.2,0.335,0.994,1,
+gw,Whareama River at Gauge,25902,Whareama at Waiteko,WhareamaAtWaiteko_25902,0.165,TP,Total Phosphorus,218,215,19.2,0.0,0.994,1,
+gw,Whareama River at Gauge,25902,Whareama at Waiteko,WhareamaAtWaiteko_25902,0.165,TURB,Turbidity (Lab),218,215,19.2,0.0,0.994,1,
+gw,Pahaoa River at Hinakura,27303,Pahaoa at Hinakura,PahaoaAtHinakura_27303,0.101,DO,Dissolved Oxygen (Field),96,87,12.6,0.0,0.989,0,fewer than 100 sample dates with discharge
+gw,Pahaoa River at Hinakura,27303,Pahaoa at Hinakura,PahaoaAtHinakura_27303,0.101,NH4,Ammoniacal Nitrogen,96,88,12.6,0.83,0.989,0,fewer than 100 sample dates with discharge
+gw,Pahaoa River at Hinakura,27303,Pahaoa at Hinakura,PahaoaAtHinakura_27303,0.101,NO3,Nitrite-Nitrate Nitrogen,96,88,12.6,0.114,0.989,0,fewer than 100 sample dates with discharge
+gw,Pahaoa River at Hinakura,27303,Pahaoa at Hinakura,PahaoaAtHinakura_27303,0.101,SRP,Dissolved Reactive Phosphorus,95,87,12.6,0.069,0.989,0,fewer than 100 sample dates with discharge
+gw,Pahaoa River at Hinakura,27303,Pahaoa at Hinakura,PahaoaAtHinakura_27303,0.101,TP,Total Phosphorus,96,88,12.6,0.0,0.989,0,fewer than 100 sample dates with discharge
+gw,Pahaoa River at Hinakura,27303,Pahaoa at Hinakura,PahaoaAtHinakura_27303,0.101,TURB,Turbidity (Lab),96,88,12.6,0.0,0.989,0,fewer than 100 sample dates with discharge
+gw,Ruamahanga River at Waihenga Bridge,29202,Ruamahanga at Waihenga,RuamahangaAtWaihenga_29202,0.002,DO,Dissolved Oxygen (Field),179,170,27.5,0.0,0.999,1,
+gw,Ruamahanga River at Waihenga Bridge,29202,Ruamahanga at Waihenga,RuamahangaAtWaihenga_29202,0.002,NH4,Ammoniacal Nitrogen,184,175,27.5,0.366,0.999,1,
+gw,Ruamahanga River at Waihenga Bridge,29202,Ruamahanga at Waihenga,RuamahangaAtWaihenga_29202,0.002,NO3,Nitrite-Nitrate Nitrogen,100,91,7.6,0.011,1.0,0,fewer than 100 sample dates with discharge
+gw,Ruamahanga River at Waihenga Bridge,29202,Ruamahanga at Waihenga,RuamahangaAtWaihenga_29202,0.002,SRP,Dissolved Reactive Phosphorus,184,175,27.5,0.011,0.999,1,
+gw,Ruamahanga River at Waihenga Bridge,29202,Ruamahanga at Waihenga,RuamahangaAtWaihenga_29202,0.002,TP,Total Phosphorus,130,121,27.5,0.0,0.999,1,
+gw,Ruamahanga River at Waihenga Bridge,29202,Ruamahanga at Waihenga,RuamahangaAtWaihenga_29202,0.002,TURB,Turbidity (Lab),184,175,27.5,0.0,0.999,1,
+gw,Waiohine River at Gorge,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.002,DO,Dissolved Oxygen (Field),268,268,22.5,0.0,0.999,1,
+gw,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,DO,Dissolved Oxygen (Field),79,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiohine River at Gorge,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.002,NH4,Ammoniacal Nitrogen,270,270,22.5,0.87,0.999,1,
+gw,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,NH4,Ammoniacal Nitrogen,79,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiohine River at Gorge,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.002,NO3,Nitrite-Nitrate Nitrogen,166,166,13.8,0.018,1.0,1,
+gw,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,NO3,Nitrite-Nitrate Nitrogen,79,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiohine River at Gorge,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.002,SRP,Dissolved Reactive Phosphorus,270,270,22.5,0.311,0.999,1,
+gw,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,SRP,Dissolved Reactive Phosphorus,79,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiohine River at Gorge,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.002,TP,Total Phosphorus,216,216,22.5,0.273,0.999,1,
+gw,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,TP,Total Phosphorus,79,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiohine River at Gorge,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.002,TURB,Turbidity (Lab),270,270,22.5,0.0,0.999,1,
+gw,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,TURB,Turbidity (Lab),79,0,0.0,,,0,another site at this gauge has more samples
+gw,Whangaehu River at Waihi,29244,Whangaehu at Waihi,WhangaehuAtWaihi_29244,0.197,DO,Dissolved Oxygen (Field),53,53,4.7,0.0,0.992,0,fewer than 100 sample dates with discharge
+gw,Whangaehu River at Waihi,29244,Whangaehu at Waihi,WhangaehuAtWaihi_29244,0.197,NH4,Ammoniacal Nitrogen,55,55,4.7,0.109,0.992,0,fewer than 100 sample dates with discharge
+gw,Whangaehu River at Waihi,29244,Whangaehu at Waihi,WhangaehuAtWaihi_29244,0.197,NO3,Nitrate Nitrogen,55,55,4.7,0.0,0.992,0,fewer than 100 sample dates with discharge
+gw,Whangaehu River at Waihi,29244,Whangaehu at Waihi,WhangaehuAtWaihi_29244,0.197,SRP,Dissolved Reactive Phosphorus,55,55,4.7,0.0,0.992,0,fewer than 100 sample dates with discharge
+gw,Whangaehu River at Waihi,29244,Whangaehu at Waihi,WhangaehuAtWaihi_29244,0.197,TP,Total Phosphorus,25,25,2.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Whangaehu River at Waihi,29244,Whangaehu at Waihi,WhangaehuAtWaihi_29244,0.197,TURB,Turbidity (Lab),55,55,4.7,0.0,0.992,0,fewer than 100 sample dates with discharge
+gw,Waingawa River at Kaituna,29246,Waingawa at Upper Kaituna,WaingawaAtUpperKaituna_29246,0.002,TURB,Turbidity (Lab),227,226,11.4,0.0,1.0,1,
+gw,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,DO,Dissolved Oxygen (Field),238,229,20.5,0.0,0.999,1,
+gw,Ruamahanga River at SH2 Mt Bruce,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,DO,Dissolved Oxygen (Field),104,0,0.0,,,0,another site at this gauge has more samples
+gw,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,NH4,Ammoniacal Nitrogen,239,230,20.5,0.87,0.999,1,
+gw,Ruamahanga River at SH2 Mt Bruce,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,NH4,Ammoniacal Nitrogen,104,0,0.0,,,0,another site at this gauge has more samples
+gw,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,NO3,Nitrite-Nitrate Nitrogen,239,230,20.5,0.004,0.999,1,
+gw,Ruamahanga River at SH2 Mt Bruce,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,NO3,Nitrate Nitrogen,104,0,0.0,,,0,another site at this gauge has more samples
+gw,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,SRP,Dissolved Reactive Phosphorus,239,230,20.5,0.474,0.999,1,
+gw,Ruamahanga River at SH2 Mt Bruce,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,SRP,Dissolved Reactive Phosphorus,104,0,0.0,,,0,another site at this gauge has more samples
+gw,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,TP,Total Phosphorus,239,230,20.5,0.357,0.999,1,
+gw,Ruamahanga River at SH2 Mt Bruce,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,TP,Total Phosphorus,50,0,0.0,,,0,another site at this gauge has more samples
+gw,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,TURB,Turbidity (Lab),239,230,20.5,0.0,0.999,1,
+gw,Ruamahanga River at SH2 Mt Bruce,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,TURB,Turbidity (Lab),104,0,0.0,,,0,another site at this gauge has more samples
+gw,Wainuiomata River at Leonard Wood Park,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.048,DO,Dissolved Oxygen (Field),103,96,8.6,0.0,0.945,0,fewer than 100 sample dates with discharge
+gw,Wainuiomata River at Leonard Wood Park,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.048,NH4,Ammoniacal Nitrogen,104,97,8.6,0.979,0.945,0,fewer than 100 sample dates with discharge
+gw,Wainuiomata River at 500m Below STP,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.729,NH4,Ammoniacal Nitrogen,30,0,0.0,,,0,another site at this gauge has more samples
+gw,Wainuiomata River at Leonard Wood Park,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.048,NO3,Nitrate Nitrogen,104,97,8.6,0.021,0.945,0,fewer than 100 sample dates with discharge
+gw,Wainuiomata River at 500m Below STP,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.729,NO3,Nitrate Nitrogen,30,0,0.0,,,0,another site at this gauge has more samples
+gw,Wainuiomata River at Leonard Wood Park,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.048,SRP,Dissolved Reactive Phosphorus,104,97,8.6,0.907,0.945,0,fewer than 100 sample dates with discharge
+gw,Wainuiomata River at 500m Below STP,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.729,SRP,Dissolved Reactive Phosphorus,30,0,0.0,,,0,another site at this gauge has more samples
+gw,Wainuiomata River at Leonard Wood Park,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.048,TP,Total Phosphorus,26,23,2.1,0.217,0.942,0,fewer than 100 sample dates with discharge
+gw,Wainuiomata River at Leonard Wood Park,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.048,TURB,Turbidity (Lab),104,97,8.6,0.0,0.945,0,fewer than 100 sample dates with discharge
+gw,Wainuiomata River at 500m Below STP,29605,Wainuiomata at Leonard Wood Park,WainuiomataAtLeonardWood_29605,0.729,TURB,Turbidity (Lab),30,0,0.0,,,0,another site at this gauge has more samples
+gw,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,DO,Dissolved Oxygen (Field),354,345,29.1,0.0,0.987,1,
+gw,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,NH4,Ammoniacal Nitrogen,354,345,29.1,0.884,0.987,1,
+gw,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,NO3,Nitrite-Nitrate Nitrogen,250,241,20.5,0.0,0.998,1,
+gw,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,SRP,Dissolved Reactive Phosphorus,357,348,29.1,0.195,0.987,1,
+gw,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,TP,Total Phosphorus,276,267,22.7,0.026,0.994,1,
+gw,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,TURB,Turbidity (Lab),291,282,23.9,0.0,0.994,1,
+gw,Hutt River 300m Dnstr of Kaitoke Weir,29808,Hutt at Kaitoke,HuttAtKaitoke_29808,0.48,DO,Dissolved Oxygen (Field),38,29,8.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Hutt River 300m Dnstr of Kaitoke Weir,29808,Hutt at Kaitoke,HuttAtKaitoke_29808,0.48,NH4,Ammoniacal Nitrogen,33,24,8.4,1.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Hutt River 300m Dnstr of Kaitoke Weir,29808,Hutt at Kaitoke,HuttAtKaitoke_29808,0.48,NO3,Nitrite-Nitrate Nitrogen,32,23,8.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Hutt River 300m Dnstr of Kaitoke Weir,29808,Hutt at Kaitoke,HuttAtKaitoke_29808,0.48,SRP,Dissolved Reactive Phosphorus,33,24,8.4,0.042,1.0,0,fewer than 100 sample dates with discharge
+gw,Hutt River 300m Dnstr of Kaitoke Weir,29808,Hutt at Kaitoke,HuttAtKaitoke_29808,0.48,TP,Total Phosphorus,33,24,8.4,0.167,1.0,0,fewer than 100 sample dates with discharge
+gw,Hutt River 300m Dnstr of Kaitoke Weir,29808,Hutt at Kaitoke,HuttAtKaitoke_29808,0.48,TURB,Turbidity (Lab),19,10,8.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Hutt River Opposite Manor Park Golf Club,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.36,DO,Dissolved Oxygen (Field),307,305,25.9,0.0,0.995,1,
+gw,Hutt River at Taita Gorge,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.002,DO,Dissolved Oxygen (Field),1,0,0.0,,,0,another site at this gauge has more samples
+gw,Hutt River Opposite Manor Park Golf Club,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.36,NH4,Ammoniacal Nitrogen,310,308,25.9,0.838,0.995,1,
+gw,Hutt River at Taita Gorge,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.002,NH4,Ammoniacal Nitrogen,1,0,0.0,,,0,another site at this gauge has more samples
+gw,Hutt River Opposite Manor Park Golf Club,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.36,NO3,Nitrite-Nitrate Nitrogen,236,234,19.8,0.0,0.995,1,
+gw,Hutt River at Taita Gorge,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.002,NO3,Nitrate Nitrogen,1,0,0.0,,,0,another site at this gauge has more samples
+gw,Hutt River Opposite Manor Park Golf Club,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.36,SRP,Dissolved Reactive Phosphorus,309,307,25.9,0.371,0.995,1,
+gw,Hutt River at Taita Gorge,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.002,SRP,Dissolved Reactive Phosphorus,1,0,0.0,,,0,another site at this gauge has more samples
+gw,Hutt River Opposite Manor Park Golf Club,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.36,TP,Total Phosphorus,262,260,21.9,0.085,0.995,1,
+gw,Hutt River at Taita Gorge,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.002,TP,Total Phosphorus,1,0,0.0,,,0,another site at this gauge has more samples
+gw,Hutt River Opposite Manor Park Golf Club,29809,Hutt at Taita Gorge,HuttAtTaitaGorge_29809,0.36,TURB,Turbidity (Lab),310,308,25.9,0.0,0.995,1,
+gw,Hutt River at Birchville,29818,Hutt at Birchville,HuttAtBirchville_29818,0.118,TURB,Turbidity (Lab),262,262,11.4,0.0,1.0,1,
+gw,Hutt River at Maoribank Corner,29818,Hutt at Birchville,HuttAtBirchville_29818,1.469,TURB,Turbidity (Lab),259,0,0.0,,,0,another site at this gauge has more samples
+gw,Mangaroa River at Te Marua,29830,Mangaroa at Te Marua,MangaroaAtTeMarua_29830,0.004,DO,Dissolved Oxygen (Field),350,328,29.2,0.0,0.952,1,
+gw,Mangaroa River at Te Marua,29830,Mangaroa at Te Marua,MangaroaAtTeMarua_29830,0.004,NH4,Ammoniacal Nitrogen,356,334,29.2,0.44,0.952,1,
+gw,Mangaroa River at Te Marua,29830,Mangaroa at Te Marua,MangaroaAtTeMarua_29830,0.004,NO3,Nitrite-Nitrate Nitrogen,252,233,20.5,0.009,0.953,1,
+gw,Mangaroa River at Te Marua,29830,Mangaroa at Te Marua,MangaroaAtTeMarua_29830,0.004,SRP,Dissolved Reactive Phosphorus,356,334,29.2,0.039,0.952,1,
+gw,Mangaroa River at Te Marua,29830,Mangaroa at Te Marua,MangaroaAtTeMarua_29830,0.004,TP,Total Phosphorus,277,258,22.6,0.008,0.956,1,
+gw,Mangaroa River at Te Marua,29830,Mangaroa at Te Marua,MangaroaAtTeMarua_29830,0.004,TURB,Turbidity (Lab),355,333,29.2,0.0,0.952,1,
+gw,Akatarawa River at Hutt Confluence,29844,Akatarawa at Cemetery,AkatarawaAtCemetery_29844,0.419,DO,Dissolved Oxygen (Field),303,300,25.9,0.0,0.99,1,
+gw,Akatarawa River at Hutt Confluence,29844,Akatarawa at Cemetery,AkatarawaAtCemetery_29844,0.419,NH4,Ammoniacal Nitrogen,308,305,25.9,0.793,0.99,1,
+gw,Akatarawa River at Hutt Confluence,29844,Akatarawa at Cemetery,AkatarawaAtCemetery_29844,0.419,NO3,Nitrite-Nitrate Nitrogen,234,231,19.8,0.017,0.989,1,
+gw,Akatarawa River at Hutt Confluence,29844,Akatarawa at Cemetery,AkatarawaAtCemetery_29844,0.419,SRP,Dissolved Reactive Phosphorus,308,305,25.9,0.492,0.99,1,
+gw,Akatarawa River at Hutt Confluence,29844,Akatarawa at Cemetery,AkatarawaAtCemetery_29844,0.419,TP,Total Phosphorus,259,256,21.9,0.188,0.989,1,
+gw,Akatarawa River at Hutt Confluence,29844,Akatarawa at Cemetery,AkatarawaAtCemetery_29844,0.419,TURB,Turbidity (Lab),307,304,25.9,0.003,0.99,1,
+gw,Waiwhetu Stream at Wainui Hill Bridge,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.551,DO,Dissolved Oxygen (Field),203,188,16.9,0.0,0.834,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waiwhetu Stream at Whites Line East,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.002,DO,Dissolved Oxygen (Field),159,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiwhetu Stream at Wainui Hill Bridge,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.551,NH4,Ammoniacal Nitrogen,204,189,16.9,0.122,0.834,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waiwhetu Stream at Whites Line East,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.002,NH4,Ammoniacal Nitrogen,160,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiwhetu Stream at Whites Line East,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.002,NO3,Nitrite-Nitrate Nitrogen,160,148,12.7,0.007,0.988,1,
+gw,Waiwhetu Stream at Wainui Hill Bridge,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.551,NO3,Nitrite-Nitrate Nitrogen,100,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiwhetu Stream at Wainui Hill Bridge,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.551,SRP,Dissolved Reactive Phosphorus,199,184,16.9,0.315,0.834,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waiwhetu Stream at Whites Line East,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.002,SRP,Dissolved Reactive Phosphorus,160,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiwhetu Stream at Whites Line East,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.002,TP,Total Phosphorus,160,148,12.7,0.0,0.988,1,
+gw,Waiwhetu Stream at Wainui Hill Bridge,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.551,TP,Total Phosphorus,126,0,0.0,,,0,another site at this gauge has more samples
+gw,Waiwhetu Stream at Wainui Hill Bridge,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.551,TURB,Turbidity (Lab),204,189,16.9,0.0,0.834,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waiwhetu Stream at Whites Line East,29845,Waiwhetu at Whites Line East,WaiwhetuAtWhitesLineEast_29845,0.002,TURB,Turbidity (Lab),160,0,0.0,,,0,another site at this gauge has more samples
+gw,Porirua Stream at Milk Depot,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,1.0,DO,Dissolved Oxygen (Field),355,345,29.1,0.0,0.988,1,
+gw,Porirua Stream at Milk Depot,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,1.0,NH4,Ammoniacal Nitrogen,358,348,29.1,0.443,0.988,1,
+gw,Porirua Stream at Milk Depot,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,1.0,NO3,Nitrite-Nitrate Nitrogen,254,245,20.5,0.004,0.996,1,
+gw,Porirua Stream at Town Centre,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,0.027,NO3,Nitrite-Nitrate Nitrogen,8,0,0.0,,,0,another site at this gauge has more samples
+gw,Porirua Stream at Milk Depot,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,1.0,SRP,Dissolved Reactive Phosphorus,357,347,29.1,0.147,0.988,1,
+gw,Porirua Stream at Milk Depot,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,1.0,TP,Total Phosphorus,280,271,22.7,0.007,0.996,1,
+gw,Porirua Stream at Town Centre,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,0.027,TP,Total Phosphorus,8,0,0.0,,,0,another site at this gauge has more samples
+gw,Porirua Stream at Milk Depot,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,1.0,TURB,Turbidity (Lab),358,348,29.1,0.0,0.988,1,
+gw,Porirua Stream at Town Centre,30701,Porirua at Town Centre,PoriruaAtTownCentre_30701,0.027,TURB,Turbidity (Lab),61,0,0.0,,,0,another site at this gauge has more samples
+gw,Pauatahanui Stream at Elmwood Bridge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.436,DO,Dissolved Oxygen (Field),322,313,26.6,0.0,0.999,1,
+gw,Pauatahanui Stream at Elmwood Bridge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.436,NH4,Ammoniacal Nitrogen,326,317,26.6,0.451,0.999,1,
+gw,Pauatahanui Stream at Elmwood Bridge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.436,NO3,Nitrite-Nitrate Nitrogen,252,243,20.5,0.016,1.0,1,
+gw,Pauatahanui Stream at Gorge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.0,NO3,Nitrite-Nitrate Nitrogen,7,0,0.0,,,0,another site at this gauge has more samples
+gw,Pauatahanui Stream at Elmwood Bridge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.436,SRP,Dissolved Reactive Phosphorus,325,316,26.6,0.158,0.999,1,
+gw,Pauatahanui Stream at Elmwood Bridge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.436,TP,Total Phosphorus,278,269,22.7,0.004,1.0,1,
+gw,Pauatahanui Stream at Gorge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.0,TP,Total Phosphorus,7,0,0.0,,,0,another site at this gauge has more samples
+gw,Pauatahanui Stream at Elmwood Bridge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.436,TURB,Turbidity (Lab),326,317,26.6,0.0,0.999,1,
+gw,Pauatahanui Stream at Gorge,30802,Pauatahanui at Gorge,PauatahanuiAtGorge_30802,0.0,TURB,Turbidity (Lab),47,0,0.0,,,0,another site at this gauge has more samples
+gw,Taupo Stream at Plimmerton Domain,31101,Taupo at Flax Swamp,TaupoAtFlaxSwamp_31101,0.744,DO,Dissolved Oxygen (Field),52,43,3.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Taupo Stream at Plimmerton Domain,31101,Taupo at Flax Swamp,TaupoAtFlaxSwamp_31101,0.744,NH4,Ammoniacal Nitrogen,53,44,3.7,0.045,1.0,0,fewer than 100 sample dates with discharge
+gw,Taupo Stream at Plimmerton Domain,31101,Taupo at Flax Swamp,TaupoAtFlaxSwamp_31101,0.744,NO3,Nitrite-Nitrate Nitrogen,53,44,3.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Taupo Stream at Plimmerton Domain,31101,Taupo at Flax Swamp,TaupoAtFlaxSwamp_31101,0.744,SRP,Dissolved Reactive Phosphorus,53,44,3.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Taupo Stream at Plimmerton Domain,31101,Taupo at Flax Swamp,TaupoAtFlaxSwamp_31101,0.744,TP,Total Phosphorus,53,44,3.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Taupo Stream at Plimmerton Domain,31101,Taupo at Flax Swamp,TaupoAtFlaxSwamp_31101,0.744,TURB,Turbidity (Lab),53,44,3.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+gw,Waikanae River at State Highway One,31504,Waikanae at Water Treatment,WaikanaeAtWaterTreatment_31504,1.243,NO3,Nitrate Nitrogen,1,1,0.0,0.0,0.998,0,fewer than 100 sample dates with discharge
+gw,Waikanae River at State Highway One,31504,Waikanae at Water Treatment,WaikanaeAtWaterTreatment_31504,1.243,SRP,Dissolved Reactive Phosphorus,1,1,0.0,0.0,0.998,0,fewer than 100 sample dates with discharge
+gw,Waikanae River at State Highway One,31504,Waikanae at Water Treatment,WaikanaeAtWaterTreatment_31504,1.243,TURB,Turbidity (Lab),262,262,11.4,0.0,0.985,1,
+gw,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,DO,Dissolved Oxygen (Field),354,345,29.2,0.0,0.998,1,
+gw,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,NH4,Ammoniacal Nitrogen,355,346,29.2,0.942,0.998,1,
+gw,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,NO3,Nitrite-Nitrate Nitrogen,252,243,20.5,0.008,1.0,1,
+gw,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,SRP,Dissolved Reactive Phosphorus,355,346,29.2,0.422,0.998,1,
+gw,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,TP,Total Phosphorus,278,269,22.7,0.164,1.0,1,
+gw,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,TURB,Turbidity (Lab),355,346,29.2,0.006,0.998,1,
+gw,Otaki River at the Pots,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.258,TURB,Turbidity (Lab),112,0,0.0,,,0,another site at this gauge has more samples
+gw,Waitohu Stream at Forest Park,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,1.364,DO,Dissolved Oxygen (Field),222,217,18.8,0.0,0.843,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waitohu Stream at Water Supply Intake,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,0.103,DO,Dissolved Oxygen (Field),42,0,0.0,,,0,another site at this gauge has more samples
+gw,Waitohu Stream at Forest Park,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,1.364,NH4,Ammoniacal Nitrogen,222,217,18.8,0.908,0.843,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waitohu Stream at Water Supply Intake,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,0.103,NH4,Ammoniacal Nitrogen,42,0,0.0,,,0,another site at this gauge has more samples
+gw,Waitohu Stream at Forest Park,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,1.364,NO3,Nitrite-Nitrate Nitrogen,150,148,12.7,0.027,0.978,1,
+gw,Waitohu Stream at Water Supply Intake,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,0.103,NO3,Nitrate Nitrogen,42,0,0.0,,,0,another site at this gauge has more samples
+gw,Waitohu Stream at Forest Park,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,1.364,SRP,Dissolved Reactive Phosphorus,222,217,18.8,0.152,0.843,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waitohu Stream at Water Supply Intake,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,0.103,SRP,Dissolved Reactive Phosphorus,42,0,0.0,,,0,another site at this gauge has more samples
+gw,Waitohu Stream at Forest Park,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,1.364,TP,Total Phosphorus,173,168,14.8,0.03,0.968,1,
+gw,Waitohu Stream at Water Supply Intake,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,0.103,TP,Total Phosphorus,26,0,0.0,,,0,another site at this gauge has more samples
+gw,Waitohu Stream at Forest Park,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,1.364,TURB,Turbidity (Lab),222,217,18.8,0.0,0.843,0,discharge on fewer than 90% of days from 6 years before the first sample
+gw,Waitohu Stream at Water Supply Intake,31907,Waitohu at Water Supply Intake,WaitohuAtWaterSupplyInta_31907,0.103,TURB,Turbidity (Lab),42,0,0.0,,,0,another site at this gauge has more samples
+mdc,Pelorus River at Kahikatea Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,0.36,DO,Dissolved Oxygen Concentration,96,87,7.2,0.0,0.999,0,fewer than 100 sample dates with discharge
+mdc,Pelorus River at Pelorus Bridge,58902,Pelorus at Bryants,PelorusAtBryants_58902,1.043,DO,Dissolved Oxygen Concentration,51,0,0.0,,,0,another site at this gauge has more samples
+mdc,Pelorus River at Totara Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,1.019,DO,Dissolved Oxygen Concentration,51,0,0.0,,,0,another site at this gauge has more samples
+mdc,Pelorus River at Kahikatea Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,0.36,NH4,Ammonia - Nitrogen,96,87,7.2,0.989,0.999,0,fewer than 100 sample dates with discharge
+mdc,Pelorus River at Totara Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,1.019,NH4,Ammonia - Nitrogen,10,0,0.0,,,0,another site at this gauge has more samples
+mdc,Pelorus River at Kahikatea Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,0.36,NO3,Nitrite-Nitrate Nitrogen,96,87,7.2,0.069,0.999,0,fewer than 100 sample dates with discharge
+mdc,Pelorus River at Totara Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,1.019,NO3,Nitrite-Nitrate Nitrogen,10,0,0.0,,,0,another site at this gauge has more samples
+mdc,Pelorus River at Kahikatea Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,0.36,SRP,Dissolved Reactive Phosphorus,96,87,7.2,0.092,0.999,0,fewer than 100 sample dates with discharge
+mdc,Pelorus River at Totara Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,1.019,SRP,Dissolved Reactive Phosphorus,10,0,0.0,,,0,another site at this gauge has more samples
+mdc,Pelorus River at Kahikatea Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,0.36,TP,Total Phosphorus,96,87,7.2,0.092,0.999,0,fewer than 100 sample dates with discharge
+mdc,Pelorus River at Kahikatea Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,0.36,TURB,Turbidity,96,87,7.2,0.0,0.999,0,fewer than 100 sample dates with discharge
+mdc,Pelorus River at Totara Flat,58902,Pelorus at Bryants,PelorusAtBryants_58902,1.019,TURB,Turbidity,10,0,0.0,,,0,another site at this gauge has more samples
+mdc,Rai River at Rai Falls,58903,Rai at Rai Falls,RaiAtRaiFalls_58903,0.118,DO,Dissolved Oxygen Concentration,99,90,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Rai River at Rai Falls,58903,Rai at Rai Falls,RaiAtRaiFalls_58903,0.118,NH4,Ammonia - Nitrogen,96,87,7.2,0.724,1.0,0,fewer than 100 sample dates with discharge
+mdc,Rai River at Rai Falls,58903,Rai at Rai Falls,RaiAtRaiFalls_58903,0.118,NO3,Nitrite-Nitrate Nitrogen,96,87,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Rai River at Rai Falls,58903,Rai at Rai Falls,RaiAtRaiFalls_58903,0.118,SRP,Dissolved Reactive Phosphorus,96,87,7.2,0.069,1.0,0,fewer than 100 sample dates with discharge
+mdc,Rai River at Rai Falls,58903,Rai at Rai Falls,RaiAtRaiFalls_58903,0.118,TP,Total Phosphorus,96,87,7.2,0.034,1.0,0,fewer than 100 sample dates with discharge
+mdc,Rai River at Rai Falls,58903,Rai at Rai Falls,RaiAtRaiFalls_58903,0.118,TURB,Turbidity,96,87,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Kenepuru Stream at Kenepuru Head,59201,Kenepuru at Kenepuru Head,KenepuruAtKenepuruHead_59201,0.312,DO,Dissolved Oxygen Concentration,79,0,0.0,,,0,fewer than 100 sample dates with discharge
+mdc,Kenepuru Stream at Kenepuru Head,59201,Kenepuru at Kenepuru Head,KenepuruAtKenepuruHead_59201,0.312,NH4,Ammonia - Nitrogen,79,0,0.0,,,0,fewer than 100 sample dates with discharge
+mdc,Kenepuru Stream at Kenepuru Head,59201,Kenepuru at Kenepuru Head,KenepuruAtKenepuruHead_59201,0.312,NO3,Nitrite-Nitrate Nitrogen,79,0,0.0,,,0,fewer than 100 sample dates with discharge
+mdc,Kenepuru Stream at Kenepuru Head,59201,Kenepuru at Kenepuru Head,KenepuruAtKenepuruHead_59201,0.312,SRP,Dissolved Reactive Phosphorus,79,0,0.0,,,0,fewer than 100 sample dates with discharge
+mdc,Kenepuru Stream at Kenepuru Head,59201,Kenepuru at Kenepuru Head,KenepuruAtKenepuruHead_59201,0.312,TP,Total Phosphorus,79,0,0.0,,,0,fewer than 100 sample dates with discharge
+mdc,Kenepuru Stream at Kenepuru Head,59201,Kenepuru at Kenepuru Head,KenepuruAtKenepuruHead_59201,0.312,TURB,Turbidity,79,0,0.0,,,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Tuamarina,60109,Wairau at Barnetts Bank,WairauAtBarnettsBank_60109,0.57,DO,Dissolved Oxygen Concentration,93,84,7.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Tuamarina,60109,Wairau at Barnetts Bank,WairauAtBarnettsBank_60109,0.57,NH4,Ammonia - Nitrogen,94,85,7.0,0.906,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Tuamarina,60109,Wairau at Barnetts Bank,WairauAtBarnettsBank_60109,0.57,NO3,Nitrite-Nitrate Nitrogen,93,84,7.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Tuamarina,60109,Wairau at Barnetts Bank,WairauAtBarnettsBank_60109,0.57,SRP,Dissolved Reactive Phosphorus,90,81,7.0,0.16,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Tuamarina,60109,Wairau at Barnetts Bank,WairauAtBarnettsBank_60109,0.57,TP,Total Phosphorus,94,85,7.0,0.176,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Tuamarina,60109,Wairau at Barnetts Bank,WairauAtBarnettsBank_60109,0.57,TURB,Turbidity,93,84,7.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Dip Flat,60114,Wairau at Dip Flat,WairauAtDipFlat_60114,0.035,DO,Dissolved Oxygen Concentration,63,63,5.8,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Dip Flat,60114,Wairau at Dip Flat,WairauAtDipFlat_60114,0.035,NH4,Ammonia - Nitrogen,75,68,7.2,0.118,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Dip Flat,60114,Wairau at Dip Flat,WairauAtDipFlat_60114,0.035,NO3,Nitrite-Nitrate Nitrogen,77,70,7.2,0.043,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Dip Flat,60114,Wairau at Dip Flat,WairauAtDipFlat_60114,0.035,SRP,Dissolved Reactive Phosphorus,77,70,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Dip Flat,60114,Wairau at Dip Flat,WairauAtDipFlat_60114,0.035,TP,Total Phosphorus,67,60,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Wairau River at Dip Flat,60114,Wairau at Dip Flat,WairauAtDipFlat_60114,0.035,TURB,Turbidity,78,71,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Waihopai River at Craiglochart,60129,Waihopai at Olive Grove,WaihopaiAtOliveGrove_60129,0.182,DO,Dissolved Oxygen Concentration,95,86,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Waihopai River at Craiglochart,60129,Waihopai at Olive Grove,WaihopaiAtOliveGrove_60129,0.182,NH4,Ammonia - Nitrogen,96,87,7.2,0.943,1.0,0,fewer than 100 sample dates with discharge
+mdc,Waihopai River at Craiglochart,60129,Waihopai at Olive Grove,WaihopaiAtOliveGrove_60129,0.182,NO3,Nitrite-Nitrate Nitrogen,96,87,7.2,0.138,1.0,0,fewer than 100 sample dates with discharge
+mdc,Waihopai River at Craiglochart,60129,Waihopai at Olive Grove,WaihopaiAtOliveGrove_60129,0.182,SRP,Dissolved Reactive Phosphorus,96,87,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Waihopai River at Craiglochart,60129,Waihopai at Olive Grove,WaihopaiAtOliveGrove_60129,0.182,TP,Total Phosphorus,96,87,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Waihopai River at Craiglochart,60129,Waihopai at Olive Grove,WaihopaiAtOliveGrove_60129,0.182,TURB,Turbidity,96,87,7.2,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Awatere River at Awapiri,60203,Awatere at Awapiri,AwatereAtAwapiri_60203,0.1,DO,Dissolved Oxygen Concentration,95,86,7.2,0.0,0.992,0,fewer than 100 sample dates with discharge
+mdc,Awatere River at Awapiri,60203,Awatere at Awapiri,AwatereAtAwapiri_60203,0.1,NH4,Ammonia - Nitrogen,97,88,7.2,0.886,0.992,0,fewer than 100 sample dates with discharge
+mdc,Awatere River at Awapiri,60203,Awatere at Awapiri,AwatereAtAwapiri_60203,0.1,NO3,Nitrite-Nitrate Nitrogen,97,88,7.2,0.239,0.992,0,fewer than 100 sample dates with discharge
+mdc,Awatere River at Awapiri,60203,Awatere at Awapiri,AwatereAtAwapiri_60203,0.1,SRP,Dissolved Reactive Phosphorus,96,87,7.2,0.0,0.992,0,fewer than 100 sample dates with discharge
+mdc,Awatere River at Awapiri,60203,Awatere at Awapiri,AwatereAtAwapiri_60203,0.1,TP,Total Phosphorus,96,87,7.2,0.0,0.992,0,fewer than 100 sample dates with discharge
+mdc,Awatere River at Awapiri,60203,Awatere at Awapiri,AwatereAtAwapiri_60203,0.1,TURB,Turbidity,96,87,7.2,0.0,0.992,0,fewer than 100 sample dates with discharge
+mdc,Acheron River at Clarence,62103,Acheron at Clarence,AcheronAtClarence_62103,0.1,DO,Dissolved Oxygen Concentration,22,13,1.1,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Acheron River at Clarence,62103,Acheron at Clarence,AcheronAtClarence_62103,0.1,NH4,Ammonia - Nitrogen,22,13,1.1,1.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Acheron River at Clarence,62103,Acheron at Clarence,AcheronAtClarence_62103,0.1,NO3,Nitrite-Nitrate Nitrogen,22,13,1.1,0.615,1.0,0,fewer than 100 sample dates with discharge
+mdc,Acheron River at Clarence,62103,Acheron at Clarence,AcheronAtClarence_62103,0.1,SRP,Dissolved Reactive Phosphorus,22,13,1.1,0.154,1.0,0,fewer than 100 sample dates with discharge
+mdc,Acheron River at Clarence,62103,Acheron at Clarence,AcheronAtClarence_62103,0.1,TP,Total Phosphorus,22,13,1.1,0.0,1.0,0,fewer than 100 sample dates with discharge
+mdc,Acheron River at Clarence,62103,Acheron at Clarence,AcheronAtClarence_62103,0.1,TURB,Turbidity,22,13,1.1,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36176,64602,Waiau at Marble Point,WaiauAtMarblePoint_64602,0.087,NH4,Ammoniacal Nitrogen,92,89,12.3,0.955,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36176,64602,Waiau at Marble Point,WaiauAtMarblePoint_64602,0.087,NO3,Nitrate-N Nitrite-N,95,92,12.3,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36176,64602,Waiau at Marble Point,WaiauAtMarblePoint_64602,0.087,SRP,Dissolved Reactive Phosphorus,94,91,12.3,0.011,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36176,64602,Waiau at Marble Point,WaiauAtMarblePoint_64602,0.087,TP,Total Phosphorus,91,88,12.3,0.023,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ30041,64608,Hope at Glynn Wye,HopeAtGlynnWye_64608,0.09,NH4,Ammoniacal Nitrogen,96,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ30041,64608,Hope at Glynn Wye,HopeAtGlynnWye_64608,0.09,NO3,Nitrate-N Nitrite-N,99,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ30041,64608,Hope at Glynn Wye,HopeAtGlynnWye_64608,0.09,SRP,Dissolved Reactive Phosphorus,98,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ30041,64608,Hope at Glynn Wye,HopeAtGlynnWye_64608,0.09,TP,Total Phosphorus,96,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ35416,65101,Hurunui at SH1 Bridge,HurunuiAtSh1Bridge_65101,0.063,DO,Dissolved Oxygen,2,2,0.9,0.0,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ34353,65101,Hurunui at SH1 Bridge,HurunuiAtSh1Bridge_65101,0.032,NH4,Ammoniacal Nitrogen,2,2,0.1,0.0,0.81,0,fewer than 100 sample dates with discharge
+ecan,SQ34353,65101,Hurunui at SH1 Bridge,HurunuiAtSh1Bridge_65101,0.032,NO3,Nitrate-N Nitrite-N,2,2,0.1,0.0,0.81,0,fewer than 100 sample dates with discharge
+ecan,SQ34353,65101,Hurunui at SH1 Bridge,HurunuiAtSh1Bridge_65101,0.032,SRP,Dissolved Reactive Phosphorus,2,2,0.1,0.0,0.81,0,fewer than 100 sample dates with discharge
+ecan,SQ34353,65101,Hurunui at SH1 Bridge,HurunuiAtSh1Bridge_65101,0.032,TP,Total Phosphorus,2,2,0.1,0.5,0.81,0,fewer than 100 sample dates with discharge
+ecan,SQ36533,65104,Hurunui at Mandamus,HurunuiAtMandamus_65104,0.205,DO,Dissolved Oxygen,38,29,2.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36533,65104,Hurunui at Mandamus,HurunuiAtMandamus_65104,0.205,NH4,Ammoniacal Nitrogen,38,29,2.4,1.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36533,65104,Hurunui at Mandamus,HurunuiAtMandamus_65104,0.205,NO3,Nitrate-N Nitrite-N,38,29,2.4,0.207,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36533,65104,Hurunui at Mandamus,HurunuiAtMandamus_65104,0.205,SRP,Dissolved Reactive Phosphorus,38,29,2.4,0.552,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36533,65104,Hurunui at Mandamus,HurunuiAtMandamus_65104,0.205,TP,Total Phosphorus,38,29,2.4,0.138,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36533,65104,Hurunui at Mandamus,HurunuiAtMandamus_65104,0.205,TURB,Turbidity,38,29,2.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ35044,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.165,DO,Dissolved Oxygen,12,12,9.9,0.0,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ30413,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.224,DO,Dissolved Oxygen,11,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30413,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.224,NH4,Ammoniacal Nitrogen,15,15,9.9,0.2,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ35044,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.165,NH4,Ammoniacal Nitrogen,15,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30413,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.224,NO3,Nitrate-N Nitrite-N,15,15,9.9,0.0,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ35044,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.165,NO3,Nitrate-N Nitrite-N,15,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30413,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.224,SRP,Dissolved Reactive Phosphorus,15,15,9.9,0.067,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ35044,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.165,SRP,Dissolved Reactive Phosphorus,15,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30413,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.224,TP,Total Phosphorus,15,15,9.9,0.0,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ35044,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.165,TP,Total Phosphorus,15,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30413,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.224,TURB,Turbidity,15,15,9.9,0.0,0.998,0,fewer than 100 sample dates with discharge
+ecan,SQ35044,66417,Cust Main Drain at Threlkelds Rd,CustMainDrainAtThrelkeld_66417,0.165,TURB,Turbidity,15,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ36301,66609,Heathcote at Ferniehurst,HeathcoteAtFerniehurst_66609,0.028,DO,Dissolved Oxygen,4,3,0.4,0.0,0.984,0,fewer than 100 sample dates with discharge
+ecan,SQ36301,66609,Heathcote at Ferniehurst,HeathcoteAtFerniehurst_66609,0.028,TURB,Turbidity,68,58,6.1,0.0,0.989,0,fewer than 100 sample dates with discharge
+ecan,SQ36467,66612,Heathcote at Buxton Tce,HeathcoteAtBuxtonTce_66612,0.012,DO,Dissolved Oxygen,4,3,0.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36467,66612,Heathcote at Buxton Tce,HeathcoteAtBuxtonTce_66612,0.012,TURB,Turbidity,50,41,3.8,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ00108,67001,Opara Stream (Okains)at Friesian Stud Farm,OparaStreamOkainsAtFries_67001,0.094,DO,Dissolved Oxygen,12,12,0.9,0.0,0.991,0,fewer than 100 sample dates with discharge
+ecan,SQ00108,67001,Opara Stream (Okains)at Friesian Stud Farm,OparaStreamOkainsAtFries_67001,0.094,NH4,Ammoniacal Nitrogen,12,12,0.9,0.583,0.991,0,fewer than 100 sample dates with discharge
+ecan,SQ00108,67001,Opara Stream (Okains)at Friesian Stud Farm,OparaStreamOkainsAtFries_67001,0.094,NO3,Nitrate-N Nitrite-N,12,12,0.9,0.0,0.991,0,fewer than 100 sample dates with discharge
+ecan,SQ00108,67001,Opara Stream (Okains)at Friesian Stud Farm,OparaStreamOkainsAtFries_67001,0.094,SRP,Dissolved Reactive Phosphorus,12,12,0.9,0.0,0.991,0,fewer than 100 sample dates with discharge
+ecan,SQ00108,67001,Opara Stream (Okains)at Friesian Stud Farm,OparaStreamOkainsAtFries_67001,0.094,TP,Total Phosphorus,12,12,0.9,0.0,0.991,0,fewer than 100 sample dates with discharge
+ecan,SQ00108,67001,Opara Stream (Okains)at Friesian Stud Farm,OparaStreamOkainsAtFries_67001,0.094,TURB,Turbidity,12,12,0.9,0.0,0.991,0,fewer than 100 sample dates with discharge
+ecan,SQ32732,67408,French Farm at French Farm Valley Rd,FrenchFarmAtFrenchFarmVa_67408,0.026,DO,Dissolved Oxygen,167,158,16.4,0.0,0.999,1,
+ecan,SQ32732,67408,French Farm at French Farm Valley Rd,FrenchFarmAtFrenchFarmVa_67408,0.026,NH4,Ammoniacal Nitrogen,168,159,16.4,0.742,0.999,1,
+ecan,SQ32732,67408,French Farm at French Farm Valley Rd,FrenchFarmAtFrenchFarmVa_67408,0.026,NO3,Nitrate-N Nitrite-N,168,159,16.4,0.0,0.999,1,
+ecan,SQ32732,67408,French Farm at French Farm Valley Rd,FrenchFarmAtFrenchFarmVa_67408,0.026,SRP,Dissolved Reactive Phosphorus,168,159,16.4,0.0,0.999,1,
+ecan,SQ32732,67408,French Farm at French Farm Valley Rd,FrenchFarmAtFrenchFarmVa_67408,0.026,TP,Total Phosphorus,168,159,16.4,0.0,0.999,1,
+ecan,SQ32732,67408,French Farm at French Farm Valley Rd,FrenchFarmAtFrenchFarmVa_67408,0.026,TURB,Turbidity,168,159,16.4,0.0,0.999,1,
+ecan,SQ30782,67702,Kaituna at Kaituna Valley Rd,KaitunaAtKaitunaValleyRd_67702,0.081,DO,Dissolved Oxygen,349,340,29.2,0.0,0.998,1,
+ecan,SQ30782,67702,Kaituna at Kaituna Valley Rd,KaitunaAtKaitunaValleyRd_67702,0.081,NH4,Ammoniacal Nitrogen,365,356,29.2,0.258,0.998,1,
+ecan,SQ30782,67702,Kaituna at Kaituna Valley Rd,KaitunaAtKaitunaValleyRd_67702,0.081,NO3,Nitrate-N Nitrite-N,370,361,29.2,0.03,0.998,1,
+ecan,SQ30782,67702,Kaituna at Kaituna Valley Rd,KaitunaAtKaitunaValleyRd_67702,0.081,SRP,Dissolved Reactive Phosphorus,370,361,29.2,0.0,0.998,1,
+ecan,SQ30782,67702,Kaituna at Kaituna Valley Rd,KaitunaAtKaitunaValleyRd_67702,0.081,TP,Total Phosphorus,371,362,29.2,0.003,0.998,1,
+ecan,SQ30782,67702,Kaituna at Kaituna Valley Rd,KaitunaAtKaitunaValleyRd_67702,0.081,TURB,Turbidity,231,222,18.6,0.0,0.998,1,
+ecan,SQ35835,67805,Halswell at Ryans Bge,HalswellAtRyansBge_67805,0.041,NH4,Ammoniacal Nitrogen,1,1,0.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ35835,67805,Halswell at Ryans Bge,HalswellAtRyansBge_67805,0.041,NO3,Nitrate-N Nitrite-N,1,1,0.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ35835,67805,Halswell at Ryans Bge,HalswellAtRyansBge_67805,0.041,SRP,Dissolved Reactive Phosphorus,1,1,0.0,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ30916,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.019,DO,Dissolved Oxygen,433,416,29.2,0.0,0.985,1,
+ecan,SQ30916,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.019,NH4,Ammoniacal Nitrogen,483,466,29.2,0.307,0.985,1,
+ecan,SQ30915,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.163,NH4,Ammoniacal Nitrogen,3,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30916,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.019,NO3,Nitrate-N Nitrite-N,483,466,29.2,0.004,0.985,1,
+ecan,SQ30915,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.163,NO3,Nitrate-N Nitrite-N,3,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30916,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.019,SRP,Dissolved Reactive Phosphorus,483,466,29.2,0.015,0.985,1,
+ecan,SQ30915,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.163,SRP,Dissolved Reactive Phosphorus,3,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30916,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.019,TP,Total Phosphorus,488,471,29.2,0.051,0.985,1,
+ecan,SQ30915,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.163,TP,Total Phosphorus,3,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ30916,68002,Selwyn at Coes Ford,SelwynAtCoesFord_68002,0.019,TURB,Turbidity,314,301,29.1,0.017,0.985,1,
+ecan,SQ20104,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.149,DO,Dissolved Oxygen,291,248,27.7,0.0,0.815,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ26731,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.064,DO,Dissolved Oxygen,9,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20913,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.141,DO,Dissolved Oxygen,1,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20104,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.149,NH4,Ammoniacal Nitrogen,262,231,27.6,0.485,0.818,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ26731,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.064,NH4,Ammoniacal Nitrogen,9,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20913,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.141,NH4,Ammoniacal Nitrogen,1,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20104,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.149,NO3,Nitrate-N Nitrite-N,273,242,27.6,0.0,0.818,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ26731,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.064,NO3,Nitrate-N Nitrite-N,9,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20913,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.141,NO3,Nitrate-N Nitrite-N,1,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20104,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.149,SRP,Dissolved Reactive Phosphorus,268,232,27.6,0.224,0.818,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ26731,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.064,SRP,Dissolved Reactive Phosphorus,9,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20913,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.141,SRP,Dissolved Reactive Phosphorus,1,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20104,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.149,TP,Total Phosphorus,221,194,27.6,0.268,0.818,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ20913,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.141,TP,Total Phosphorus,1,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20104,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.149,TURB,Turbidity,234,207,27.6,0.01,0.818,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ20913,68801,Ashburton at SHBr,AshburtonAtShbr_68801,0.141,TURB,Turbidity,1,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ35873,68806,Sth Ashburton at Mt Somers,SthAshburtonAtMtSomers_68806,0.048,DO,Dissolved Oxygen,137,129,11.0,0.0,1.0,1,
+ecan,SQ35873,68806,Sth Ashburton at Mt Somers,SthAshburtonAtMtSomers_68806,0.048,NH4,Ammoniacal Nitrogen,139,130,11.0,0.985,1.0,1,
+ecan,SQ35873,68806,Sth Ashburton at Mt Somers,SthAshburtonAtMtSomers_68806,0.048,NO3,Nitrate-N Nitrite-N,139,130,11.0,0.0,1.0,1,
+ecan,SQ35873,68806,Sth Ashburton at Mt Somers,SthAshburtonAtMtSomers_68806,0.048,SRP,Dissolved Reactive Phosphorus,139,130,11.0,0.585,1.0,1,
+ecan,SQ35873,68806,Sth Ashburton at Mt Somers,SthAshburtonAtMtSomers_68806,0.048,TP,Total Phosphorus,139,130,11.0,0.269,1.0,1,
+ecan,SQ35873,68806,Sth Ashburton at Mt Somers,SthAshburtonAtMtSomers_68806,0.048,TURB,Turbidity,139,130,11.0,0.0,1.0,1,
+ecan,SQ36466,69505,Orari at Gorge,OrariAtGorge_69505,0.239,DO,Dissolved Oxygen,44,36,3.4,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ20252,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.187,DO,Dissolved Oxygen,212,211,27.3,0.0,0.91,1,
+ecan,SQ36477,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.2,DO,Dissolved Oxygen,46,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20252,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.187,NH4,Ammoniacal Nitrogen,220,219,27.5,0.562,0.906,1,
+ecan,SQ36477,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.2,NH4,Ammoniacal Nitrogen,27,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20252,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.187,NO3,Nitrate-N Nitrite-N,220,219,27.5,0.0,0.906,1,
+ecan,SQ36477,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.2,NO3,Nitrate-N Nitrite-N,27,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20252,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.187,SRP,Dissolved Reactive Phosphorus,220,219,27.5,0.037,0.906,1,
+ecan,SQ36477,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.2,SRP,Dissolved Reactive Phosphorus,27,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20252,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.187,TP,Total Phosphorus,180,179,26.9,0.106,0.921,1,
+ecan,SQ36477,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.2,TP,Total Phosphorus,27,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20252,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.187,TURB,Turbidity,181,180,26.9,0.011,0.921,1,
+ecan,SQ36477,69602,Temuka at Manse Br,TemukaAtManseBr_69602,0.2,TURB,Turbidity,27,0,0.0,,,0,another site at this gauge has more samples
+ecan,SQ20243,69607,Opihi at No1 SHB,OpihiAtNo1Shb_69607,0.22,DO,Dissolved Oxygen,113,87,16.0,0.0,0.702,0,fewer than 100 sample dates with discharge
+ecan,SQ20243,69607,Opihi at No1 SHB,OpihiAtNo1Shb_69607,0.22,NH4,Ammoniacal Nitrogen,115,89,16.0,0.258,0.702,0,fewer than 100 sample dates with discharge
+ecan,SQ20243,69607,Opihi at No1 SHB,OpihiAtNo1Shb_69607,0.22,NO3,Nitrate-N Nitrite-N,112,89,16.0,0.0,0.702,0,fewer than 100 sample dates with discharge
+ecan,SQ20243,69607,Opihi at No1 SHB,OpihiAtNo1Shb_69607,0.22,SRP,Dissolved Reactive Phosphorus,115,89,16.0,0.09,0.702,0,fewer than 100 sample dates with discharge
+ecan,SQ20243,69607,Opihi at No1 SHB,OpihiAtNo1Shb_69607,0.22,TP,Total Phosphorus,80,58,14.8,0.534,0.686,0,fewer than 100 sample dates with discharge
+ecan,SQ20243,69607,Opihi at No1 SHB,OpihiAtNo1Shb_69607,0.22,TURB,Turbidity,82,60,14.8,0.017,0.686,0,fewer than 100 sample dates with discharge
+ecan,SQ20235,69618,Opihi at Rockwood,OpihiAtRockwood_69618,0.127,DO,Dissolved Oxygen,159,150,29.2,0.0,0.993,1,
+ecan,SQ20235,69618,Opihi at Rockwood,OpihiAtRockwood_69618,0.127,NH4,Ammoniacal Nitrogen,141,132,29.2,0.417,0.993,1,
+ecan,SQ20235,69618,Opihi at Rockwood,OpihiAtRockwood_69618,0.127,NO3,Nitrate-N Nitrite-N,138,129,29.2,0.0,0.993,1,
+ecan,SQ20235,69618,Opihi at Rockwood,OpihiAtRockwood_69618,0.127,SRP,Dissolved Reactive Phosphorus,141,132,29.2,0.091,0.993,1,
+ecan,SQ20235,69618,Opihi at Rockwood,OpihiAtRockwood_69618,0.127,TP,Total Phosphorus,101,92,29.2,0.152,0.993,0,fewer than 100 sample dates with discharge
+ecan,SQ20235,69618,Opihi at Rockwood,OpihiAtRockwood_69618,0.127,TURB,Turbidity,102,93,29.2,0.011,0.993,0,fewer than 100 sample dates with discharge
+ecan,SQ20276,69645,Kakahu at Mulvihills,KakahuAtMulvihills_69645,0.001,DO,Dissolved Oxygen,10,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ20276,69645,Kakahu at Mulvihills,KakahuAtMulvihills_69645,0.001,NH4,Ammoniacal Nitrogen,10,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ20276,69645,Kakahu at Mulvihills,KakahuAtMulvihills_69645,0.001,NO3,Nitrate-N Nitrite-N,10,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ20276,69645,Kakahu at Mulvihills,KakahuAtMulvihills_69645,0.001,SRP,Dissolved Reactive Phosphorus,9,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ20276,69645,Kakahu at Mulvihills,KakahuAtMulvihills_69645,0.001,TP,Total Phosphorus,8,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ20276,69645,Kakahu at Mulvihills,KakahuAtMulvihills_69645,0.001,TURB,Turbidity,10,0,0.0,,,0,fewer than 100 sample dates with discharge
+ecan,SQ20606,70105,Pareora at Huts,PareoraAtHuts_70105,0.097,DO,Dissolved Oxygen,170,161,17.0,0.0,1.0,1,
+ecan,SQ20606,70105,Pareora at Huts,PareoraAtHuts_70105,0.097,NH4,Ammoniacal Nitrogen,175,166,12.6,0.819,1.0,1,
+ecan,SQ20606,70105,Pareora at Huts,PareoraAtHuts_70105,0.097,NO3,Nitrate-N Nitrite-N,175,166,12.6,0.006,1.0,1,
+ecan,SQ20606,70105,Pareora at Huts,PareoraAtHuts_70105,0.097,SRP,Dissolved Reactive Phosphorus,175,166,12.6,0.114,1.0,1,
+ecan,SQ20606,70105,Pareora at Huts,PareoraAtHuts_70105,0.097,TP,Total Phosphorus,140,131,10.9,0.168,1.0,1,
+ecan,SQ20606,70105,Pareora at Huts,PareoraAtHuts_70105,0.097,TURB,Turbidity,140,131,10.9,0.0,1.0,1,
+ecan,SQ20577,70902,Waihao at McCulloughs Br,WaihaoAtMcculloughsBr_70902,0.14,DO,Dissolved Oxygen,150,146,26.4,0.0,0.994,1,
+ecan,SQ20577,70902,Waihao at McCulloughs Br,WaihaoAtMcculloughsBr_70902,0.14,NH4,Ammoniacal Nitrogen,156,152,26.4,0.474,0.994,1,
+ecan,SQ20577,70902,Waihao at McCulloughs Br,WaihaoAtMcculloughsBr_70902,0.14,NO3,Nitrate-N Nitrite-N,156,152,26.4,0.039,0.994,1,
+ecan,SQ20577,70902,Waihao at McCulloughs Br,WaihaoAtMcculloughsBr_70902,0.14,SRP,Dissolved Reactive Phosphorus,156,152,26.4,0.382,0.994,1,
+ecan,SQ20577,70902,Waihao at McCulloughs Br,WaihaoAtMcculloughsBr_70902,0.14,TP,Total Phosphorus,118,114,26.4,0.421,0.994,1,
+ecan,SQ20577,70902,Waihao at McCulloughs Br,WaihaoAtMcculloughsBr_70902,0.14,TURB,Turbidity,121,117,26.4,0.0,0.994,1,
+ecan,SQ10067,71103,Hakataramea at Above MHBr,HakatarameaAtAboveMhbr_71103,0.123,DO,Dissolved Oxygen,53,44,14.4,0.0,0.999,0,fewer than 100 sample dates with discharge
+ecan,SQ10067,71103,Hakataramea at Above MHBr,HakatarameaAtAboveMhbr_71103,0.123,NH4,Ammoniacal Nitrogen,41,32,2.7,0.938,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ10067,71103,Hakataramea at Above MHBr,HakatarameaAtAboveMhbr_71103,0.123,NO3,Nitrate-N Nitrite-N,41,32,2.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ10067,71103,Hakataramea at Above MHBr,HakatarameaAtAboveMhbr_71103,0.123,SRP,Dissolved Reactive Phosphorus,41,32,2.7,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ10067,71103,Hakataramea at Above MHBr,HakatarameaAtAboveMhbr_71103,0.123,TP,Total Phosphorus,41,32,2.7,0.031,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ10067,71103,Hakataramea at Above MHBr,HakatarameaAtAboveMhbr_71103,0.123,TURB,Turbidity,41,32,2.7,0.031,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ10275,71130,Mary Burn at SH8,MaryBurnAtSh8_71130,0.058,DO,Dissolved Oxygen,184,175,18.4,0.0,0.85,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ10275,71130,Mary Burn at SH8,MaryBurnAtSh8_71130,0.058,NH4,Ammoniacal Nitrogen,185,176,18.7,0.795,0.841,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ10275,71130,Mary Burn at SH8,MaryBurnAtSh8_71130,0.058,NO3,Nitrate-N Nitrite-N,185,176,18.7,0.068,0.841,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ10275,71130,Mary Burn at SH8,MaryBurnAtSh8_71130,0.058,SRP,Dissolved Reactive Phosphorus,185,176,18.7,0.091,0.841,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ10275,71130,Mary Burn at SH8,MaryBurnAtSh8_71130,0.058,TP,Total Phosphorus,184,175,18.7,0.017,0.841,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ10275,71130,Mary Burn at SH8,MaryBurnAtSh8_71130,0.058,TURB,Turbidity,185,176,18.7,0.0,0.841,0,discharge on fewer than 90% of days from 6 years before the first sample
+ecan,SQ36259,71189,Omarama at Above Tara Hills,OmaramaAtAboveTaraHills_71189,0.139,DO,Dissolved Oxygen,94,85,7.1,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36259,71189,Omarama at Above Tara Hills,OmaramaAtAboveTaraHills_71189,0.139,NH4,Ammoniacal Nitrogen,94,85,7.1,0.918,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36259,71189,Omarama at Above Tara Hills,OmaramaAtAboveTaraHills_71189,0.139,NO3,Nitrate-N Nitrite-N,94,85,7.1,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36259,71189,Omarama at Above Tara Hills,OmaramaAtAboveTaraHills_71189,0.139,SRP,Dissolved Reactive Phosphorus,94,85,7.1,0.012,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36259,71189,Omarama at Above Tara Hills,OmaramaAtAboveTaraHills_71189,0.139,TP,Total Phosphorus,94,85,7.1,0.0,1.0,0,fewer than 100 sample dates with discharge
+ecan,SQ36259,71189,Omarama at Above Tara Hills,OmaramaAtAboveTaraHills_71189,0.139,TURB,Turbidity,94,85,7.1,0.0,1.0,0,fewer than 100 sample dates with discharge

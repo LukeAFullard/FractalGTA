@@ -1,0 +1,6 @@
+# 257 council sites paired with 132 CAMELS-NZ gauges
+# 284 gauge x constituent candidates; 118 records pass the rules (97 with at most 40% non-detects, for the placebo test)
+# 24 gauges, councils: gw 72, ecan 46
+# records by constituent: TURB 21, NO3 20, TP 20, DO 19, NH4 19, SRP 19
+# excluded: fewer than 100 sample dates with discharge 146; discharge on fewer than 90% of days from 6 years before the first sample 20
+# measurement names used: ecan/DO: Dissolved Oxygen; ecan/NH4: Ammoniacal Nitrogen; ecan/NO3: Nitrate-N Nitrite-N; ecan/SRP: Dissolved Reactive Phosphorus; ecan/TP: Total Phosphorus; ecan/TURB: Turbidity; gw/DO: Dissolved Oxygen (Field); gw/NH4: Ammoniacal Nitrogen; gw/NO3: Nitrite-Nitrate Nitrogen; gw/SRP: Dissolved Reactive Phosphorus; gw/TP: Total Phosphorus; gw/TURB: Turbidity (Lab)
