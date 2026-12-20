@@ -273,6 +273,20 @@ def test_step_scan_matches_signal_test_and_finds_large_step():
     assert r.p_boot < 0.05 and r.prev_day < t_true + 60 and r.day > t_true - 60
     assert r.size_ci[0] < 3.0 < r.size_ci[1] and r.day_ci[0] <= r.day <= r.day_ci[1]
     assert r.t_profile.shape == r.candidates.shape and "step of" in r.summary()
+    # reusing an engine built for the same data and design (e.g. by a trend test) gives identical results
+    r2 = step_scan(t, y, X0, B=99, rng=1, engine=FractalEngine(t, y, X0, trend_column(t)[:, None], **kw))
+    assert r2.day == r.day and r2.p_boot == r.p_boot and r2.size_ci == r.size_ci and r2.day_ci == r.day_ci
+    with pytest.raises(ValueError):
+        step_scan(t, y + 1.0, X0, B=9, rng=1, engine=eng)
+
+
+def test_projected_cov_matches_dense_product():
+    from fgta_wq.engine import projected_cov
+    t, _ = _series(n_years=10, beta=0.8, seed=3)
+    X = np.column_stack([np.ones_like(t), harmonics(t, 2), np.log1p(t)])
+    K = cov_matrix(1.2, lag_matrix(t), 65536)
+    U0 = contrast_basis(X)
+    assert np.allclose(projected_cov(X, K.copy()), U0.T @ K @ U0, rtol=0, atol=1e-12 * np.abs(K).max())
 
 
 def test_power_mdt_and_equivalence_from_null_replicates():

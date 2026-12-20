@@ -197,6 +197,10 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
         picks = np.full(B, fit.bi * ne + fit.ei)
     else:
         raise ValueError("theta must be 'posterior' or 'plugin'")
+    # the conditional simulation below needs only the grid values: free the engine's eigenvectors before the
+    # (days x samples) matrices are built, so the two are never held together
+    betas_, sc_, etas_ = eng.betas, eng.sc, eng.etas
+    del eng
 
     f = np.fft.rfftfreq(M, d=1.0)
     slow_mask = (f <= 1.0 / slow_cutoff_days)
@@ -249,7 +253,7 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     for pk in np.unique(picks):
         m_all = int(np.sum(picks == pk))
         bi, ei = divmod(int(pk), ne)
-        beta, sc, eta = eng.betas[bi], eng.sc[bi], eng.etas[ei]
+        beta, sc, eta = betas_[bi], sc_[bi], etas_[ei]
         s2hat = s2[bi, ei, 0]
         K = acf_row(beta, M)[lag_tt] / sc
         cf = cho_factor(K + (eta + 1e-9) * np.eye(n))

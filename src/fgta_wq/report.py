@@ -352,11 +352,19 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     else:
         yi = y
     trends = {}
+    k_steps = "flow" if has_flow else "raw"
+    s1 = None
     for k, X0 in designs.items():
         if aware:
             trends[k] = censored_signal_test(t, y, cens, dl_, X0, tr, B=B, rng=stream(f"trend {k}"))
         else:
-            trends[k] = signal_test(t, yi, X0, tr, B=B, rng=stream(f"trend {k}"))
+            # the step scan uses the same data and design, so it reuses this engine (identical results, one
+            # eigendecomposition grid fewer); it runs here so that only one engine is held in memory at a time
+            eng = FractalEngine(t, yi, X0, tr[:, None])
+            trends[k] = signal_test(t, yi, X0, tr, B=B, rng=stream(f"trend {k}"), engine=eng)
+            if steps and k == k_steps:
+                s1 = soft("step scan", lambda: step_scan(t, yi, X0, B=B_scan, rng=stream("step scan"), engine=eng))
+            del eng
     beta = trends["flow" if has_flow else "raw"].fit_h1
     st = np.zeros(n, bool) if storm is None else np.asarray(storm, bool)
     beta_routine = None
@@ -377,8 +385,9 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
 
     # ---------------------------------------------------------------- abrupt change
     if steps:
-        X0s = designs["flow" if has_flow else "raw"]
-        s1 = soft("step scan", lambda: step_scan(t, yi, X0s, B=B_scan, rng=stream("step scan")))
+        X0s = designs[k_steps]
+        if aware:
+            s1 = soft("step scan", lambda: step_scan(t, yi, X0s, B=B_scan, rng=stream("step scan")))
         s2 = soft("step scan beyond trend", lambda: step_scan(t, yi, np.column_stack([X0s, tr]), B=B_scan,
                                                                           rng=stream("step scan beyond trend")))
         rep.steps = {k: v for k, v in (("step", s1), ("beyond_trend", s2)) if v is not None}

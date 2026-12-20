@@ -42,7 +42,7 @@ from scipy.optimize import least_squares
 
 from .covariance import M_DEFAULT, lag_matrix
 from .design import flow_features, harmonics, trend_column
-from .engine import FractalEngine
+from .engine import FractalEngine, projected_cov
 
 LN2 = float(np.log(2.0))
 TAUS_DEFAULT = np.array([2, 3, 5, 7, 10, 15, 21, 30, 45, 60, 90, 135, 180, 270, 365, 545, 730, 1095, 1825], float)
@@ -346,7 +346,7 @@ def ttd_profile(t_days, y, X0, alphas=ALPHAS_DEFAULT, tau0_years=TAU0_YEARS_DEFA
     t = np.asarray(t_days, float)
     eng = FractalEngine(t, np.asarray(y, float), X0, betas=np.array([0.0]),
                         **({} if eta_grid is None else {"eta_grid": eta_grid}))
-    U0, z, m0, etas = eng.U0, eng.z, eng.m0, eng.etas
+    z, m0, etas = eng.z, eng.m0, eng.etas
     lags = lag_matrix(t)
     if lags.max() >= M // 2:
         raise ValueError("record too long for the outer scale M")
@@ -355,7 +355,7 @@ def ttd_profile(t_days, y, X0, alphas=ALPHAS_DEFAULT, tau0_years=TAU0_YEARS_DEFA
     LL = np.full((alphas.size, taus.size), -np.inf)
     for i, a in enumerate(alphas):
         for j, ty in enumerate(taus):
-            C = U0.T @ acf_gamma(a, ty * 365.25, M)[lags] @ U0
+            C = projected_cov(X0, acf_gamma(a, ty * 365.25, M)[lags])       # = U0' K U0, O(p n^2)
             C = 0.5 * (C + C.T)
             lam, V = np.linalg.eigh(C / (np.trace(C) / m0))
             lam = np.maximum(lam, 1e-12)

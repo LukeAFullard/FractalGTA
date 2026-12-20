@@ -124,7 +124,7 @@ def _scan(eng: FractalEngine, AtC: np.ndarray, Z: np.ndarray, chunk: int = 100):
 
 def step_scan(t_days, y, X0, B: int = 499, rng=None, trim: float = 0.15, candidates=None, max_candidates: int = 300,
               null: str = "h0post", ci: bool = True, level: float = 0.90, B_ci: int | None = None,
-              ci_noise: str = "h1post",
+              ci_noise: str = "h1post", engine: FractalEngine | None = None,
               **engine_kw) -> StepScan:
     """Scan for one level step at an unknown date.
 
@@ -137,16 +137,25 @@ def step_scan(t_days, y, X0, B: int = 499, rng=None, trim: float = 0.15, candida
            understate persistence and over-reject.
     ci_noise : noise of the interval replicates, simulated with the fitted step: "h1post" (default) or "h1".
     ci, level, B_ci : bootstrap intervals for the date and size (B_ci replicates, default B).
+    engine : optional FractalEngine already built for these t, y and X0 (with any signal column), e.g. the one of a
+             trend test on the same design; it is reused instead of building another (same results, less time).
     """
     rng = np.random.default_rng(rng)
     t = np.asarray(t_days, float)
-    if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes"):
+    if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes") or (
+            engine is not None and engine.extra_shapes):
         raise ValueError("step_scan supports the power-law noise family only")
     cand = _candidates(t, trim, max_candidates) if candidates is None else np.asarray(candidates, float)
     if cand.size == 0:
         raise ValueError("no candidate dates: too few samples for this trim")
     Sx = (t[:, None] >= cand[None, :]).astype(float)                       # (n, C)
-    eng = FractalEngine(t, y, X0, Sx[:, :1], **engine_kw)
+    if engine is None:
+        eng = FractalEngine(t, y, X0, Sx[:, :1], **engine_kw)
+    else:
+        if not np.array_equal(engine.t, t) or not np.array_equal(engine.y, np.asarray(y, float)) \
+                or not np.array_equal(engine.X0, np.asarray(X0, float)):
+            raise ValueError("engine was built for different data or a different X0")
+        eng = engine.with_signal(Sx[:, :1])
     A = eng.U0.T @ Sx                                                      # (m0, C)
     AtC = np.matmul(eng.V[: eng.n_pl].transpose(0, 2, 1), A[None, :, :])   # (nb, m0, C)
 

@@ -42,6 +42,24 @@ def contrast_basis(X: np.ndarray) -> np.ndarray:
     return q[:, X.shape[1]:]
 
 
+def projected_cov(X: np.ndarray, K: np.ndarray) -> np.ndarray:
+    """U0' K U0 for U0 = contrast_basis(X), computed by applying the p Householder reflectors of the QR of X to K
+    (O(p n^2) instead of the O(n^3) of two dense products). Equal to the dense product up to rounding. K is
+    overwritten. Used where no random draws depend on the eigenvectors (the dense product is kept in the engine so
+    that its eigenvectors, and hence its simulated replicates, stay exactly as validated)."""
+    h, tau = np.linalg.qr(np.asarray(X, float), mode="raw")
+    H = h.T                                                # column i holds reflector i below the diagonal
+    p = X.shape[1]
+    for i in range(p):
+        v = H[i:, i].copy()
+        v[0] = 1.0
+        B = K[i:, i:]
+        w = B @ v
+        u = w - 0.5 * tau[i] * (v @ w) * v
+        B -= tau[i] * (np.outer(v, u) + np.outer(u, v))   # H K H with H = I - tau v v'
+    return K[p:, p:]
+
+
 @dataclass
 class FitResult:
     beta: float                      # recommended point estimate = posterior median (most robust in benchmarks)
@@ -86,16 +104,6 @@ class FractalEngine:
         self.z = self.U0.T @ self.y
         self.A = None if self.k == 0 else self.U0.T @ self.X1
         lags = lag_matrix(self.t)
-        self.lam, self.V, self.sc = [], [], []
-        for b in self.betas:
-            K = cov_matrix(b, lags, M)
-            C = self.U0.T @ K @ self.U0
-            C = 0.5 * (C + C.T)
-            sc = np.trace(C) / self.m0
-            lam, V = np.linalg.eigh(C / sc)
-            self.lam.append(np.maximum(lam, 1e-12))
-            self.V.append(V)
-            self.sc.append(sc)
         if extra_shapes is None and noise == "robust":
             extra_shapes = ROBUST_SHAPES
         elif noise not in ("powerlaw", "robust"):
@@ -104,20 +112,28 @@ class FractalEngine:
         self.n_pl = self.betas.size
         if self.extra_shapes and lags.max() >= M // 2:
             raise ValueError(f"Record span {lags.max()} d exceeds half the outer scale M={M}; increase M.")
-        for kind, par in self.extra_shapes:
-            C = self.U0.T @ acf_row_spectrum(kind, par, M)[lags] @ self.U0
+        # One eigendecomposition per noise shape. The eigenvectors are written into one preallocated array, so the
+        # peak memory is one copy of them (stacking a list doubled it), and the lag matrix is freed before they grow.
+        shapes = [(b, None) for b in self.betas] + [(None, sp) for sp in self.extra_shapes]
+        ns = len(shapes)
+        self.lam = np.empty((ns, self.m0))
+        self.V = np.empty((ns, self.m0, self.m0))
+        self.sc = []
+        for i, (b, sp) in enumerate(shapes):
+            K = cov_matrix(b, lags, M) if sp is None else acf_row_spectrum(sp[0], sp[1], M)[lags]
+            C = self.U0.T @ K @ self.U0
+            del K
             C = 0.5 * (C + C.T)
             sc = np.trace(C) / self.m0
-            lam, V = np.linalg.eigh(C / sc)
-            self.lam.append(np.maximum(lam, 1e-12))
-            self.V.append(V)
+            lam, self.V[i] = np.linalg.eigh(C / sc)
+            del C
+            self.lam[i] = np.maximum(lam, 1e-12)
             self.sc.append(sc)
+        del lags
         nx = len(self.extra_shapes)
         wx = extra_weight if nx else 0.0
         self.log_w_shape = np.log(np.concatenate([np.full(self.n_pl, (1.0 - wx) / self.n_pl),
                                                   np.full(nx, wx / max(nx, 1))]))
-        self.lam = np.array(self.lam)                       # (nb, m0)
-        self.V = np.array(self.V)                           # (nb, m0, m0)
         self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])  # (nb, m0, k)
         # integration weights for posterior averaging: uniform prior on beta; on the nugget FRACTION
         # f = eta/(1+eta) a Beta(a, b) prior (flat if None) integrated over each grid bin. The last bin ends half a
