@@ -410,3 +410,18 @@ On one core: a trend test with B = 499 takes seconds for 250 samples and under a
 `site_report` takes one to three minutes for a 30-year record. The per-β eigendecompositions depend only on the
 sample times and the design, so every bootstrap replicate reuses them. Set `OMP_NUM_THREADS=1` when running sites in
 parallel processes.
+
+**Long records.** Cost is set by the number of sample dates n. Each model stores the eigenvectors of one n × n
+matrix per β grid value (45 of them): 45 × n² × 8 bytes, which is 0.36 GB at 1,000 dates and 6.1 GB at 4,100. Run
+time grows with n³. Measured `site_report` runs (B = 499, synthetic 30-year records with flow):
+
+| Sample dates | Peak memory | Run time |
+| :---: | :---: | :---: |
+| 1,000 | 1.0 GB | 3.6 min, one core |
+| 2,259 | 2.9 GB | 26 min, one core |
+| 4,132 | 7.8 GB | 53 min, four cores |
+
+The two travel-time profiles take about half the time on long records; `memory=False` skips them. For one long
+record, let numpy use every core (leave `OMP_NUM_THREADS` unset): the eigendecompositions run about 2.6 times faster
+on four cores than on one. Records with values below a reporting limit hold two models at once and need about twice
+the memory.

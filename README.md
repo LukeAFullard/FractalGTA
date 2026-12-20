@@ -161,8 +161,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   measured; TP derived from turbidity), annual loads from monthly grabs are accurate (mean error 20% for nitrate
   and 35% for TP; the published study, on its own sites, reports 29% and 52% from monthly data), but the 90% band
   contains the sensor load in only 54–72% of years. Treat the bands as too narrow; do not rescale them.
-- **Very long records are slow.** Memory grows with the square of the number of sample dates: a record of about
-  2,300 dates takes 4 GB and 17 minutes per report; one of 4,000 dates needs more than 15 GB.
+- **Very long records are slow.** Memory grows with the square of the number of sample dates, and run time with its
+  cube. A report on 2,300 dates needs about 3 GB and 25 minutes on one core; one on 4,100 dates needs 8 GB and
+  about an hour on four cores ([user guide §14](docs/user_guide.md#14-run-time)). The trend tests have been
+  validated on records of up to about 2,300 dates.
 - **The method has been checked on about 200 records from 32 US rivers and about 800 New Zealand records** (all
   nine North Island regions, plus Wellington and Canterbury council records). In New Zealand the p-values hold
   and persistence does not differ between regions. But monthly records of 18–26 years detect only large changes:

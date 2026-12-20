@@ -184,10 +184,12 @@ Runs several pre-specified tests on one record, sharing the expensive parts.
 - `signals` is a dict mapping a name to either `x1` or `(x1, extra nuisance columns)`.
 - `ChangeTable.results[name]` is a `SignalTest`; `table(units)` formats the results.
 
-### `step_scan(t_days, y, X0, B=499, rng=None, trim=0.15, null="h0post", ci=True, level=0.9, **engine_kw) -> StepScan`
+### `step_scan(t_days, y, X0, B=499, rng=None, trim=0.15, null="h0post", ci=True, level=0.9, engine=None, **engine_kw) -> StepScan`
 
 Looks for one level step at an unknown date. Its p-value accounts for searching every date. *Experimental*: the date
-and size intervals are too narrow on real records (validation §14, §18).
+and size intervals are too narrow on real records (validation §14, §18). `engine`: a `FractalEngine` already built
+for the same `t_days`, `y` and `X0` (for example by the trend test on that design) is reused, with identical
+results and without repeating its eigendecompositions.
 
 **`StepScan`** fields:
 

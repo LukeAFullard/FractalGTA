@@ -1,0 +1,11 @@
+# OMP_NUM_THREADS=1 python run_time.py 1000 499
+N=1000 B=499 total 215.4s peak RSS 0.97 GB
+{'FractalEngine': 32.6, 'signal_test': 7.9, 'step_scan': 61.8, 'decompose_bands': 23.6, 'flow_memory': 15.4, 'ttd_profile': 74.2} errors: {}
+
+# OMP_NUM_THREADS=1 python run_time.py 2259 499   (three other single-thread jobs ran on the machine's other cores)
+N=2259 B=499 total 1571.0s peak RSS 2.86 GB
+{'FractalEngine': 315.9, 'signal_test': 26.6, 'step_scan': 220.8, 'decompose_bands': 136.9, 'flow_memory': 121.6, 'ttd_profile': 749.2} errors: {}
+
+# OMP_NUM_THREADS=4 python run_time.py 4132 499   (alone on a 4-core, 15 GB machine)
+N=4132 B=499 total 3178.8s peak RSS 7.82 GB
+{'FractalEngine': 686.4, 'signal_test': 34.1, 'step_scan': 312.4, 'decompose_bands': 229.7, 'flow_memory': 218.6, 'ttd_profile': 1697.5} errors: {}

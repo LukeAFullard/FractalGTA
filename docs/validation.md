@@ -791,7 +791,8 @@ rough range; the size interval covers in 74%; the flow-normalised change oversta
 **Not computed**: the three longest records (suspended sediment at the Rio Grande, San Joaquin and Mohawk; 3,233–4,132
 sample dates). Memory grows with the square of the number of sample dates: the longest ran out of memory on a
 15 GB machine, and the other two would have taken over an hour per report. They were left out by length before any
-result for them was seen.
+result for them was seen. The memory needed has since been roughly halved (a 4,132-date report now peaks at 7.8 GB;
+user guide §14), but these records have not been rerun.
 
 ## 19. Real loads: against high-frequency sensor records
 
@@ -905,8 +906,8 @@ Auckland p-values between 0.01 and 0.05 as weaker evidence.
 
 ## 21. What has not been tested
 
-- **Records longer than about 2,300 sample dates.** The longest record tested has 2,259 (17 minutes and 3.9 GB
-  per report); see §18.
+- **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records
+  now run (user guide §14), but none has been tested.
 - **Trend tests outside the US and New Zealand.** The trend evidence covers 32 US rivers (§13–§18) and about 110 New
   Zealand gauges (§20), all with daily flow. In New Zealand it covers all nine North Island regions, but only
   Canterbury in the South Island. Records from other climates or very different monitoring programmes
