@@ -53,18 +53,27 @@ def compare():
     print(f"{'':34s} {'New Zealand':>24s} {'US':>24s}")
     for col, lab in [("N", "sample dates"), ("years", "years"), ("per_year", "samples per year"),
                      ("cens_frac", "share censored"), ("beta", "persistence beta"),
-                     ("nugget_frac", "nugget share"), ("raw_mdt80", "MDT80 as measured, %/decade"),
-                     ("sponge_mdt80", "MDT80 flow+storage, %/decade"), ("mdt_ratio", "MDT ratio flow+storage / raw")]:
+                     ("nugget_frac", "nugget share")]:
         print(f"{lab:34s} {q(nz[col]):>24s} {q(us[col]):>24s}")
+    # detectable trends: %/decade for the logged constituents; DO (not logged) is in mg/L per decade
+    a, b = nz[nz.what != "DO"], us[us.what != "DO"]
+    for col, lab in [("raw_mdt80", "MDT80 as measured, %/decade"), ("sponge_mdt80", "MDT80 flow+storage, %/decade"),
+                     ("mdt_ratio", "MDT ratio flow+storage / raw")]:
+        print(f"{lab + ' (no DO)':34s} {q(a[col]):>24s} {q(b[col]):>24s}")
+    a, b = nz[nz.what == "DO"], us[us.what == "DO"]
+    for col, lab in [("raw_mdt80", "DO MDT80 as measured, mg/L/dec"), ("sponge_mdt80", "DO MDT80 flow+storage, mg/L/dec")]:
+        print(f"{lab:34s} {q(a[col]):>24s} {q(b[col]):>24s}")
     print("\nShare of records with confidence in direction C > 0.90 (as measured / flow-adjusted / flow+storage):")
     for nm, d in (("New Zealand", nz), ("US", us)):
         print(f"  {nm:12s} " + " / ".join(f"{(pd.to_numeric(d[f'{k}_pdir'], errors='coerce') > 0.90).mean():.0%}"
                                           for k in ("raw", "flow", "sponge")))
-    print("\nBy constituent, median persistence beta and median nugget share, NZ vs US:")
+    print("\nBy constituent, medians NZ vs US (MDT80 flow+storage in %/decade, DO in mg/L per decade):")
     for s in sp:
         a, b = nz[nz.what == s], us[us.what == s]
         print(f"  {s:5s} n {len(a):3d} vs {len(b):3d}; beta {a.beta.median():.2f} vs {b.beta.median():.2f}; "
-              f"nugget {a.nugget_frac.median():.2f} vs {b.nugget_frac.median():.2f}")
+              f"nugget {a.nugget_frac.median():.2f} vs {b.nugget_frac.median():.2f}; "
+              f"years {a.years.median():.0f} vs {b.years.median():.0f}; samples/yr {a.per_year.median():.0f} vs "
+              f"{b.per_year.median():.0f}; MDT80 {a.sponge_mdt80.median():.3g} vs {b.sponge_mdt80.median():.3g}")
 
 
 if __name__ == "__main__":

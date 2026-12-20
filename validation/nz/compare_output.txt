@@ -1,0 +1,25 @@
+# New Zealand records: 109 from 24 gauges; US development records with the same constituents: 58 from 10 sites. Quartiles 25 / 50 / 75%.
+                                                New Zealand                       US
+sample dates                                166 / 230 / 310          447 / 712 / 734
+years                                    19.2 / 25.9 / 29.1       30.4 / 30.4 / 30.9
+samples per year                         9.67 / 11.8 / 11.9         19.6 / 23.3 / 24
+share censored                          0 / 0.00578 / 0.158     0 / 0.00301 / 0.0286
+persistence beta                        0.663 / 0.973 / 1.2    0.744 / 0.864 / 0.989
+nugget share                             0 / 0.0909 / 0.443            0 / 0 / 0.201
+MDT80 as measured, %/decade (no DO)           55 / 103 / 312           34 / 52 / 90.7
+MDT80 flow+storage, %/decade (no DO)         59.4 / 110 / 303       24.3 / 34.2 / 55.3
+MDT ratio flow+storage / raw (no DO)      0.673 / 1.03 / 1.41    0.465 / 0.704 / 0.993
+DO MDT80 as measured, mg/L/dec          0.463 / 0.71 / 1.34    0.323 / 0.437 / 0.649
+DO MDT80 flow+storage, mg/L/dec        0.443 / 0.699 / 2.12     0.28 / 0.417 / 0.541
+
+Share of records with confidence in direction C > 0.90 (as measured / flow-adjusted / flow+storage):
+  New Zealand  28% / 35% / 30%
+  US           31% / 26% / 40%
+
+By constituent, medians NZ vs US (MDT80 flow+storage in %/decade, DO in mg/L per decade):
+  NO3   n  20 vs  10; beta 1.04 vs 0.96; nugget 0.00 vs 0.01; years 20 vs 30; samples/yr 12 vs 24; MDT80 94.1 vs 31.6
+  NH4   n  10 vs  10; beta 1.08 vs 0.76; nugget 0.20 vs 0.00; years 28 vs 30; samples/yr 12 vs 24; MDT80 142 vs 32.5
+  TP    n  20 vs  10; beta 1.04 vs 0.89; nugget 0.50 vs 0.18; years 23 vs 30; samples/yr 12 vs 15; MDT80 151 vs 21.8
+  SRP   n  19 vs  10; beta 1.17 vs 0.98; nugget 0.14 vs 0.03; years 27 vs 30; samples/yr 12 vs 24; MDT80 103 vs 58.7
+  TURB  n  21 vs   8; beta 0.91 vs 0.81; nugget 0.00 vs 0.01; years 24 vs 21; samples/yr 12 vs 19; MDT80 91.4 vs 48.8
+  DO    n  19 vs  10; beta 0.81 vs 0.72; nugget 0.00 vs 0.00; years 27 vs 30; samples/yr 12 vs 23; MDT80 0.699 vs 0.417

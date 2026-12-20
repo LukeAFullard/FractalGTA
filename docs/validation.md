@@ -11,7 +11,9 @@ The evidence comes in three kinds:
   were held out until the method was frozen (§18);
 - **real rivers against the reference method**: the same records analysed with WRTDS and WRTDS-K (EGRET), the
   USGS tools for trends and loads;
-- **real loads against measured truth**: monthly and weekly grabs drawn from New Zealand sensor records (§19).
+- **real loads against measured truth**: monthly and weekly grabs drawn from New Zealand sensor records (§19);
+- **real rivers in another country**: 118 New Zealand council records, described and placebo-tested under a
+  protocol fixed before their data were downloaded (§20).
 
 Contents:
 1. [Simulated rivers](#1-simulated-rivers)
@@ -33,7 +35,8 @@ Contents:
 17. [Real rivers: sensitivity to the analysis settings](#17-real-rivers-sensitivity-to-the-analysis-settings)
 18. [Real rivers: out-of-sample test](#18-real-rivers-out-of-sample-test)
 19. [Real loads: against high-frequency sensor records](#19-real-loads-against-high-frequency-sensor-records)
-20. [What has not been tested](#20-what-has-not-been-tested)
+20. [Real rivers: New Zealand](#20-real-rivers-new-zealand)
+21. [What has not been tested](#21-what-has-not-been-tested)
 
 Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
 records, about 1.5 points.
@@ -790,13 +793,48 @@ was fixed before the first run.
   because of this result: a correction fitted to these records could not be tested on them. This is the first test of the load bands against measured truth, on short
   (3–11 year), flashy records; how far it carries to large rivers with longer records is not known.
 
-## 20. What has not been tested
+## 20. Real rivers: New Zealand
+
+All trend evidence above is from US rivers. The method was frozen, and a protocol fixed before any value was
+downloaded ([validation/nz/PROTOCOL.md](../validation/nz/PROTOCOL.md)). Then 118 records from regional council
+monitoring were selected, paired with CAMELS-NZ daily discharge (Wellington and Canterbury; 24 gauges; NO3, NH4, TP,
+DRP, turbidity and DO). Full results: [validation/nz/RESULTS.md](../validation/nz/RESULTS.md).
+
+**How the records differ** (medians, New Zealand against the 58 US development records of the same constituents):
+
+| | New Zealand | US |
+| :--- | :---: | :---: |
+| sample dates | 230 | 712 |
+| samples per year | 12 | 23 |
+| persistence β | 0.97 | 0.86 |
+| nugget share | 0.09 | 0 |
+| detectable trend, flow- and storage-adjusted (% per decade) | 110 | 34 |
+| records with C > 0.90 (flow- and storage-adjusted) | 30% | 40% |
+
+- New Zealand records hold about a third as many sample dates, and so detect only changes about three times
+  larger.
+- Persistence is similar or slightly higher, so standard tests over-report trends at least as much as in the US.
+- Flow adjustment does not sharpen New Zealand records: the detectable trend is about the same with and without
+  it (median ratio 1.03; US 0.70).
+
+**Placebo test** (97 records with at most 40% non-detects, 12 placebos each):
+
+| Model | False positives | 95% interval | Criterion: at most 7.5%, interval includes 5% |
+| :--- | :---: | :---: | :---: |
+| as measured | 3.5% | 2.5–4.6% | fails (below 5%) |
+| flow-adjusted | 4.6% | 3.4–5.8% | passes |
+| flow- and storage-adjusted | 4.5% | 3.4–5.6% | passes |
+
+As on the US records held out until the method was frozen (§18), no model gives more false positives than it claims.
+The model on the values as measured is slightly conservative, which costs a little power and gives no wrong claims.
+
+## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259 (17 minutes and 3.9 GB
   per report); see §18.
-- **Trend tests outside the US.** The trend evidence covers 32 US rivers (§13–§18), all with daily flow; only the
-  load bands have been tested elsewhere (New Zealand, §19). Records from other climates or very different
-  monitoring programmes should be checked with the placebo test before relying on the p-values.
+- **Trend tests outside the US and New Zealand.** The trend evidence covers 32 US rivers (§13–§18) and 24 New
+  Zealand gauges (§20), all with daily flow. Records from other climates or very different monitoring programmes
+  should be checked with the placebo test before relying on the p-values.
 - **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
   clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have
   not been used as test cases.

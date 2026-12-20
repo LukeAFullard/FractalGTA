@@ -154,7 +154,8 @@ def score(outdir: Path):
         P.to_csv(ud.ROWS / "trend_designs_placebo_rows.csv", index=False)
         out.append(f"\n# Placebo test (the placebos of placebo_calibration.py), target 5%; "
                    f"{P.groupby(['site', 'species']).ngroups} series x 12 placebos per design")
-        out.append("reference, plain sponge design (placebo_calibration.py): 5.3% (3.8-6.9)")
+        if not ud.NZ:     # the reference is from the US development records
+            out.append("reference, plain sponge design (placebo_calibration.py): 5.3% (3.8-6.9)")
         for nm, D in P.groupby("design", sort=False):
             D = D.assign(r=D.p_boot < 0.05)
             lo, hi = pc.cluster_ci(D, "r")

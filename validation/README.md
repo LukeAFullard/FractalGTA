@@ -9,7 +9,7 @@ baselines.py      standard trend tests used for comparison (OLS, Seasonal Kendal
 simulation/       simulated rivers with known truth: calibration, power, coverage
 usgs/             78 real USGS records: placebo calibration, trend designs, standard site reports
 holdout/          the out-of-sample test on 25 further USGS sites: protocol, inventory, results
-nz/               loads against true loads from New Zealand high-frequency sensor records
+nz/               New Zealand: loads against high-frequency sensor records; council records described and placebo-tested
 wrtds/            the same records against WRTDS and WRTDS-K (EGRET, the USGS reference method)
 figures/          example figures used in the documentation
 ```
@@ -150,6 +150,34 @@ python validation/nz/high_frequency_loads.py run WORK_DIR 4
 
 ```bash
 python validation/nz/high_frequency_loads.py score WORK_DIR > validation/nz/high_frequency_loads_output.txt
+```
+
+## New Zealand council records (`nz/`)
+
+Protocol: `nz/PROTOCOL.md`; results: `nz/RESULTS.md` (docs/validation.md §20). Download the CAMELS-NZ daily
+streamflow and catchment-attribute archives (figshare article 28827644, CC BY 4.0) and unpack
+`1.CAMELS_NZ_Catchment_information.csv` and the `daily_flow_station_id_<id>.csv` files into `CACHE/camels_nz/`.
+The water-quality samples are read from the councils' Hilltop servers and cached in `CACHE`. Then (about 20
+minutes on 4 cores):
+
+```bash
+python validation/nz/inventory.py CACHE > validation/nz/inventory_output.txt
+```
+
+```bash
+python validation/nz/nz_reports.py run CACHE 4 499
+```
+
+```bash
+python validation/nz/nz_reports.py compare > validation/nz/compare_output.txt
+```
+
+```bash
+cd validation/usgs && FGTA_SITES=nz NWORK=4 python trend_designs.py placebo WORK CACHE 199
+```
+
+```bash
+cd validation/usgs && FGTA_SITES=nz python trend_designs.py score WORK > ../nz/placebo_output.txt
 ```
 
 ## Comparison with WRTDS (`wrtds/`)
