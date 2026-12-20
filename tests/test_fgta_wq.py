@@ -502,18 +502,26 @@ def test_censored_interval_agrees_with_p():
     assert np.isclose(hi - lo, 2 * c * r.se)
 
 
-def test_twoslope_noise_and_disk_vectors(tmp_path):
-    from fgta_wq.covariance import TWO_SLOPE_SHAPES
+def test_twoslope_noise_keeps_the_weighty_shapes():
+    from fgta_wq.covariance import TWO_SLOPE_KEEP, TWO_SLOPE_SHAPES
     rng = np.random.default_rng(4)
     t = np.sort(rng.choice(np.arange(900), 260, replace=False)).astype(float)   # dense: most days of 2.5 years
     y = np.cumsum(rng.standard_normal(t.size)) * 0.1 + rng.standard_normal(t.size) * 0.3
     X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
     tr = trend_column(t)
-    assert len(TWO_SLOPE_SHAPES) == 126 and all(s[1][0] != s[1][1] for s in TWO_SLOPE_SHAPES)
-    r = signal_test(t, y, X0, tr, B=19, rng=2, noise="twoslope")
-    r_disk = signal_test(t, y, X0, tr, B=19, rng=2, noise="twoslope", vectors_dir=str(tmp_path))
-    assert r.p_boot == r_disk.p_boot and r.estimate == r_disk.estimate and r.ci95 == r_disk.ci95
+    assert len(TWO_SLOPE_SHAPES) == 238 and all(s[1][0] != s[1][1] for s in TWO_SLOPE_SHAPES)
+    eng = FractalEngine(t, y, X0, tr[:, None], noise="twoslope")
+    nk = len(eng.extra_shapes)
+    assert eng.extra_family_size == 238 and 1 <= nk <= TWO_SLOPE_KEEP[1]
+    assert eng.extra_kept_mass >= 1 - TWO_SLOPE_KEEP[0] or nk == TWO_SLOPE_KEEP[1]
+    assert eng.V.shape[0] == eng.n_pl + nk
+    # the kept shapes give the full family's posterior-averaged estimate and SE, up to the weight left out
+    full = FractalEngine(t, y, X0, tr[:, None], extra_shapes=TWO_SLOPE_SHAPES)
+    a = eng.refit_tstats(eng.z[:, None])[0]
+    b = full.refit_tstats(full.z[:, None])[0]
+    assert np.allclose(a[:2], b[:2], rtol=0.01, atol=1e-3 * abs(b[1]))
+    r = signal_test(t, y, X0, tr, B=19, rng=2, engine=eng)
     # the default null for the two-slope family is the posterior null
-    r_post = signal_test(t, y, X0, tr, B=19, rng=2, noise="twoslope", null="h1post")
+    r_post = signal_test(t, y, X0, tr, B=19, rng=2, engine=eng, null="h1post")
     assert r.p_boot == r_post.p_boot and np.array_equal(r.t_null, r_post.t_null)
     assert 0 < r.p_boot <= 1 and r.fit_h1.noise_shape

@@ -27,7 +27,6 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import stats
 
-from .covariance import TWO_SLOPE_SHAPES
 from .engine import FractalEngine, FitResult
 
 
@@ -176,9 +175,8 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     long-period slope is uncertain and must be redrawn in every replicate).
     """
     if null is None:
-        twoslope = (engine_kw.get("noise") == "twoslope" if engine is None
-                    else engine.extra_shapes == list(TWO_SLOPE_SHAPES))
-        null = "h1post" if twoslope else "h1"
+        noise = engine_kw.get("noise") if engine is None else engine.noise
+        null = "h1post" if noise == "twoslope" else "h1"
     if null not in ("h1", "h1post"):
         raise ValueError("null must be 'h1' or 'h1post'")
     rng = np.random.default_rng(rng)

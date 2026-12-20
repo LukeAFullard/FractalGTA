@@ -1,6 +1,8 @@
 """Calibration and power of the two-slope noise option (noise="twoslope") on simulated dense records.
 
-Written, with its criterion, before the first run.
+Written, with its criterion, before the first run. Revised before that run, when the option was rebuilt: the
+two-slope family is now 238 shapes, evaluated one at a time, of which the engine keeps those holding all but 0.1% of
+the posterior weight (at most 40); the criterion is unchanged.
 Records: 3 years of daily values with about 10% of days missing in 6 gaps (sensor outages); an annual cycle; noise of
 unit variance; design intercept + 2 harmonics; tested column: linear trend.
 Noises (spectrum shape; white share):
@@ -13,7 +15,8 @@ Tests: default (single power law, null "h1") and noise="twoslope" (null "h1post"
 Criterion for noise="twoslope", every noise: false-positive rate at 5% at most 7.5%, and its exact binomial 95%
 interval includes 5%.
 Reported without a criterion: the default test's rates; power and median interval width (two-slope / default) for
-a trend of 0.5 noise SD over the record in ts_typical and ts_offgrid.
+a trend of 0.5 noise SD over the record in ts_typical and ts_offgrid; the median share of the two-slope posterior
+weight held by the kept shapes.
 Usage: python twoslope_calibration.py [null_trials] [power_trials] [B]
 """
 import os
@@ -67,10 +70,11 @@ def trial(args):
     X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
     tr = trend_column(t)
     out = []
-    for kw in ({}, {"noise": "twoslope"}):
-        r = fw.signal_test(t, y, X0, tr, B=B, rng=seed, **kw)
+    for noise_kw in ("powerlaw", "twoslope"):
+        eng = fw.FractalEngine(t, y, X0, tr[:, None], noise=noise_kw)
+        r = fw.signal_test(t, y, X0, tr, B=B, rng=seed, engine=eng)
         out += [r.p_boot < 0.05, r.ci95[1] - r.ci95[0]]
-    return out
+    return out + [eng.extra_kept_mass]
 
 
 if __name__ == "__main__":
@@ -79,7 +83,7 @@ if __name__ == "__main__":
     B = int(sys.argv[3]) if len(sys.argv) > 3 else 199
     print(f"# {YEARS}-year daily records, B = {B}; {NULL} records per null row, {POW} per power row")
     print(f"{'noise':11s} {'trend':>5s} {'default':>8s} {'two-slope':>10s} {'95% interval':>14s} {'criterion':>9s} "
-          f"{'width ratio':>11s}")
+          f"{'width ratio':>11s} {'kept weight':>11s}")
     rows = [(n, 0.0, NULL) for n in NOISES] + [(n, 0.5, POW) for n in ("ts_typical", "ts_offgrid")]
     with ProcessPoolExecutor(int(os.environ.get("NWORK", 4))) as ex:
         for noise, tsd, ntr in rows:
@@ -89,4 +93,4 @@ if __name__ == "__main__":
             lo, hi = stats.binomtest(k, ntr).proportion_ci(0.95, method="exact")
             crit = "" if tsd else ("pass" if R[:, 2].mean() <= 0.075 and lo <= 0.05 <= hi else "FAIL")
             print(f"{noise:11s} {tsd:5.1f} {R[:, 0].mean():8.1%} {R[:, 2].mean():10.1%} {lo:6.1%}-{hi:6.1%} "
-                  f"{crit:>9s} {np.median(R[:, 3] / R[:, 1]):11.2f}", flush=True)
+                  f"{crit:>9s} {np.median(R[:, 3] / R[:, 1]):11.2f} {np.median(R[:, 4]):11.3f}", flush=True)
