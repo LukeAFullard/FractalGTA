@@ -182,7 +182,7 @@ class SiteReport:
                 c = F[f"{k}_change_pct"]
                 L.append(f"- {lab}: {c[i50]:+.0f}% [{c[i5]:+.0f}, {c[i95]:+.0f}]; P(decrease) = {F[f'p_{k}_decrease']:.2f}")
         if self.steps:
-            L.append("\nAbrupt change at an unknown date (step scan):")
+            L.append("\nAbrupt change at an unknown date (step scan, experimental):")
             for k, s in self.steps.items():
                 lab = "a step" if k == "step" else "a step beyond a linear trend"
                 if s.p_boot <= self.alpha:

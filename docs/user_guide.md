@@ -256,6 +256,8 @@ Rules:
 
 ## 8. A step at an unknown date
 
+**Experimental.** The scan's p-value is calibrated in simulation and on real records, but its date and size intervals are too narrow on real records (the date interval covered the true date in 64–84% of tests against a stated 90%) and the sizes of detected steps are overstated. Use it to find dates worth checking, not to report a step.
+
 ```python
 X0 = np.column_stack([one, H, f["flow"], f["sponge"]])      # "any abrupt change"
 r = fw.step_scan(t, y, X0, B=499)                            # add tr to X0: "a step beyond a linear trend"

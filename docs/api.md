@@ -32,7 +32,7 @@ Runs the standard analysis on one record. Each part is optional and switched off
 - persistence β;
 - three trend tests (as measured, flow-adjusted, flow- and storage-adjusted), each with its detectable trend and
   verdict;
-- the unknown-date step scan;
+- the unknown-date step scan (experimental);
 - flow-normalised concentration and flux change;
 - flow memory and washout limits;
 - the flow-independent share.
@@ -186,7 +186,8 @@ Runs several pre-specified tests on one record, sharing the expensive parts.
 
 ### `step_scan(t_days, y, X0, B=499, rng=None, trim=0.15, null="h0post", ci=True, level=0.9, **engine_kw) -> StepScan`
 
-Looks for one level step at an unknown date. Its p-value accounts for searching every date.
+Looks for one level step at an unknown date. Its p-value accounts for searching every date. *Experimental*: the date
+and size intervals are too narrow on real records (validation §14, §18).
 
 **`StepScan`** fields:
 

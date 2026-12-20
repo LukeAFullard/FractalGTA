@@ -1,5 +1,8 @@
 """Unknown-date step scan: did the level change abruptly somewhere in the record, and when?
 
+EXPERIMENTAL: the p-value is calibrated, but the date and size intervals are too narrow on real records (date
+interval coverage 64-84% at a stated 90%; docs/validation.md sections 14 and 18) and detected steps are oversized.
+
 For every candidate date tau (by default every sample date that leaves at least `trim` of the samples on each side),
 the step column step(tau) is fitted on top of the nuisance design X0 by REML-GLS, posterior-averaged over the
 (beta, eta) grid exactly as in `signal_test` (stat="bma"). The scan statistic is the largest squared t over the

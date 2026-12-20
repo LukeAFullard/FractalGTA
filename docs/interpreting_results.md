@@ -40,7 +40,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -68% [-85, -33]; P(decrease) = 0.99
 - flux: -64% [-83, -27]; P(decrease) = 0.98
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.17).
 - a step beyond a linear trend: none beyond chance (p = 0.60).
 
@@ -217,6 +217,8 @@ The band does not include uncertainty about the shape of the concentration–flo
 samples see. Flux changes driven by rare high flows are the least certain.
 
 ## 5. Abrupt change at an unknown date
+
+**Experimental.** The scan's p-value is calibrated in simulation and on real records, but its date and size intervals are too narrow on real records (the date interval covered the true date in 64–84% of tests against a stated 90%) and the sizes of detected steps are overstated. Use it to find dates worth checking, not to report a step.
 
 The step scan asks two questions:
 - **a step**: did the level change abruptly somewhere? (A gradual change can also show up here.)

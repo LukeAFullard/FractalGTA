@@ -30,7 +30,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | How long, and how often, must we sample to detect a change of a given size? | The detectable trend of a planned schedule, from the noise of an existing record or assumed values |
 | Is the load changing, at average flows? | Flow-normalised concentration and flux by water year, with uncertainty bands (as WRTDS does, plus bands) |
 | Did something change at a known date (an upgrade, a new rule)? | Tests of steps, ramps, driver series and changes in the concentration–flow relation at that date |
-| Did the level change abruptly at some unknown date? | Date and size of the most likely step, with a p-value that pays for searching every date |
+| Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
 | How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits |
 | What are the annual loads? | Daily and water-year loads with uncertainty bands |
@@ -101,8 +101,9 @@ runs on a synthetic river, with no downloads.
   "Inconclusive" means the record cannot tell; the report says what it *could* have detected.
 - **β measures persistence.** Above about 0.5, standard tests would over-report trends; around 1 they would do
   so several times too often.
-- **Steps are leads, not findings.** Check every step date against laboratory and method changes before
-  reading it as a change in the river.
+- **The unknown-date step scan is experimental.** Its steps are leads, not findings: check every step date
+  against laboratory and method changes before reading it as a change in the river. Known-date step tests are
+  not affected.
 - **Washout times are one-sided.** A single record can usually say only "at least"; pooling similar
   catchments gives ranges.
 
@@ -143,7 +144,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **One kind of noise cannot be told from a trend.** If a record is nearly white at short scales but steepens
   sharply beyond a few years, every test, this one included, gives too many false positives. Check headline claims
   with the robust noise option (`noise="robust", null="h1post"`).
-- **Steps are dated well but sized roughly.** The step scan dates a clear step to within a year in most
+- **Steps are dated well but sized roughly (step scan: experimental).** The step scan dates a clear step to within a year in most
   records, but its date and size intervals are too narrow. The trend and the flow-normalised change draw a step as a
   straight line; the flow-normalised change then overstates its size by about a sixth.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory

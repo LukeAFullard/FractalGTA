@@ -11,7 +11,7 @@ decompose_bands(t, y, blocks, daily, q=Q)  posterior bands for the daily compone
 flow_features(...)                same-day flow and antecedent-storage ('sponge') covariates
 change_tests(t, y, X0, signals)   several pre-specified change tests (steps, ramps, drivers, C-Q changes)
 regional_test(sites, B)           pooled regional trend / signal and beta across correlated sites
-step_scan(t, y, X0, B)            one level step at an unknown date: calibrated sup-t test, date and size intervals
+step_scan(t, y, X0, B)            one level step at an unknown date (experimental): calibrated sup-t test, rough date/size intervals
 impute_censored(t, y, cens, dl, X)          kriging imputation of values below a reporting limit
 censored_signal_test(t, y, cens, dl, X0, x1) trend test whose bootstrap replicates are censored at the same limits
 flow_memory(t, y, q_day, q)       half-life of the flow-storage (wet/dry spell) effect on concentration

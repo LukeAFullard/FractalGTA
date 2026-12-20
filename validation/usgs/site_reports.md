@@ -14,7 +14,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +16% [-15, +47]; P(decrease) = 0.20
 - flux: +11% [-18, +41]; P(decrease) = 0.23
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.81).
 - a step beyond a linear trend: none beyond chance (p = 0.54).
 
@@ -40,7 +40,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -20% [-46, +17]; P(decrease) = 0.83
 - flux: -27% [-52, +11]; P(decrease) = 0.90
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.66).
 - a step beyond a linear trend: none beyond chance (p = 0.76).
 
@@ -66,7 +66,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +113% [+27, +254]; P(decrease) = 0.01
 - flux: +100% [+20, +232]; P(decrease) = 0.01
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.61).
 - a step beyond a linear trend: none beyond chance (p = 0.91).
 
@@ -92,7 +92,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +60% [-81, +844]; P(decrease) = 0.33
 - flux: +42% [-84, +653]; P(decrease) = 0.38
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.98).
 - a step beyond a linear trend: none beyond chance (p = 0.97).
 
@@ -118,7 +118,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +16% [-36, +141]; P(decrease) = 0.32
 - flux: -24% [-59, +61]; P(decrease) = 0.73
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.12).
 - a step beyond a linear trend: none beyond chance (p = 0.45).
 
@@ -138,7 +138,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: inconclusive: changes from -0.16 to +0.37 mg/L per decade are consistent with the data; detectable with 80% power: -0.41 / +0.41 mg/L per decade [p = 0.404; likely increasing (C = 0.80)]
 - flow- and storage-adjusted: inconclusive: changes from -0.12 to +0.41 mg/L per decade are consistent with the data; detectable with 80% power: -0.44 / +0.44 mg/L per decade [p = 0.252; likely increasing (C = 0.87)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.22).
 - a step beyond a linear trend: none beyond chance (p = 0.33).
 
@@ -159,7 +159,7 @@ Flow-normalised change, water years 2003-2025 (90% bands):
 - concentration: +16% [+9, +26]; P(decrease) = 0.00
 - flux: +24% [+14, +38]; P(decrease) = 0.00
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: +12% between 2022-07-17 and 2022-07-20 (p = 0.035). Check method and reporting-limit changes near that date before reading it as a real change.
 - a step beyond a linear trend: none beyond chance (p = 0.61).
 
@@ -183,7 +183,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -31% [-58, +9]; P(decrease) = 0.91
 - flux: -26% [-55, +16]; P(decrease) = 0.88
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.07).
 - a step beyond a linear trend: +96% between 2002-10-03 and 2002-11-08 (p = 0.005). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -209,7 +209,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -46% [-75, +6]; P(decrease) = 0.93
 - flux: -34% [-69, +39]; P(decrease) = 0.85
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.65).
 - a step beyond a linear trend: none beyond chance (p = 0.86).
 
@@ -235,7 +235,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +34% [+5, +86]; P(decrease) = 0.03
 - flux: +55% [+19, +116]; P(decrease) = 0.01
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.82).
 - a step beyond a linear trend: none beyond chance (p = 0.26).
 
@@ -261,7 +261,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -18% [-55, +48]; P(decrease) = 0.70
 - flux: +8% [-42, +95]; P(decrease) = 0.42
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.93).
 - a step beyond a linear trend: none beyond chance (p = 0.87).
 
@@ -287,7 +287,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +11% [-18, +39]; P(decrease) = 0.29
 - flux: +16% [-17, +52]; P(decrease) = 0.23
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.33).
 - a step beyond a linear trend: none beyond chance (p = 0.28).
 
@@ -311,7 +311,7 @@ Flow-normalised change, water years 2007-2025 (90% bands):
 - concentration: -28% [-46, -0]; P(decrease) = 0.95
 - flux: -28% [-51, +7]; P(decrease) = 0.91
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.23).
 - a step beyond a linear trend: none beyond chance (p = 0.82).
 
@@ -331,7 +331,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: inconclusive: changes from -0.59 to +0.98 mg/L per decade are consistent with the data; detectable with 80% power: -1.2 / +1.2 mg/L per decade [p = 0.566; likely increasing (C = 0.70)]
 - flow- and storage-adjusted: inconclusive: changes from -0.47 to +1.0 mg/L per decade are consistent with the data; detectable with 80% power: -1.1 / +1.1 mg/L per decade [p = 0.450; likely increasing (C = 0.80)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.21).
 - a step beyond a linear trend: -2.66 mg/L between 2006-11-21 and 2006-12-06 (p = 0.035). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -352,7 +352,7 @@ Flow-normalised change, water years 1996-2025 (90% bands):
 - concentration: -5% [-40, +35]; P(decrease) = 0.64
 - flux: +5% [-35, +44]; P(decrease) = 0.40
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.61).
 - a step beyond a linear trend: none beyond chance (p = 0.22).
 
@@ -376,7 +376,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -58% [-72, -38]; P(decrease) = 1.00
 - flux: -53% [-69, -31]; P(decrease) = 1.00
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.74).
 - a step beyond a linear trend: none beyond chance (p = 0.95).
 
@@ -402,7 +402,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -28% [-51, +5]; P(decrease) = 0.91
 - flux: -40% [-59, -15]; P(decrease) = 0.97
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.10).
 - a step beyond a linear trend: none beyond chance (p = 0.52).
 
@@ -428,7 +428,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -29% [-49, -8]; P(decrease) = 0.96
 - flux: +6% [-25, +43]; P(decrease) = 0.37
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.86).
 - a step beyond a linear trend: none beyond chance (p = 0.85).
 
@@ -454,7 +454,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -68% [-85, -33]; P(decrease) = 0.99
 - flux: -64% [-83, -27]; P(decrease) = 0.98
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.17).
 - a step beyond a linear trend: none beyond chance (p = 0.60).
 
@@ -480,7 +480,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: +20% [-2, +41]; P(decrease) = 0.07
 - flux: +19% [-5, +50]; P(decrease) = 0.12
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.81).
 - a step beyond a linear trend: none beyond chance (p = 0.78).
 
@@ -503,7 +503,7 @@ Flow-normalised change, water years 2005-2025 (90% bands):
 - concentration: -9% [-63, +170]; P(decrease) = 0.61
 - flux: -4% [-62, +220]; P(decrease) = 0.56
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.29).
 - a step beyond a linear trend: none beyond chance (p = 0.19).
 
@@ -523,7 +523,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: inconclusive: changes from -0.39 to +0.47 mg/L per decade are consistent with the data; detectable with 80% power: -0.72 / +0.72 mg/L per decade [p = 0.864; as likely as not increasing (C = 0.57)]
 - flow- and storage-adjusted: inconclusive: changes from -0.17 to +0.48 mg/L per decade are consistent with the data; detectable with 80% power: -0.56 / +0.56 mg/L per decade [p = 0.344; likely increasing (C = 0.83)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.28).
 - a step beyond a linear trend: none beyond chance (p = 0.18).
 
@@ -544,7 +544,7 @@ Flow-normalised change, water years 2003-2025 (90% bands):
 - concentration: -16% [-56, +108]; P(decrease) = 0.66
 - flux: -12% [-52, +137]; P(decrease) = 0.61
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: +140% between 2019-10-17 and 2019-10-21 (p = 0.005). Check method and reporting-limit changes near that date before reading it as a real change.
 - a step beyond a linear trend: +151% between 2019-10-17 and 2019-10-21 (p = 0.005). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -568,7 +568,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -29% [-69, +108]; P(decrease) = 0.72
 - flux: -24% [-67, +123]; P(decrease) = 0.68
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.07).
 - a step beyond a linear trend: +87% between 1999-09-10 and 1999-09-11 (p = 0.035). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -594,7 +594,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -58% [-73, -34]; P(decrease) = 0.99
 - flux: -58% [-74, -33]; P(decrease) = 0.99
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.18).
 - a step beyond a linear trend: none beyond chance (p = 0.51).
 
@@ -620,7 +620,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -42% [-60, -9]; P(decrease) = 0.97
 - flux: -7% [-38, +50]; P(decrease) = 0.61
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.41).
 - a step beyond a linear trend: none beyond chance (p = 0.36).
 
@@ -646,7 +646,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -82% [-92, -64]; P(decrease) = 1.00
 - flux: -67% [-85, -34]; P(decrease) = 0.99
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: -65% between 2003-04-02 and 2003-04-09 (p = 0.050). Check method and reporting-limit changes near that date before reading it as a real change.
 - a step beyond a linear trend: none beyond chance (p = 0.48).
 
@@ -672,7 +672,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: +2% [-68, +203]; P(decrease) = 0.48
 - flux: -13% [-74, +162]; P(decrease) = 0.58
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.81).
 - a step beyond a linear trend: none beyond chance (p = 0.86).
 
@@ -692,7 +692,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: inconclusive: changes from -0.4 to +0.35 mg/L per decade are consistent with the data; detectable with 80% power: -0.58 / +0.58 mg/L per decade [p = 0.918; as likely as not decreasing (C = 0.55)]
 - flow- and storage-adjusted: inconclusive: changes from -0.34 to +0.31 mg/L per decade are consistent with the data; detectable with 80% power: -0.49 / +0.49 mg/L per decade [p = 0.914; as likely as not decreasing (C = 0.50)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.32).
 - a step beyond a linear trend: none beyond chance (p = 0.07).
 
@@ -713,7 +713,7 @@ Flow-normalised change, water years 1995-2025 (90% bands):
 - concentration: -79% [-97, +47]; P(decrease) = 0.92
 - flux: -74% [-96, +79]; P(decrease) = 0.90
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.06).
 - a step beyond a linear trend: +130% between 2005-08-09 and 2005-09-13 (p = 0.010). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -737,7 +737,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -2% [-30, +26]; P(decrease) = 0.59
 - flux: +4% [-26, +48]; P(decrease) = 0.42
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.80).
 - a step beyond a linear trend: none beyond chance (p = 0.20).
 
@@ -763,7 +763,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -28% [-56, +15]; P(decrease) = 0.89
 - flux: -33% [-61, +21]; P(decrease) = 0.86
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.73).
 - a step beyond a linear trend: none beyond chance (p = 0.75).
 
@@ -789,7 +789,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -16% [-38, +18]; P(decrease) = 0.81
 - flux: +5% [-29, +58]; P(decrease) = 0.42
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.67).
 - a step beyond a linear trend: none beyond chance (p = 0.64).
 
@@ -815,7 +815,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -19% [-54, +25]; P(decrease) = 0.81
 - flux: +15% [-36, +79]; P(decrease) = 0.33
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.83).
 - a step beyond a linear trend: none beyond chance (p = 0.77).
 
@@ -841,7 +841,7 @@ Flow-normalised change, water years 2001-2024 (90% bands):
 - concentration: -33% [-67, +36]; P(decrease) = 0.83
 - flux: -41% [-72, +26]; P(decrease) = 0.88
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.94).
 - a step beyond a linear trend: none beyond chance (p = 0.85).
 
@@ -865,7 +865,7 @@ Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: -33% [-60, +12]; P(decrease) = 0.93
 - flux: -43% [-66, -0]; P(decrease) = 0.95
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.80).
 - a step beyond a linear trend: none beyond chance (p = 0.53).
 
@@ -885,7 +885,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.012 [p = 0.906; as likely as not decreasing (C = 0.58)]
 - flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.02 [p = 0.774; as likely as not decreasing (C = 0.62)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.32).
 - a step beyond a linear trend: none beyond chance (p = 0.09).
 
@@ -906,7 +906,7 @@ Flow-normalised change, water years 2003-2024 (90% bands):
 - concentration: -1% [-23, +24]; P(decrease) = 0.54
 - flux: +1% [-23, +27]; P(decrease) = 0.47
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.74).
 - a step beyond a linear trend: none beyond chance (p = 0.09).
 
@@ -930,7 +930,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -27% [-44, -7]; P(decrease) = 0.97
 - flux: -17% [-35, +5]; P(decrease) = 0.91
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.35).
 - a step beyond a linear trend: none beyond chance (p = 0.46).
 
@@ -956,7 +956,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -28% [-48, +3]; P(decrease) = 0.93
 - flux: -18% [-41, +14]; P(decrease) = 0.80
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.35).
 - a step beyond a linear trend: +74% between 1999-03-07 and 1999-03-11 (p = 0.040). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -982,7 +982,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -29% [-44, -6]; P(decrease) = 0.97
 - flux: +17% [-7, +53]; P(decrease) = 0.13
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.70).
 - a step beyond a linear trend: none beyond chance (p = 0.55).
 
@@ -1008,7 +1008,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -76% [-85, -61]; P(decrease) = 1.00
 - flux: -49% [-70, -19]; P(decrease) = 0.98
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: -46% between 2005-12-08 and 2006-01-03 (p = 0.005). Check method and reporting-limit changes near that date before reading it as a real change.
 - a step beyond a linear trend: none beyond chance (p = 0.12).
 
@@ -1034,7 +1034,7 @@ Flow-normalised change, water years 2000-2024 (90% bands):
 - concentration: +31% [-12, +92]; P(decrease) = 0.11
 - flux: +9% [-26, +65]; P(decrease) = 0.38
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.68).
 - a step beyond a linear trend: none beyond chance (p = 0.42).
 
@@ -1058,7 +1058,7 @@ Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: -18% [-47, +35]; P(decrease) = 0.76
 - flux: -14% [-46, +49]; P(decrease) = 0.70
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.49).
 - a step beyond a linear trend: none beyond chance (p = 0.13).
 
@@ -1078,7 +1078,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.009 [p = 0.888; as likely as not decreasing (C = 0.58)]
 - flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.023 [p = 0.630; likely decreasing (C = 0.68)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.89).
 - a step beyond a linear trend: none beyond chance (p = 0.69).
 
@@ -1099,7 +1099,7 @@ Flow-normalised change, water years 1996-2024 (90% bands):
 - concentration: -16% [-29, -3]; P(decrease) = 0.96
 - flux: +18% [-1, +36]; P(decrease) = 0.06
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.07).
 - a step beyond a linear trend: +56% between 2007-07-09 and 2007-08-06 (p = 0.045). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -1123,7 +1123,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: +58% [+12, +142]; P(decrease) = 0.04
 - flux: +68% [+16, +163]; P(decrease) = 0.02
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.07).
 - a step beyond a linear trend: none beyond chance (p = 0.16).
 
@@ -1149,7 +1149,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: +14% [-29, +69]; P(decrease) = 0.34
 - flux: +23% [-22, +90]; P(decrease) = 0.23
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.85).
 - a step beyond a linear trend: none beyond chance (p = 0.94).
 
@@ -1175,7 +1175,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -16% [-41, +5]; P(decrease) = 0.86
 - flux: +10% [-14, +37]; P(decrease) = 0.26
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.83).
 - a step beyond a linear trend: none beyond chance (p = 0.80).
 
@@ -1201,7 +1201,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -54% [-76, -6]; P(decrease) = 0.96
 - flux: -41% [-69, +13]; P(decrease) = 0.91
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.12).
 - a step beyond a linear trend: none beyond chance (p = 0.47).
 
@@ -1227,7 +1227,7 @@ Flow-normalised change, water years 1998-2024 (90% bands):
 - concentration: +34% [-16, +138]; P(decrease) = 0.13
 - flux: +42% [-15, +157]; P(decrease) = 0.14
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.57).
 - a step beyond a linear trend: none beyond chance (p = 0.74).
 
@@ -1251,7 +1251,7 @@ Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: +9% [-19, +42]; P(decrease) = 0.28
 - flux: +17% [-13, +57]; P(decrease) = 0.18
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.68).
 - a step beyond a linear trend: none beyond chance (p = 0.48).
 
@@ -1271,7 +1271,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.032 [p = 0.596; likely decreasing (C = 0.72)]
 - flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.013 [p = 0.856; as likely as not decreasing (C = 0.57)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.94).
 - a step beyond a linear trend: none beyond chance (p = 0.61).
 
@@ -1292,7 +1292,7 @@ Flow-normalised change, water years 1996-2024 (90% bands):
 - concentration: +24% [+2, +60]; P(decrease) = 0.04
 - flux: +42% [+15, +84]; P(decrease) = 0.00
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.37).
 - a step beyond a linear trend: none beyond chance (p = 0.12).
 
@@ -1316,7 +1316,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -41% [-74, +21]; P(decrease) = 0.89
 - flux: -14% [-60, +74]; P(decrease) = 0.66
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.28).
 - a step beyond a linear trend: none beyond chance (p = 0.78).
 
@@ -1342,7 +1342,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -28% [-61, +11]; P(decrease) = 0.89
 - flux: -20% [-56, +29]; P(decrease) = 0.76
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.54).
 - a step beyond a linear trend: none beyond chance (p = 0.89).
 
@@ -1368,7 +1368,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -37% [-54, -14]; P(decrease) = 0.99
 - flux: +26% [-12, +82]; P(decrease) = 0.13
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.10).
 - a step beyond a linear trend: none beyond chance (p = 0.41).
 
@@ -1394,7 +1394,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -91% [-97, -78]; P(decrease) = 1.00
 - flux: -80% [-92, -48]; P(decrease) = 1.00
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: -64% between 2002-11-05 and 2002-11-13 (p = 0.010). Check method and reporting-limit changes near that date before reading it as a real change.
 - a step beyond a linear trend: none beyond chance (p = 0.10).
 
@@ -1420,7 +1420,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -18% [-52, +40]; P(decrease) = 0.71
 - flux: -29% [-59, +26]; P(decrease) = 0.80
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.58).
 - a step beyond a linear trend: none beyond chance (p = 0.52).
 
@@ -1444,7 +1444,7 @@ Flow-normalised change, water years 2004-2024 (90% bands):
 - concentration: -19% [-41, +3]; P(decrease) = 0.92
 - flux: -33% [-52, -7]; P(decrease) = 0.98
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.86).
 - a step beyond a linear trend: none beyond chance (p = 0.69).
 
@@ -1464,7 +1464,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.062 [p = 0.536; likely decreasing (C = 0.74)]
 - flow- and storage-adjusted: no change larger than -0.25 / +0.25 mg/L per decade (equivalence, TOST at 0.05); estimate -0.064 [p = 0.472; likely decreasing (C = 0.80)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.48).
 - a step beyond a linear trend: +0.845 mg/L between 2002-11-05 and 2002-11-13 (p = 0.020). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -1485,7 +1485,7 @@ Flow-normalised change, water years 2003-2024 (90% bands):
 - concentration: +6% [-15, +23]; P(decrease) = 0.30
 - flux: +8% [-13, +30]; P(decrease) = 0.24
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.14).
 - a step beyond a linear trend: none beyond chance (p = 0.13).
 
@@ -1509,7 +1509,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -4% [-59, +92]; P(decrease) = 0.54
 - flux: -6% [-61, +82]; P(decrease) = 0.56
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.23).
 - a step beyond a linear trend: +289% between 2002-08-22 and 2002-09-12 (p = 0.035). Check method and reporting-limit changes near that date before reading it as a real change.
 
@@ -1535,7 +1535,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -0% [-32, +40]; P(decrease) = 0.51
 - flux: -2% [-35, +46]; P(decrease) = 0.54
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.89).
 - a step beyond a linear trend: none beyond chance (p = 0.42).
 
@@ -1561,7 +1561,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -19% [-47, +8]; P(decrease) = 0.87
 - flux: -5% [-40, +19]; P(decrease) = 0.62
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.90).
 - a step beyond a linear trend: none beyond chance (p = 0.42).
 
@@ -1587,7 +1587,7 @@ Flow-normalised change, water years 1995-2024 (90% bands):
 - concentration: -16% [-48, +38]; P(decrease) = 0.73
 - flux: -7% [-43, +50]; P(decrease) = 0.62
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.28).
 - a step beyond a linear trend: none beyond chance (p = 0.40).
 
@@ -1613,7 +1613,7 @@ Flow-normalised change, water years 2000-2024 (90% bands):
 - concentration: +35% [+14, +71]; P(decrease) = 0.01
 - flux: +20% [-7, +56]; P(decrease) = 0.12
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.14).
 - a step beyond a linear trend: none beyond chance (p = 0.97).
 
@@ -1637,7 +1637,7 @@ Flow-normalised change, water years 2005-2024 (90% bands):
 - concentration: -13% [-58, +72]; P(decrease) = 0.64
 - flux: -22% [-65, +66]; P(decrease) = 0.72
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.74).
 - a step beyond a linear trend: none beyond chance (p = 0.43).
 
@@ -1657,7 +1657,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: inconclusive: changes from -0.35 to +0.099 mg/L per decade are consistent with the data; detectable with 80% power: -0.36 / +0.36 mg/L per decade [p = 0.222; likely decreasing (C = 0.88)]
 - flow- and storage-adjusted: inconclusive: changes from -0.39 to +0.11 mg/L per decade are consistent with the data; detectable with 80% power: -0.39 / +0.39 mg/L per decade [p = 0.234; very likely decreasing (C = 0.92)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.20).
 - a step beyond a linear trend: none beyond chance (p = 0.17).
 
@@ -1678,7 +1678,7 @@ Flow-normalised change, water years 2003-2024 (90% bands):
 - concentration: +30% [-20, +183]; P(decrease) = 0.22
 - flux: +41% [-20, +172]; P(decrease) = 0.15
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.84).
 - a step beyond a linear trend: none beyond chance (p = 0.94).
 
@@ -1702,7 +1702,7 @@ Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: +12% [-58, +164]; P(decrease) = 0.42
 - flux: +113% [-42, +471]; P(decrease) = 0.16
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.41).
 - a step beyond a linear trend: none beyond chance (p = 0.16).
 
@@ -1728,7 +1728,7 @@ Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -21% [-55, +32]; P(decrease) = 0.79
 - flux: +21% [-34, +137]; P(decrease) = 0.29
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.49).
 - a step beyond a linear trend: none beyond chance (p = 0.18).
 
@@ -1754,7 +1754,7 @@ Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -5% [-32, +36]; P(decrease) = 0.64
 - flux: +10% [-23, +73]; P(decrease) = 0.30
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.92).
 - a step beyond a linear trend: none beyond chance (p = 0.80).
 
@@ -1780,7 +1780,7 @@ Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: +106% [-34, +592]; P(decrease) = 0.14
 - flux: +84% [-40, +458]; P(decrease) = 0.17
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.09).
 - a step beyond a linear trend: none beyond chance (p = 0.60).
 
@@ -1806,7 +1806,7 @@ Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -49% [-75, +11]; P(decrease) = 0.92
 - flux: -42% [-75, +43]; P(decrease) = 0.85
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.14).
 - a step beyond a linear trend: none beyond chance (p = 0.13).
 
@@ -1830,7 +1830,7 @@ Flow-normalised change, water years 1999-2025 (90% bands):
 - concentration: -62% [-79, -36]; P(decrease) = 0.99
 - flux: -61% [-81, -26]; P(decrease) = 0.98
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.06).
 - a step beyond a linear trend: none beyond chance (p = 0.14).
 
@@ -1850,7 +1850,7 @@ Trend (calibrated bootstrap test, alpha = 0.05; mg/L per decade). Margin for 'no
 - flow-adjusted: inconclusive: changes from -1.7 to +0.99 mg/L per decade are consistent with the data; detectable with 80% power: -1.4 / +1.4 mg/L per decade [p = 0.414; likely decreasing (C = 0.79)]
 - flow- and storage-adjusted: inconclusive: changes from -2.1 to +1.3 mg/L per decade are consistent with the data; detectable with 80% power: -2.0 / +2.0 mg/L per decade [p = 0.400; likely decreasing (C = 0.80)]
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.07).
 - a step beyond a linear trend: none beyond chance (p = 0.13).
 
@@ -1871,7 +1871,7 @@ Flow-normalised change, water years 2013-2025 (90% bands):
 - concentration: -5% [-13, +3]; P(decrease) = 0.82
 - flux: +0% [-12, +13]; P(decrease) = 0.47
 
-Abrupt change at an unknown date (step scan):
+Abrupt change at an unknown date (step scan, experimental):
 - a step: none beyond chance (p = 0.65).
 - a step beyond a linear trend: none beyond chance (p = 0.12).
 

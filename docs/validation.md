@@ -217,6 +217,9 @@ default flow-adjusted trend model includes the drift term.
 
 ## 7. Unknown-date step scan
 
+The step scan is labelled **experimental**: its p-value is calibrated here and on real records, but its date and
+size intervals are too narrow on real records (§14, §18).
+
 `step_scan.py` (300 records per row, B = 199; β = 1 unless stated; sizes in SD of y; 90% intervals). "Known
 date" is the known-date test with the true date supplied.
 
