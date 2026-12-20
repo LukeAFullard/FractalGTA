@@ -1,0 +1,20 @@
+# EXPLORATORY (not in LAWA_PROTOCOL.md): persistence beta by constituent. Median beta with a 90% interval from 2,000 bootstraps over gauges; median width of the records' 95% beta intervals.
+constituent  records  median   90% interval         IQR  CI width
+ECOLI             91    0.56    0.46-0.69  0.34-0.84      1.74
+TP                86    0.74    0.69-0.86  0.53-0.95      1.48
+TURB              88    0.79    0.74-0.83  0.59-1.00      1.58
+NH4               77    0.87    0.84-0.96  0.69-1.16      1.44
+TN                86    0.88    0.81-0.91  0.67-1.08      1.44
+CLAR              79    0.89    0.80-0.92  0.69-1.05      1.46
+NO3               87    0.89    0.87-0.95  0.71-1.08      1.25
+DRP               88    1.08    0.98-1.15  0.87-1.28      1.28
+
+# Paired within gauges (pairs chosen after seeing the medians above)
+  TN - ECOLI: 83 gauges, median difference +0.29, TN higher at 70%
+  DRP - ECOLI: 87 gauges, median difference +0.43, DRP higher at 85%
+  DRP - TP: 82 gauges, median difference +0.29, DRP higher at 80%
+  TN - TP: 85 gauges, median difference +0.06, TN higher at 56%
+  NO3 - TN: 85 gauges, median difference +0.04, NO3 higher at 59%
+  TURB - CLAR: 74 gauges, median difference -0.06, TURB higher at 42%
+
+# Permutation test (variance of the constituent medians; labels shuffled within gauges, 1999 permutations): p = 0.0005

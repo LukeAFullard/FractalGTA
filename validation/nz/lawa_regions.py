@@ -3,10 +3,13 @@
   describe          per-region medians of the site-report columns (lawa/results_rows.csv), with context
   test              do regions differ in beta, nugget share and detectable trend? Kruskal-Wallis H over gauge
                     scores, permutation p (9,999 permutations of region labels across gauges), Holm across the three
+  constituents      exploratory, added after the protocol's analyses: does beta differ between constituents?
+                    medians with gauge-bootstrap intervals, paired differences within gauges, and a permutation test
+                    shuffling constituent labels within gauges
   pool CACHE [B]    regional_test per region and constituent with at least 4 records, flow- and storage-adjusted
                     design (site_report's sponge_drift); rows to lawa/regional_rows.csv
 
-Usage: FGTA_SITES=lawa python lawa_regions.py describe|test|pool CACHE [B] [workers]
+Usage: FGTA_SITES=lawa python lawa_regions.py describe|test|constituents|pool CACHE [B] [workers]
 """
 from __future__ import annotations
 
@@ -125,6 +128,37 @@ def test():
                   f"(90% interval {np.quantile(bm, 0.05):+.3f} to {np.quantile(bm, 0.95):+.3f})")
 
 
+PAIRS = [("TN", "ECOLI"), ("DRP", "ECOLI"), ("DRP", "TP"), ("TN", "TP"), ("NO3", "TN"), ("TURB", "CLAR")]
+
+
+def constituents():
+    d = rows()
+    rng = np.random.default_rng(zlib.crc32(b"constituents"))
+    print("# EXPLORATORY (not in LAWA_PROTOCOL.md): persistence beta by constituent. Median beta with a 90% interval "
+          "from 2,000 bootstraps over gauges; median width of the records' 95% beta intervals.")
+    print(f"{'constituent':12s} {'records':>7s} {'median':>7s} {'90% interval':>14s} {'IQR':>11s} {'CI width':>9s}")
+    for sp in d.groupby("what").beta.median().sort_values().index:
+        x = d[d.what == sp]
+        g = [v.to_numpy() for _, v in x.groupby("gauge").beta]
+        bs = [np.median(np.concatenate([g[i] for i in rng.integers(0, len(g), len(g))])) for _ in range(BOOT)]
+        print(f"{sp:12s} {len(x):7d} {x.beta.median():7.2f} {np.quantile(bs, .05):7.2f}-{np.quantile(bs, .95):.2f}"
+              f" {x.beta.quantile(.25):5.2f}-{x.beta.quantile(.75):.2f} {(x.beta_hi - x.beta_lo).median():9.2f}")
+    p = d.pivot_table(index="gauge", columns="what", values="beta")
+    print("\n# Paired within gauges (pairs chosen after seeing the medians above)")
+    for a, b in PAIRS:
+        z = (p[a] - p[b]).dropna()
+        print(f"  {a} - {b}: {len(z)} gauges, median difference {z.median():+.2f}, {a} higher at {np.mean(z > 0):.0%}")
+
+    def stat(D):
+        return D.groupby("what").beta.median().var()
+    s0, cnt, n = stat(d), 0, 1999
+    for _ in range(n):
+        D = d.assign(what=d.groupby("gauge").what.transform(lambda v: rng.permutation(v.to_numpy())))
+        cnt += stat(D) >= s0
+    print(f"\n# Permutation test (variance of the constituent medians; labels shuffled within gauges, {n} "
+          f"permutations): p = {(1 + cnt) / (n + 1):.4f}")
+
+
 def _pool_one(args):
     reg, sp, members, cache, B = args
     import fgta_wq as fw
@@ -179,6 +213,8 @@ if __name__ == "__main__":
         describe(Path(sys.argv[2]) if len(sys.argv) > 2 else None)
     elif cmd == "test":
         test()
+    elif cmd == "constituents":
+        constituents()
     else:
         pool(Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 199,
              int(sys.argv[4]) if len(sys.argv) > 4 else 4)

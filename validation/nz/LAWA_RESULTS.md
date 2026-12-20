@@ -137,6 +137,50 @@ model, records with at most 40% non-detects). Random-effects pooled trend, % per
 - The three Auckland results (DRP, TP and turbidity) should be read with the Auckland placebo result above in
   mind.
 
+## 5. Exploratory: does persistence differ between constituents?
+
+**This analysis is not in the protocol.** It was added after the results above, to answer whether, for example,
+TN and E. coli have the same β. Its findings are leads for a future test with its own protocol, not tested
+results. From [lawa/constituents_output.txt](lawa/constituents_output.txt)
+(`python validation/nz/lawa_regions.py constituents`).
+
+| Constituent | Records | Median β | 90% interval (bootstrap over gauges) | Interquartile range |
+| :--- | :---: | :---: | :---: | :---: |
+| E. coli | 91 | 0.56 | 0.46–0.69 | 0.34–0.84 |
+| TP | 86 | 0.74 | 0.69–0.86 | 0.53–0.95 |
+| turbidity | 88 | 0.79 | 0.74–0.83 | 0.59–1.00 |
+| NH4 | 77 | 0.87 | 0.84–0.96 | 0.69–1.16 |
+| TN | 86 | 0.88 | 0.81–0.91 | 0.67–1.08 |
+| clarity | 79 | 0.89 | 0.80–0.92 | 0.69–1.05 |
+| NO3 | 87 | 0.89 | 0.87–0.95 | 0.71–1.08 |
+| DRP | 88 | 1.08 | 0.98–1.15 | 0.87–1.28 |
+
+Compared at the same gauge. TN against E. coli was the question asked; the other pairs were chosen after seeing
+the medians.
+
+| Pair | Gauges | Median difference | First higher at |
+| :--- | :---: | :---: | :---: |
+| TN − E. coli | 83 | +0.29 | 70% of gauges |
+| DRP − E. coli | 87 | +0.43 | 85% |
+| DRP − TP | 82 | +0.29 | 80% |
+| TN − TP | 85 | +0.06 | 56% |
+| NO3 − TN | 85 | +0.04 | 59% |
+| turbidity − clarity | 74 | −0.06 | 42% |
+
+- **β differs between constituents.** The p-value is 0.0005 when constituent labels are shuffled within gauges, so
+  the differences are not explained by which gauges measure what. E. coli is the least persistent and DRP the
+  most. TN, NO3, NH4 and clarity are alike, near 0.9.
+- **The US development records show the same ordering for the constituents they share**
+  ([RESULTS.md](RESULTS.md)). Dissolved phosphate (SRP) is the most persistent there too (median 0.98), and TP
+  is lower (0.89).
+- **Possible reason, not tested.** E. coli, TP and turbidity are driven by event runoff and wash-off, and E. coli
+  also dies off, so little long memory is expected. Dissolved phosphate and nitrogen are fed by groundwater and
+  catchment stores that carry slow, decade-scale swings.
+- **What it means for use.** Standard trend tests over-report least for E. coli, and most for DRP and nitrogen. The
+  method already estimates β for each record, so nothing in it depends on this. A single record's β is very
+  uncertain: the median 95% interval is about 1.4 wide for these records of about 200 sample dates. Constituent
+  patterns appear only across many records.
+
 ## Files
 
 | File | Content |
@@ -146,6 +190,7 @@ model, records with at most 40% non-detects). Random-effects pooled trend, % per
 | `lawa/inventory.csv`, `lawa/inventory_output.txt` | records selected and excluded |
 | `lawa/results_rows.csv`, `lawa/describe_output.txt` | one row per site report; the description by region |
 | `lawa/test_output.txt` | the region test |
+| `lawa/constituents_output.txt` | exploratory: β by constituent (§5) |
 | `lawa/trend_designs_placebo_rows.csv`, `lawa/placebo_output.txt` | placebo p-values; their summary |
 | `lawa/regional_rows.csv`, `lawa/regional_output.txt` | regional pooled trends |
 

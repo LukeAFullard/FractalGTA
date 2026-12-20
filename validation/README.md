@@ -207,6 +207,10 @@ python validation/nz/lawa_regions.py test > validation/nz/lawa/test_output.txt
 ```
 
 ```bash
+python validation/nz/lawa_regions.py constituents > validation/nz/lawa/constituents_output.txt
+```
+
+```bash
 cd validation/usgs && FGTA_SITES=lawa NWORK=4 python trend_designs.py placebo WORK CACHE 199
 ```
 

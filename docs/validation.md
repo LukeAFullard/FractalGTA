@@ -848,6 +848,11 @@ test fixed in advance; Holm across three quantities).
 Regional median β lie within about ±0.1 of the overall median of 0.85, which is the same as for the US
 development records (0.86). The method needs no regional setting.
 
+Persistence does differ between constituents. This is exploratory, added after the protocol's analyses. Median β
+is 0.56 for E. coli, 0.74–0.89 for TP, turbidity, nitrogen and clarity, and 1.08 for DRP. The permutation p is
+0.0005 with constituent labels shuffled within gauges. The US records show the same ordering for the constituents
+they share. Standard tests would over-report trends least for E. coli and most for dissolved phosphate.
+
 **Placebo test** (603 records at gauges not used before, 12 placebos each):
 
 | Model | False positives | 95% interval | Criterion: at most 7.5%, interval includes 5% |
