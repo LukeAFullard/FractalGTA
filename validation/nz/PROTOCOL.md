@@ -24,8 +24,11 @@ because of these records; if a criterion fails, it is reported as failed.
   answered: Northland, Taranaki, Wellington, Tasman, Marlborough and Canterbury.
 - **Discharge**: CAMELS-NZ daily streamflow (Bushra et al. 2025, CC BY 4.0).
 - **Pairing**: a council site is paired with a CAMELS-NZ gauge when it lies within 1.5 km of the gauge and the first
-  word of both names is the same (the river). Where several council sites pair with one gauge, the one with the most
-  sample dates for that constituent is used (a count, not a value).
+  word of both names is the same (the river), after removing a leading two-letter station-type code (Tasman names
+  start "HY", "WQ" and so on). Canterbury's server names sites by code only: there, surface-water sites (codes
+  starting "SQ") within 0.25 km of a gauge are paired. Where several council sites pair with one gauge, the one with
+  the most sample dates for that constituent is used (a count, not a value).
+  (Amended before any value was fetched, after the first pairing pass showed the station-type codes.)
 - **Constituents**, as close to the US set as the servers allow: nitrate-nitrite or nitrate nitrogen (NO3),
   ammoniacal nitrogen (NH4), total phosphorus (TP), dissolved reactive phosphorus (SRP), turbidity (TURB),
   dissolved oxygen concentration (DO). Each server's measurement name for each is chosen from the names alone and
