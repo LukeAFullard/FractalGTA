@@ -10,7 +10,8 @@ decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fra
 decompose_bands(t, y, blocks, daily, q=Q)  posterior bands for the daily components, concentration and loads
 flow_features(...)                same-day flow and antecedent-storage ('sponge') covariates
 change_tests(t, y, X0, signals)   several pre-specified change tests (steps, ramps, drivers, C-Q changes)
-regional_test(sites, B)           pooled regional trend / signal and beta across correlated sites
+regional_test(sites, B)           pooled regional trend / signal and beta across correlated sites; confidence that
+                                  most sites change in one direction (Snelder et al. 2022)
 step_scan(t, y, X0, B)            one level step at an unknown date (experimental): calibrated sup-t test, rough date/size intervals
 impute_censored(t, y, cens, dl, X)          kriging imputation of values below a reporting limit
 censored_signal_test(t, y, cens, dl, X0, x1) trend test whose bootstrap replicates are censored at the same limits
@@ -33,7 +34,8 @@ from .plan import DesignResult, NoiseModel, compare_designs, detectable_trend, s
 from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope, flow_memory, load_apportionment,
                      pool_ttd, ttd_profile, washout, washout_envelope)
 from .report import SiteReport, default_limits, site_report
-from .regional import PooledEstimate, RegionalResult, regional_test, simulate_joint_noise
+from .regional import (AggregateDirection, PooledEstimate, RegionalResult, aggregate_direction, regional_test,
+                       simulate_joint_noise)
 from .scan import StepScan, step_scan
 from .trend import CONFIDENCE_SCALES, SignalTest, confidence_category, pct_per_decade, signal_test
 
@@ -55,6 +57,7 @@ __all__ = [
     "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "estimate_beta",
     "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
     "Prediction", "predict", "PooledEstimate", "RegionalResult", "regional_test", "simulate_joint_noise",
+    "AggregateDirection", "aggregate_direction",
     "StepScan", "step_scan", "censored_signal_test", "impute_censored",
     "FlowMemory", "LoadApportionment", "TTDProfile", "WashoutEnvelope", "flow_memory", "load_apportionment",
     "pool_ttd", "ttd_profile", "washout", "washout_envelope", "SiteReport", "default_limits", "site_report",

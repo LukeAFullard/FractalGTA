@@ -219,6 +219,69 @@ class SiteRow:
     shrunken: float
     shrunken_se: float
     weight_common: float = float("nan")     # this site's weight in the common (GLS) pooled estimate
+    p_increase: float = float("nan")        # confidence that this site's true change is upward (as in signal_test)
+
+
+@dataclass
+class AggregateDirection:
+    """Confidence in the direction of change across the sites of a domain (Snelder, Fraser and Whitehead 2022).
+
+    direction  the modal direction of the site estimates (+1 up, -1 down, 0 for a tie)
+    share      share of the site estimates in that direction
+    T_hat      Snelder's T: the expected share of sites whose true change is in that direction, mean over sites of
+               C_i (estimate in the modal direction) or 1 - C_i (against it)
+    C_T        confidence that MORE THAN HALF of the sites truly change in the modal direction, from the joint
+               bootstrap draws (they carry each site's persistence and the cross-site correlation of trend errors)
+    C_T_indep, C_T_corr  Snelder's normal approximation, assuming independent sites, and with the Douglas et al.
+               (2000) correction using the cross-site correlation of the site t statistics
+    """
+    direction: int
+    share: float
+    T_hat: float
+    C_T: float
+    C_T_indep: float
+    C_T_corr: float
+
+    @property
+    def category(self):
+        return confidence_category(self.C_T)
+
+    def text(self, scale: str = "lwp"):
+        if self.direction == 0:
+            return "no modal direction (tie)"
+        return (f"{confidence_category(self.C_T, scale).lower()} that most sites are "
+                f"{'increasing' if self.direction > 0 else 'decreasing'} (C_T = {self.C_T:.2f}; "
+                f"{self.share:.0%} of site estimates)")
+
+
+def aggregate_direction(p_increase, rho=None):
+    """Snelder, Fraser and Whitehead (2022) confidence in the aggregate direction from site confidences.
+
+    p_increase  per-site confidence that the true change is upward (0 to 1), e.g. SignalTest.p_increase, or 1 - C
+                for a site assessed as decreasing.
+    rho         optional K x K correlation used in the Douglas et al. (2000) variance correction (Snelder et al. use
+                the cross-correlation of concurrent observations); None assumes independent sites.
+    Returns (direction, T_hat, C_T). C_T is the normal-approximation probability that T > 0.5.
+    """
+    from scipy.stats import norm
+    pi = np.asarray(p_increase, float)
+    D = int(np.sign(np.sum(np.sign(pi - 0.5))))
+    if D == 0:
+        return 0, 0.5, 0.5
+    p = pi if D > 0 else 1.0 - pi
+    K = p.size
+    v = p * (1.0 - p)
+    if rho is None:
+        var = v.sum() / K ** 2
+    else:
+        R = np.asarray(rho, float).copy()
+        np.fill_diagonal(R, 1.0)
+        sv = np.sqrt(v)
+        var = float(sv @ R @ sv) / K ** 2
+    T_hat = float(p.mean())
+    if var <= 0:
+        return D, T_hat, float(T_hat > 0.5)
+    return D, T_hat, float(norm.cdf((T_hat - 0.5) / np.sqrt(var)))
 
 
 @dataclass
@@ -237,6 +300,7 @@ class RegionalResult:
     sigma_theta: np.ndarray = field(repr=False, default=None)   # covariance of the site estimates (se_i se_j R_t)
     theta_star: np.ndarray = field(repr=False, default=None)    # (B, K) null draws of site estimates
     B: int = 0
+    direction: AggregateDirection = None  # confidence that most sites change in the modal direction
 
     def table(self, units: str = "per yr") -> str:
         L = [f"{'site':16s} {'n':>5s} {'estimate':>10s} {'se':>8s} {'p_boot':>7s} {'shrunken':>10s} "
@@ -253,6 +317,8 @@ class RegionalResult:
             L.append(f"{e.name:7s} pooled {e.estimate:+.4g} {units} (95% CI {e.ci95[0]:+.4g} to {e.ci95[1]:+.4g}), "
                      f"p = {e.p:.4f}{extra}" + ("" if e.name == "naive" else f", {e.category} "
                      f"{'increase' if e.p_increase >= 0.5 else 'decrease'}"))
+        if self.direction is not None:
+            L.append("across sites: " + self.direction.text())
         return "\n".join(L)
 
 
@@ -410,6 +476,7 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     th_star, t_star, b_star = star[..., 0], star[..., 2], star[..., 3]
     theta = est[:, 0]
     p_site = (1 + np.sum(np.abs(t_star) >= np.abs(est[:, 2])[None, :], 0)) / (B + 1)
+    p_inc_site = 1.0 - (1 + np.sum(t_star >= est[:, 2][None, :], 0)) / (B + 1)
     # Pool on the STUDENTISED scale. The raw bootstrap spread of a site estimate depends on the fitted beta and
     # sigma2, which are themselves uncertain; pooling raw estimates against their raw null spread over-rejected
     # (14% at nominal 5% with independent sites). Each site's (estimate, se) pair is studentised exactly as in
@@ -482,7 +549,21 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
 
     rows = [SiteRow(nm, int(T[i].size), float(theta[i]), float(est[i, 1]), float(est[i, 2]), float(p_site[i]),
                     float(fits[i].beta), float(bmed[i]), (float(b05[i]), float(b95[i])),
-                    float(fits[i].nugget_fraction), float(shr[i]), float(shr_se[i]), float(w_c[i]))
+                    float(fits[i].nugget_fraction), float(shr[i]), float(shr_se[i]), float(w_c[i]),
+                    float(p_inc_site[i]))
             for i, nm in enumerate(names)]
+
+    # ---- aggregate direction (Snelder et al. 2022). In draw b the true change of site i is taken as upward when
+    # t_i > t*_bi, the same reading of the null replicates that gives each site's own confidence in direction; the
+    # draws are joint, so C_T carries the cross-site correlation of the trend errors without a normal approximation.
+    D = int(np.sign(np.sum(np.sign(est[:, 2]))))
+    if D == 0:
+        agg = AggregateDirection(0, 0.5, 0.5, 0.5, 0.5, 0.5)
+    else:
+        agree = ((est[:, 2][None, :] - t_star) * D) > 0                 # (B, K)
+        C_T = float(np.mean(agree.sum(1) > K / 2))
+        _, T_hat, C_ind = aggregate_direction(p_inc_site)
+        _, _, C_cor = aggregate_direction(p_inc_site, Rt)
+        agg = AggregateDirection(D, float(np.mean(np.sign(est[:, 2]) == D)), T_hat, C_T, C_ind, C_cor)
     return RegionalResult(rows, common, random, naive, R, rho_raw, r_hat, float(bmu), bci, float(btau), infl,
-                          Sigma, th_star, B)
+                          Sigma, th_star, B, agg)
