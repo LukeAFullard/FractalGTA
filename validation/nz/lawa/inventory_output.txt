@@ -1,0 +1,16 @@
+# 132 LAWA sites paired with 118 CAMELS-NZ gauges
+# 942 gauge x constituent candidates; 702 records pass the rules (662 with at most 40% non-detects)
+# excluded: fewer than 100 sample dates with discharge 154; shorter than 10 years 44; discharge on fewer than 90% of days from 6 years before the first sample 42
+# records by constituent: DRP 92, NH4 92, ECOLI 91, TURB 88, NO3 87, TN 87, TP 86, CLAR 79
+# indicators used: Dissolved reactive phosphorus 92, Ammoniacal nitrogen 92, E.coli 91, Turbidity (NTU) 88, Total oxidised nitrogen 87, Total nitrogen 87, Total phosphorus 86, Clarity (BDISC) 79
+
+# by region: gauges, records
+  Auckland              10   60
+  Bay of Plenty          1    7
+  Gisborne               8   40
+  Hawke's Bay            8   61
+  Manawatū-Whanganui    21  159
+  Northland             10   80
+  Taranaki               8   64
+  Waikato               21  159
+  Wellington             9   72

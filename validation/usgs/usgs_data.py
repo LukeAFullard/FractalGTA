@@ -146,7 +146,7 @@ HOLDOUT_LEFT_OUT = {("RioGrande", "SSC"): ("placebo", "injected"), ("SanJoaquin"
 
 def left_out(lab, sp, test):
     if NZ:
-        return (lab, sp) not in NZ_SELECTED
+        return (lab, sp) not in NZ_SELECTED or (test == "placebo" and hasattr(_nz, "seen") and _nz.seen(lab))
     return HOLDOUT and test in HOLDOUT_LEFT_OUT.get((lab, sp), ())
 # name: (USGS parameter code, analysed on a log10 scale)
 SPECIES = {"NO3": ("00631", True), "NH4": ("00608", True), "TP": ("00665", True), "SRP": ("00671", True),
@@ -190,15 +190,20 @@ def load_series(wq_site, q_site, sp, cache):
 
 # New Zealand records (validation/nz/PROTOCOL.md): FGTA_SITES=nz takes the site list, constituents and the sample and
 # discharge functions from validation/nz/nz_data.py; result tables then go to validation/nz/.
-NZ = os.environ.get("FGTA_SITES", "") == "nz"
+# FGTA_SITES=lawa does the same for the LAWA North Island records (validation/nz/LAWA_PROTOCOL.md, lawa_data.py),
+# with result tables in validation/nz/lawa/.
+NZ = os.environ.get("FGTA_SITES", "") in ("nz", "lawa")
 NZ_SELECTED = set()
 if NZ:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "nz"))
-    import nz_data as _nz  # noqa: E402
+    if os.environ["FGTA_SITES"] == "lawa":
+        import lawa_data as _nz  # noqa: E402
+    else:
+        import nz_data as _nz  # noqa: E402
 
     SITES, NZ_SELECTED = _nz.selected()
     SPECIES = _nz.SPECIES
     WQ0, WQ1, Q0 = _nz.WQ0, _nz.WQ1, _nz.Q0
     fetch_samples, fetch_daily_q = _nz.fetch_samples, _nz.fetch_daily_q
-    ROWS = Path(__file__).resolve().parents[1] / "nz"
+    ROWS = Path(__file__).resolve().parents[1] / "nz" / ("lawa" if os.environ["FGTA_SITES"] == "lawa" else "")
 

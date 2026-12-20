@@ -4,20 +4,22 @@ with the 77 US development records (validation/usgs/results_rows.csv).
 Runs validation/usgs/site_reports.py unchanged on the NZ records (FGTA_SITES=nz), with NZ units: discharge in m3/s,
 so the load factor is 86.4 (mg/L x m3/s -> kg/day); turbidity in NTU.
 Usage: python nz_reports.py run CACHE [workers] [B]   |   python nz_reports.py compare
+       FGTA_SITES=lawa python nz_reports.py run CACHE [workers] [B]   (the LAWA records; rows to lawa/)
        per-record output in $REPORT_OUT (default ./nz_reports_work)
 """
 import os
 import sys
 from pathlib import Path
 
-os.environ["FGTA_SITES"] = "nz"
+os.environ.setdefault("FGTA_SITES", "nz")          # FGTA_SITES=lawa: the LAWA records (LAWA_PROTOCOL.md)
+LAWA = os.environ["FGTA_SITES"] == "lawa"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "usgs"))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 US_ROWS = HERE.parent / "usgs" / "results_rows.csv"
-NZ_ROWS = HERE / "results_rows.csv"
+NZ_ROWS = HERE / ("lawa" if LAWA else "") / "results_rows.csv"
 
 
 def run(cache, workers, B):
@@ -27,6 +29,10 @@ def run(cache, workers, B):
     import usgs_data as ud
     from concurrent.futures import ProcessPoolExecutor
     sr.UNITS.update(TURB="NTU")
+    if LAWA:
+        import lawa_data
+        sr.UNITS.update(lawa_data.UNITS)
+        sr.NUTRIENTS = ("NO3", "NH4", "TN", "TP", "DRP")
     sr.KG_DAY = 86.4
     sr.OUT.mkdir(parents=True, exist_ok=True)
     jobs = [(w, q, lab, sp, B) for w, q, lab in ud.SITES for sp in ud.SPECIES if not ud.left_out(lab, sp, "report")]
