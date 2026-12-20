@@ -104,3 +104,24 @@ the trend confidence interval became the inverted test (methods §4), and the pa
 separate random streams. No pass criterion uses the trend interval. The equivalence statements above (reported
 without a criterion) used the earlier, equal-tailed interval, and a rerun would change the other numbers by Monte
 Carlo noise only.
+
+## Reproduction with the final code
+
+Both tests were rerun from scratch with the published package, leaving out the same three records (now listed in
+`usgs_data.HOLDOUT_LEFT_OUT`; the original run left them out by hand).
+
+- **Placebo test**: output identical to the frozen [placebo_output.txt](placebo_output.txt), every row.
+- **Injected changes** ([injected_output_rerun.txt](injected_output_rerun.txt)): every trend estimate, standard
+  error and β is identical. P-values, intervals, power and the step scan move by Monte Carlo noise, as expected
+  from the separate random streams (median change in p 0.01; the category changes in 11–12 of 560 runs per
+  model, all near a threshold). Every criterion gives the same verdict:
+
+| Criterion | Frozen | Rerun |
+| :--- | :--- | :--- |
+| I1. Found vs predicted power | 47 / 49%, 50 / 51%, 54 / 58% | 48 / 48%, 49 / 50%, 55 / 59% |
+| I2. Wrong-direction detections | 0 of 672 | 0 of 672 (none against the record's net trend either) |
+| I3. Flow-normalised change: median error; IQR width (decline, rise) | 0.0; 1.3, 0.8 | 0.0; 0.7, 0.4 |
+| I4. Steps on unchanged records; detected steps dated within a year | 8%; 82% | 7%; 86% |
+
+The other numbers move by similar amounts: the step scan finds 32% of steps (frozen 35%), its date interval covers
+in 61% (64%), and the flow-normalised change across a step is −25.9 against a true −22.2 (−26.3).
