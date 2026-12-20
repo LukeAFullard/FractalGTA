@@ -833,6 +833,39 @@ was fixed before the first run.
   because of this result: a correction fitted to these records could not be tested on them. This is the first test of the load bands against measured truth, on short
   (3–11 year), flashy records; how far it carries to large rivers with longer records is not known.
 
+**Trend tests on the daily sensor series** (`validation/nz/sensor_trends.py`; protocol and results in
+`validation/nz/SENSOR_PROTOCOL.md` and `SENSOR_RESULTS.md`, written before the run). The 18 records, as daily
+series of complete days (651–2,944 days each), with the placebos of §13 (B = 199, 216 tests per design):
+
+| Design | False positives at 5% (95% interval) | b = 0.5 | b = 1.0 | b = 1.5 |
+| :--- | :---: | :---: | :---: | :---: |
+| as measured | 2.8% (0.9–5.1) | 2.8% | 4.2% | 1.4% |
+| flow-adjusted (log Q, (log Q)², log Q × time) | 3.2% (0.9–5.6) | 4.2% | 5.6% | 0.0% |
+
+- **The tests are calibrated on sensor data, on the safe side.** Both designs pass the placebo criterion.
+- **Daily data buys little for a trend.** Against monthly midday grabs from the same records, the daily series
+  narrows the trend interval by a median 12%. Independent errors would narrow it by 81%. In 8 of 18 records the
+  daily interval is wider.
+  - At daily resolution the noise is dominated by storm events and their recessions. A single power law fitted to
+    those short periods reads β higher (a median +0.29, up to the grid limit of 2), and so assumes too much
+    variance at the long periods that decide a trend.
+  - Gaining from daily data would need a model that separates event-scale dynamics from long-period persistence.
+    None has been built.
+- **Why the load bands above are too narrow.** The daily records show two reasons; neither is in the model.
+  - *Variance rises with flow.* The 10% highest-flow days carry a median 63% of the load. On those days the
+    residual SD is a median 1.24 times that on other days, and 1.7–1.8 times in five total-P records. The model
+    assumes one variance at all flows, so it gives those days too little uncertainty. Loads are back-transformed
+    from logs, so too little variance also pulls the estimate low, which fits the misses being mostly
+    underestimates. The grabs are not biased against these days (11% of grabs fall on them); there are just few
+    of them.
+  - *Monthly grabs cannot show the noise at days to weeks.* They contain almost no pairs of samples less than a
+    month apart, so the fitted model extends its power law down to short lags. The real correlation of daily
+    residuals is a median 0.74, 0.54, 0.38 and 0.28 at 1, 3, 7 and 14 days. The model fitted to the grabs implies
+    0.93, 0.89, 0.86 and 0.84. It is too high at 7 days in 13 of 18 records and too low in 3, and both errors
+    understate the variance of the days between grabs.
+  - A correction would need these two parts set from outside the grab record, for example from sensor records, and
+    a test on sensor records not used here. It has not been made.
+
 ## 20. Real rivers: New Zealand
 
 All trend evidence above is from US rivers. The method was frozen, and a protocol fixed before any value was
@@ -915,8 +948,8 @@ Auckland p-values between 0.01 and 0.05 as weaker evidence.
 - **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
   clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have
   not been used as test cases.
-- **Trend tests on sensor data.** The model handles any sample spacing. Its trend tests have been validated on
-  monthly grab samples and, in §18, on a few sediment records sampled about weekly (up to 73 sample dates a year),
-  not on continuous sensor records. Sensor records have so far served only as load truth (§19).
+- **Trend tests on sensor data beyond 18 short records.** On daily series from 18 New Zealand sensor records of 3–11
+  years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
+  sub-daily data have not been tested.
 - **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
   record itself nor the real-river placebo test can show whether a river has it.

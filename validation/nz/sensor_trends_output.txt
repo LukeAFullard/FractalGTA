@@ -1,0 +1,63 @@
+Trend tests on continuous sensor records (SENSOR_PROTOCOL.md).
+
+Records: the high-frequency nitrate and turbidity-derived total-P records of McDowell et al. (2025) with at least 3
+years of data, as prepared by high_frequency_loads.py prep (one table per record: time, c, q).
+
+Per record (all on the daily series of complete days, log10 daily mean concentration):
+  1. placebo test: 12 placebos (b = 0.5, 1.0, 1.5; 4 draws), signal_test B = 199, designs "raw" (intercept + 2
+     harmonics) and "flow" (+ log Q, (log Q)^2, log Q x time from the day's mean discharge);
+  2. the trend (flow design) from the daily series and from the 4 monthly midday-grab replicates: beta, 95% interval;
+  3. diagnostics: load share and grab share of the top-10% flow days, residual SD ratio on those days, residual
+     correlation at lags 1, 3, 7, 14 d against the correlation implied by the model fitted to the monthly grabs.
+
+Records: 18 (NO3_Aparima 2261 d, NO3_Hurunui 1136 d, NO3_Kakanui_at_McCones 2367 d, NO3_Kiapoi 1033 d, NO3_Shag_at_Craig 1888 d, NO3_Windermere 974 d, TP_HOR-Manawatu 2017 d, TP_HOR-Mangahao 651 d, TP_HOR-Mangatainoka 2201 d, TP_HOR-Ohura 2944 d, TP_HOR-Pohangina 2492 d, TP_HOR-Rangitikei 1863 d, TP_HOR-Tiraumea 1738 d, TP_TAR-Mangati 1479 d, TP_TAS-Wakapuaka 1763 d, TP_WEL-Horokiri 2740 d, TP_WEL-Pauatahanui 2528 d, TP_WEL-Porirua 2598 d)
+
+1. Placebo test: false-positive rate at 5% (95% interval, 2,000 record resamples)
+  raw   2.8% (0.9%-5.1%), 216 tests; b 0.5: 2.8% b 1.0: 4.2% b 1.5: 1.4%; P1 PASS
+        by constituent: nitrate 2.8%, TP 2.8%
+  flow  3.2% (0.9%-5.6%), 216 tests; b 0.5: 4.2% b 1.0: 5.6% b 1.5: 0.0%; P1 PASS
+        by constituent: nitrate 1.4%, TP 4.2%
+
+2. Trend from daily data against monthly grabs (flow design)
+                record  n_daily  n_monthly  width_ratio  white_ratio  beta_daily  beta_monthly
+           NO3_Aparima     2261         79         0.72         0.19        1.18          1.60
+           NO3_Hurunui     1136         41         3.00         0.19        1.85          1.30
+NO3_Kakanui_at_McCones     2367         80         4.34         0.18        1.74          1.11
+            NO3_Kiapoi     1033         34         0.82         0.18        1.99          1.78
+     NO3_Shag_at_Craig     1888         63         4.69         0.18        1.99          1.56
+        NO3_Windermere      974         34         1.84         0.19        2.00          1.60
+       TP_HOR-Manawatu     2017         75         0.69         0.19        0.78          0.56
+       TP_HOR-Mangahao      651         29         0.67         0.21        1.26          1.22
+   TP_HOR-Mangatainoka     2201         89         2.58         0.20        1.41          0.47
+          TP_HOR-Ohura     2944        113         0.40         0.20        1.35          1.75
+      TP_HOR-Pohangina     2492         91         0.93         0.19        0.99          0.67
+     TP_HOR-Rangitikei     1863         81         0.63         0.21        0.98          0.73
+       TP_HOR-Tiraumea     1738         72         0.38         0.20        0.86          1.18
+        TP_TAR-Mangati     1479         49         5.94         0.18        1.56          0.40
+      TP_TAS-Wakapuaka     1763         58         0.66         0.18        1.14          1.44
+       TP_WEL-Horokiri     2740         90         1.44         0.18        1.29          0.86
+    TP_WEL-Pauatahanui     2528         83         1.09         0.18        1.14          0.78
+        TP_WEL-Porirua     2598         85         0.56         0.18        1.18          1.47
+  median width ratio (daily / monthly) 0.88; independent errors would give 0.19; median beta daily - monthly +0.29
+
+3. Load-band diagnostics (daily series)
+                record  load_top10  grabs_top10  sd_ratio_top10   r1   r3   r7   r14  model_r1  model_r3  model_r7  model_r14
+           NO3_Aparima        0.45         0.11            1.01 0.69 0.32 0.11 -0.03      1.00      1.00      1.00       1.00
+           NO3_Hurunui        0.27         0.11            1.19 0.91 0.77 0.57  0.37      0.95      0.95      0.95       0.95
+NO3_Kakanui_at_McCones        0.43         0.09            1.13 0.91 0.76 0.62  0.52      0.91      0.84      0.78       0.73
+            NO3_Kiapoi        0.16         0.10            1.05 0.93 0.84 0.74  0.63      1.00      1.00      1.00       1.00
+     NO3_Shag_at_Craig        0.71         0.11            1.02 0.94 0.86 0.79  0.67      1.00      1.00      0.99       0.99
+        NO3_Windermere        0.30         0.12            0.84 0.91 0.73 0.60  0.47      1.00      1.00      1.00       1.00
+       TP_HOR-Manawatu        0.78         0.12            1.29 0.52 0.31 0.21  0.17      0.67      0.50      0.40       0.34
+       TP_HOR-Mangahao        0.65         0.06            1.81 0.35 0.26 0.34  0.27      0.98      0.97      0.96       0.94
+   TP_HOR-Mangatainoka        0.69         0.10            1.83 0.24 0.18 0.18  0.11      0.42      0.24      0.16       0.12
+          TP_HOR-Ohura        0.56         0.10            1.70 0.95 0.86 0.79  0.64      0.97      0.97      0.97       0.97
+      TP_HOR-Pohangina        0.65         0.10            1.72 0.37 0.26 0.25  0.17      0.52      0.33      0.24       0.18
+     TP_HOR-Rangitikei        0.60         0.10            1.26 0.47 0.32 0.23  0.16      0.67      0.50      0.40       0.34
+       TP_HOR-Tiraumea        0.67         0.12            1.21 0.42 0.30 0.25  0.18      0.78      0.66      0.58       0.51
+        TP_TAR-Mangati        0.37         0.12            0.88 0.86 0.61 0.37  0.13     -0.11     -0.03     -0.01      -0.00
+      TP_TAS-Wakapuaka        0.38         0.11            1.22 0.79 0.56 0.48  0.40      0.96      0.95      0.95       0.94
+       TP_WEL-Horokiri        0.74         0.11            1.44 0.66 0.53 0.39  0.29      0.15      0.11      0.09       0.07
+    TP_WEL-Pauatahanui        0.76         0.11            1.43 0.63 0.34 0.26  0.19      0.16      0.07      0.03       0.02
+        TP_WEL-Porirua        0.74         0.11            1.74 0.89 0.80 0.76  0.73      0.99      0.99      0.99       0.99
+  medians: load_top10 0.63, grabs_top10 0.11, sd_ratio_top10 1.24, r1 0.74, r3 0.54, r7 0.38, r14 0.28, model_r1 0.93, model_r3 0.89, model_r7 0.86, model_r14 0.84

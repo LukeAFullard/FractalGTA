@@ -154,6 +154,17 @@ python validation/nz/high_frequency_loads.py run WORK_DIR 4
 python validation/nz/high_frequency_loads.py score WORK_DIR > validation/nz/high_frequency_loads_output.txt
 ```
 
+Trend tests on the same records, as daily series (protocol `nz/SENSOR_PROTOCOL.md`, results `nz/SENSOR_RESULTS.md`;
+about 40 minutes with 2 workers of 2 threads), from the same WORK_DIR:
+
+```bash
+python validation/nz/sensor_trends.py run WORK_DIR 2
+```
+
+```bash
+python validation/nz/sensor_trends.py score WORK_DIR > validation/nz/sensor_trends_output.txt
+```
+
 ## New Zealand council records (`nz/`)
 
 Protocol: `nz/PROTOCOL.md`; results: `nz/RESULTS.md` (docs/validation.md §20). Download the CAMELS-NZ daily
