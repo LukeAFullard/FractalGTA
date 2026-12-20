@@ -1,0 +1,35 @@
+Exploratory: is the noise spectrum of continuous sensor data bilinear on a log-log plot (SENSOR_PROTOCOL.md,
+follow-up)? Single power law against a two-slope (broken) power law on the daily sensor series, by REML.
+
+Per record (flow-adjusted design, trend as the tested column, REML with the noise variance profiled out and the
+nugget on the package's grid, no prior): the maximum log-likelihood of each noise shape, the best single power law
+(beta -0.2 to 3.0), the best two-slope shape, and the plug-in standard error of the trend under each; and the same
+single-power-law fit on the 4 monthly midday-grab replicates.
+
+Per record (gain: 2 x log-likelihood gain of the best two-slope shape; bic: 2 ln m; exponents: long- and short-period;
+beta_monthly_pkg: posterior median on the package grid (sensor_trends.py), _ext: REML optimum on the extended grid;
+se ratios: plug-in trend SE, daily / monthly median; white: sqrt(n monthly / n daily))
+                record    n   gain   bic  better  beta_single  b_long  b_short  break_d  beta_monthly_pkg  beta_monthly_ext  se_ratio_single  se_ratio_two  white_ratio
+           NO3_Aparima 2261 138.79 15.44    True         1.15    0.25      2.5       14              1.60              1.90             0.74          0.09         0.19
+           NO3_Hurunui 1136  28.94 14.06    True         1.85    1.00      2.0       30              1.30              1.25             4.22          0.66         0.19
+NO3_Kakanui_at_McCones 2367  97.80 15.53    True         1.75    1.00      2.0       14              1.11              1.00             6.47          0.82         0.18
+            NO3_Kiapoi 1033  -0.29 13.86   False         2.25    0.50      2.5      365              1.78              2.12             1.33          0.30         0.18
+     NO3_Shag_at_Craig 1888  60.41 15.08    True         2.05    1.50      3.0        7              1.56              1.42             6.29          1.27         0.18
+        NO3_Windermere  974  55.57 13.75    True         2.25    1.25      3.0       14              1.60              1.68             5.83          0.53         0.19
+       TP_HOR-Manawatu 2017   0.24 15.21   False         0.75    0.75      1.0        3              0.56              0.43             0.81          0.80         0.19
+       TP_HOR-Mangahao  651   0.97 12.93   False         1.20    1.25      3.0        7              1.22              2.22             0.35          0.39         0.21
+   TP_HOR-Mangatainoka 2201  19.76 15.39    True         1.40    0.00      2.5      120              0.47              0.70             2.40          0.33         0.20
+          TP_HOR-Ohura 2944   6.98 15.97   False         1.35    1.25      2.0        7              1.75              2.58             0.28          0.21         0.20
+      TP_HOR-Pohangina 2492   6.10 15.64   False         1.00    1.00      0.5       30              0.67              0.70             0.97          1.02         0.19
+     TP_HOR-Rangitikei 1863   1.26 15.05   False         1.00    0.25      1.0      365              0.73              1.90             0.47          0.19         0.21
+       TP_HOR-Tiraumea 1738   3.36 14.91   False         0.85    1.25      0.5      120              1.18              1.08             0.42          0.71         0.20
+        TP_TAR-Mangati 1479  32.31 14.59    True         1.55    1.25      2.5        7              0.40              0.18             7.15          3.34         0.18
+      TP_TAS-Wakapuaka 1763  24.24 14.94    True         1.15    1.00      2.5        7              1.44              1.35             0.89          0.59         0.18
+       TP_WEL-Horokiri 2740  12.63 15.83   False         1.30    0.50      1.5      120              0.86              0.90             1.89          0.52         0.18
+    TP_WEL-Pauatahanui 2528  11.08 15.66   False         1.15    1.00      2.0        7              0.78              1.08             1.57          1.02         0.18
+        TP_WEL-Porirua 2598  12.69 15.72   False         1.15    1.50      1.0       60              1.47              1.30             0.61          1.15         0.18
+
+A. two slopes better by BIC in 8 of 18 records; median gain 13; short-period exponent above long-period in 15; median break 14 d (range 3-365)
+B. long-period exponent - monthly beta (beta_monthly_pkg): median -0.21; Spearman 0.30; single daily beta - monthly: median +0.35
+B. long-period exponent - monthly beta (beta_monthly_ext): median -0.30; Spearman 0.14; single daily beta - monthly: median +0.21
+C. trend SE, daily / monthly: single power law 1.15, two slopes 0.62; independent errors 0.19

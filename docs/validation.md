@@ -865,6 +865,15 @@ series of complete days (651–2,944 days each), with the placebos of §13 (B = 
     understate the variance of the days between grabs.
   - A correction would need these two parts set from outside the grab record, for example from sensor records, and
     a test on sensor records not used here. It has not been made.
+- **Two slopes (exploratory).** Daily spectra may be bilinear on a log-log plot. This was checked afterwards, on
+  the same records (`sensor_spectra.py`).
+  - A two-slope spectrum fits better by BIC in 5 of 6 nitrate records and 3 of 12 total-P records. In those 8 the
+    spectrum is f^−2 to f^−3 at periods shorter than a break of 7–30 days (one record at 120), and close to 1/f
+    beyond it.
+  - Modelled this way, the daily data's plug-in trend SE is a median 0.62 times that of monthly grabs, against 1.15
+    under one slope.
+  - This shows what the shape could gain, not that a test built on it is calibrated. That needs a placebo test on
+    sensor records not used here.
 
 ## 20. Real rivers: New Zealand
 

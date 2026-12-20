@@ -165,6 +165,17 @@ python validation/nz/sensor_trends.py run WORK_DIR 2
 python validation/nz/sensor_trends.py score WORK_DIR > validation/nz/sensor_trends_output.txt
 ```
 
+Exploratory two-slope spectrum check on the same daily series (about 2 hours on 4 cores; needs the sensor_trends.py
+run first):
+
+```bash
+python validation/nz/sensor_spectra.py run WORK_DIR 4
+```
+
+```bash
+python validation/nz/sensor_spectra.py score WORK_DIR > validation/nz/sensor_spectra_output.txt
+```
+
 ## New Zealand council records (`nz/`)
 
 Protocol: `nz/PROTOCOL.md`; results: `nz/RESULTS.md` (docs/validation.md §20). Download the CAMELS-NZ daily

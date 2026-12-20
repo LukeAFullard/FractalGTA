@@ -70,3 +70,44 @@ These diagnostics explain the §19 result; they do not fix it. A correction woul
 - a noise model whose short-scale part and flow-dependent variance are set from outside the grab record, for example
   from sensor records;
 - a test on sensor records not used here.
+
+## Follow-up (exploratory): two-slope spectra
+
+The protocol is the follow-up section of SENSOR_PROTOCOL.md, written before this run but after the results above
+were seen. The script is `sensor_spectra.py`; the output is [sensor_spectra_output.txt](sensor_spectra_output.txt).
+The question is whether the daily spectrum is bilinear on a log-log plot: steep at short periods, less steep at long
+ones.
+
+- **Nitrate: yes.** The two-slope fit beats the single power law by BIC in 5 of the 6 nitrate records. Across all
+  records, 8 of 18 favour two slopes; for total P it is only 3 of 12.
+  - In those 8 records the spectrum steepens to f^−2 to f^−3 at periods shorter than a break of 7–30 days (one
+    record at 120). Beyond the break it is close to 1/f (long-period exponent 0–1.5, median 1.0).
+  - Short periods are the steeper side in 15 of all 18 best fits.
+  - This matches other work. Kirchner and Neal (2013) found solute spectra close to 1/f, with discharge steepening
+    to about 1/f² at short periods. Aubert et al. (2014) found 1/f scaling of daily solutes, steeper at sub-daily
+    scales.
+- **The bend explains most of the inflated β.** One slope fitted to daily data gives a median β 0.35 above the
+  monthly grabs. The long-period slope of the two-slope fit sits 0.21 below them instead.
+  - Record by record, the two agree poorly (rank correlation 0.30).
+  - A long-period slope is weakly determined by 3–11 years of data, whether from grabs or from sensors.
+- **With the bend modelled, daily data does sharpen the trend.**
+  - Plug-in trend SE, as a median share of the monthly-grab SE: 1.15 under one slope, 0.62 under two slopes.
+    Independent errors would give 0.19.
+  - These SEs are plug-in values at the best shape. They ignore uncertainty in the shape, and in particular in the
+    long-period slope.
+  - If that slope is underestimated, the test would claim too much (one record gives 0.09, with a long-period slope
+    of 0.25 from 6 years).
+  - So these numbers show what the two-slope model could gain. They are not evidence that a test built on it is
+    calibrated.
+
+**What would be needed to use it.**
+1. A two-slope noise family for dense records in the engine. It would compute one eigendecomposition at a time, not
+   store all of them, so that a grid of a few hundred shapes fits in memory.
+2. A bootstrap that redraws the shape, as the robust option does.
+3. A placebo test on sensor records not used here, written down before they are downloaded. The pass criterion
+   would be the same P1.
+
+References: Kirchner, J. W. and Neal, C. (2013), Universal fractal scaling in stream chemistry and its implications
+for solute transport and water quality trend detection, PNAS 110, 12213–12218, doi:10.1073/pnas.1304328110.
+Aubert, A. H. et al. (2014), Fractal water quality fluctuations spanning the periodic table in an intensively farmed
+watershed, Environmental Science & Technology 48, doi:10.1021/es403723r.
