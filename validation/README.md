@@ -52,6 +52,7 @@ stopped.
 | `moving_flow_window.py` | flow normalisation with a moving flow window | §10 |
 | `catchment_memory.py` | flow memory, travel-time washout limits, flow-independent share | §11 |
 | `robust_noise.py` | the robust noise option under noise shapes outside the model | §12 |
+| `steep_long_periods.py` | noise that steepens beyond a few years: false positives by break period, warning check, placebo visibility | §12 |
 | `stress_tests.py` | white-noise-dominated records, seasonal variance and one-sided dips, default and robust | §12 |
 
 Run with the defaults used in the documentation, for example:

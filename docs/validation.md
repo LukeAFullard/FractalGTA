@@ -414,10 +414,48 @@ limit above 5% in 0% of records when the true share is 0, and in 92–100% when 
 | *power*: 1-SD trend, β 1 | 15.5% | 8.0% |
 
 The robust option fixes the two-pool case at half the power. **One noise shape cannot be handled from the data**:
-a spectrum nearly flat at short periods and steep beyond a few years. Every test gives 19–27% false positives
-there; even with the true shape in the model the test is calibrated only when that shape gets 99% of the prior
-weight. 25 years of monthly samples cannot tell such low-frequency steepening from a trend. The real-river placebo
-test (§13) shows this case is not common in the USGS records.
+a spectrum nearly flat at short periods that steepens beyond a few years. Every variant gives 19–27% false positives
+there. Even with the true shape in the model, the test is calibrated only when that shape gets 99% of the prior
+weight.
+
+**How far this reaches** (`steep_long_periods.py`, 200 records per row, B = 199). The noise is f^−0.3 at periods
+shorter than a break and f^−s beyond it, with a 25% white share, sampled monthly for 25 years. The table gives the
+false-positive rate of the default test at 5%:
+
+| Noise beyond the break | Break at 1 yr | 2.5 yr | 5 yr | 10 yr |
+| :--- | :---: | :---: | :---: | :---: |
+| f^−1.4 | 8.5% | 13.5% | 16.0% | 10.5% |
+| f^−1.8 | 8.5% | **24.0%** | **28.5%** | 16.0% |
+
+For comparison, pure power-law noise (β 0.5, 1.0, 1.5) gives 0.5%, 5.0% and 7.5%. The Monte Carlo SE is 1.5 points.
+
+- **Breaks at 2.5–5 years do the most harm.** The steep part then has only a few cycles in the record. The fitted
+  power law sees mostly the flat part: β is read as 0.2–0.6. With a break at 1 year, more of the steep part is
+  visible (β 0.7–1.2). With a break at 10 years, less of the steep variance falls inside the record.
+- **A longer record helps but does not cure it.** With 50 years, a 2.5-yr break and f^−1.8 give 13.0%, against 24.0%
+  with 25 years.
+- **The record cannot warn.** The check: add the robust family's broken power laws to the fit, with the trend in the
+  model, and see how much the likelihood rises. Set the threshold so that 5% of power-law records are flagged. It
+  then flags only 0–4% of these records, fewer than the 5% of power-law records. Nothing in one record tells slow
+  steepening from a trend.
+- **The real-river placebo test cannot rule it out either.** This question was added after the first results were
+  seen (300 records per row, one placebo of each redness per record). On these noises, trend-like (b = 1.5)
+  placebos give 4.7–10% false positives, against 8.5–28.5% for the trend itself. With pure power-law noise they give
+  2.3–3.7%. With a break at 10 years they give 4.7%, the same as well-modelled noise, while the trend gives 16%.
+  Pooled over the 902 real records of §13, §18 and §20, b = 1.5 placebos give 4.4% false positives (95% interval
+  3.8–5.2; as-measured design). That excludes the worst shapes in most records. It does not exclude the shape in
+  some records, and it does not exclude a 10-year break anywhere. An earlier version of this section said the
+  placebo test shows the case is not common; that was too strong.
+
+**What follows.** A trend p-value can be trusted only as far as the noise does not steepen at periods of a few
+years to a decade. Possible causes include multi-year climate cycles, slow land-use legacies, and groundwater lags
+longer than the 3-year storage term. Where this happens, no test on that record can separate the steepening from a
+trend, and the robust option does not fix it (19%). The evidence then has to come from outside the record:
+- a mechanism and a dated cause;
+- a longer record;
+- agreement across catchments. A test across sites that uses the scatter of the site trends, not their modelled
+  errors, does not depend on the noise shape. But it needs the slow noise to be independent between sites, and
+  neighbouring catchments share climate cycles.
 
 **Other departures seen in real records** (`stress_tests.py`; 300 records per row, B = 199; 1/f^1 noise with a 25%
 white share unless stated). Rejection rate at 5%:
@@ -879,4 +917,5 @@ Auckland p-values between 0.01 and 0.05 as weaker evidence.
 - **Trend tests on sensor data.** The model handles any sample spacing. Its trend tests have been validated on
   monthly grab samples and, in §18, on a few sediment records sampled about weekly (up to 73 sample dates a year),
   not on continuous sensor records. Sensor records have so far served only as load truth (§19).
-- **The noise shape in §12** that no test can handle.
+- **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
+  record itself nor the real-river placebo test can show whether a river has it.

@@ -394,8 +394,10 @@ test with a wider family of noise shapes (broken power laws, two-store recession
 r_robust = fw.signal_test(t, y, X0, tr, B=499, noise="robust", null="h1post")
 ```
 
-A trend significant under both is robust to the noise shape. One significant only under the default should be
-reported as "sensitive to the noise model". The robust option costs power (about half at β ≈ 1).
+A trend significant under both is robust to the noise shapes in the wider family. One significant only under the
+default should be reported as "sensitive to the noise model". The robust option costs power (about half at β ≈ 1).
+Neither option handles noise that steepens beyond a few years, and no check on the record can detect it
+([validation §12](validation.md#12-the-robust-noise-option)).
 
 **Flow terms.** For loads and flow-normalised flux, compare `rich=True` with the plain terms.
 

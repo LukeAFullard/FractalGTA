@@ -1,0 +1,46 @@
+# python steep_long_periods.py 200 199
+# 200 records per row, B = 199; monthly samples (15% missing); Monte Carlo SE of a 5% rate 1.5%
+# warning threshold (95th percentile of the statistic on power-law noise): 25 yr 2.35, 50 yr 2.76
+noise                              years false pos.  beta  warned FP if warned FP if not
+power law, beta 0.5                   25       0.5%  0.38      0%            -      0.5%
+power law, beta 1.0                   25       5.0%  1.05     10%     19% (21)      3.4%
+power law, beta 1.5                   25       7.5%  1.49      4%       0% (9)      7.9%
+power law, beta 0.5                   50       8.5%  0.34      0%            -      8.5%
+power law, beta 1.0                   50       4.0%  1.05     10%     10% (20)      3.3%
+power law, beta 1.5                   50       8.0%  1.48      5%     20% (10)      7.4%
+flat to 1 yr, then f^-1.4             25       8.5%  0.71      0%       0% (1)      8.5%
+flat to 2.5 yr, then f^-1.4           25      13.5%  0.39      0%       0% (1)     13.6%
+flat to 5 yr, then f^-1.4             25      16.0%  0.24      1%      50% (2)     15.7%
+flat to 10 yr, then f^-1.4            25      10.5%  0.21      0%       0% (1)     10.6%
+flat to 1 yr, then f^-1.8             25       8.5%  1.16      2%      25% (4)      8.2%
+flat to 2.5 yr, then f^-1.8           25      24.0%  0.59      2%      67% (3)     23.4%
+flat to 5 yr, then f^-1.8             25      28.5%  0.28      4%      14% (7)     29.0%
+flat to 10 yr, then f^-1.8            25      16.0%  0.23      0%            -     16.0%
+flat to 2.5 yr, then f^-1.8           50      13.0%  0.89      2%      20% (5)     12.8%
+
+# python steep_long_periods.py placebo 300 199
+# Q3: 300 records per row, one placebo of each b per record, B = 199; false-positive rate at 5%
+noise                                 all  b 0.5  b 1.0  b 1.5
+power law, beta 0.5                  4.7%   5.3%   5.3%   3.3%
+power law, beta 1.0                  3.7%   3.0%   4.3%   3.7%
+power law, beta 1.5                  3.9%   5.0%   4.3%   2.3%
+flat to 1 yr, then f^-1.4            3.3%   4.3%   2.0%   3.7%
+flat to 2.5 yr, then f^-1.4          5.9%   4.0%   6.0%   7.7%
+flat to 5 yr, then f^-1.4            6.4%   5.7%   6.7%   7.0%
+flat to 10 yr, then f^-1.4           5.6%   6.3%   3.3%   7.0%
+flat to 1 yr, then f^-1.8            3.8%   3.7%   3.0%   4.7%
+flat to 2.5 yr, then f^-1.8          5.3%   2.3%   5.7%   8.0%
+flat to 5 yr, then f^-1.8            6.3%   4.7%   4.3%  10.0%
+flat to 10 yr, then f^-1.8           5.1%   4.3%   6.3%   4.7%
+
+# python steep_long_periods.py realplacebo
+# real-river placebo false-positive rate at 5%, pooled over 902 records (95% interval: 2,000 record resamples)
+raw           b = 0.5: 4.8% (4.1%-5.5%), 3608 tests
+raw           b = 1.0: 4.4% (3.7%-5.1%), 3608 tests
+raw           b = 1.5: 4.4% (3.8%-5.2%), 3608 tests
+flow_drift    b = 0.5: 4.8% (4.1%-5.6%), 3608 tests
+flow_drift    b = 1.0: 4.3% (3.7%-5.0%), 3608 tests
+flow_drift    b = 1.5: 4.9% (4.2%-5.5%), 3608 tests
+sponge_drift  b = 0.5: 4.6% (4.0%-5.3%), 3608 tests
+sponge_drift  b = 1.0: 4.4% (3.7%-5.0%), 3608 tests
+sponge_drift  b = 1.5: 4.8% (4.2%-5.5%), 3608 tests

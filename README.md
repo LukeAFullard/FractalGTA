@@ -141,9 +141,12 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **Power is low by nature.** At typical persistence a 30-year monthly record detects a change of about ±32% per
   decade with 80% power. This is the information in the data, not a defect of the method. Pooling sites or
   testing a change with a known date gets further.
-- **One kind of noise cannot be told from a trend.** If a record is nearly white at short scales but steepens
-  sharply beyond a few years, every test, this one included, gives too many false positives. Check headline claims
-  with the robust noise option (`noise="robust", null="h1post"`).
+- **One kind of noise cannot be told from a trend.** Suppose a record is nearly white at short scales but steepens
+  beyond a few years, as multi-year climate cycles or slow groundwater could make it. Then every test, this one
+  included, gives too many false positives: up to 28% at the 5% level. The robust noise option does not fix it. The
+  record cannot show whether it has this shape, and the real-river placebo test would barely notice it. A trend
+  claim therefore also needs support from outside the record: a mechanism, a dated cause, or agreement across
+  catchments ([validation §12](docs/validation.md#12-the-robust-noise-option)).
 - **Steps are dated well but sized roughly (step scan: experimental).** The step scan dates a clear step to within a year in most
   records, but its date and size intervals are too narrow. The trend and the flow-normalised change draw a step as a
   straight line; the flow-normalised change then overstates its size by about a sixth.
