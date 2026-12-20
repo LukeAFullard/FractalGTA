@@ -87,22 +87,22 @@ Manawatū-Whanganui,HRC-00017,Manawatu at Upper Gorge,1232566,Manawatu at Upper 
 Manawatū-Whanganui,HRC-00017,Manawatu at Upper Gorge,1232566,Manawatu at Upper Gorge,ManawatuAtUpperGorge_1232566,0.003,TN,Total nitrogen,211,211,17.7,0.0,0.999,1,
 Manawatū-Whanganui,HRC-00017,Manawatu at Upper Gorge,1232566,Manawatu at Upper Gorge,ManawatuAtUpperGorge_1232566,0.003,TP,Total phosphorus,211,211,17.7,0.0,0.999,1,
 Manawatū-Whanganui,HRC-00017,Manawatu at Upper Gorge,1232566,Manawatu at Upper Gorge,ManawatuAtUpperGorge_1232566,0.003,TURB,Turbidity (NTU),226,226,20.2,0.0,0.999,1,
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,CLAR,Clarity (BDISC),161,160,17.6,0.013,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,CLAR,Clarity (BDISC),116,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,DRP,Dissolved reactive phosphorus,198,197,17.6,0.01,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,DRP,Dissolved reactive phosphorus,189,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,ECOLI,E.coli,197,196,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,ECOLI,E.coli,187,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,NH4,Ammoniacal nitrogen,184,184,17.6,0.37,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,NH4,Ammoniacal nitrogen,183,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,NO3,Total oxidised nitrogen,185,184,16.4,0.0,0.905,1,
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,NO3,Total oxidised nitrogen,183,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,TN,Total nitrogen,198,197,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,TN,Total nitrogen,189,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,TP,Total phosphorus,198,197,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,TP,Total phosphorus,189,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,0.003,TURB,Turbidity (NTU),198,197,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
-Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtSh2Napier_1232581,1.082,TURB,Turbidity (NTU),188,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,CLAR,Clarity (BDISC),161,160,17.6,0.013,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,CLAR,Clarity (BDISC),116,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,DRP,Dissolved reactive phosphorus,198,197,17.6,0.01,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,DRP,Dissolved reactive phosphorus,189,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,ECOLI,E.coli,197,196,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,ECOLI,E.coli,187,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,NH4,Ammoniacal nitrogen,184,184,17.6,0.37,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,NH4,Ammoniacal nitrogen,183,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,NO3,Total oxidised nitrogen,185,184,16.4,0.0,0.905,1,
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,NO3,Total oxidised nitrogen,183,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,TN,Total nitrogen,198,197,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,TN,Total nitrogen,189,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,TP,Total phosphorus,198,197,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,TP,Total phosphorus,189,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00037,Oruakeretaki at S.H.2 Napier,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShHRC00037_1232581,0.003,TURB,Turbidity (NTU),198,197,17.6,0.0,0.858,0,discharge on fewer than 90% of days from 6 years before the first sample
+Manawatū-Whanganui,LAWA-101951,Oruakeretaki at d/s PPCS Oringi STP,1232581,Oruakeretaki at Sh2 (Napier),OruakeretakiAtShLAWA101951_1232581,1.082,TURB,Turbidity (NTU),188,0,0.0,,,0,another site at this gauge has more samples
 Waikato,EW-00031,Mangatangi River at SH2 Maramarua,1243414,Mangatangi at SH2 Maramarua,MangatangiAtSh2Maramarua_1243414,0.117,CLAR,Clarity (BDISC),212,104,8.9,0.0,1.0,0,shorter than 10 years
 Waikato,EW-00031,Mangatangi River at SH2 Maramarua,1243414,Mangatangi at SH2 Maramarua,MangatangiAtSh2Maramarua_1243414,0.117,DRP,Dissolved reactive phosphorus,235,108,8.9,0.0,1.0,0,shorter than 10 years
 Waikato,EW-00031,Mangatangi River at SH2 Maramarua,1243414,Mangatangi at SH2 Maramarua,MangatangiAtSh2Maramarua_1243414,0.117,ECOLI,E.coli,126,0,0.0,,,0,fewer than 100 sample dates with discharge
@@ -206,22 +206,22 @@ Gisborne,GDC-00023,Waimata River at Monowai Bridge,19609,Waimata at Monowai,Waim
 Gisborne,GDC-00023,Waimata River at Monowai Bridge,19609,Waimata at Monowai,WaimataAtMonowai_19609,0.019,TN,Total nitrogen,107,107,9.4,0.0,0.999,0,shorter than 10 years
 Gisborne,GDC-00023,Waimata River at Monowai Bridge,19609,Waimata at Monowai,WaimataAtMonowai_19609,0.019,TP,Total phosphorus,107,107,9.4,0.0,0.999,0,shorter than 10 years
 Gisborne,GDC-00023,Waimata River at Monowai Bridge,19609,Waimata at Monowai,WaimataAtMonowai_19609,0.019,TURB,Turbidity (NTU),207,207,18.6,0.0,1.0,1,
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,CLAR,Clarity (BDISC),235,235,20.2,0.034,0.999,1,
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,CLAR,Clarity (BDISC),59,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,DRP,Dissolved reactive phosphorus,238,238,20.2,0.231,0.999,1,
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,DRP,Dissolved reactive phosphorus,234,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,ECOLI,E.coli,234,233,20.2,0.0,0.999,1,
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,ECOLI,E.coli,223,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,NH4,Ammoniacal nitrogen,237,236,20.2,0.03,0.999,1,
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,NH4,Ammoniacal nitrogen,237,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,NO3,Total oxidised nitrogen,238,238,20.2,0.025,0.999,1,
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,NO3,Total oxidised nitrogen,104,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,TN,Total nitrogen,238,238,20.2,0.0,0.999,1,
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,TN,Total nitrogen,109,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,TP,Total phosphorus,238,238,20.2,0.0,0.999,1,
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,TP,Total phosphorus,109,0,0.0,,,0,another site at this gauge has more samples
-Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,TURB,Turbidity (NTU),202,201,18.5,0.0,0.999,1,
-Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanaiaBr_19701,0.082,TURB,Turbidity (NTU),180,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,CLAR,Clarity (BDISC),235,235,20.2,0.034,0.999,1,
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,CLAR,Clarity (BDISC),59,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,DRP,Dissolved reactive phosphorus,238,238,20.2,0.231,0.999,1,
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,DRP,Dissolved reactive phosphorus,234,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,ECOLI,E.coli,234,233,20.2,0.0,0.999,1,
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,ECOLI,E.coli,223,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,NH4,Ammoniacal nitrogen,237,236,20.2,0.03,0.999,1,
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,NH4,Ammoniacal nitrogen,237,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,NO3,Total oxidised nitrogen,238,238,20.2,0.025,0.999,1,
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,NO3,Total oxidised nitrogen,104,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,TN,Total nitrogen,238,238,20.2,0.0,0.999,1,
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,TN,Total nitrogen,109,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,TP,Total phosphorus,238,238,20.2,0.0,0.999,1,
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,TP,Total phosphorus,109,0,0.0,,,0,another site at this gauge has more samples
+Gisborne,GDC-00027,Waipaoa River at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakanGDC00027_19701,0.082,TURB,Turbidity (NTU),202,201,18.5,0.0,0.999,1,
+Gisborne,nrwqn-00010,Waipaoa at Kanakanaia,19701,Waipaoa at Kanakanaia Br,WaipaoaAtKanakannrwqn00010_19701,0.082,TURB,Turbidity (NTU),180,0,0.0,,,0,another site at this gauge has more samples
 Gisborne,GDC-00021,Waikohu River at Mahaki Station,19708,Waikohu at Mahaki,WaikohuAtMahaki_19708,0.07,CLAR,Clarity (BDISC),59,59,5.5,0.0,0.999,0,fewer than 100 sample dates with discharge
 Gisborne,GDC-00021,Waikohu River at Mahaki Station,19708,Waikohu at Mahaki,WaikohuAtMahaki_19708,0.07,DRP,Dissolved reactive phosphorus,235,231,20.1,0.0,0.99,1,
 Gisborne,GDC-00021,Waikohu River at Mahaki Station,19708,Waikohu at Mahaki,WaikohuAtMahaki_19708,0.07,ECOLI,E.coli,231,227,20.1,0.009,0.99,1,
@@ -293,22 +293,22 @@ Hawke's Bay,HBRC-00002,182,22802,Esk at Waipunga Br,EskAtWaipungaBr_22802,0.002,
 Hawke's Bay,HBRC-00002,182,22802,Esk at Waipunga Br,EskAtWaipungaBr_22802,0.002,TN,Total nitrogen,171,168,20.2,0.042,0.991,1,
 Hawke's Bay,HBRC-00002,182,22802,Esk at Waipunga Br,EskAtWaipungaBr_22802,0.002,TP,Total phosphorus,171,168,20.2,0.0,0.991,1,
 Hawke's Bay,HBRC-00002,182,22802,Esk at Waipunga Br,EskAtWaipungaBr_22802,0.002,TURB,Turbidity (NTU),111,108,15.4,0.0,0.991,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,CLAR,Clarity (BDISC),237,237,20.2,0.0,1.0,1,
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,CLAR,Clarity (BDISC),212,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,DRP,Dissolved reactive phosphorus,253,253,20.1,0.273,1.0,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,DRP,Dissolved reactive phosphorus,238,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,ECOLI,E.coli,221,221,19.6,0.036,1.0,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,ECOLI,E.coli,220,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,NH4,Ammoniacal nitrogen,255,255,20.1,0.651,1.0,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,NH4,Ammoniacal nitrogen,238,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,NO3,Total oxidised nitrogen,255,255,20.1,0.008,1.0,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,NO3,Total oxidised nitrogen,238,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,TN,Total nitrogen,254,254,20.1,0.02,1.0,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,TN,Total nitrogen,238,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,TP,Total phosphorus,255,255,20.1,0.047,1.0,1,
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,TP,Total phosphorus,238,0,0.0,,,0,another site at this gauge has more samples
-Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,TURB,Turbidity (NTU),180,180,14.9,0.0,1.0,1,
-Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBr_23201,0.091,TURB,Turbidity (NTU),172,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,CLAR,Clarity (BDISC),237,237,20.2,0.0,1.0,1,
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,CLAR,Clarity (BDISC),212,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,DRP,Dissolved reactive phosphorus,253,253,20.1,0.273,1.0,1,
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,DRP,Dissolved reactive phosphorus,238,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,ECOLI,E.coli,221,221,19.6,0.036,1.0,1,
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,ECOLI,E.coli,220,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,NH4,Ammoniacal nitrogen,255,255,20.1,0.651,1.0,1,
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,NH4,Ammoniacal nitrogen,238,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,NO3,Total oxidised nitrogen,255,255,20.1,0.008,1.0,1,
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,NO3,Total oxidised nitrogen,238,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,TN,Total nitrogen,254,254,20.1,0.02,1.0,1,
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,TN,Total nitrogen,238,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,TP,Total phosphorus,255,255,20.1,0.047,1.0,1,
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,TP,Total phosphorus,238,0,0.0,,,0,another site at this gauge has more samples
+Hawke's Bay,nrwqn-00062,Tukituki at Red Br.,23201,Tukituki at Red Br,TukitukiAtRedBrnrwqn00062_23201,0.091,TURB,Turbidity (NTU),180,180,14.9,0.0,1.0,1,
+Hawke's Bay,HBRC-00043,1382,23201,Tukituki at Red Br,TukitukiAtRedBrHBRC00043_23201,0.091,TURB,Turbidity (NTU),172,0,0.0,,,0,another site at this gauge has more samples
 Hawke's Bay,HBRC-00131,1398,23207,Tukituki at Tapairu Rd,TukitukiAtTapairuRd_23207,0.0,CLAR,Clarity (BDISC),84,84,7.5,0.0,0.997,0,fewer than 100 sample dates with discharge
 Hawke's Bay,HBRC-00131,1398,23207,Tukituki at Tapairu Rd,TukitukiAtTapairuRd_23207,0.0,DRP,Dissolved reactive phosphorus,95,95,12.1,0.021,0.998,0,fewer than 100 sample dates with discharge
 Hawke's Bay,HBRC-00131,1398,23207,Tukituki at Tapairu Rd,TukitukiAtTapairuRd_23207,0.0,ECOLI,E.coli,86,86,7.7,0.012,0.997,0,fewer than 100 sample dates with discharge
@@ -389,22 +389,22 @@ Wellington,LAWA-103598,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorg
 Wellington,LAWA-103598,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,TN,Total nitrogen,70,70,7.1,0.729,1.0,0,fewer than 100 sample dates with discharge
 Wellington,LAWA-103598,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,TP,Total phosphorus,70,70,7.1,0.171,1.0,0,fewer than 100 sample dates with discharge
 Wellington,LAWA-103598,Waiohine River at Gorge Rd Carpark,29224,Waiohine at Gorge new site,WaiohineAtGorgeNewSite_29224,0.536,TURB,Turbidity (NTU),70,70,7.1,0.0,1.0,0,fewer than 100 sample dates with discharge
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,CLAR,Clarity (BDISC),236,236,20.2,0.0,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,CLAR,Clarity (BDISC),185,0,0.0,,,0,another site at this gauge has more samples
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,DRP,Dissolved reactive phosphorus,239,239,20.2,0.017,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,DRP,Dissolved reactive phosphorus,195,0,0.0,,,0,another site at this gauge has more samples
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,ECOLI,E.coli,225,225,19.1,0.031,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,ECOLI,E.coli,195,0,0.0,,,0,another site at this gauge has more samples
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,NH4,Ammoniacal nitrogen,239,239,20.2,0.029,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,NH4,Ammoniacal nitrogen,195,0,0.0,,,0,another site at this gauge has more samples
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,NO3,Total oxidised nitrogen,239,239,20.2,0.0,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,NO3,Total oxidised nitrogen,195,0,0.0,,,0,another site at this gauge has more samples
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,TN,Total nitrogen,238,238,20.2,0.0,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,TN,Total nitrogen,195,0,0.0,,,0,another site at this gauge has more samples
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,TP,Total phosphorus,239,239,20.2,0.0,0.999,1,
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,TP,Total phosphorus,195,0,0.0,,,0,another site at this gauge has more samples
-Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.351,TURB,Turbidity (NTU),195,195,17.6,0.0,0.999,1,
-Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBruce_29254,1.085,TURB,Turbidity (NTU),180,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,CLAR,Clarity (BDISC),236,236,20.2,0.0,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,CLAR,Clarity (BDISC),185,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,DRP,Dissolved reactive phosphorus,239,239,20.2,0.017,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,DRP,Dissolved reactive phosphorus,195,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,ECOLI,E.coli,225,225,19.1,0.031,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,ECOLI,E.coli,195,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,NH4,Ammoniacal nitrogen,239,239,20.2,0.029,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,NH4,Ammoniacal nitrogen,195,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,NO3,Total oxidised nitrogen,239,239,20.2,0.0,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,NO3,Total oxidised nitrogen,195,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,TN,Total nitrogen,238,238,20.2,0.0,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,TN,Total nitrogen,195,0,0.0,,,0,another site at this gauge has more samples
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,TP,Total phosphorus,239,239,20.2,0.0,0.999,1,
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,TP,Total phosphorus,195,0,0.0,,,0,another site at this gauge has more samples
+Wellington,GW-00031,Ruamahanga River at McLays,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrGW00031_29254,1.351,TURB,Turbidity (NTU),195,195,17.6,0.0,0.999,1,
+Wellington,nrwqn-00049,Ruamahanga at SH2,29254,Ruamahanga at Mt Bruce,RuamahangaAtMtBrnrwqn00049_29254,1.085,TURB,Turbidity (NTU),180,0,0.0,,,0,another site at this gauge has more samples
 Wellington,GW-00028,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,CLAR,Clarity (BDISC),203,203,17.6,0.0,0.998,1,
 Wellington,GW-00028,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,DRP,Dissolved reactive phosphorus,205,205,17.6,0.01,0.998,1,
 Wellington,GW-00028,Wainuiomata River at Manuka Track,29606,Wainuiomata at Manuka Track,WainuiomataAtManukaTrack_29606,0.314,ECOLI,E.coli,204,204,17.6,0.142,0.998,1,
@@ -485,22 +485,22 @@ Wellington,GW-00005,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPuk
 Wellington,GW-00005,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,TN,Total nitrogen,208,208,17.7,0.697,1.0,1,
 Wellington,GW-00005,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,TP,Total phosphorus,208,208,17.7,0.135,1.0,1,
 Wellington,GW-00005,Otaki River at Pukehinau,31807,Otaki at Pukehinau,OtakiAtPukehinau_31807,0.184,TURB,Turbidity (NTU),208,208,17.7,0.01,1.0,1,
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,CLAR,Clarity (BDISC),239,238,20.1,0.0,0.995,1,
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,CLAR,Clarity (BDISC),156,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,DRP,Dissolved reactive phosphorus,239,238,20.1,0.042,0.995,1,
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,DRP,Dissolved reactive phosphorus,220,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,ECOLI,E.coli,219,219,18.6,0.005,0.994,1,
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,ECOLI,E.coli,217,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,NH4,Ammoniacal nitrogen,239,238,20.1,0.004,0.995,1,
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,NH4,Ammoniacal nitrogen,217,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,NO3,Total oxidised nitrogen,239,238,20.1,0.004,0.995,1,
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,NO3,Total oxidised nitrogen,191,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,TN,Total nitrogen,239,238,20.1,0.0,0.995,1,
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,TN,Total nitrogen,208,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,TP,Total phosphorus,239,238,20.1,0.0,0.995,1,
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,TP,Total phosphorus,208,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,TURB,Turbidity (NTU),220,220,18.6,0.0,0.994,1,
-Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRd_32503,0.043,TURB,Turbidity (NTU),180,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,CLAR,Clarity (BDISC),239,238,20.1,0.0,0.995,1,
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,CLAR,Clarity (BDISC),156,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,DRP,Dissolved reactive phosphorus,239,238,20.1,0.042,0.995,1,
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,DRP,Dissolved reactive phosphorus,220,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,ECOLI,E.coli,219,219,18.6,0.005,0.994,1,
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,ECOLI,E.coli,217,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,NH4,Ammoniacal nitrogen,239,238,20.1,0.004,0.995,1,
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,NH4,Ammoniacal nitrogen,217,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,NO3,Total oxidised nitrogen,239,238,20.1,0.004,0.995,1,
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,NO3,Total oxidised nitrogen,191,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,TN,Total nitrogen,239,238,20.1,0.0,0.995,1,
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,TN,Total nitrogen,208,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,TP,Total phosphorus,239,238,20.1,0.0,0.995,1,
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,TP,Total phosphorus,208,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00018,Manawatu at Weber Road,32503,Manawatu at Weber Rd,ManawatuAtWeberRHRC00018_32503,0.043,TURB,Turbidity (NTU),220,220,18.6,0.0,0.994,1,
+Manawatū-Whanganui,nrwqn-00070,Manawatu at Weber Rd,32503,Manawatu at Weber Rd,ManawatuAtWeberRnrwqn00070_32503,0.043,TURB,Turbidity (NTU),180,0,0.0,,,0,another site at this gauge has more samples
 Manawatū-Whanganui,HRC-00016,Manawatu at Hopelands,32504,Manawatu at Hopelands,ManawatuAtHopelands_32504,0.141,CLAR,Clarity (BDISC),206,204,20.2,0.005,0.995,1,
 Manawatū-Whanganui,HRC-00016,Manawatu at Hopelands,32504,Manawatu at Hopelands,ManawatuAtHopelands_32504,0.141,DRP,Dissolved reactive phosphorus,238,236,20.2,0.013,0.995,1,
 Manawatū-Whanganui,HRC-00016,Manawatu at Hopelands,32504,Manawatu at Hopelands,ManawatuAtHopelands_32504,0.141,ECOLI,E.coli,236,234,20.2,0.004,0.995,1,
@@ -533,22 +533,22 @@ Manawatū-Whanganui,HRC-00040,Pohangina at Mais Reach,32576,Pohangina at Mais Re
 Manawatū-Whanganui,HRC-00040,Pohangina at Mais Reach,32576,Pohangina at Mais Reach,PohanginaAtMaisReach_32576,0.001,TN,Total nitrogen,212,212,17.7,0.005,1.0,1,
 Manawatū-Whanganui,HRC-00040,Pohangina at Mais Reach,32576,Pohangina at Mais Reach,PohanginaAtMaisReach_32576,0.001,TP,Total phosphorus,212,212,17.7,0.0,1.0,1,
 Manawatū-Whanganui,HRC-00040,Pohangina at Mais Reach,32576,Pohangina at Mais Reach,PohanginaAtMaisReach_32576,0.001,TURB,Turbidity (NTU),224,224,18.7,0.0,1.0,1,
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,CLAR,Clarity (BDISC),237,237,20.1,0.0,0.999,1,
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,CLAR,Clarity (BDISC),198,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,DRP,Dissolved reactive phosphorus,235,235,20.1,0.094,0.999,1,
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,DRP,Dissolved reactive phosphorus,231,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,ECOLI,E.coli,236,236,19.8,0.051,0.999,1,
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,ECOLI,E.coli,221,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,NH4,Ammoniacal nitrogen,235,235,20.1,0.043,0.999,1,
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,NH4,Ammoniacal nitrogen,225,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,NO3,Total oxidised nitrogen,235,235,20.1,0.021,0.999,1,
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,NO3,Total oxidised nitrogen,196,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,TN,Total nitrogen,235,235,20.1,0.0,0.999,1,
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,TN,Total nitrogen,212,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,TP,Total phosphorus,235,235,20.1,0.0,0.999,1,
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,TP,Total phosphorus,212,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,TURB,Turbidity (NTU),236,236,19.8,0.0,0.999,1,
-Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangaweka_32702,0.004,TURB,Turbidity (NTU),177,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,CLAR,Clarity (BDISC),237,237,20.1,0.0,0.999,1,
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,CLAR,Clarity (BDISC),198,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,DRP,Dissolved reactive phosphorus,235,235,20.1,0.094,0.999,1,
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,DRP,Dissolved reactive phosphorus,231,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,ECOLI,E.coli,236,236,19.8,0.051,0.999,1,
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,ECOLI,E.coli,221,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,NH4,Ammoniacal nitrogen,235,235,20.1,0.043,0.999,1,
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,NH4,Ammoniacal nitrogen,225,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,NO3,Total oxidised nitrogen,235,235,20.1,0.021,0.999,1,
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,NO3,Total oxidised nitrogen,196,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,TN,Total nitrogen,235,235,20.1,0.0,0.999,1,
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,TN,Total nitrogen,212,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,TP,Total phosphorus,235,235,20.1,0.0,0.999,1,
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,TP,Total phosphorus,212,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00045,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangHRC00045_32702,0.004,TURB,Turbidity (NTU),236,236,19.8,0.0,0.999,1,
+Manawatū-Whanganui,nrwqn-00069,Rangitikei at Mangaweka,32702,Rangitikei at Mangaweka,RangitikeiAtMangnrwqn00069_32702,0.004,TURB,Turbidity (NTU),177,0,0.0,,,0,another site at this gauge has more samples
 Manawatū-Whanganui,HRC-00046,Rangitikei at Pukeokahu,32763,Rangitikei at Pukeokahu,RangitikeiAtPukeokahu_32763,0.0,CLAR,Clarity (BDISC),196,196,20.1,0.01,0.954,1,
 Manawatū-Whanganui,HRC-00046,Rangitikei at Pukeokahu,32763,Rangitikei at Pukeokahu,RangitikeiAtPukeokahu_32763,0.0,DRP,Dissolved reactive phosphorus,240,240,20.1,0.2,0.954,1,
 Manawatū-Whanganui,HRC-00046,Rangitikei at Pukeokahu,32763,Rangitikei at Pukeokahu,RangitikeiAtPukeokahu_32763,0.0,ECOLI,E.coli,239,239,20.1,0.038,0.954,1,
@@ -589,22 +589,22 @@ Manawatū-Whanganui,nrwqn-00019,Whanganui at Paetawa,33301,Whanganui at Paetawa,
 Manawatū-Whanganui,nrwqn-00019,Whanganui at Paetawa,33301,Whanganui at Paetawa,WhanganuiAtPaetawa_33301,1.218,TN,Total nitrogen,235,174,14.6,0.0,1.0,1,
 Manawatū-Whanganui,nrwqn-00019,Whanganui at Paetawa,33301,Whanganui at Paetawa,WhanganuiAtPaetawa_33301,1.218,TP,Total phosphorus,234,173,14.6,0.0,1.0,1,
 Manawatū-Whanganui,nrwqn-00019,Whanganui at Paetawa,33301,Whanganui at Paetawa,WhanganuiAtPaetawa_33301,1.218,TURB,Turbidity (NTU),177,173,14.6,0.0,1.0,1,
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,CLAR,Clarity (BDISC),234,221,18.9,0.0,1.0,1,
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,CLAR,Clarity (BDISC),198,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,DRP,Dissolved reactive phosphorus,238,222,18.9,0.032,1.0,1,
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,DRP,Dissolved reactive phosphorus,236,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,ECOLI,E.coli,234,219,18.9,0.005,1.0,1,
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,ECOLI,E.coli,220,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,NH4,Ammoniacal nitrogen,236,223,18.8,0.004,1.0,1,
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,NH4,Ammoniacal nitrogen,229,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,NO3,Total oxidised nitrogen,236,223,18.8,0.0,1.0,1,
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,NO3,Total oxidised nitrogen,194,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,TN,Total nitrogen,236,223,18.8,0.0,1.0,1,
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,TN,Total nitrogen,210,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,TP,Total phosphorus,236,223,18.8,0.0,1.0,1,
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,TP,Total phosphorus,210,0,0.0,,,0,another site at this gauge has more samples
-Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,TURB,Turbidity (NTU),239,223,18.9,0.0,1.0,1,
-Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaire_33302,0.0,TURB,Turbidity (NTU),179,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,CLAR,Clarity (BDISC),234,221,18.9,0.0,1.0,1,
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,CLAR,Clarity (BDISC),198,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,DRP,Dissolved reactive phosphorus,238,222,18.9,0.032,1.0,1,
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,DRP,Dissolved reactive phosphorus,236,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,ECOLI,E.coli,234,219,18.9,0.005,1.0,1,
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,ECOLI,E.coli,220,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,NH4,Ammoniacal nitrogen,236,223,18.8,0.004,1.0,1,
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,NH4,Ammoniacal nitrogen,229,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,NO3,Total oxidised nitrogen,236,223,18.8,0.0,1.0,1,
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,NO3,Total oxidised nitrogen,194,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,TN,Total nitrogen,236,223,18.8,0.0,1.0,1,
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,TN,Total nitrogen,210,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,TP,Total phosphorus,236,223,18.8,0.0,1.0,1,
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,TP,Total phosphorus,210,0,0.0,,,0,another site at this gauge has more samples
+Manawatū-Whanganui,HRC-00062,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMaiHRC00062_33302,0.0,TURB,Turbidity (NTU),239,223,18.9,0.0,1.0,1,
+Manawatū-Whanganui,nrwqn-00068,Whanganui at Te Maire,33302,Whanganui at Te Maire,WhanganuiAtTeMainrwqn00068_33302,0.0,TURB,Turbidity (NTU),179,0,0.0,,,0,another site at this gauge has more samples
 Manawatū-Whanganui,HRC-00032,Ohura at Tokorima,33313,Ohura at Tokorima,OhuraAtTokorima_33313,0.001,CLAR,Clarity (BDISC),172,172,17.6,0.047,0.965,1,
 Manawatū-Whanganui,HRC-00032,Ohura at Tokorima,33313,Ohura at Tokorima,OhuraAtTokorima_33313,0.001,DRP,Dissolved reactive phosphorus,207,207,17.7,0.121,0.961,1,
 Manawatū-Whanganui,HRC-00032,Ohura at Tokorima,33313,Ohura at Tokorima,OhuraAtTokorima_33313,0.001,ECOLI,E.coli,203,203,17.6,0.005,0.961,1,
@@ -941,22 +941,22 @@ Auckland,ARC-00004,Lucas Creek,7830,Lucas at Gills Rd,LucasAtGillsRd_7830,0.16,N
 Auckland,ARC-00004,Lucas Creek,7830,Lucas at Gills Rd,LucasAtGillsRd_7830,0.16,TN,Total nitrogen,182,177,15.2,0.0,0.787,0,discharge on fewer than 90% of days from 6 years before the first sample
 Auckland,ARC-00004,Lucas Creek,7830,Lucas at Gills Rd,LucasAtGillsRd_7830,0.16,TP,Total phosphorus,230,199,17.3,0.0,0.717,0,discharge on fewer than 90% of days from 6 years before the first sample
 Auckland,ARC-00004,Lucas Creek,7830,Lucas at Gills Rd,LucasAtGillsRd_7830,0.16,TURB,Turbidity (NTU),230,199,17.3,0.0,0.717,0,discharge on fewer than 90% of days from 6 years before the first sample
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,CLAR,Clarity (BDISC),106,106,9.9,0.0,0.992,0,shorter than 10 years
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,CLAR,Clarity (BDISC),101,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,DRP,Dissolved reactive phosphorus,230,228,19.2,0.018,0.992,1,
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,DRP,Dissolved reactive phosphorus,230,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,ECOLI,E.coli,229,227,19.2,0.0,0.992,1,
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,ECOLI,E.coli,211,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,NH4,Ammoniacal nitrogen,228,226,19.2,0.142,0.992,1,
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,NH4,Ammoniacal nitrogen,227,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,NO3,Total oxidised nitrogen,229,227,19.2,0.004,0.992,1,
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,NO3,Total oxidised nitrogen,229,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,TN,Total nitrogen,182,180,15.2,0.0,0.994,1,
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,TN,Total nitrogen,181,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,TP,Total phosphorus,230,228,19.2,0.0,0.992,1,
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,TP,Total phosphorus,230,0,0.0,,,0,another site at this gauge has more samples
-Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,0.356,TURB,Turbidity (NTU),230,228,19.2,0.0,0.992,1,
-Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRd_8208,1.312,TURB,Turbidity (NTU),230,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,CLAR,Clarity (BDISC),106,106,9.9,0.0,0.992,0,shorter than 10 years
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,CLAR,Clarity (BDISC),101,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,DRP,Dissolved reactive phosphorus,230,228,19.2,0.018,0.992,1,
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,DRP,Dissolved reactive phosphorus,230,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,ECOLI,E.coli,229,227,19.2,0.0,0.992,1,
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,ECOLI,E.coli,211,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,NH4,Ammoniacal nitrogen,228,226,19.2,0.142,0.992,1,
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,NH4,Ammoniacal nitrogen,227,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,NO3,Total oxidised nitrogen,229,227,19.2,0.004,0.992,1,
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,NO3,Total oxidised nitrogen,229,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,TN,Total nitrogen,182,180,15.2,0.0,0.994,1,
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,TN,Total nitrogen,181,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,TP,Total phosphorus,230,228,19.2,0.0,0.992,1,
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,TP,Total phosphorus,230,0,0.0,,,0,another site at this gauge has more samples
+Auckland,ARC-00015,Otara Ck East Tamaki,8208,Otara at Hills Rd,OtaraAtHillsRdARC00015_8208,0.356,TURB,Turbidity (NTU),230,228,19.2,0.0,0.992,1,
+Auckland,ARC-00016,Otara Ck Kennel Hill,8208,Otara at Hills Rd,OtaraAtHillsRdARC00016_8208,1.312,TURB,Turbidity (NTU),230,0,0.0,,,0,another site at this gauge has more samples
 Auckland,ARC-00090,Wairoa,8516,Wairoa at Tourist Rd Br,WairoaAtTouristRdBr_8516,0.037,CLAR,Clarity (BDISC),92,92,9.1,0.0,1.0,0,fewer than 100 sample dates with discharge
 Auckland,ARC-00090,Wairoa,8516,Wairoa at Tourist Rd Br,WairoaAtTouristRdBr_8516,0.037,DRP,Dissolved reactive phosphorus,228,228,19.2,0.013,1.0,1,
 Auckland,ARC-00090,Wairoa,8516,Wairoa at Tourist Rd Br,WairoaAtTouristRdBr_8516,0.037,ECOLI,E.coli,209,209,17.7,0.0,1.0,1,

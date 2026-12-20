@@ -199,6 +199,13 @@ def inventory(cache: Path):
             rec["selected"] = 1
         out.append(rec)
     O = pd.DataFrame(out)
+    # A gauge whose constituents come from different LAWA sites gets one label per site, so that a record is always
+    # read from the site chosen for it (the label must identify the site, not only the gauge).
+    multi = O[O.chosen].groupby("gauge").site.nunique()
+    for gid in multi[multi > 1].index:
+        m = O.gauge == gid
+        O.loc[m, "label"] = [re.sub(r"[^A-Za-z0-9]+", "", gn.title())[:16] + re.sub(r"[^A-Za-z0-9]+", "", st) + "_" + gid
+                             for gn, st in zip(O.loc[m, "gauge_name"], O.loc[m, "site"])]
     OUT.mkdir(exist_ok=True)
     cols = ["region", "site", "site_name", "gauge", "gauge_name", "label", "km", "species", "indicator", "n_all", "n",
             "years", "cens_frac", "q_cover", "selected", "reason"]
