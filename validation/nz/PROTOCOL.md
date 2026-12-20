@@ -1,7 +1,7 @@
 # New Zealand records: protocol
 
-Written and committed **before any water-quality values from these sites were downloaded** (site lists, coordinates
-and measurement names had been listed; no sample values). The git history of this file is the record of that.
+Written and committed **before any water-quality values from these sites were downloaded** (site lists and
+coordinates had been listed; measurement names are listed before any value is fetched). The git history of this file is the record of that.
 Results go in `RESULTS.md` next to this file, whatever they are.
 
 ## Why
