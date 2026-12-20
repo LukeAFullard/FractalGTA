@@ -45,6 +45,7 @@ stopped.
 | `change_tests.py` | concentration–flow slope changes: drift and dated step | §6 |
 | `step_scan.py` | unknown-date step scan: false positives, power, date and size intervals | §7 |
 | `regional_pooling.py` | pooled regional tests under correlated noise | §8 |
+| `aggregate_direction.py` | confidence that most sites change in one direction (Snelder et al. C_T) | §8 |
 | `decomposition_recovery.py` | recovery of the flow, storage, trend and slow components | §9 |
 | `uncertainty_bands.py` | coverage of the daily component and load bands | §10 |
 | `flow_normalised_change.py` | flow-normalised flux and concentration change | §10 |

@@ -147,6 +147,11 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **Steps are dated well but sized roughly (step scan: experimental).** The step scan dates a clear step to within a year in most
   records, but its date and size intervals are too narrow. The trend and the flow-normalised change draw a step as a
   straight line; the flow-normalised change then overstates its size by about a sixth.
+- **No calibrated confidence that most sites change one way.** Snelder et al.'s C_T, the confidence used in New
+  Zealand regional summaries, was overconfident in simulation: from Mann–Kendall site results it was right 79% of
+  the time when it claimed more than 90%, even for independent sites. No version, `fgta_wq`'s own included, was
+  calibrated when sites share noise. `regional_test` reports the pooled change and the share of sites in each
+  direction instead.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
   half-lives and one-sided washout limits, not ages.
 - **Load bands are too narrow.** Against loads from high-frequency sensors in New Zealand rivers (nitrate

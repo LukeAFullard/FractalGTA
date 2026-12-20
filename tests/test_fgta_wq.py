@@ -133,6 +133,24 @@ def test_regional_test_runs_and_pools():
     assert 0 < r.common.p <= 1 and 0 < r.random.p <= 1
     assert abs(r.common.weights.sum() - 1) < 1e-9
     assert "common" in r.table()
+    d = r.direction
+    assert d.direction in (-1, 0, 1) and 0 <= d.share <= 1 and 0 <= d.C_T <= 1
+    assert "across sites" in r.table() and "C_T" not in r.table()
+
+
+def test_aggregate_direction_matches_snelder_formula():
+    from scipy.stats import norm
+    from fgta_wq import aggregate_direction
+    p = np.array([0.95, 0.80, 0.60, 0.30])               # three of four sites lean upward
+    D, T, C = aggregate_direction(p)
+    q = np.array([0.95, 0.80, 0.60, 0.30])                # confidence that each site agrees with the modal (upward) direction
+    assert D == 1 and abs(T - q.mean()) < 1e-12
+    assert abs(C - norm.cdf((q.mean() - 0.5) / np.sqrt(np.sum(q * (1 - q)) / 16))) < 1e-12
+    _, _, C1 = aggregate_direction(p, np.ones((4, 4)))     # perfect correlation widens the variance
+    assert C1 < C
+    D2, T2, C2 = aggregate_direction(1 - p)                # mirror image: same confidence, downward
+    assert D2 == -1 and abs(T2 - T) < 1e-12 and abs(C2 - C) < 1e-12
+    assert aggregate_direction([0.7, 0.3]) == (0, 0.5, 0.5)
 
 
 def test_predict_kriging_beats_regression_on_neighbours():

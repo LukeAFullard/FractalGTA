@@ -310,7 +310,10 @@ flow covariates, and the evidence that the result is calibrated on real rivers (
 Mann–Kendall test in place of a significant / not significant verdict, and aggregate it over sites with a
 correction for correlation between sites. The site-level C inherits the Mann–Kendall variance, which assumes
 independent samples, so in persistent records it is too high in the same way as the p-value. `fgta_wq` reports the
-same quantity on the same scale, computed from its calibrated null (§4 item 4).
+same quantity on the same scale, computed from its calibrated null (§4 item 4). The aggregate over sites (C_T,
+the confidence that most sites change in the modal direction) is not reported: in simulation neither Snelder's
+formula, with or without the correction of Douglas et al. (2000), nor a version computed from the joint
+bootstrap draws of `regional_test` was calibrated when sites share noise (validation §8).
 
 **Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry
@@ -328,6 +331,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
+- Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
+  impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
   111–120.
 - Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.

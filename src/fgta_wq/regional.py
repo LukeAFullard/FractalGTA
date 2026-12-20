@@ -224,7 +224,7 @@ class SiteRow:
 
 @dataclass
 class AggregateDirection:
-    """Confidence in the direction of change across the sites of a domain (Snelder, Fraser and Whitehead 2022).
+    """Direction of change across the sites of a domain, and Snelder, Fraser and Whitehead (2022) confidences in it.
 
     direction  the modal direction of the site estimates (+1 up, -1 down, 0 for a tie)
     share      share of the site estimates in that direction
@@ -234,6 +234,11 @@ class AggregateDirection:
                bootstrap draws (they carry each site's persistence and the cross-site correlation of trend errors)
     C_T_indep, C_T_corr  Snelder's normal approximation, assuming independent sites, and with the Douglas et al.
                (2000) correction using the cross-site correlation of the site t statistics
+
+    NOT CALIBRATED WHEN SITES SHARE NOISE. In simulation (validation section 8) C_T meant what it said only for
+    independent sites: with cross-site coherence 0.5-0.8, claims of C_T > 0.90 were right 74-78% of the time. The
+    three C_T values are kept for research and comparison and are not reported by text() or RegionalResult.table().
+    For a regional statement use the pooled estimates of regional_test, which are calibrated.
     """
     direction: int
     share: float
@@ -242,16 +247,12 @@ class AggregateDirection:
     C_T_indep: float
     C_T_corr: float
 
-    @property
-    def category(self):
-        return confidence_category(self.C_T)
-
-    def text(self, scale: str = "lwp"):
+    def text(self):
         if self.direction == 0:
             return "no modal direction (tie)"
-        return (f"{confidence_category(self.C_T, scale).lower()} that most sites are "
-                f"{'increasing' if self.direction > 0 else 'decreasing'} (C_T = {self.C_T:.2f}; "
-                f"{self.share:.0%} of site estimates)")
+        return (f"{self.share:.0%} of site estimates are {'increasing' if self.direction > 0 else 'decreasing'} "
+                f"(confidence that most sites truly change this way is not reported: not calibrated when sites "
+                f"share noise)")
 
 
 def aggregate_direction(p_increase, rho=None):
@@ -300,7 +301,7 @@ class RegionalResult:
     sigma_theta: np.ndarray = field(repr=False, default=None)   # covariance of the site estimates (se_i se_j R_t)
     theta_star: np.ndarray = field(repr=False, default=None)    # (B, K) null draws of site estimates
     B: int = 0
-    direction: AggregateDirection = None  # confidence that most sites change in the modal direction
+    direction: AggregateDirection = None  # modal direction of the site estimates (C_T not calibrated)
 
     def table(self, units: str = "per yr") -> str:
         L = [f"{'site':16s} {'n':>5s} {'estimate':>10s} {'se':>8s} {'p_boot':>7s} {'shrunken':>10s} "

@@ -293,6 +293,11 @@ print(r.table())     # per-site rows, three pooled estimates, pooled beta
 The pooled tests run at 2.5–9.5% false positives in simulation; treat a pooled p between 0.01 and 0.05 as moderate
 evidence. Each site also gets a shrunken (partially pooled) estimate and a pooled β.
 
+The table also gives the share of site estimates in the modal direction. It does not give a confidence that most
+sites truly change that way (Snelder et al.'s C_T, used in New Zealand regional summaries): no version of it,
+including the version built from `fgta_wq`'s own site results, was calibrated in simulation when sites share
+noise ([validation §8](validation.md#8-regional-pooling)). Use the pooled estimates for regional statements.
+
 ## 10. Decomposition, loads and flow-normalised change
 
 **Decomposition** (`decompose`): level, seasonal, flow, storage, trend, slow and fast 1/f parts and noise, at the

@@ -275,6 +275,42 @@ about 11% per decade in the flow-adjusted model, short of significance (p = 0.06
 also have reported regional declines in NH4 and SRP (p = 0.0001–0.03 in both models), and a rise in SSC
 (p = 0.001–0.009), that the calibrated test does not support (p = 0.06–0.55).
 
+### Confidence that most sites change in one direction
+
+`aggregate_direction.py` (9 sites, 25 years each; 200 regions per row, B = 199). Snelder, Fraser and Whitehead
+(2022) summarise a domain by C_T, the confidence that more than half of its sites truly change in the modal
+direction. The test asks whether C_T means what it says. Each site gets its own true trend, drawn from one of
+three spreads: weak trends with no regional tendency, weak trends tilted upward, and clear trends with no regional
+tendency. A claim is right when its direction matches the true majority direction.
+
+The criterion was fixed before any run. The joint-draw C_T of `regional_test` would be reported if, for independent
+sites and for coherence 0.5 and 0.8, claims above 0.90 were right at least 90% of the time and claims of 0.67–0.90
+at least 67% of the time (each allowing two Monte Carlo standard errors). It failed.
+
+Share of claims that were right (number of claims in brackets), the three trend spreads pooled:
+
+| Sites' noise | C_T > 0.90: Mann–Kendall, Snelder formula | the same with the Douglas correction | `fgta_wq`, joint draws | C_T 0.67–0.90: `fgta_wq`, joint draws |
+| :--- | :---: | :---: | :---: | :---: |
+| independent | 79% (394) | 80% (360) | 92% (130) | 79% (274) |
+| coherence 0.5 | 71% (472) | 73% (430) | **78%** (125) | 70% (305) |
+| coherence 0.8 | 62% (486) | 63% (420) | **74%** (136) | **60%** (274) |
+| regional 1/f^1.4 + local 1/f^0.8 (not a criterion) | 60% (531) | 60% (498) | 66% (187) | 57% (238) |
+
+- **The C_T reported by New Zealand trend assessments is overconfident even for independent sites.** That C_T is
+  built from Mann–Kendall site confidences with Snelder's formula. Above 0.90 it is right 79% of the time with
+  independent sites, and 62–73% of the time with shared noise. The Douglas correction for cross-site correlation
+  barely helps, because it uses the correlation of the observations, not of the trend errors.
+- `fgta_wq` site confidences fix the independent case: 92–96% right above 0.90, whether combined with Snelder's
+  formula or through the joint draws.
+- **No version is calibrated when sites share noise.** For that reason `regional_test` does not report C_T. It
+  reports only the share of site estimates in the modal direction. The C_T values stay available in
+  `RegionalResult.direction` for research and comparison. The calibrated regional statement is the pooled
+  estimate above.
+- Likely reason (post hoc, not tested): the joint draws read each site's true change as fixed and unknown, so a
+  shift that shared noise gives every site at once looks like a regional tendency. Site trends that are weak and
+  scattered around zero then make the majority direction close to a coin toss. The pooled test asks a different
+  question, whether the regional mean change is zero, and it is calibrated.
+
 ## 9. Decomposition
 
 `decomposition_recovery.py` (150 records; season + 0.3 × same-day log Q + storage + 1-SD trend + 1/f^1 residual +

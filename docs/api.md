@@ -218,8 +218,15 @@ that their noise is simulated on one calendar.
 | `sites` | per-site results |
 | `rho` | estimated coherence between sites |
 | `beta_mu`, `beta_tau` | pooled β and its spread across sites |
+| `direction` | `AggregateDirection`: the modal direction of the site estimates and the share of sites in it; also Snelder et al.'s C_T (joint-draw, independent and Douglas-corrected versions), which is **not calibrated when sites share noise** and is not printed (validation §8) |
 
 `table(units)` formats the result. `simulate_joint_noise(...)` draws correlated noise for simulation checks.
+
+`aggregate_direction(p_increase, rho=None) -> (direction, T_hat, C_T)` is Snelder, Fraser and Whitehead's (2022)
+formula for the confidence that most sites change in the modal direction, from site confidences that the change
+is upward (`SiteRow.p_increase`, or any other source), with the Douglas et al. (2000) correction when `rho` is
+given. It is provided to reproduce and compare existing assessments: in simulation it is overconfident whenever
+site confidences ignore persistence or sites share noise (validation §8).
 
 ---
 
