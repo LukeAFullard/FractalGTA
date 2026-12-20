@@ -12,8 +12,9 @@ The evidence comes in three kinds:
 - **real rivers against the reference method**: the same records analysed with WRTDS and WRTDS-K (EGRET), the
   USGS tools for trends and loads;
 - **real loads against measured truth**: monthly and weekly grabs drawn from New Zealand sensor records (§19);
-- **real rivers in another country**: 118 New Zealand council records, described and placebo-tested under a
-  protocol fixed before their data were downloaded (§20).
+- **real rivers in another country**: about 800 New Zealand records, 118 from council servers and 682 from the
+  LAWA North Island files, described, compared across nine regions and placebo-tested under protocols fixed before
+  their data were read (§20).
 
 Contents:
 1. [Simulated rivers](#1-simulated-rivers)
@@ -828,12 +829,44 @@ DRP, turbidity and DO). Full results: [validation/nz/RESULTS.md](../validation/n
 As on the US records held out until the method was frozen (§18), no model gives more false positives than it claims.
 The model on the values as measured is slightly conservative, which costs a little power and gives no wrong claims.
 
+### Nine North Island regions (LAWA)
+
+A second protocol ([validation/nz/LAWA_PROTOCOL.md](../validation/nz/LAWA_PROTOCOL.md)) uses the LAWA North Island
+download files (2004–2025, harmonised by LAWA) with CAMELS-NZ discharge. It covers 682 site reports from 96 gauges
+in nine regions and eight constituents (NO3, NH4, TN, TP, DRP, turbidity, E. coli, clarity). Full results:
+[validation/nz/LAWA_RESULTS.md](../validation/nz/LAWA_RESULTS.md).
+
+**Regions do not differ detectably.** Gauge-level scores were compared across 8 regions (95 gauges; permutation
+test fixed in advance; Holm across three quantities).
+
+| Quantity | Permutation p | Holm-adjusted p |
+| :--- | :---: | :---: |
+| persistence β | 0.42 | 0.42 |
+| nugget share | 0.20 | 0.41 |
+| detectable trend | 0.035 | 0.10 |
+
+Regional median β lie within about ±0.1 of the overall median of 0.85, which is the same as for the US
+development records (0.86). The method needs no regional setting.
+
+**Placebo test** (603 records at gauges not used before, 12 placebos each):
+
+| Model | False positives | 95% interval | Criterion: at most 7.5%, interval includes 5% |
+| :--- | :---: | :---: | :---: |
+| as measured | 4.8% | 4.3–5.3% | passes |
+| flow-adjusted | 4.8% | 4.3–5.3% | passes |
+| flow- and storage-adjusted | 4.7% | 4.2–5.2% | passes |
+
+One region, Auckland (60 records), runs at 7.1–7.5% with intervals just above 5% (no criterion per region). With
+nine regions examined, one such deviation is plausible by chance. Until more Auckland records are checked, read
+Auckland p-values between 0.01 and 0.05 as weaker evidence.
+
 ## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259 (17 minutes and 3.9 GB
   per report); see §18.
-- **Trend tests outside the US and New Zealand.** The trend evidence covers 32 US rivers (§13–§18) and 24 New
-  Zealand gauges (§20), all with daily flow. Records from other climates or very different monitoring programmes
+- **Trend tests outside the US and New Zealand.** The trend evidence covers 32 US rivers (§13–§18) and about 110 New
+  Zealand gauges (§20), all with daily flow. In New Zealand it covers all nine North Island regions, but only
+  Canterbury in the South Island. Records from other climates or very different monitoring programmes
   should be checked with the placebo test before relying on the p-values.
 - **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
   clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have

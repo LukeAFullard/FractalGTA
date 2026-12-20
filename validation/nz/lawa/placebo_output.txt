@@ -1,0 +1,14 @@
+
+# Placebo test (the placebos of placebo_calibration.py), target 5%; 603 series x 12 placebos per design
+flow_drift     bootstrap 4.8% (4.3-5.3); by placebo b: 0.5: 4.4%, 1.0: 4.6%, 1.5: 5.3%; plug-in 5.6%
+               by species: CLAR 4.6%, DRP 5.6%, ECOLI 5.5%, NH4 5.1%, NO3 4.0%, TN 4.1%, TP 4.4%, TURB 4.8%
+               p-value quantiles 5/10/25/50%: 0.050 0.100 0.255 0.505
+sponge_drift   bootstrap 4.7% (4.2-5.2); by placebo b: 0.5: 4.3%, 1.0: 4.5%, 1.5: 5.2%; plug-in 5.6%
+               by species: CLAR 4.3%, DRP 5.5%, ECOLI 5.7%, NH4 5.4%, NO3 4.5%, TN 3.2%, TP 3.8%, TURB 4.9%
+               p-value quantiles 5/10/25/50%: 0.050 0.100 0.245 0.510
+rich_flow      bootstrap 4.6% (4.1-5.1); by placebo b: 0.5: 4.8%, 1.0: 4.3%, 1.5: 4.6%; plug-in 5.4%
+               by species: CLAR 4.9%, DRP 5.8%, ECOLI 4.5%, NH4 5.8%, NO3 4.1%, TN 3.9%, TP 3.7%, TURB 4.3%
+               p-value quantiles 5/10/25/50%: 0.050 0.100 0.255 0.515
+raw            bootstrap 4.8% (4.3-5.3); by placebo b: 0.5: 4.8%, 1.0: 4.9%, 1.5: 4.7%; plug-in 5.3%
+               by species: CLAR 4.5%, DRP 5.3%, ECOLI 5.2%, NH4 5.5%, NO3 3.9%, TN 4.5%, TP 5.0%, TURB 4.7%
+               p-value quantiles 5/10/25/50%: 0.050 0.105 0.255 0.505

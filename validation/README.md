@@ -180,6 +180,44 @@ cd validation/usgs && FGTA_SITES=nz NWORK=4 python trend_designs.py placebo WORK
 cd validation/usgs && FGTA_SITES=nz python trend_designs.py score WORK > ../nz/placebo_output.txt
 ```
 
+### LAWA North Island records (`nz/`, `FGTA_SITES=lawa`)
+
+Protocol: `nz/LAWA_PROTOCOL.md`; results: `nz/LAWA_RESULTS.md` (docs/validation.md §20). Put the three
+"LAWA River Water Quality Monitoring Data_North Island" workbooks (LAWA download files, 28 October 2026) in
+XLSX_DIR, and CAMELS-NZ in `CACHE/camels_nz/` as above. Then (about 2 hours on 4 cores):
+
+```bash
+python validation/nz/lawa_data.py prep XLSX_DIR CACHE
+```
+
+```bash
+python validation/nz/lawa_data.py inventory CACHE > validation/nz/lawa/inventory_output.txt
+```
+
+```bash
+FGTA_SITES=lawa python validation/nz/nz_reports.py run CACHE 4 499
+```
+
+```bash
+python validation/nz/lawa_regions.py describe CACHE > validation/nz/lawa/describe_output.txt
+```
+
+```bash
+python validation/nz/lawa_regions.py test > validation/nz/lawa/test_output.txt
+```
+
+```bash
+cd validation/usgs && FGTA_SITES=lawa NWORK=4 python trend_designs.py placebo WORK CACHE 199
+```
+
+```bash
+cd validation/usgs && FGTA_SITES=lawa python trend_designs.py score WORK > ../nz/lawa/placebo_output.txt
+```
+
+```bash
+python validation/nz/lawa_regions.py pool CACHE 199 4 > validation/nz/lawa/regional_output.txt
+```
+
 ## Comparison with WRTDS (`wrtds/`)
 
 Needs R with the EGRET package (version 3.0.12 was used):

@@ -1,0 +1,31 @@
+# Do regions differ? Gauge scores (record value minus its constituent's median, mean per gauge); Kruskal-Wallis H over regions with at least 3 gauges; p from 9999 permutations of region labels across gauges; Holm across the three quantities.
+
+## persistence beta: 95 gauges in 8 regions; H = 7.19, permutation p = 0.4191, Holm-adjusted p = 0.4191
+  Auckland              10 gauges  median score +0.103  (90% interval -0.024 to +0.295)
+  Gisborne               8 gauges  median score -0.081  (90% interval -0.238 to +0.112)
+  Hawke's Bay            8 gauges  median score +0.073  (90% interval -0.079 to +0.131)
+  Manawatū-Whanganui    21 gauges  median score +0.006  (90% interval -0.075 to +0.075)
+  Northland             10 gauges  median score -0.043  (90% interval -0.147 to +0.156)
+  Taranaki               8 gauges  median score -0.021  (90% interval -0.162 to +0.065)
+  Waikato               21 gauges  median score +0.090  (90% interval -0.025 to +0.217)
+  Wellington             9 gauges  median score -0.013  (90% interval -0.109 to +0.111)
+
+## nugget share: 95 gauges in 8 regions; H = 9.61, permutation p = 0.2039, Holm-adjusted p = 0.4078
+  Auckland              10 gauges  median score +0.061  (90% interval +0.002 to +0.158)
+  Gisborne               8 gauges  median score +0.183  (90% interval +0.097 to +0.205)
+  Hawke's Bay            8 gauges  median score +0.217  (90% interval +0.089 to +0.347)
+  Manawatū-Whanganui    21 gauges  median score +0.073  (90% interval +0.038 to +0.130)
+  Northland             10 gauges  median score +0.218  (90% interval +0.044 to +0.355)
+  Taranaki               8 gauges  median score +0.233  (90% interval +0.115 to +0.357)
+  Waikato               21 gauges  median score +0.149  (90% interval +0.054 to +0.173)
+  Wellington             9 gauges  median score +0.136  (90% interval +0.100 to +0.248)
+
+## log10 detectable trend: 95 gauges in 8 regions; H = 14.65, permutation p = 0.0347, Holm-adjusted p = 0.1041
+  Auckland              10 gauges  median score +0.243  (90% interval +0.051 to +0.511)
+  Gisborne               8 gauges  median score -0.045  (90% interval -0.247 to +0.132)
+  Hawke's Bay            8 gauges  median score +0.282  (90% interval +0.108 to +0.380)
+  Manawatū-Whanganui    21 gauges  median score +0.111  (90% interval +0.056 to +0.235)
+  Northland             10 gauges  median score +0.001  (90% interval -0.038 to +0.229)
+  Taranaki               8 gauges  median score +0.026  (90% interval -0.103 to +0.164)
+  Waikato               21 gauges  median score +0.040  (90% interval -0.094 to +0.128)
+  Wellington             9 gauges  median score +0.068  (90% interval -0.078 to +0.202)

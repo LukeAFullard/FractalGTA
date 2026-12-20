@@ -160,9 +160,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   contains the sensor load in only 54–72% of years. Treat the bands as too narrow; do not rescale them.
 - **Very long records are slow.** Memory grows with the square of the number of sample dates: a record of about
   2,300 dates takes 4 GB and 17 minutes per report; one of 4,000 dates needs more than 15 GB.
-- **The method has been checked on about 200 records from 32 US rivers and 118 New Zealand records.** In New
-  Zealand council records (monthly, about 26 years) the p-values hold, but the detectable trend is about three
-  times that of the US records, and flow adjustment does not make it smaller. Records from other countries or very
+- **The method has been checked on about 200 records from 32 US rivers and about 800 New Zealand records** (all
+  nine North Island regions, plus Wellington and Canterbury council records). In New Zealand the p-values hold
+  and persistence does not differ between regions. But monthly records of 18–26 years detect only large changes:
+  about a doubling or halving per decade at the median. Records from other countries or very
   different monitoring programmes should be checked with the placebo test in
   `validation/usgs/placebo_calibration.py`.
 
