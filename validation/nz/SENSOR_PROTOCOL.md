@@ -59,3 +59,36 @@ On the daily series, with residuals from an ordinary least-squares fit of the fl
   README. It is not fixed by changing the method and rerunning on these records.
 - The diagnostics of question 3 can at most point to a mechanism. Any change to the load bands would need its own
   theoretical reason and a test on other data.
+
+## Follow-up (exploratory): two-slope spectra
+
+Added after the results above were seen. The question came from them: daily series read β higher than monthly
+grabs, and reach the grid limit of 2 in three nitrate records. Perhaps the spectrum of continuous data is bilinear
+on a log-log plot: steep at short periods (storm recessions) and less steep at long periods.
+
+Because these records have already been seen, this follow-up is exploratory. It can show whether the idea holds
+here. It cannot validate a change to the method; that would need a separate test on records not yet looked at.
+
+Script `sensor_spectra.py`, on the same daily series. The model is the flow-adjusted design with the trend as the
+tested column, fitted by REML with no prior, the noise variance profiled out, and the nugget on the package's grid.
+
+- **Single power law:** β from −0.2 to 3.0 in steps of 0.05. This extends the package's limit of 2, so that a
+  two-slope fit cannot win just by escaping that limit.
+- **Two slopes** (`bpl`):
+  - long-period exponent 0, 0.25, …, 2.0;
+  - short-period exponent 0.5, 1.0, …, 3.0;
+  - break at 3, 7, 14, 30, 60, 120 or 365 days.
+
+Reported per record:
+
+- **A.** Twice the gain in maximum log-likelihood of the two-slope fit over the single power law. The two-slope fit
+  is called better when the gain exceeds 2 ln(m) (BIC for its 2 extra parameters, m the number of contrasts).
+  Also reported: the best exponents and break.
+- **B.** The best long-period exponent against the median β of the 4 monthly-grab replicates (from
+  sensor_trends.py): the median difference, and the rank correlation.
+- **C.** The plug-in standard error of the trend:
+  - daily series under the best single power law;
+  - daily series under the best two-slope shape;
+  - monthly grabs under a single power law (median over the 4 replicates).
+
+  Reported: the median ratios, daily over monthly.
