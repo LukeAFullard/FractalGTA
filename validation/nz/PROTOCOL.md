@@ -33,8 +33,8 @@ because of these records; if a criterion fails, it is reported as failed.
   ammoniacal nitrogen (NH4), total phosphorus (TP), dissolved reactive phosphorus (SRP), turbidity (TURB),
   dissolved oxygen concentration (DO). Each server's measurement name for each is chosen from the names alone and
   listed in the inventory output. Positive constituents on a log10 scale, DO linear, as for the US records.
-- **Rules** (as for the US records): samples 1995-01-01 to 2024-12-31, one value per day (the first), "<" values
-  as non-detects at the reported limit, ">" values dropped; at least 100 sample dates over at least 10 years;
+- **Rules** (as for the US records): samples 1995-01-01 to 2024-12-31, one value per day (the median, as
+  `usgs_data.tidy_samples` does), "<" values as non-detects at the reported limit, ">" values dropped; at least 100 sample dates over at least 10 years;
   discharge on at least 90% of days from 6 years before the first sample to the last; samples on days without
   discharge dropped. A record that fails a rule is listed as excluded with the reason.
 
