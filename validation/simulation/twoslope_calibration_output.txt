@@ -1,0 +1,9 @@
+# 3-year daily records, B = 199; 150 records per null row, 100 per power row
+noise       trend  default  two-slope   95% interval criterion width ratio kept weight
+pl10          0.0     3.3%       5.3%   2.3%- 10.2%      pass        0.98       0.980
+ts_typical    0.0     0.0%       4.0%   1.5%-  8.5%      pass        0.48       0.999
+ts_flat       0.0     0.0%       3.3%   1.1%-  7.6%      pass        0.20       0.999
+ts_offgrid    0.0     0.0%       9.3%   5.2%- 15.2%      FAIL        0.56       0.982
+ts_steep      0.0     4.7%       8.7%   4.7%- 14.4%      FAIL        0.92       0.974
+ts_typical    0.5     0.0%       8.0%   3.5%- 15.2%                  0.45       0.999
+ts_offgrid    0.5     2.0%       7.0%   2.9%- 13.9%                  0.55       0.984
