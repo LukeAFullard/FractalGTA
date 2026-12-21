@@ -1,0 +1,21 @@
+Is the two-slope failure a grid (misspecification) effect or a finite-sample effect? Exact expected-likelihood check.
+
+Exploratory, written after twoslope_calibration.py failed. For one record design (3-year daily record with outages,
+intercept + 2 harmonics, trend tested; seed 913 of twoslope_diagnose.gen), and each noise:
+  - the expected REML log-likelihood (with the trend column) of every candidate noise model the engine considers
+    (single power laws and the two-slope family, each with its nugget grid), under the true noise covariance;
+  - the best candidate (the "pseudo-true" model: where the fit goes with unlimited data of this design);
+  - the SE ratio at that candidate: true SD of its GLS trend estimate over the SE it reports (both exact).
+With an infinitely long record of this design, a misspecified grid can only matter through this ratio. A ratio near
+1 means the grid is not the problem and the failure must come from estimating the noise from one finite record.
+
+984 dates, 979 contrasts, 283 candidate shapes x 43 nuggets
+noise                        truth |          pseudo-true model nugget | SE ratio | best single slope SE ratio
+pl10                      pl(1.0,) |                   pl(1.00)   0.33 |    0.976 |          pl(1.00)    0.976
+ts_typical       bpl(1.0, 2.5, 14) |        bpl(1.0, 2.5, 14.0)   0.17 |    0.999 |          pl(1.30)    0.576
+ts_flat          bpl(0.5, 2.0, 30) |        bpl(0.5, 2.0, 30.0)   0.11 |    0.999 |          pl(1.40)    0.267
+ts_offgrid       bpl(1.2, 2.2, 20) |       bpl(1.25, 2.5, 14.0)   0.24 |    0.949 |          pl(1.35)    0.791
+ts_steep          bpl(1.5, 2.5, 7) |         bpl(1.5, 3.0, 7.0)   0.44 |    1.010 |          pl(1.45)    1.077
+steep0          bpl(1.5, 2.5, 7.0) |         bpl(1.5, 2.0, 7.0)   0.06 |    0.993 |          pl(1.50)    0.970
+smooth      smooth(1.0, 2.5, 14.0) |       bpl(1.25, 2.0, 14.0)   0.11 |    0.660 |          pl(1.35)    0.570
+pl15                      pl(1.5,) |         bpl(1.5, 2.0, 7.0)   0.44 |    1.011 |          pl(1.50)    1.017
