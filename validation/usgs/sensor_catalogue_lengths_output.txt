@@ -1,0 +1,9 @@
+stream sites with daily-mean 99133 and 00060 series: 114
+window (water years ending 2025-09-30) | span covers | and value count >= 80% of days | states
+ 5 years |  43 |  38 | 8
+ 8 years |  32 |  31 | 8
+10 years |  26 |  22 | 7
+12 years |  15 |  10 | 5
+15 years |   3 |   2 | 1
+20 years |   0 |   0 | 0
+25 years |   0 |   0 | 0
