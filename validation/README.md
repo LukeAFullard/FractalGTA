@@ -57,6 +57,7 @@ stopped.
 | `stress_tests.py` | white-noise-dominated records, seasonal variance and one-sided dips, default and robust | §12 |
 | `twoslope_calibration.py` | the two-slope noise option for dense records: its pre-written check, which it failed | §19 |
 | `twoslope_*.py` (others) | exploratory study of that failure, selection rules and alternatives: [TWOSLOPE_STUDY.md](simulation/TWOSLOPE_STUDY.md) | §19 |
+| `long_record.py`, `long_record_report.py` | long sensor records: trend on calendar-month means, stage 1 (simulation and accuracy grid) of the [protocol](simulation/LONG_RECORD_PROTOCOL.md) | §19 |
 
 Run with the defaults used in the documentation, for example:
 
@@ -89,6 +90,8 @@ CSV in the directory you give (a few MB).
 | `monitoring_design_check.py` | the whole record's detectable trend predicted from its first half | §4 |
 | `seasonal_variance.py` | how much the noise variance changes with season, and what modelling it could gain | §12 |
 | `sensor_twoslope.py` | fresh-data test of the two-slope option on 21 USGS sensor sites ([protocol](usgs/SENSOR_TWOSLOPE_PROTOCOL.md)); sites chosen, not run, since the option failed in simulation | §19 |
+| `sensor_longrecord.py` | long sensor records, stage 2: placebo test of the monthly-mean trend test on 17 USGS sensor sites ([protocol](simulation/LONG_RECORD_PROTOCOL.md)) | §19 |
+| `sensor_catalogue_lengths.py` | how long USGS sensor records are (catalogue metadata only) | §19 |
 
 ```bash
 python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt

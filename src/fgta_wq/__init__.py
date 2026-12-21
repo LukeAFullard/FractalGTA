@@ -5,6 +5,7 @@ Main entry points
 -----------------
 estimate_beta(t, y, X)            alias-exact REML beta with profile CI (optionally QA-anchored nugget)
 signal_test(t, y, X0, x1, B)      parametric-bootstrap-calibrated test of a trend / step / interaction
+monthly_signal_test(t, y, X0, x1) the same on calendar-month means of a daily (sensor) record of 5+ years
 predict(t, y, X, t_new, X_new)    kriged prediction of new grabs (held-out skill, gap filling)
 decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fractal + noise
 decompose_bands(t, y, blocks, daily, q=Q)  posterior bands for the daily components, concentration and loads
@@ -37,7 +38,8 @@ from .report import SiteReport, default_limits, site_report
 from .regional import (AggregateDirection, PooledEstimate, RegionalResult, aggregate_direction, regional_test,
                        simulate_joint_noise)
 from .scan import StepScan, step_scan
-from .trend import CONFIDENCE_SCALES, SignalTest, confidence_category, pct_per_decade, signal_test
+from .trend import (CONFIDENCE_SCALES, SignalTest, confidence_category, monthly_signal_test, pct_per_decade,
+                    signal_test)
 
 
 def estimate_beta(t_days, y, X, nugget_prior=None, **engine_kw) -> FitResult:
@@ -54,7 +56,8 @@ __all__ = [
     "DecompositionBands", "decompose_bands",
     "BETA_GRID_DEFAULT", "M_DEFAULT", "acf_row", "simulate_daily", "Decomposition", "decompose", "ewma",
     "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine",
-    "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "estimate_beta",
+    "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "monthly_signal_test",
+    "estimate_beta",
     "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
     "Prediction", "predict", "PooledEstimate", "RegionalResult", "regional_test", "simulate_joint_noise",
     "AggregateDirection", "aggregate_direction",

@@ -181,7 +181,8 @@ def run_one(args):
     res = dict(site=site, version=version, n_daily=int(t.size), n_months=len(groups), placebo=[], trend={})
     for des, X in Xd.items():
         Xm = red(X)
-        kw = dict(support=sup, support_X0=X) if version == "L2" else {}
+        used = np.sort(np.concatenate(groups))                # the days of the kept months (support_X0 rows)
+        kw = dict(support=sup, support_X0=X[used]) if version == "L2" else {}
         eng = fw.FractalEngine(tm, ym, Xm, red(trd)[:, None], **kw)
         for b, k, x in pls:
             xm = red(x)

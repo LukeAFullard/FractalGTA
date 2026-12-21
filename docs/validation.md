@@ -849,8 +849,8 @@ series of complete days (651–2,944 days each), with the placebos of §13 (B = 
   - At daily resolution the noise is dominated by storm events and their recessions. A single power law fitted to
     those short periods reads β higher (a median +0.29, up to the grid limit of 2), and so assumes too much
     variance at the long periods that decide a trend.
-  - Gaining from daily data would need a model that separates event-scale dynamics from long-period persistence.
-    None has been built.
+  - Gaining from daily data needs a model that separates event-scale dynamics from long-period persistence. For
+    records of 5 years or more, testing calendar-month means with the averaging modelled exactly does this (below).
 - **Why the load bands above are too narrow.** The daily records show two reasons; neither is in the model.
   - *Variance rises with flow.* The 10% highest-flow days carry a median 63% of the load. On those days the
     residual SD is a median 1.24 times that on other days, and 1.7–1.8 times in five total-P records. The model
@@ -887,6 +887,61 @@ series of complete days (651–2,944 days each), with the placebos of §13 (B = 
   - Nothing in a record warns that the test will fail there.
   - Details: `validation/simulation/TWOSLOPE_STUDY.md`. The 21 USGS sensor sites chosen for its fresh-data test
     remain unused.
+
+**Long sensor records: test the trend on calendar-month means** (`monthly_signal_test`). The protocol
+(`validation/simulation/LONG_RECORD_PROTOCOL.md`) was written after the two-slope study and before any code for this
+design existed. Scripts: `validation/simulation/long_record.py` and `long_record_report.py` (output
+`long_record_output.txt`), and `validation/usgs/sensor_longrecord.py` (output `sensor_longrecord_output.txt`).
+
+- **The idea.**
+  - The long-period slope of the spectrum is fixed by the number of long periods in a record. That grows with the
+    record's length, not its sampling density.
+  - Calendar-month means keep only periods of about 60 days and longer. The spectral breaks seen in sensor records
+    lie at 7–30 days, so one slope holds at those periods.
+  - The noise is the daily model averaged over each month's days with data (`FractalEngine(support=...)`). So gaps
+    and the number of days per month do not bias the test. The averaging is exact: checked against a direct
+    average of the daily covariance matrix, and with one day per month it reproduces the default engine.
+- **Simulation** (stage 1). Daily records of 5, 8, 10, 15 and 25 years, with outages (about 10% of days) and an
+  annual cycle. Nine noises: single slopes; two slopes with breaks at 7–30 days; a smooth bend; and one break at 120
+  days, which is beyond what the design claims to handle. 600 null records per noise and length. Criterion: at most
+  45 false positives (7.5%) in every row.
+
+  | Version | Shortest length passing for all 8 noises (L*) | False positives per row | Width over the best possible | Power, 1 SD trend over 15 years |
+  | :--- | :---: | :---: | :---: | :---: |
+  | monthly means, averaging modelled (adopted) | 5 years (all 40 rows pass) | 2.2–6.8% (pooled 4.0%) | 1.39 at 5 years, 1.11 at 25 | 8–54% (median width ratio 1.19) |
+  | one daily value per month (15th) | 8 years (fails at 5: 8.8%) | 2.0–8.8% (pooled 4.7%) | 1.44 at 5 years, 1.14 at 25 | 8–33% (median width ratio 1.32) |
+
+  - "Best possible" is GLS under the true covariance of the same monthly data. The test pays 10–40% in interval
+    width for not knowing the noise, and is on the safe side.
+  - The fitted β of the means is close to the true long-period slope: a median 0.06 above it (at most 0.11). A
+    single power law fitted to the daily data reads it about 0.3 too high (above).
+  - With the break at 120 days, beyond the monthly resolution, the test is conservative (0.8–1.8%).
+- **Known spectra** (stage 1, accuracy grid). 147 kinds of noise with 50 ten-year records each: long-period slope
+  0.5–1.5, short-period slope 2–3, break 3–60 days, white share 1–25%, and 12 single slopes.
+  - The monthly-mean test gives 4.4% false positives pooled, and at most 7 of 50 in any kind.
+  - Its β is a median 0.04–0.09 above the true long-period slope at every break length.
+- **Real records** (stage 2). USGS continuous nitrate sensors not used anywhere in this repository: 17 sites (IL 5,
+  IA 5, IN 4, MD, FL, MO), water years 2021–2025, selected in seeded random order by data presence only. Placebo
+  test as in §13, at monthly resolution: 204 tests per design.
+
+  | Design | False positives at 5% (95% interval) | b = 0.5 | b = 1.0 | b = 1.5 |
+  | :--- | :---: | :---: | :---: | :---: |
+  | as measured | 5.9% (3.4–8.3) | 7.4% | 2.9% | 7.4% |
+  | flow-adjusted (log Q, (log Q)², log Q × time) | 3.9% (1.5–6.4) | 7.4% | 0.0% | 4.4% |
+
+  Both pass the criterion (rate at most 7.5%, lower end of the interval at most 5%).
+- **The short-period slope cannot be measured this way.** The protocol also tested a block estimate of the
+  short-period slope and break (averaged spectra of 180-day blocks). It failed its accuracy criterion: it was
+  accurate in 14 of 72 kinds of noise where 65 were required. With 10% white noise, the steep short-period part
+  sinks below the white noise. On single-slope records it found a break 58% of the time. It is not offered.
+- **Limits.**
+  - 17 real records, 14 of them in three Midwest states.
+  - 5 years is the shortest length tested, not a proven minimum.
+  - Two changes were made after the code was written and before any result was seen:
+    - a faster, exact formula for the monthly covariance sums (results agree to 10⁻¹⁶);
+    - a fix to a crash in the stage-2 script, which gave the engine daily design rows for months it had dropped.
+      The three records finished before the crash were unaffected.
+  - Nothing was changed after results were seen.
 
 ## 20. Real rivers: New Zealand
 

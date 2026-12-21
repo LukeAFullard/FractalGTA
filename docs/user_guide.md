@@ -152,6 +152,20 @@ The richer terms are also calibrated, but their curvature and seasonal terms mak
 which widens the flow-adjusted interval by about 12% on average. Use them for prediction, loads and flow
 normalisation, where their better fit matters.
 
+**Continuous sensor records.** For a daily record of 5 years or more, test the trend on calendar-month means:
+
+```python
+X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])          # daily values, t = day numbers from `origin`
+r = fw.monthly_signal_test(t, y, X0, trend_column(t), origin="2015-10-01", B=499)
+```
+
+Months with values on at least 15 days are kept and averaged, and the daily noise model is averaged over the same
+days. At daily resolution, storms and recessions make one power law overstate persistence. Monthly means keep only
+the long periods, where one slope holds. This test was calibrated on simulated records of 5–25 years and on 17 USGS
+sensor records of 5 years (validation §19). Flow terms go in `X0` as daily values (`flow_features` on the daily
+days). Do not use `signal_test` on the daily values themselves. The short-period slope of such records cannot be
+estimated reliably: no tool for it is offered.
+
 ## 5. What could the record detect?
 
 Every `signal_test` result carries its own power curve:

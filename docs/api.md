@@ -153,6 +153,18 @@ known-date step or a driver.
 | `statement(margin, alpha, power, scale, units)` | one-line verdict: change detected / no change larger than the margin / inconclusive |
 | `summary(units)` | short text summary |
 
+### `monthly_signal_test(t_days, y, X0, x1, origin="1970-01-01", min_days=15, B=499, rng=None, **engine_kw) -> SignalTest`
+
+`signal_test` on calendar-month means of a daily (sensor) record, for records of 5 years or more.
+
+- `t_days` are distinct day numbers, with day 0 on the date `origin`. `y`, `X0` and `x1` are daily values.
+- Months with values on at least `min_days` days are kept. `y`, `X0` and `x1` are averaged over each one.
+- The noise is the daily model averaged over the same days: `FractalEngine(support=..., support_X0=...)`.
+- Validated with `min_days=15` (validation §19).
+
+`FractalEngine(..., support=list_of_day_arrays, support_X0=daily_design)`: observations that are means over sets of
+days (power-law noise only). `decompose`, `decompose_bands` and the monitoring-design functions do not accept it.
+
 ### `censored_signal_test(t_days, y, censored, dl, X0, x1, B=499, rng=None, **engine_kw) -> SignalTest`
 
 The same test for left-censored data:

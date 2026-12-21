@@ -163,6 +163,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   contains the sensor load in only 54–72% of years. The sensor records show why: the noise is larger on the
   high-flow days that carry most of the load, and monthly grabs cannot show how it behaves over days to weeks.
   Treat the bands as too narrow; do not rescale them.
+- **Continuous sensor records: test monthly means.** On daily values, storms and recessions make one power law
+  overstate persistence. `monthly_signal_test` tests calendar-month means with the averaging modelled exactly. It is
+  calibrated for records of 5 years or more (validation §19, on simulation and 17 USGS sensor records). How
+  persistence behaves at periods of days to weeks cannot be estimated reliably, and no tool for it is offered.
 - **Very long records are slow.** Memory grows with the square of the number of sample dates, and run time with its
   cube. A report on 2,300 dates needs about 3 GB and 25 minutes on one core; one on 4,100 dates needs 8 GB and
   about an hour on four cores ([user guide §14](docs/user_guide.md#14-run-time)). The trend tests have been

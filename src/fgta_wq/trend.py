@@ -204,6 +204,45 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     return res
 
 
+def monthly_signal_test(t_days, y, X0, x1, origin="1970-01-01", min_days: int = 15, B: int = 499, rng=None,
+                        stat: str = "bma", **engine_kw) -> SignalTest:
+    """signal_test on calendar-month means of a daily record (continuous sensors), with the averaging modelled exactly.
+
+    t_days: distinct integer day numbers of the daily values, day 0 being the date `origin` (which fixes the calendar
+    months). y, X0 (nuisance design, with intercept), x1 (tested column): daily values. Months with values on at least
+    `min_days` days are kept; y, X0 and x1 are averaged over each kept month's days, and the noise is the daily model
+    sigma^2 (K_beta + eta I) averaged over the same days (FractalEngine(support=...)), so neither the gaps nor the
+    number of days per month bias the test.
+
+    Validated with min_days = 15 for records of 5 years or more (docs/validation.md section 19): at daily resolution
+    the short-period (storm and recession) part of the spectrum makes a single power law overstate persistence, while
+    calendar-month means keep only periods of about 60 days and longer, where one slope holds.
+    """
+    import pandas as pd
+    t = np.asarray(t_days, dtype=np.int64)
+    if np.unique(t).size != t.size:
+        raise ValueError("t_days must be distinct days (one value per day)")
+    order = np.argsort(t)
+    t = t[order]
+    y = np.asarray(y, float)[order]
+    X0 = np.asarray(X0, float)[order]
+    x1 = np.asarray(x1, float)[order]
+    d = pd.Timestamp(origin) + pd.to_timedelta(t, unit="D")
+    mon = (d.year * 12 + d.month - 1).to_numpy()
+    groups = [np.flatnonzero(mon == m) for m in np.unique(mon)]
+    groups = [g for g in groups if g.size >= min_days]
+    if len(groups) < X0.shape[1] + 3:
+        raise ValueError("too few months with at least min_days values")
+    used = np.concatenate(groups)
+    ym = np.array([y[g].mean() for g in groups])
+    X0m = np.array([X0[g].mean(axis=0) for g in groups])
+    x1m = np.array([x1[g].mean() for g in groups])
+    tm = np.array([t[g].mean() for g in groups])
+    eng = FractalEngine(tm, ym, X0m, x1m[:, None], support=[t[g] for g in groups], support_X0=X0[used],
+                        **engine_kw)
+    return signal_test(tm, ym, X0m, x1m, B=B, rng=rng, engine=eng, stat=stat)
+
+
 def pct_per_decade(slope_log10_per_yr: float) -> float:
     """Convert a slope in log10 units per year to % change per decade."""
     return (10.0 ** (10.0 * slope_log10_per_yr) - 1.0) * 100.0

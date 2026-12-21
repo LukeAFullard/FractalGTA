@@ -569,3 +569,16 @@ def test_monthly_mean_engine_recovers_coefficients_of_means():
     assert abs(f.theta[0] - 0.2) < 4 * np.sqrt(f.cov_theta[0, 0])
     with pytest.raises(ValueError):
         decompose(tm, ym, support=sup)
+
+
+def test_monthly_signal_test_is_the_validated_monthly_mean_test():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation", "simulation"))
+    import long_record as lr
+    from fgta_wq import monthly_signal_test
+    t, y, _ = lr.gen("pl", (1.0,), 0.25, 11, 5, 0.0)
+    sup = lr.l2_support(t)
+    r_ref, _ = lr.test_means(t, y, sup, 5)
+    td = t.astype(float)
+    r = monthly_signal_test(t, y, lr.design(td), trend_column(td), origin="2000-10-01", B=199, rng=5)
+    assert np.isclose(r.estimate, r_ref.estimate, rtol=1e-9) and r.p_boot == r_ref.p_boot
