@@ -166,6 +166,11 @@ sensor records of 5 years (validation §19). Flow terms go in `X0` as daily valu
 days). Do not use `signal_test` on the daily values themselves. The short-period slope of such records cannot be
 estimated reliably: no tool for it is offered.
 
+`r.fit_h1.beta` and `r.fit_h1.beta_ci95` are the slope at periods of about two months and longer, with a 95%
+interval that covered the true slope 94–99% of the time in simulation. It is wide in short records: about ±0.6 at 5
+years, ±0.4 at 10 and ±0.25 at 25. If the spectrum's break lies beyond about two months, β mixes in part of the steep
+short-period slope and reads too high.
+
 ## 5. What could the record detect?
 
 Every `signal_test` result carries its own power curve:

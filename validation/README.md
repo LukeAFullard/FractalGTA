@@ -58,6 +58,7 @@ stopped.
 | `twoslope_calibration.py` | the two-slope noise option for dense records: its pre-written check, which it failed | §19 |
 | `twoslope_*.py` (others) | exploratory study of that failure, selection rules and alternatives: [TWOSLOPE_STUDY.md](simulation/TWOSLOPE_STUDY.md) | §19 |
 | `long_record.py`, `long_record_report.py` | long sensor records: trend on calendar-month means, stage 1 (simulation and accuracy grid) of the [protocol](simulation/LONG_RECORD_PROTOCOL.md) | §19 |
+| `long_beta.py` | long sensor records: coverage of the 95% interval of the long-period β from monthly means ([protocol](simulation/LONG_BETA_PROTOCOL.md)) | §19 |
 
 Run with the defaults used in the documentation, for example:
 

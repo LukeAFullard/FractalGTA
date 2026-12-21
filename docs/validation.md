@@ -916,6 +916,19 @@ design existed. Scripts: `validation/simulation/long_record.py` and `long_record
   - The fitted β of the means is close to the true long-period slope: a median 0.06 above it (at most 0.11). A
     single power law fitted to the daily data reads it about 0.3 too high (above).
   - With the break at 120 days, beyond the monthly resolution, the test is conservative (0.8–1.8%).
+- **The long-period β and its interval** (`LONG_BETA_PROTOCOL.md`, written before the run; `long_beta.py`, output
+  `long_beta_output.txt`). New seeds, 400 records per noise and length, criterion: the 95% interval covers the true
+  long-period slope in at least 90% of records.
+  - It passes in all 40 rows, from 5 years: coverage 94.3–98.5%.
+  - β is a median 0.01–0.10 too high, less in longer records. Only 0.00–0.02 of that comes from the short-period
+    part leaking into the monthly means. The rest is ordinary estimation error.
+  - Precision depends on length. The median width of the 95% interval is 0.9–1.4 at 5 years, 0.7–1.0 at 10 years
+    and 0.5–0.6 at 25 years. RMSE: 0.19–0.27 at 5 years, 0.10–0.13 at 25.
+  - **β is the slope at periods of about two months and longer.** With the break at 120 days (`ts_long`), the
+    monthly means still see part of the steep slope. β then sits about 0.25 above the slope beyond the break, and
+    the interval covers that slope in only 21–77% of records. It does cover the single slope that best describes the
+    monthly means (97–98%). So β from monthly means describes the long-period slope only where the spectrum's break
+    is shorter than about two months. All breaks in sensor records seen so far were 7–30 days, except one at 120.
 - **Known spectra** (stage 1, accuracy grid). 147 kinds of noise with 50 ten-year records each: long-period slope
   0.5–1.5, short-period slope 2–3, break 3–60 days, white share 1–25%, and 12 single slopes.
   - The monthly-mean test gives 4.4% false positives pooled, and at most 7 of 50 in any kind.

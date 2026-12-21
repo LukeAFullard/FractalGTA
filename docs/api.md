@@ -160,7 +160,8 @@ known-date step or a driver.
 - `t_days` are distinct day numbers, with day 0 on the date `origin`. `y`, `X0` and `x1` are daily values.
 - Months with values on at least `min_days` days are kept. `y`, `X0` and `x1` are averaged over each one.
 - The noise is the daily model averaged over the same days: `FractalEngine(support=..., support_X0=...)`.
-- Validated with `min_days=15` (validation §19).
+- Validated with `min_days=15` (validation §19): the test, and β with its 95% interval (`fit_h1.beta`,
+  `fit_h1.beta_ci95`) as the slope at periods of about two months and longer.
 
 `FractalEngine(..., support=list_of_day_arrays, support_X0=daily_design)`: observations that are means over sets of
 days (power-law noise only). `decompose`, `decompose_bands` and the monitoring-design functions do not accept it.
