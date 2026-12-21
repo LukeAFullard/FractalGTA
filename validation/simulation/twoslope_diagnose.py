@@ -35,8 +35,9 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fgta_wq as fw  # noqa: E402
-import fgta_wq.engine as fe  # noqa: E402
-from fgta_wq.covariance import M_DEFAULT, TWO_SLOPE_SHAPES, lag_matrix  # noqa: E402
+import twoslope_engine as fe  # noqa: E402
+from fgta_wq.covariance import M_DEFAULT, lag_matrix  # noqa: E402
+from twoslope_engine import TWO_SLOPE_SHAPES  # noqa: E402
 from fgta_wq.design import harmonics, trend_column  # noqa: E402
 from twoslope_calibration import NOISES  # noqa: E402
 
@@ -97,8 +98,8 @@ def trial(args):
     X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
     tr = trend_column(t)
     r0 = fw.signal_test(t, y, X0, tr, B=B, rng=seed)
-    eng = fw.FractalEngine(t, y, X0, tr[:, None], noise="twoslope")
-    r = fw.signal_test(t, y, X0, tr, B=B, rng=seed, engine=eng)
+    eng = fe.FractalEngine(t, y, X0, tr[:, None], noise="twoslope")
+    r = fe.signal_test(t, y, X0, tr, B=B, rng=seed, engine=eng)
     ll, _, _, _ = eng.loglik_grid(eng._rotate(eng.z[:, None]), True)
     ll = ll[..., 0]
     w = eng.posterior_weights(ll[..., None])[..., 0]               # (ns, ne)

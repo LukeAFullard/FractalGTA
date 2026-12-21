@@ -141,6 +141,8 @@ def run_one(args):
     if f.exists():
         return site
     import fgta_wq as fw
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "simulation"))
+    import twoslope_engine as te
     d = pd.read_csv(work / f"{site}.csv.gz", parse_dates=["date"])
     day = (d.date - pd.Timestamp(START)).dt.days.to_numpy()
     qok = d.q.notna().to_numpy() & (d.q > 0).to_numpy()
@@ -161,13 +163,13 @@ def run_one(args):
         eng = fw.FractalEngine(t, y, X0, pls[0][2][:, None])
         for b, k, x in pls:
             r0 = fw.signal_test(t, y, X0, x, B=B, rng=[seed, int(10 * b), k], engine=eng.with_signal(x))
-            r2 = fw.signal_test(t, y, X0, x, B=B, rng=[seed, int(10 * b), k], noise="twoslope")
+            r2 = te.signal_test(t, y, X0, x, B=B, rng=[seed, int(10 * b), k], noise="twoslope")
             res["placebo"].append(dict(design=des, placebo_beta=b, draw=k, p_default=float(r0.p_boot),
                                        p_twoslope=float(r2.p_boot)))
         if des == "flow":
             r0 = fw.signal_test(t, y, X0, tr, B=B, rng=[seed, 99], engine=eng.with_signal(tr))
-            e2 = fw.FractalEngine(t, y, X0, tr[:, None], noise="twoslope")
-            r2 = fw.signal_test(t, y, X0, tr, B=B, rng=[seed, 99], engine=e2)
+            e2 = te.FractalEngine(t, y, X0, tr[:, None], noise="twoslope")
+            r2 = te.signal_test(t, y, X0, tr, B=B, rng=[seed, 99], engine=e2)
             res["trend"] = dict(beta=float(r0.fit_h1.beta), width_default=float(r0.ci95[1] - r0.ci95[0]),
                                 width_twoslope=float(r2.ci95[1] - r2.ci95[0]), p_default=float(r0.p_boot),
                                 p_twoslope=float(r2.p_boot), shape=r2.fit_h1.noise_shape,

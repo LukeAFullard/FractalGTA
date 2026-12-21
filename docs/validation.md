@@ -874,7 +874,7 @@ series of complete days (651–2,944 days each), with the placebos of §13 (B = 
     under one slope.
   - This shows what the shape could gain, not that a test built on it is calibrated. That needs a placebo test on
     sensor records not used here.
-  - A trend test built on it failed its pre-written simulation check, so it is not adopted
+  - A trend test built on it failed its pre-written simulation check, so it is not part of the package
     (`validation/simulation/twoslope_calibration.py`). It ran at 9.3% and 8.7% false positives when the
     long-period slope is 1.2 or 1.5, and was calibrated when that slope is 1 or flatter.
   - The cause, found afterwards: the long-period slope is fitted only from the few periods beyond the break. It

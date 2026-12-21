@@ -162,7 +162,7 @@ class SignalTest:
 
 
 def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine | None = None,
-                stat: str = "bma", null: str | None = None, **engine_kw) -> SignalTest:
+                stat: str = "bma", null: str = "h1", **engine_kw) -> SignalTest:
     """Test H0: theta = 0 for the single column x1, with nuisance design X0 (must include intercept).
 
     Statistic (stat="bma"): posterior-averaged GLS coefficient / SD over the (beta, eta) grid.
@@ -171,12 +171,7 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     The CI inverts the test: the coefficients it does not reject (SignalTest.ci).
     null="h1post" draws the noise parameters per replicate from the posterior of that fit instead; use it with
     noise="robust" (extra non-power-law shapes) as a sensitivity check (docs/user_guide.md, section 13).
-    null=None (default): "h1", except "h1post" with noise="twoslope" (the two-slope family for dense records, whose
-    long-period slope is uncertain and must be redrawn in every replicate).
     """
-    if null is None:
-        noise = engine_kw.get("noise") if engine is None else engine.noise
-        null = "h1post" if noise == "twoslope" else "h1"
     if null not in ("h1", "h1post"):
         raise ValueError("null must be 'h1' or 'h1post'")
     rng = np.random.default_rng(rng)

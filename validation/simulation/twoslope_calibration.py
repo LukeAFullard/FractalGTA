@@ -31,6 +31,7 @@ import numpy as np
 from scipy import stats
 
 import fgta_wq as fw
+import twoslope_engine as te
 from fgta_wq.covariance import M_DEFAULT
 from fgta_wq.design import harmonics, trend_column
 
@@ -71,8 +72,8 @@ def trial(args):
     tr = trend_column(t)
     out = []
     for noise_kw in ("powerlaw", "twoslope"):
-        eng = fw.FractalEngine(t, y, X0, tr[:, None], noise=noise_kw)
-        r = fw.signal_test(t, y, X0, tr, B=B, rng=seed, engine=eng)
+        eng = te.FractalEngine(t, y, X0, tr[:, None], noise=noise_kw)
+        r = te.signal_test(t, y, X0, tr, B=B, rng=seed, engine=eng)
         out += [r.p_boot < 0.05, r.ci95[1] - r.ci95[0]]
     return out + [eng.extra_kept_mass]
 

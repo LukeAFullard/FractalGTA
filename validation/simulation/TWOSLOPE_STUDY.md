@@ -1,5 +1,8 @@
 # Two slopes in the noise spectrum: why the trend test failed, when two slopes can be used, and how to decide
 
+The two-slope option is not part of the package. The scripts of this study use a frozen copy of the engine that had
+it, `twoslope_engine.py`.
+
 **Status: exploratory.** Everything here was done after the two-slope option (`noise="twoslope"`) failed its
 pre-written simulation check (`twoslope_calibration.py`; its criterion was written before the first run). Nothing in
 this study changes the package. The option is not adopted. The 21 USGS sensor sites selected for its fresh-data

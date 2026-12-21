@@ -30,7 +30,8 @@ from scipy.stats import chi2, t as tdist
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fgta_wq as fw  # noqa: E402
-from fgta_wq.covariance import TWO_SLOPE_SHAPES, lag_matrix  # noqa: E402
+from fgta_wq.covariance import lag_matrix  # noqa: E402
+from twoslope_engine import TWO_SLOPE_SHAPES  # noqa: E402
 from fgta_wq.design import harmonics, trend_column  # noqa: E402
 from twoslope_diagnose import gen  # noqa: E402
 

@@ -18,7 +18,8 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fgta_wq.covariance import BETA_GRID_DEFAULT, M_DEFAULT, TWO_SLOPE_SHAPES, acf_row, acf_row_spectrum, lag_matrix  # noqa: E402
+from fgta_wq.covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, acf_row_spectrum, lag_matrix  # noqa: E402
+from twoslope_engine import TWO_SLOPE_SHAPES  # noqa: E402
 from fgta_wq.design import harmonics, trend_column  # noqa: E402
 from fgta_wq.engine import ETA_GRID_DEFAULT, contrast_basis  # noqa: E402
 from twoslope_diagnose import SPECS, gen, spectrum  # noqa: E402

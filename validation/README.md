@@ -57,6 +57,7 @@ stopped.
 | `stress_tests.py` | white-noise-dominated records, seasonal variance and one-sided dips, default and robust | §12 |
 | `twoslope_calibration.py` | the two-slope noise option for dense records: its pre-written check, which it failed | §19 |
 | `twoslope_*.py` (others) | exploratory study of that failure, selection rules and alternatives: [TWOSLOPE_STUDY.md](simulation/TWOSLOPE_STUDY.md) | §19 |
+| `twoslope_engine.py` | the engine with the failed two-slope option, kept only so the scripts above run; not part of the package | §19 |
 | `long_record.py`, `long_record_report.py` | long sensor records: trend on calendar-month means, stage 1 (simulation and accuracy grid) of the [protocol](simulation/LONG_RECORD_PROTOCOL.md) | §19 |
 | `long_beta.py` | long sensor records: coverage of the 95% interval of the long-period β from monthly means ([protocol](simulation/LONG_BETA_PROTOCOL.md)) | §19 |
 

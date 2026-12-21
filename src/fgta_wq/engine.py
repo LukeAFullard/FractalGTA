@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, ROBUST_SHAPES, TWO_SLOPE_KEEP, TWO_SLOPE_SHAPES, acf_row_spectrum, cov_matrix, lag_matrix
+from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, ROBUST_SHAPES, acf_row_spectrum, cov_matrix, lag_matrix
 
 ETA_GRID_WIDE = np.concatenate([[0.0], np.logspace(-3.5, 1.5, 51)])       # nugget fraction up to 0.97
 # Default: nugget fraction capped at 0.8. Without a cap the REML surface has a flat ridge to
@@ -89,11 +89,7 @@ class FractalEngine:
         """noise="robust" adds the non-power-law shapes of covariance.ROBUST_SHAPES (broken power laws, two-pool OU)
         to the grid. Trend / signal tests then average over noise families as well as over beta and the nugget
         (prior mass `extra_weight` on the extra shapes). beta estimates are always conditional on the power-law family.
-        noise="twoslope" adds the two-slope spectra of covariance.TWO_SLOPE_SHAPES (dense, daily records). Their
-        likelihood is evaluated one shape at a time, and only the shapes that carry the posterior weight are kept
-        (all but TWO_SLOPE_KEEP[0] of it, at most TWO_SLOPE_KEEP[1] shapes), so memory stays close to that of the
-        default engine. The posterior is that of the model with X1 (without, if X1 is None).
-        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum, all kept.
+        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum.
 
         support: observations that are means over sets of days (power-law noise only). One integer array of day
         numbers per observation; y, X0 and X1 hold the means over those days (t_days is used only for its size and
@@ -129,16 +125,6 @@ class FractalEngine:
         self.k = 0 if self.X1 is None else self.X1.shape[1]
         self.z = self.U0.T @ self.y
         self.A = None if self.k == 0 else self.U0.T @ self.X1
-        if noise not in ("powerlaw", "robust", "twoslope"):
-            raise ValueError("noise must be 'powerlaw', 'robust' or 'twoslope'")
-        self.noise = noise
-        prune = extra_shapes is None and noise == "twoslope"
-        if extra_shapes is None and noise == "robust":
-            extra_shapes = ROBUST_SHAPES
-        elif prune:
-            extra_shapes = TWO_SLOPE_SHAPES
-        family = list(extra_shapes or [])
-        self.n_pl = self.betas.size
         # integration weights for posterior averaging: uniform prior on beta; on the nugget FRACTION
         # f = eta/(1+eta) a Beta(a, b) prior (flat if None) integrated over each grid bin. The last bin ends half a
         # bin beyond the last grid point (it used to run to f = 1, which piled >20% of the prior mass on the cap).
@@ -156,13 +142,14 @@ class FractalEngine:
             self._init_support(support_X0)
             return
         lags = lag_matrix(self.t)
-        if family and lags.max() >= M // 2:
+        if extra_shapes is None and noise == "robust":
+            extra_shapes = ROBUST_SHAPES
+        elif noise not in ("powerlaw", "robust"):
+            raise ValueError("noise must be 'powerlaw' or 'robust'")
+        self.extra_shapes = list(extra_shapes or [])
+        self.n_pl = self.betas.size
+        if self.extra_shapes and lags.max() >= M // 2:
             raise ValueError(f"Record span {lags.max()} d exceeds half the outer scale M={M}; increase M.")
-        self.extra_family_size = len(family)
-        self.extra_kept_mass = 1.0
-        if prune:
-            family, self.extra_kept_mass = self._prune_shapes(family, lags)
-        self.extra_shapes = family
         # One eigendecomposition per noise shape. The eigenvectors are written into one preallocated array, so the
         # peak memory is one copy of them (stacking a list doubled it), and the lag matrix is freed before they grow.
         shapes = [(b, None) for b in self.betas] + [(None, sp) for sp in self.extra_shapes]
@@ -171,15 +158,20 @@ class FractalEngine:
         self.V = np.empty((ns, self.m0, self.m0))
         self.sc = []
         for i, (b, sp) in enumerate(shapes):
-            # the power-law shapes use the dense product, as validated; the pruned two-slope shapes use the cheaper
-            # Householder product, as in their scan, so that the kept shapes are exactly those scanned
-            self.lam[i], self.V[i], sc = self._shape_eig(b, sp, lags, dense=not (prune and sp is not None))
+            K = cov_matrix(b, lags, M) if sp is None else acf_row_spectrum(sp[0], sp[1], M)[lags]
+            C = self.U0.T @ K @ self.U0
+            del K
+            C = 0.5 * (C + C.T)
+            sc = np.trace(C) / self.m0
+            lam, self.V[i] = np.linalg.eigh(C / sc)
+            del C
+            self.lam[i] = np.maximum(lam, 1e-12)
             self.sc.append(sc)
         del lags
-        wx = extra_weight if self.extra_family_size else 0.0
-        # each extra shape keeps its prior weight within the whole family, so pruned shapes simply drop out
+        nx = len(self.extra_shapes)
+        wx = extra_weight if nx else 0.0
         self.log_w_shape = np.log(np.concatenate([np.full(self.n_pl, (1.0 - wx) / self.n_pl),
-                                                  np.full(len(self.extra_shapes), wx / max(self.extra_family_size, 1))]))
+                                                  np.full(nx, wx / max(nx, 1))]))
         self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])  # (nb, m0, k)
 
     def _init_support(self, support_X0):
@@ -205,47 +197,15 @@ class FractalEngine:
             lam, self.V[i] = np.linalg.eigh(C / sc)
             self.lam[i] = np.maximum(lam, 1e-12)
             self.sc.append(sc)
-        self.extra_family_size = 0
-        self.extra_kept_mass = 1.0
         self.extra_shapes = []
+        self.n_pl = nb
         self.log_w_shape = np.log(np.full(nb, 1.0 / nb))
         self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])
-
-    def _shape_eig(self, b, sp, lags, dense=True):
-        """Eigenpairs of the trace-normalised projected covariance of one noise shape: (lam, V, scale)."""
-        K = cov_matrix(b, lags, self.M) if sp is None else acf_row_spectrum(sp[0], sp[1], self.M)[lags]
-        C = self.U0.T @ K @ self.U0 if dense else projected_cov(self.X0, K)
-        del K
-        C = 0.5 * (C + C.T)
-        sc = np.trace(C) / self.m0
-        lam, V = np.linalg.eigh(C / sc)
-        return np.maximum(lam, 1e-12), V, sc
-
-    def _prune_shapes(self, family, lags):
-        """Posterior mass of every shape in `family` (one eigendecomposition at a time, none stored); returns the
-        shapes that hold all but TWO_SLOPE_KEEP[0] of it (at most TWO_SLOPE_KEEP[1], heaviest first) and the share of
-        the family's posterior mass they hold."""
-        k = self.k
-        lm = np.empty(len(family))
-        for i, sp in enumerate(family):
-            lam, V, _ = self._shape_eig(None, sp, lags, dense=False)
-            At = None if k == 0 else V.T @ self.A
-            ll = self._ll_shape(lam, (V.T @ self.z)[:, None], At, k, None)[0][:, 0]
-            del V
-            lm[i] = np.logaddexp.reduce(ll + self.log_w_eta)
-        w = np.exp(lm - lm.max())
-        w /= w.sum()
-        order = np.argsort(-w, kind="stable")
-        cum = np.cumsum(w[order])
-        n_keep = min(int(np.searchsorted(cum, 1.0 - TWO_SLOPE_KEEP[0])) + 1, TWO_SLOPE_KEEP[1], len(family))
-        keep = np.sort(order[:n_keep])
-        return [family[i] for i in keep], float(w[keep].sum())
 
     def with_signal(self, X1):
         """Return a shallow copy testing different signal column(s) X1, reusing the per-beta
         eigendecompositions (which depend only on the sample times and X0). Use this to test several
-        signals (trend, steps, drivers, placebos) on one series at the cost of one engine build. With
-        noise="twoslope" the kept two-slope shapes are those chosen for the engine's own X1."""
+        signals (trend, steps, drivers, placebos) on one series at the cost of one engine build."""
         import copy
         e = copy.copy(self)
         e.X1 = np.atleast_2d(np.asarray(X1, dtype=float).T).T
@@ -273,49 +233,41 @@ class FractalEngine:
         s2 = np.empty((nb, ne, B))
         theta = np.zeros((nb, ne, B, max(k, 1)))
         Ginv_all = np.zeros((nb, ne, max(k, 1), max(k, 1)))
+        df = m0 - k
         for bi in range(nb):
-            r = self._ll_shape(self.lam[bi], Zt[bi], self.At[bi] if k > 0 else None, k, nugget_prior)
-            ll[bi], s2[bi] = r[0], r[3]
+            W = 1.0 / (self.lam[bi][:, None] + self.etas[None, :])        # (m0, ne)
+            logdet = -np.sum(np.log(W), axis=0)                           # (ne,)
+            zz = np.einsum("ie,ib->eb", W, Zt[bi] ** 2)                   # (ne, B)
             if k > 0:
-                theta[bi], Ginv_all[bi] = r[1], r[2]
+                At = self.At[bi]
+                G = np.einsum("ik,ie,il->ekl", At, W, At)                 # (ne, k, k)
+                h = np.einsum("ik,ie,ib->ebk", At, W, Zt[bi])             # (ne, B, k)
+                Ginv = np.linalg.inv(G)
+                th = np.einsum("ekl,ebl->ebk", Ginv, h)
+                rss = zz - np.einsum("ebk,ebk->eb", h, th)
+                logdetG = np.linalg.slogdet(G)[1]
+                theta[bi] = th
+                Ginv_all[bi] = Ginv
+            else:
+                rss = zz
+                logdetG = np.zeros(ne)
+            rss = np.maximum(rss, 1e-300)
+            if nugget_prior is None:
+                ll[bi] = (-0.5 * logdet - 0.5 * logdetG)[:, None] - 0.5 * df * np.log(rss / df)
+                s2[bi] = rss / df
+            else:
+                mu, sd = np.log(nugget_prior[0]), nugget_prior[1]
+                leta = np.log(np.maximum(self.etas, 1e-300))[:, None]
+                u = np.log(rss / df)                                     # start at profiled sigma2
+                for _ in range(30):                                      # Newton on log sigma2
+                    g = -0.5 * df + 0.5 * rss * np.exp(-u) - (u + leta - mu) / sd**2
+                    H = -0.5 * rss * np.exp(-u) - 1.0 / sd**2
+                    u = u - g / H
+                lp = -0.5 * ((u + leta - mu) / sd) ** 2
+                ll[bi] = (-0.5 * logdet - 0.5 * logdetG)[:, None] - 0.5 * df * u - 0.5 * rss * np.exp(-u) + lp
+                ll[bi][self.etas == 0.0, :] = -np.inf
+                s2[bi] = np.exp(u)
         return ll, theta[..., :k], Ginv_all[..., :k, :k], s2
-
-    def _ll_shape(self, lam, Ztb, At, k, nugget_prior):
-        """REML log-likelihood over the nugget grid for one noise shape: eigenvalues lam (m0,), rotated contrasts
-        Ztb (m0, B), rotated signal columns At (m0, k) or None. Returns ll, s2 (ne, B), theta (ne, B, k), Ginv."""
-        ne = self.etas.size
-        df = Ztb.shape[0] - k
-        th = Ginv = None
-        W = 1.0 / (lam[:, None] + self.etas[None, :])                    # (m0, ne)
-        logdet = -np.sum(np.log(W), axis=0)                               # (ne,)
-        zz = np.einsum("ie,ib->eb", W, Ztb ** 2)                          # (ne, B)
-        if k > 0:
-            G = np.einsum("ik,ie,il->ekl", At, W, At)                     # (ne, k, k)
-            h = np.einsum("ik,ie,ib->ebk", At, W, Ztb)                    # (ne, B, k)
-            Ginv = np.linalg.inv(G)
-            th = np.einsum("ekl,ebl->ebk", Ginv, h)
-            rss = zz - np.einsum("ebk,ebk->eb", h, th)
-            logdetG = np.linalg.slogdet(G)[1]
-        else:
-            rss = zz
-            logdetG = np.zeros(ne)
-        rss = np.maximum(rss, 1e-300)
-        if nugget_prior is None:
-            ll = (-0.5 * logdet - 0.5 * logdetG)[:, None] - 0.5 * df * np.log(rss / df)
-            s2 = rss / df
-        else:
-            mu, sd = np.log(nugget_prior[0]), nugget_prior[1]
-            leta = np.log(np.maximum(self.etas, 1e-300))[:, None]
-            u = np.log(rss / df)                                          # start at profiled sigma2
-            for _ in range(30):                                           # Newton on log sigma2
-                g = -0.5 * df + 0.5 * rss * np.exp(-u) - (u + leta - mu) / sd**2
-                H = -0.5 * rss * np.exp(-u) - 1.0 / sd**2
-                u = u - g / H
-            lp = -0.5 * ((u + leta - mu) / sd) ** 2
-            ll = (-0.5 * logdet - 0.5 * logdetG)[:, None] - 0.5 * df * u - 0.5 * rss * np.exp(-u) + lp
-            ll[self.etas == 0.0, :] = -np.inf
-            s2 = np.exp(u)
-        return ll, th, Ginv, s2
 
     # ------------------------------------------------------------------ fitting
     def fit(self, use_X1=True, nugget_prior=None, z=None) -> FitResult:
