@@ -882,6 +882,9 @@ series of complete days (651–2,944 days each), with the placebos of §13 (B = 
   - AIC, BIC and mBIC cannot say when to use it. The records where two slopes fit best are the ones where the test
     is most overconfident.
   - Testing monthly means instead is valid, but it loses power unless the long-period slope is flat.
+  - No record length tested makes it reliable: 10%, 8% and 1 of 10 false positives at 1.5, 3 and 6 years. The
+    bias shrinks so slowly that decades of daily data would be needed.
+  - Nothing in a record warns that the test will fail there.
   - Details: `validation/simulation/TWOSLOPE_STUDY.md`. The 21 USGS sensor sites chosen for its fresh-data test
     remain unused.
 

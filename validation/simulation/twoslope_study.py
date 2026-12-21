@@ -74,6 +74,18 @@ def main(diag, agg, bbf):
         print(noise)
         print(t.round(2).to_string())
 
+    print("\n4b. Can a record flag the failure? All 3-year records pooled (8 noises, 460 records), by a quantity the")
+    print("    record itself gives: two-slope false positives, share with SE ratio > 1.2, median SE ratio")
+    g3 = d[(d.years == 3.0) & (d.variant == "base")].assign(fp=lambda x: x.p < .05, over=lambda x: x.se_ratio > 1.2)
+    for v, bins in (("b_lo", [0, 0.6, 0.9, 1.1, 1.3, 2.1]), ("beta_default", [0, 1.2, 1.4, 1.6, 2.1]),
+                    ("d2", [-5, 2, 6, 14, 100]), ("log10_break", [0, 1.2, 1.5, 1.8, 3]),
+                    ("w_twoslope", [0, .3, .6, .9, 1.01])):
+        t = g3.groupby(pd.cut(g3[v], bins), observed=True).agg(n=("fp", "size"), fp=("fp", "mean"),
+                                                               se_ratio_over_1_2=("over", "mean"),
+                                                               se_ratio=("se_ratio", "median"))
+        print(v)
+        print(t.round(2).to_string())
+
     a = pd.read_csv(agg)
     a["trend"] = a.get("trend", 0.0)
     a["trend"] = a.trend.fillna(0.0)

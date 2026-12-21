@@ -185,7 +185,43 @@ So block means trade one model error for another. They help only where the long-
   default's. That is unusable.
 - It quantifies the point of section 3: one 3-year record says little about the noise at its own length.
 
-## 6. When two slopes can and cannot be used
+## 6. How long must a record be, and can a record warn that the test will fail?
+
+**Length.** No length tested makes it reliable.
+
+| Record | `ts_steep` two-slope false positives | Fitted b_lo (true 1.5) |
+| :--- | ---: | ---: |
+| 1.5 years (40 records) | 10% | 1.05 |
+| 3 years (100 records) | 8% | 1.23 |
+| 6 years (10 records) | 1 of 10 | 1.34 |
+
+- The bias in b_lo falls roughly as T^−0.75: 0.45, 0.27 and 0.16 for 1.5, 3 and 6 years.
+- Carried forward, the bias would fall below 0.05 only after about 25–30 years of daily data. That is an
+  extrapolation from three points, not a result.
+- Few if any river sensor records are that long.
+- So the stated limitation is: the two-slope trend test is not reliable for daily records of up to 6 years, and
+  longer records are untested.
+
+**Why longer records were not simulated.**
+
+- The exact engine needs one eigendecomposition per noise shape per record. A 6-year record takes about half an
+  hour, and a 10-year record about 2 hours.
+- A fast frequency-domain (Whittle) version was tried and abandoned before use. Its SE ratios stayed near 1.0
+  where the exact engine's do not. A linear trend's information sits at the zero frequency, where such shortcuts do
+  not apply; once the series is differenced to stop long-period leakage, the trend is a constant.
+
+**A warning from the record itself.** None was found (§4b).
+
+- All 460 three-year records were pooled and binned by quantities the record gives: the fitted b_lo, the default
+  β, 2Δℓ, the fitted break, and the two-slope weight.
+- No bin isolates the failures. Two-slope false positives range from 2% to 15% across bins.
+- The highest rate is in records whose fitted long-period slope is 0.6–0.9. That is where a flat slope is real in
+  some noises (`ts_flat`, fine) and an underestimate in others (`ts_steep`, `pl15`), and the record cannot tell
+  which.
+- This matches section 5: the likelihood cannot reject steep long-period slopes, so the record holds no
+  information that would flag them.
+
+## 7. When two slopes can and cannot be used
 
 **For trend tests.** Not as a fitted noise model chosen per record.
 

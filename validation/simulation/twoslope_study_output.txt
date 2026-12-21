@@ -64,6 +64,45 @@ d2
 (1.103, 2.215]  25  0.00      1.07  1.25  1.97
 (2.215, 7.376]  25  0.16      1.28  1.13  2.03
 
+4b. Can a record flag the failure? All 3-year records pooled (8 noises, 460 records), by a quantity the
+    record itself gives: two-slope false positives, share with SE ratio > 1.2, median SE ratio
+b_lo
+              n    fp  se_ratio_over_1_2  se_ratio
+b_lo                                              
+(0.0, 0.6]   49  0.08               0.45      1.16
+(0.6, 0.9]   91  0.15               0.44      1.16
+(0.9, 1.1]  140  0.05               0.19      0.97
+(1.1, 1.3]  100  0.07               0.27      0.99
+(1.3, 2.1]   80  0.02               0.02      0.89
+beta_default
+                n    fp  se_ratio_over_1_2  se_ratio
+beta_default                                        
+(0.0, 1.2]     40  0.15               0.12      0.96
+(1.2, 1.4]    144  0.10               0.40      1.10
+(1.4, 1.6]    222  0.06               0.21      0.99
+(1.6, 2.1]     54  0.02               0.17      0.86
+d2
+             n    fp  se_ratio_over_1_2  se_ratio
+d2                                               
+(-5, 2]    163  0.08               0.20      0.97
+(2, 6]     111  0.05               0.20      0.91
+(6, 14]     93  0.10               0.25      0.97
+(14, 100]   93  0.08               0.43      1.14
+log10_break
+               n    fp  se_ratio_over_1_2  se_ratio
+log10_break                                        
+(0.0, 1.2]   112  0.07               0.25      1.03
+(1.2, 1.5]   181  0.08               0.28      0.97
+(1.5, 1.8]   118  0.08               0.22      0.98
+(1.8, 3.0]    49  0.06               0.27      1.04
+w_twoslope
+               n    fp  se_ratio_over_1_2  se_ratio
+w_twoslope                                         
+(0.0, 0.3]    35  0.09               0.17      0.99
+(0.3, 0.6]   144  0.07               0.21      0.97
+(0.6, 0.9]    95  0.06               0.19      0.84
+(0.9, 1.01]  186  0.08               0.34      1.08
+
 5. Block means tested with the default single power law (same records as section 1, no trend)
 noise         n              daily FP  beta             weekly FP  beta            monthly FP  beta
 ts_steep    100     6.0% (2.8%-12.5%)  1.46     2.0% (0.6%- 7.0%)  1.73     4.0% (1.6%- 9.8%)  1.74
