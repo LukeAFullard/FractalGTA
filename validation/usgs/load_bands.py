@@ -4,8 +4,11 @@ Records: NWIS instantaneous values (15-minute) of nitrate plus nitrite (99133) a
 2022-2025. Candidates are the stream sites whose catalogue spans of both series cover the window; they are sorted by
 site number, put in the order numpy.random.default_rng(20261223).permutation, and walked until 30 sites (at most 6
 per state) have at least 3 of the 4 water years with at least 300 complete days. A complete day has at least 90% of
-its expected readings with approved ("A") values of both, above 0. Where a site has more than one series of a
-parameter, the one with the most approved readings above 0 in the window is used (rule fixed before any download).
+its expected readings with approved ("A") values of both, above 0; the expected readings are those at the interval
+of the less frequent of the two series. Where a site has more than one series of a parameter, the one with the most
+approved readings above 0 in the window is used (rule fixed before any download). The service refuses requests over
+some days (for several sites, the spring daylight-saving day); each series is fetched by quarter, a refused interval
+is halved down to single days, and a day still refused is left out (listed in WORK/data/SITE_refused_days.txt).
 
 Test, as validation/nz/high_frequency_loads.py:
   truth      daily load = mean over the day of C x Q on complete days; water-year load (October-September) = sum over
@@ -64,7 +67,7 @@ LOAD_FACTOR = 86.4 * 0.0283168                                 # mg/L x ft3/s ->
 def get(url, tries=6):
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r:
                 return r.read().decode()
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -114,6 +117,37 @@ def candidates(work):
     return C.iloc[np.random.default_rng(SEED).permutation(len(C))].reset_index(drop=True)
 
 
+def chunks(start, end, freq):
+    """Consecutive (start, end) dates covering start..end, split at the given pandas frequency."""
+    edges = list(pd.date_range(start, end, freq=freq)) or [pd.Timestamp(start)]
+    if edges[0] > pd.Timestamp(start):
+        edges.insert(0, pd.Timestamp(start))
+    ends = [e - pd.Timedelta(days=1) for e in edges[1:]] + [pd.Timestamp(end)]
+    return [(a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d")) for a, b in zip(edges, ends)]
+
+
+def fetch(site, parm, a, b, lost):
+    """IV of one parameter for days a..b. The service refuses some intervals (503; for some sites any interval holding
+    certain days), so a refused interval is halved down to single days, and a day still refused is left out (it
+    cannot be a complete day) and listed in `lost`."""
+    q = dict(format="rdb", sites=site, parameterCd=parm, startDT=a, endDT=b, siteStatus="all")
+    try:
+        txt = get(IV_URL + "?" + urllib.parse.urlencode(q), tries=2)
+        print(f"  {site} {parm} {a}..{b} ok", flush=True)
+        return rdb(txt)
+    except urllib.error.HTTPError as e:
+        print(f"  {site} {parm} {a}..{b} refused ({e.code})", flush=True)
+        if e.code != 503:
+            raise
+        if a == b:
+            lost.append(f"{parm} {a}")
+            return pd.DataFrame()
+        days = pd.date_range(a, b, freq="D")
+        h = len(days) // 2
+        return pd.concat([fetch(site, parm, a, days[h - 1].strftime("%Y-%m-%d"), lost),
+                          fetch(site, parm, days[h].strftime("%Y-%m-%d"), b, lost)], ignore_index=True)
+
+
 def best_series(df, parm):
     """Value and code columns of the parameter's series with the most approved readings above 0."""
     best, nbest = None, -1
@@ -126,9 +160,8 @@ def best_series(df, parm):
     return best
 
 
-def tidy(txt):
-    """IV rdb -> time (local, naive), c (mg/L), q (ft3/s), ok (both approved and above 0)."""
-    df = rdb(txt)
+def tidy(df):
+    """IV rdb table -> time (local, naive), c (mg/L), q (ft3/s), ok (both approved and above 0)."""
     if df.empty:
         return None
     cn, cq = best_series(df, "99133"), best_series(df, "00060")
@@ -138,12 +171,20 @@ def tidy(txt):
     d = pd.DataFrame({"time": pd.to_datetime(df.datetime), "c": pd.to_numeric(df[cn], errors="coerce"),
                       "q": pd.to_numeric(df[cq], errors="coerce")})
     d["ok"] = (d.c > 0) & (d.q > 0) & appr(cn).to_numpy() & appr(cq).to_numpy()
-    return d.reset_index(drop=True)
+    return d[d.time.notna()].reset_index(drop=True)
+
+
+def read(f):
+    d = pd.read_csv(f, parse_dates=["time"])
+    return d[d.time.notna()].reset_index(drop=True)
 
 
 def daily_truth(d):
     """Daily table: mean Q over approved readings above 0, true load (kg/day) and whether the day is complete."""
-    step = d.time.diff().dt.total_seconds().median()
+    # joint readings expected in a day: at the interval of the less frequent series (e.g. hourly nitrate with
+    # 5-minute discharge gives 24)
+    step = max(d.time[d.c.notna()].diff().dt.total_seconds().median(),
+               d.time[d.q.notna()].diff().dt.total_seconds().median())
     per_day = 86400.0 / step
     day = ((d.time.dt.normalize() - EPOCH).dt.days).astype(int)
     okq = (d.q > 0) & d.q.notna()
@@ -159,39 +200,68 @@ def water_year(day):
     return np.where(dt.month >= 10, dt.year + 1, dt.year)
 
 
-def select(work):
+def download(work, site):
+    """Both series of one site for the window -> WORK/data/SITE.csv.gz (None if a series is missing)."""
+    f = work / "data" / f"{site}.csv.gz"
+    if f.exists() or (work / "data" / f"{site}.none").exists():
+        return
+    lost, tabs = [], []
+    for parm in ("99133", "00060"):
+        t_ = pd.concat([fetch(site, parm, a, b, lost) for a, b in chunks(START, END, "QS-OCT")], ignore_index=True)
+        tabs.append(t_.drop(columns=["agency_cd", "site_no"], errors="ignore"))
+    if lost:
+        (work / "data" / f"{site}_refused_days.txt").write_text("\n".join(lost))
+    d = None
+    if not any(t_.empty for t_ in tabs):
+        d = tidy(tabs[0].merge(tabs[1], on=["datetime", "tz_cd"], how="outer", sort=False)
+                 .assign(_t=lambda x: pd.to_datetime(x.datetime)).sort_values("_t", kind="stable")
+                 .drop(columns="_t").reset_index(drop=True))
+    if d is None:
+        (work / "data" / f"{site}.none").write_text("")
+    else:
+        d.to_csv(f, index=False)
+
+
+def select(work, ahead=4):
+    """Walk the candidates in order; downloads run up to `ahead` sites in advance (same decisions as one at a time)."""
+    from concurrent.futures import ThreadPoolExecutor
     work.mkdir(parents=True, exist_ok=True)
     (work / "data").mkdir(exist_ok=True)
     C = candidates(work)
     print(f"candidates: {len(C)} sites in {C.state.nunique()} states", flush=True)
     log, kept, per_state = [], [], {}
-    for _, r in C.iterrows():
-        if len(kept) >= N_KEEP:
-            break
-        if per_state.get(r.state, 0) >= PER_STATE:
-            log.append(dict(site=r.site, state=r.state, status="state full"))
-            continue
-        f = work / "data" / f"{r.site}.csv.gz"
-        if not f.exists():
-            q = dict(format="rdb", sites=r.site, parameterCd="99133,00060", startDT=START, endDT=END,
-                     siteStatus="all")
-            d = tidy(get(IV_URL + "?" + urllib.parse.urlencode(q)))
-            if d is None:
-                log.append(dict(site=r.site, state=r.state, status="no data"))
+    with ThreadPoolExecutor(ahead) as ex:
+        fut = {}
+        for i, r in C.iterrows():
+            for j in range(i, min(i + ahead, len(C))):          # keep the next sites downloading
+                s_ = C.site[j]
+                if s_ not in fut and per_state.get(C.state[j], 0) < PER_STATE:
+                    fut[s_] = ex.submit(download, work, s_)
+            if len(kept) >= N_KEEP:
+                break
+            if per_state.get(r.state, 0) >= PER_STATE:
+                log.append(dict(site=r.site, state=r.state, status="state full"))
                 continue
-            d.to_csv(f, index=False)
-        d = pd.read_csv(f, parse_dates=["time"])
-        D = daily_truth(d)
-        cd = D.index[D.complete]
-        wy = water_year(cd)
-        n_wy = {y: int((wy == y).sum()) for y in WYS}
-        good = sum(v >= MIN_DAYS for v in n_wy.values())
-        st = "kept" if good >= MIN_WY else "too few complete water years"
-        log.append(dict(site=r.site, state=r.state, status=st, **{f"wy{y}": v for y, v in n_wy.items()}))
-        print(r.site, r.state, st, n_wy, flush=True)
-        if st == "kept":
-            kept.append(r.site)
-            per_state[r.state] = per_state.get(r.state, 0) + 1
+            fut[r.site].result()
+            f = work / "data" / f"{r.site}.csv.gz"
+            if not f.exists():
+                log.append(dict(site=r.site, state=r.state, status="no data"))
+                print(r.site, r.state, "no data", flush=True)
+                continue
+            d = read(f)
+            D = daily_truth(d)
+            cd = D.index[D.complete]
+            wy = water_year(cd)
+            n_wy = {y: int((wy == y).sum()) for y in WYS}
+            good = sum(v >= MIN_DAYS for v in n_wy.values())
+            st = "kept" if good >= MIN_WY else "too few complete water years"
+            log.append(dict(site=r.site, state=r.state, status=st, **{f"wy{y}": v for y, v in n_wy.items()}))
+            print(r.site, r.state, st, n_wy, flush=True)
+            if st == "kept":
+                kept.append(r.site)
+                per_state[r.state] = per_state.get(r.state, 0) + 1
+        for f_ in fut.values():
+            f_.cancel()
     L = pd.DataFrame(log)
     L.to_csv(work / "selection_log.csv", index=False)
     L[L.status == "kept"].to_csv(work / "kept.csv", index=False)
@@ -225,7 +295,7 @@ def run_one(args):
     if f.exists():
         return f.name
     import fgta_wq as fw
-    d = pd.read_csv(work / "data" / f"{site}.csv.gz", parse_dates=["time"])
+    d = read(work / "data" / f"{site}.csv.gz")
     D = daily_truth(d)
     full = np.arange(int((pd.Timestamp(START) - EPOCH).days), int((pd.Timestamp(END) - EPOCH).days) + 1)
     qd = D.q.reindex(full).interpolate(limit_direction="both").to_numpy()
