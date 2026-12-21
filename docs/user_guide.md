@@ -84,6 +84,7 @@ Without `q_day` and `q`, only the as-measured trend, the step scan and persisten
 | `alpha` | 0.05 | significance level for every test and verdict. 0.10 is common in water-quality reporting; choose before looking |
 | `margin_pct_per_decade` | 25 | the "no change" margin for log constituents, ± % per decade |
 | `margin_per_decade` | `None` | the margin for linear quantities, in units per decade (e.g. 0.25 mg/L for dissolved oxygen) |
+| `slope` | `"gls"` | the trend slope: `"gls"` (the default) or `"sen"` / `"seasonal_sen"`. See "Choosing the slope" below |
 | `trend_flow` | `"drift"` | flow terms in the trend tests: `"drift"` = log Q, (log Q)², log Q × time; `"plain"` = log Q, (log Q)²; `"rich"` = also (log Q)³ and seasonal log Q terms |
 | `rich` | `True` | the richer flow terms for flow normalisation (best for prediction and loads) |
 | `taus` | (90, 1095) | storage memories in days |
@@ -98,6 +99,41 @@ Without `q_day` and `q`, only the as-measured trend, the step scan and persisten
 
 A part that fails (for instance, too few samples for the step scan) is recorded in `rep.errors` and in the summary;
 the other parts still run.
+
+### Choosing the slope: GLS (default) or Sen
+
+The slope of every trend test in the report (as measured, flow-adjusted, flow- and storage-adjusted) is set by one
+argument:
+
+| `slope=` | Slope | Interval, p-value and confidence in direction |
+| :--- | :--- | :--- |
+| `"gls"` (default) | the GLS slope of the persistence model | calibrated bootstrap test (`signal_test`) |
+| `"sen"` | the Sen slope: median of all pairwise slopes | from the same persistence model (`sen_test`) |
+| `"seasonal_sen"` | the seasonal Sen slope: median of the pairwise slopes within calendar months | from the same persistence model (`sen_test`) |
+
+```python
+rep = fw.site_report(t, y, q_day, q, slope="gls")            # the default: unchanged
+rep = fw.site_report(t, y, q_day, q, slope="seasonal_sen")   # the slope used in New Zealand reporting
+```
+
+- **Use `"seasonal_sen"` (or `"sen"`) when results must match current practice.** In New Zealand (LAWA,
+  LWP-TRENDS) and elsewhere, the rate is reported as the Sen or seasonal Sen slope. As measured, the Sen slope here
+  equals that of MannKS and LWP-TRENDS for records without non-detects.
+- **Only the uncertainty differs from those tools.** Their interval and Mann–Kendall confidence assume independent
+  samples, so in persistent records they report trends far too often. Here, the interval, p-value and confidence
+  come from the fitted persistence model, as for the default.
+- **Flow adjustment works the same way for both.** In the flow- and storage-adjusted rows, the flow terms are
+  removed with coefficients fitted together with the trend, so the adjustment cannot absorb the trend. This is not
+  LWP-TRENDS's LOESS flow adjustment.
+- **The two slopes estimate the same rate.** The GLS slope is the more precise of the two when the scatter is
+  roughly normal on the log scale. The Sen slope resists outliers.
+- **Records with non-detects:** only `"gls"` (the censoring-aware tests) for now.
+- **The report and table name the choice:** the trend heading of `rep.summary()` and the `slope` column of
+  `rep.row()`.
+
+The Sen option is being validated against a protocol fixed before its code
+([validation/simulation/SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md)). Until the results
+are reported in docs/validation.md, treat it as provisional.
 
 `SiteReport` objects pickle (about 0.1 MB), so figures can be redrawn later without re-running the analysis.
 
@@ -136,6 +172,15 @@ r_raw    = fw.signal_test(t, y, np.column_stack([one, H]), tr, B=499)
 r_flow   = fw.signal_test(t, y, np.column_stack([one, H, f["flow"]]), tr, B=499)
 r_sponge = fw.signal_test(t, y, np.column_stack([one, H, f["flow"], f["sponge"]]), tr, B=499)
 print(r_sponge.summary(), fw.pct_per_decade(r_sponge.estimate))
+```
+
+The Sen slope under the same designs (see "Choosing the slope" in §2). `adjust` names the columns of `X0` removed
+before the slope (here the flow and storage terms, columns 5 onwards):
+
+```python
+X0 = np.column_stack([one, H, f["flow"], f["sponge"]])
+s = fw.sen_test(t, y, X0, tr, adjust=np.arange(5, X0.shape[1]), seasonal=True, B=499)
+print(s.summary(), s.ci(0.90), s.p_direction)
 ```
 
 `trend_column(t)` is centred time in years, so the coefficient is a slope per year (log10 units per year for log

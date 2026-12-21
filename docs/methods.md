@@ -132,6 +132,34 @@ Because the null replicates have this record's own sample days, design and fitte
 calibrated for this record, not for an idealised regular series. A plug-in p-value (t against a t distribution) is
 also reported for reference; under 1/f noise it over-rejects, most for short records and trend columns.
 
+### The Sen slope option
+
+`sen_test` (and `site_report(slope="sen" | "seasonal_sen")`) reports the Sen slope (Theil 1950; Sen 1968) or the
+seasonal Sen slope (Hirsch, Slack and Smith 1982) instead of the GLS slope. Only the uncertainty comes from the
+persistence model. Validation is in progress under a protocol fixed beforehand
+([SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md)).
+
+1. **Estimate.** The median of the pairwise slopes, over all pairs or over pairs within calendar months. In the
+   flow- and storage-adjusted models, X_adj·b_adj is removed first. b_adj are the GLS coefficients of the flow and
+   storage terms in the fit that includes the trend, at its REML noise parameters. The adjustment is linear in y
+   and fixed, and its design contains x1.
+2. **Exact pivot.** The Sen slope is regression equivariant: S(y + c·x1) = S(y) + c. This holds within seasons, and
+   after the fixed adjustment because it removes nothing of c·x1. The estimation error S(y) − θ therefore depends
+   only on the noise, and its distribution is simulated from the fitted model:
+   - B noise replicates with (β, η, σ²) drawn from the posterior of the fit with x1;
+   - 1/f^β noise on the daily grid, sampled on the sample days, plus the nugget (as for the bands, §11);
+   - each replicate added to the fitted mean without x1, giving the slopes S*.
+3. **Results.** The interval is [S − q_hi(S*), S − q_lo(S*)] (equal-tailed). The p-value is
+   (1 + #{|S*| ≥ |S|}) / (B + 1). P(decrease) is (1 + #{S* > S}) / (B + 2), and C is worded as in step 4 above.
+4. **Raw-scale percent slope** (LAWA's percent annual change: the slope of 10^y as % of its median). No exact pivot
+   exists on that scale: the p-value comes from replicates without the trend, and the interval from replicates
+   with the fitted trend (basic bootstrap).
+
+The noise parameters are not re-estimated within each replicate, unlike `signal_test`. With an exact pivot, the
+remaining error is only that of the drawn parameters, which the posterior draws carry. Whether that is enough is
+what the protocol's simulation and placebo checks test. Records with non-detects use the GLS tests only (a
+censored Sen slope is a later stage).
+
 ### Daily sensor records: calendar-month means
 
 On daily data the spectrum of stream concentration is often bilinear: steep (f^−2 to f^−3) at periods shorter than a
@@ -363,6 +391,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   hypothesis. *Journal of Hydrology* 349, 350–363.
 - Hamed, K. H. and Rao, A. R. (1998). A modified Mann–Kendall trend test for autocorrelated data. *Journal of
   Hydrology* 204, 182–196.
+- Hirsch, R. M., Slack, J. R. and Smith, R. A. (1982). Techniques of trend analysis for monthly water quality
+  data. *Water Resources Research* 18, 107–121.
 - Hirsch, R. M., Archfield, S. A. and De Cicco, L. A. (2015). A bootstrap method for estimating uncertainty of
   water quality trends. *Environmental Modelling & Software* 73, 148–166.
 - Hirsch, R. M., Moyer, D. L. and Archfield, S. A. (2010). Weighted regressions on time, discharge, and season
@@ -381,8 +411,12 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
 - Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.
   *Biometrika* 58, 545–554.
+- Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau. *Journal of the American
+  Statistical Association* 63, 1379–1389.
 - Snelder, T. H., Fraser, C. and Whitehead, A. L. (2022). Continuous measures of confidence in direction of
   environmental trends at site and other spatial scales. *Environmental Challenges* 9, 100601.
+- Theil, H. (1950). A rank-invariant method of linear and polynomial regression analysis, I, II and III.
+  *Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen* 53, 386–392, 521–525, 1397–1412.
 - Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
   stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
 - Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by

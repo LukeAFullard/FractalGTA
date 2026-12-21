@@ -44,6 +44,7 @@ Runs the standard analysis on one record. Each part is optional and switched off
 | `alpha` | 0.05 | significance level of the verdicts |
 | `margin_pct_per_decade` | 25.0 | "no change" margin for log10 records, % per decade |
 | `margin_per_decade` | None | "no change" margin for natural-unit records, units per decade |
+| `slope` | "gls" | trend slope of all three trend tests: "gls" (`signal_test`), "sen" or "seasonal_sen" (`sen_test`; records without non-detects) |
 | `trend_flow` | "drift" | flow terms of the adjusted trend tests: "drift" (log Q, (log Q)², log Q × time), "plain" or "rich" |
 | `rich` | True | richer flow terms for flow normalisation |
 | `taus` | (90, 1095) | storage time scales in days |
@@ -152,6 +153,38 @@ known-date step or a driver.
 | `equivalence(margin, alpha=0.05)` | True if the change is shown to lie inside ±margin (TOST) |
 | `statement(margin, alpha, power, scale, units)` | one-line verdict: change detected / no change larger than the margin / inconclusive |
 | `summary(units)` | short text summary |
+
+### `sen_test(t_days, y, X0, x1, adjust=None, seasonal=True, seasons=None, epoch="1970-01-01", B=499, rng=None, raw_percent=False, log_base=10.0, confidence_scale="lwp", draws=None, **engine_kw) -> SenTest`
+
+The Sen slope (`seasonal=False`) or seasonal Sen slope (pairs within calendar months, or within `seasons`) of `y`
+against `x1`. The interval, p-value and confidence in direction come from the persistence model. This is the
+alternative to `signal_test` behind `site_report(slope="sen" | "seasonal_sen")`.
+
+- **Point estimate:** the median of the pairwise slopes, pairs with equal `x1` skipped. It is the same slope as
+  MannKS / LWP-TRENDS when `adjust` is None and there are no non-detects.
+- **`adjust`:** columns of `X0` (indices or a mask) removed from `y` before the slope, such as flow and storage
+  terms. Their coefficients are GLS estimates from the fit that includes `x1`.
+- **Uncertainty:** the model is fitted with design `[X0, x1]`. B noise replicates are drawn with (β, η, σ²) from
+  its posterior and added to the fitted mean without `x1`. The Sen slope is regression equivariant, so the
+  replicate slopes are the distribution of the estimation error:
+  - interval [S − q_hi, S − q_lo];
+  - p = (1 + #|S*| ≥ |S|) / (B + 1);
+  - P(decrease) = (1 + #S* > S) / (B + 2).
+- **`raw_percent=True`:** the slope of 10^y (after adjustment) as % of its median per unit `x1`, LAWA's percent
+  annual change. Its p-value comes from replicates without `x1`; its interval and confidence come from replicates
+  with the fitted slope (basic bootstrap).
+- **`draws`:** `fw.sen.sen_draws(...)` reuses one fit and one set of replicates for several estimators on the same
+  record.
+- **Returns `SenTest`:** the fields and methods of `SignalTest` (`ci`, `power`, `mdt`, `equivalence`,
+  `statement`). `ci(level)` is the equal-tailed interval above, and `p_plugin` is NaN. Extra fields: `estimator`
+  ("sen" or "seasonal_sen") and `raw_percent`.
+
+Provisional until the validation of validation/simulation/SEN_SLOPE_PROTOCOL.md is reported.
+
+### `sen_slope(x, y, seasons=None) -> float`
+
+The point estimate alone: the Sen slope of `y` on `x`, or with `seasons` (one label per value, e.g.
+`fgta_wq.sen.months(t)`) the seasonal Sen slope.
 
 ### `monthly_signal_test(t_days, y, X0, x1, origin="1970-01-01", min_days=15, B=499, rng=None, **engine_kw) -> SignalTest`
 

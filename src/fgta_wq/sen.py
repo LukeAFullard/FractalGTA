@@ -110,23 +110,21 @@ class SenTest(SignalTest):
                 f"nugget fraction = {self.fit_h1.nugget_fraction:.2f}")
 
 
-def sen_test(t_days, y, X0, x1, adjust=None, seasonal: bool = True, seasons=None, epoch: str = "1970-01-01",
-             B: int = 499, rng=None, raw_percent: bool = False, log_base: float = 10.0,
-             confidence_scale: str = "lwp", **engine_kw) -> SenTest:
-    """Sen slope of y against x1 (a trend column in years, or any regressor), with persistence-calibrated uncertainty.
+@dataclass
+class SenDraws:
+    """The persistence fit and noise replicates behind sen_test, reusable for several estimators on one record."""
+    key: tuple
+    fit: object
+    E: np.ndarray            # (n, B) noise replicates on the sample days
+    mean0: np.ndarray        # fitted mean without the regressor
+    slope_gls: float         # GLS coefficient of the regressor
+    resid: object            # y -> y with the adjustment columns removed (fixed GLS operator)
+    x1: np.ndarray
+    B: int
 
-    t_days : sample days (integer days since `epoch`).  y : values (log10 concentrations recommended).
-    X0 : nuisance design of the persistence fit (must include the intercept): season harmonics, and flow / storage
-         terms for a flow-adjusted slope.  x1 : the regressor whose slope is estimated (trend_column(t)).
-    adjust : columns of X0 removed from y before the slope (boolean mask or indices; e.g. the flow and storage
-         columns). Their coefficients are the GLS ones from the fit that includes x1, so the adjustment cannot absorb
-         the trend. None: the slope of y as given (the MannKS / LWP-TRENDS slope).
-    seasonal : seasonal Sen slope, pairs within calendar months (seasons=None) or within the given season labels.
-    raw_percent : the slope of 10**r (r = y after adjustment) as a percentage of its median per unit x1, as LAWA's
-         percent annual change on raw values. Its p-value comes from replicates without the trend; its interval and
-         confidence from replicates with the fitted trend (basic bootstrap), as no exact pivot exists on that scale.
-    B : replicates.  confidence_scale : wording of the confidence in direction (CONFIDENCE_SCALES).
-    """
+
+def sen_draws(t_days, y, X0, x1, adjust=None, B: int = 499, rng=None, **engine_kw) -> SenDraws:
+    """Fit the persistence model with design [X0, x1] and draw B noise replicates (see sen_test)."""
     rng = np.random.default_rng(rng)
     if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes") or engine_kw.get("support"):
         raise ValueError("sen_test supports the power-law noise family on point samples only")
@@ -140,12 +138,6 @@ def sen_test(t_days, y, X0, x1, adjust=None, seasonal: bool = True, seasons=None
     if adjust is not None:
         a = np.asarray(adjust)
         adj[:p0][a if a.dtype == bool else a.astype(int)] = True
-    if seasonal:
-        seasons = months(t, epoch) if seasons is None else np.asarray(seasons)
-        estimator = "seasonal_sen"
-    else:
-        seasons, estimator = None, "sen"
-    pairs = _pairs(x1, seasons)
 
     eng = FractalEngine(t, y, D, None, **engine_kw)
     fit = eng.fit(False)
@@ -172,30 +164,65 @@ def sen_test(t_days, y, X0, x1, adjust=None, seasonal: bool = True, seasons=None
         return Y - D[:, adj] @ gls(Y)[adj]
 
     bhat = gls(y)
-    mean0 = X0 @ bhat[:p0]                                   # fitted mean without the trend
+    mean0 = X0 @ bhat[:p0]                                   # fitted mean without the regressor
 
-    # noise on the sample days: exact 1/f^beta on the outer grid (as decompose_bands), plus the nugget
-    pos = np.rint(t).astype(np.int64) - int(np.rint(t.min()))
-    span = int(pos.max()) + 1
-    if span >= M // 2:
-        raise ValueError(f"record span {span} d exceeds half the outer scale M={M}")
-    f = np.fft.rfftfreq(M, d=1.0)
+    # noise on the sample days: exact draws of N(0, sig2 (K_beta / sc + eta I)), the covariance the fit uses
     E = np.empty((n, B))
     col = 0
+    chol = {}
     for pk in np.unique(picks):
         m = int(np.sum(picks == pk))
         bi, ei = divmod(int(pk), ne)
-        beta, sc, eta = betas[bi], scs[bi], etas[ei]
+        if bi not in chol:
+            K = acf_row(betas[bi], M)[lag] / scs[bi]
+            chol[bi] = np.linalg.cholesky(K + 1e-10 * np.trace(K) / n * np.eye(n))
         sig2 = df * s2[bi, ei, 0] / rng.chisquare(df, m)
-        S = np.zeros_like(f)
-        S[1:] = f[1:] ** (-beta)
-        z = (rng.standard_normal((m, f.size)) + 1j * rng.standard_normal((m, f.size))) * np.sqrt(S / 2.0)
-        z[:, 0] = 0.0
-        xf = np.fft.irfft(z, n=M, axis=1) * np.sqrt(M)
-        s0 = rng.integers(0, M - span, m)
-        e = np.take_along_axis(xf, s0[:, None] + pos[None, :], axis=1) * np.sqrt(sig2 / sc)[:, None]
-        E[:, col:col + m] = e.T + np.sqrt(sig2 * eta)[None, :] * rng.standard_normal((n, m))
+        Z = chol[bi] @ rng.standard_normal((n, m)) + np.sqrt(etas[ei]) * rng.standard_normal((n, m))
+        E[:, col:col + m] = Z * np.sqrt(sig2)[None, :]
         col += m
+    key = (t.tobytes(), y.tobytes(), X0.tobytes(), x1.tobytes(), adj.tobytes())
+    return SenDraws(key, fit, E, mean0, float(bhat[p0]), resid, x1, B)
+
+
+def sen_test(t_days, y, X0, x1, adjust=None, seasonal: bool = True, seasons=None, epoch: str = "1970-01-01",
+             B: int = 499, rng=None, raw_percent: bool = False, log_base: float = 10.0,
+             confidence_scale: str = "lwp", draws: SenDraws | None = None, **engine_kw) -> SenTest:
+    """Sen slope of y against x1 (a trend column in years, or any regressor), with persistence-calibrated uncertainty.
+
+    t_days : sample days (integer days since `epoch`).  y : values (log10 concentrations recommended).
+    X0 : nuisance design of the persistence fit (must include the intercept): season harmonics, and flow / storage
+         terms for a flow-adjusted slope.  x1 : the regressor whose slope is estimated (trend_column(t)).
+    adjust : columns of X0 removed from y before the slope (boolean mask or indices; e.g. the flow and storage
+         columns). Their coefficients are the GLS ones from the fit that includes x1, so the adjustment cannot absorb
+         the trend. None: the slope of y as given (the MannKS / LWP-TRENDS slope).
+    seasonal : seasonal Sen slope, pairs within calendar months (seasons=None) or within the given season labels.
+    raw_percent : the slope of 10**r (r = y after adjustment) as a percentage of its median per unit x1, as LAWA's
+         percent annual change on raw values. Its p-value comes from replicates without the trend; its interval and
+         confidence from replicates with the fitted trend (basic bootstrap), as no exact pivot exists on that scale.
+    B : replicates.  confidence_scale : wording of the confidence in direction (CONFIDENCE_SCALES).
+    draws : the result of sen_draws(t_days, y, X0, x1, adjust, B, rng) to reuse one fit and one set of replicates for
+         several estimators (seasonal or not, raw_percent) on the same record; B and rng are then ignored.
+    """
+    t = np.asarray(t_days, float)
+    y = np.asarray(y, float)
+    if draws is None:
+        draws = sen_draws(t, y, X0, x1, adjust, B, rng, **engine_kw)
+    else:
+        X0a = np.atleast_2d(np.asarray(X0, float).T).T
+        x1a = np.asarray(x1, float).ravel()
+        adj = np.zeros(X0a.shape[1] + 1, bool)
+        if adjust is not None:
+            a = np.asarray(adjust)
+            adj[:X0a.shape[1]][a if a.dtype == bool else a.astype(int)] = True
+        if draws.key != (t.tobytes(), y.tobytes(), X0a.tobytes(), x1a.tobytes(), adj.tobytes()):
+            raise ValueError("draws were made for other data, design or adjustment")
+    x1, E, mean0, resid, B = draws.x1, draws.E, draws.mean0, draws.resid, draws.B
+    if seasonal:
+        seasons = months(t, epoch) if seasons is None else np.asarray(seasons)
+        estimator = "seasonal_sen"
+    else:
+        seasons, estimator = None, "sen"
+    pairs = _pairs(x1, seasons)
 
     alt = None
     if raw_percent:
@@ -204,7 +231,7 @@ def sen_test(t_days, y, X0, x1, adjust=None, seasonal: bool = True, seasons=None
             return 100.0 * _sen(R, pairs) / np.median(R, axis=0)
         s_hat = float(est(y))
         snull = est(mean0[:, None] + E)
-        alt = est((mean0 + x1 * bhat[p0])[:, None] + E)
+        alt = est((mean0 + x1 * draws.slope_gls)[:, None] + E)
         p_dec = (1 + np.sum(alt > 2 * s_hat)) / (B + 2)
     else:
         s_hat = float(_sen(resid(y), pairs))
@@ -213,6 +240,7 @@ def sen_test(t_days, y, X0, x1, adjust=None, seasonal: bool = True, seasons=None
     p_boot = (1 + np.sum(np.abs(snull) >= abs(s_hat))) / (B + 1)
     p_inc = 1.0 - p_dec
     p_dir = max(p_inc, p_dec)
+    fit = draws.fit
     res = SenTest(s_hat, 1.0, s_hat, float(p_boot), float("nan"), (np.nan, np.nan), float(p_inc), float(p_dir),
                   confidence_category(p_dir, confidence_scale), fit, fit, B, t_null=snull, se_null=np.ones(B),
                   estimator=estimator, raw_percent=raw_percent, alt_draws=alt)
