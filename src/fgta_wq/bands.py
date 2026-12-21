@@ -182,6 +182,8 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     centers = {nm: (X[:, sl].mean(axis=0) if nm != "trend" else np.zeros(sl.stop - sl.start))
                for nm, sl in slices.items()}
 
+    if engine_kw.get("support") is not None:
+        raise ValueError("observations that are means over days (support) are not supported here")
     eng = FractalEngine(t, y, X, None, **engine_kw)
     fit = eng.fit(False)
     M = eng.M

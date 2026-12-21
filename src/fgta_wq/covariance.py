@@ -59,6 +59,69 @@ def cov_matrix(beta: float, lags: np.ndarray, M: int = M_DEFAULT) -> np.ndarray:
     return acf_row(beta, M)[lags]
 
 
+class BlockSums:
+    """Sums of a daily autocovariance over pairs of days, for observations that are means over sets of days.
+
+    support: one integer array of day numbers per observation. For an acf row R (lags 0, 1, ...),
+    sums(R)[a, b] = sum over days i of a and j of b of R(|i - j|), exactly, from the runs of consecutive days.
+    xsums(R, days, X) gives K X at `days` for the daily covariance K = R(|i - j|) among `days` (rows of X), by FFT
+    convolution, for the trace of the daily projected covariance.
+    """
+
+    def __init__(self, support):
+        self.days = [np.asarray(d, dtype=np.int64) for d in support]
+        if any(d.size == 0 for d in self.days):
+            raise ValueError("every observation needs at least one day")
+        if any(np.unique(d).size != d.size for d in self.days):
+            raise ValueError("days within an observation must be distinct")
+        self.d0 = int(min(d.min() for d in self.days))
+        self.span = int(max(d.max() for d in self.days)) - self.d0 + 1
+        self.L = 1 << int(np.ceil(np.log2(2 * self.span)))
+
+    def _kernel(self, R):
+        if self.span > R.size // 2:
+            raise ValueError(f"Record span {self.span} d exceeds half the outer scale {R.size}; increase M.")
+        k = np.zeros(self.L)
+        k[:self.span] = R[:self.span]
+        k[self.L - self.span + 1:] = R[1:self.span][::-1]
+        return np.fft.rfft(k)
+
+    def sums(self, R):
+        """Exact, from the runs of consecutive days in each observation: the sum of R(|j - i|) over i in [p1, q1],
+        j in [p2, q2] is C2(q2 - p1) - C2(q2 - q1 - 1) - C2(p2 - 1 - p1) + C2(p2 - q1 - 2), with C2 the double
+        cumulative sum of R(|d|). R(0) is taken out first and its part, R(0) n_a n_b, added back exactly."""
+        if self.span > R.size // 2:
+            raise ValueError(f"Record span {self.span} d exceeds half the outer scale {R.size}; increase M.")
+        if not hasattr(self, "_runs"):
+            p, q, owner = [], [], []
+            for a, d in enumerate(self.days):
+                d = np.sort(d) - self.d0
+                cut = np.flatnonzero(np.diff(d) > 1)
+                p.append(d[np.concatenate([[0], cut + 1])])
+                q.append(d[np.concatenate([cut, [d.size - 1]])])
+                owner.append(np.full(p[-1].size, a))
+            p, q, owner = np.concatenate(p), np.concatenate(q), np.concatenate(owner)
+            self._runs = (p[:, None], q[:, None], p[None, :], q[None, :])
+            self._own = np.zeros((len(self.days), p.size))
+            self._own[owner, np.arange(p.size)] = 1.0
+            self._n = np.array([d.size for d in self.days], float)
+        p1, q1, p2, q2 = self._runs
+        sp = self.span
+        off = sp + 2                                                     # C2 index of difference d is d + off
+        d = np.arange(-sp - 2, sp + 2)
+        Rs = R[np.abs(d)] - R[0]
+        C2 = np.cumsum(np.cumsum(Rs))
+        Sr = C2[q2 - p1 + off] - C2[q2 - q1 - 1 + off] - C2[p2 - 1 - p1 + off] + C2[p2 - q1 - 2 + off]
+        S = self._own @ Sr @ self._own.T + R[0] * np.outer(self._n, self._n)
+        return 0.5 * (S + S.T)
+
+    def xsums(self, R, days, X):
+        x = np.zeros((self.L, X.shape[1]))
+        x[np.asarray(days, dtype=np.int64) - self.d0] = X
+        conv = np.fft.irfft(np.fft.rfft(x, axis=0) * self._kernel(R)[:, None], n=self.L, axis=0)
+        return conv[np.asarray(days, dtype=np.int64) - self.d0]
+
+
 def simulate_daily(beta: float, n_days: int, rng: np.random.Generator, M: int = M_DEFAULT) -> np.ndarray:
     """Draw a daily series with exactly the model covariance (window of a circular realisation).
 

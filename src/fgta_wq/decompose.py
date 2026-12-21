@@ -88,6 +88,8 @@ def decompose(t_days, y, blocks: dict | None = None, block_names: dict | None = 
         add("trend", trend_column(t), ["per_yr"])
     X = np.column_stack(cols)
 
+    if engine_kw.get("support") is not None:
+        raise ValueError("observations that are means over days (support) are not supported here")
     eng = FractalEngine(t, y, X, None, **engine_kw)
     fit = eng.fit(False, nugget_prior=nugget_prior)
     K = cov_matrix(eng.betas[fit.bi], lag_matrix(t), eng.M) / eng.sc[fit.bi]
@@ -165,6 +167,8 @@ def predict(t_days, y, X, t_new, X_new, nugget_prior=None, **engine_kw) -> Predi
     X = np.asarray(X, float)
     tn = np.asarray(t_new, float)
     Xn = np.atleast_2d(np.asarray(X_new, float))
+    if engine_kw.get("support") is not None:
+        raise ValueError("observations that are means over days (support) are not supported here")
     eng = FractalEngine(t, y, X, None, **engine_kw)
     fit = eng.fit(False, nugget_prior=nugget_prior)
     bsel, sc = eng.betas[fit.bi], eng.sc[fit.bi]

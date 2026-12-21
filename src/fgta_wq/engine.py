@@ -85,7 +85,7 @@ class FitResult:
 class FractalEngine:
     def __init__(self, t_days, y, X0, X1=None, betas=BETA_GRID_DEFAULT, eta_grid=ETA_GRID_DEFAULT,
                  M: int = M_DEFAULT, nugget_frac_prior=NUGGET_FRAC_PRIOR_DEFAULT, noise: str = "powerlaw",
-                 extra_shapes=None, extra_weight: float = 0.5):
+                 extra_shapes=None, extra_weight: float = 0.5, support=None, support_X0=None):
         """noise="robust" adds the non-power-law shapes of covariance.ROBUST_SHAPES (broken power laws, two-pool OU)
         to the grid. Trend / signal tests then average over noise families as well as over beta and the nugget
         (prior mass `extra_weight` on the extra shapes). beta estimates are always conditional on the power-law family.
@@ -93,11 +93,33 @@ class FractalEngine:
         likelihood is evaluated one shape at a time, and only the shapes that carry the posterior weight are kept
         (all but TWO_SLOPE_KEEP[0] of it, at most TWO_SLOPE_KEEP[1] shapes), so memory stays close to that of the
         default engine. The posterior is that of the model with X1 (without, if X1 is None).
-        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum, all kept."""
+        extra_shapes: optional explicit list of (kind, params) for covariance.acf_row_spectrum, all kept.
+
+        support: observations that are means over sets of days (power-law noise only). One integer array of day
+        numbers per observation; y, X0 and X1 hold the means over those days (t_days is used only for its size and
+        order). The daily noise is sigma^2 (K_beta / sc + eta I), with K_beta normalised as the default engine
+        normalises a daily record on the union of the support days with design support_X0 (daily rows at the sorted
+        union of the days; an intercept if None). The mean over n_a days then has covariance
+        sigma^2 (S_ab / (n_a n_b sc) + eta delta_ab / n_a), with S_ab the sum of K_beta over the day pairs. The engine
+        works with every row multiplied by sqrt(n_a), so the nugget is eta I as in the default engine. With one day
+        per observation and support_X0 = X0 it reproduces the default engine. decompose, bands and plan do not
+        accept such an engine."""
         self.t = np.asarray(t_days, dtype=float)
         self.y = np.asarray(y, dtype=float)
         self.X0 = np.asarray(X0, dtype=float)
         self.X1 = None if X1 is None else np.atleast_2d(np.asarray(X1, dtype=float).T).T
+        self.support = None
+        if support is not None:
+            if noise != "powerlaw" or extra_shapes is not None:
+                raise ValueError("support needs noise='powerlaw' and no extra_shapes")
+            self.support = [np.asarray(d, dtype=np.int64) for d in support]
+            if len(self.support) != self.y.size:
+                raise ValueError("support needs one array of days per observation")
+            self.row_w = np.sqrt([d.size for d in self.support]).astype(float)
+            self.y = self.y * self.row_w
+            self.X0 = self.X0 * self.row_w[:, None]
+            if self.X1 is not None:
+                self.X1 = self.X1 * self.row_w[:, None]
         self.betas = np.asarray(betas, dtype=float)
         self.etas = np.asarray(eta_grid, dtype=float)
         self.M = M
@@ -130,6 +152,9 @@ class FractalEngine:
             from scipy.stats import beta as beta_dist
             w = np.diff(beta_dist.cdf(edges, *nugget_frac_prior))
         self.log_w_eta = np.log(np.maximum(w, 1e-300))
+        if self.support is not None:
+            self._init_support(support_X0)
+            return
         lags = lag_matrix(self.t)
         if family and lags.max() >= M // 2:
             raise ValueError(f"Record span {lags.max()} d exceeds half the outer scale M={M}; increase M.")
@@ -156,6 +181,35 @@ class FractalEngine:
         self.log_w_shape = np.log(np.concatenate([np.full(self.n_pl, (1.0 - wx) / self.n_pl),
                                                   np.full(len(self.extra_shapes), wx / max(self.extra_family_size, 1))]))
         self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])  # (nb, m0, k)
+
+    def _init_support(self, support_X0):
+        """Per-beta eigenpairs for observations that are means over sets of days (see __init__)."""
+        from .covariance import BlockSums, acf_row
+        bs = BlockSums(self.support)
+        days = np.unique(np.concatenate(self.support))
+        XS = np.ones((days.size, 1)) if support_X0 is None else np.asarray(support_X0, dtype=float)
+        if XS.shape[0] != days.size:
+            raise ValueError("support_X0 needs one row per distinct support day")
+        G = np.linalg.inv(XS.T @ XS)
+        nS, kS = XS.shape
+        nb = self.betas.size
+        self.lam = np.empty((nb, self.m0))
+        self.V = np.empty((nb, self.m0, self.m0))
+        self.sc = []
+        for i, b in enumerate(self.betas):
+            R = acf_row(b, self.M)
+            sc = (nS * R[0] - np.trace(G @ (XS.T @ bs.xsums(R, days, XS)))) / (nS - kS)
+            Kp = bs.sums(R) / np.outer(self.row_w, self.row_w)
+            C = self.U0.T @ Kp @ self.U0
+            C = 0.5 * (C + C.T)
+            lam, self.V[i] = np.linalg.eigh(C / sc)
+            self.lam[i] = np.maximum(lam, 1e-12)
+            self.sc.append(sc)
+        self.extra_family_size = 0
+        self.extra_kept_mass = 1.0
+        self.extra_shapes = []
+        self.log_w_shape = np.log(np.full(nb, 1.0 / nb))
+        self.At = None if self.k == 0 else np.array([V.T @ self.A for V in self.V])
 
     def _shape_eig(self, b, sp, lags, dense=True):
         """Eigenpairs of the trace-normalised projected covariance of one noise shape: (lam, V, scale)."""
@@ -195,6 +249,8 @@ class FractalEngine:
         import copy
         e = copy.copy(self)
         e.X1 = np.atleast_2d(np.asarray(X1, dtype=float).T).T
+        if e.support is not None:
+            e.X1 = e.X1 * e.row_w[:, None]
         e.k = e.X1.shape[1]
         e.A = e.U0.T @ e.X1
         e.At = np.matmul(e.V.transpose(0, 2, 1), e.A[None, :, :])

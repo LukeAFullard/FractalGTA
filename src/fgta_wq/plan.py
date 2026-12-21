@@ -70,6 +70,8 @@ class NoiseModel:
         trend test simulates its null from."""
         t = np.asarray(t_days, float)
         X0 = np.asarray(X0, float)
+        if engine_kw.get("support") is not None:
+            raise ValueError("observations that are means over days (support) are not supported here")
         eng = FractalEngine(t, np.asarray(y, float), X0, trend_column(t)[:, None], M=M, **engine_kw)
         return cls.from_fit(eng.fit(True), t, X0, M=M, betas=eng.betas[: eng.n_pl])
 
@@ -158,6 +160,8 @@ def detectable_trend(t_days, noise: NoiseModel, X0=None, power: float = 0.8, alp
         return out
     rng = np.random.default_rng(rng)
     # simulate on the engine's grid: beta rounded to the grid, (sigma2, eta) matched to the scales above
+    if engine_kw.get("support") is not None:
+        raise ValueError("observations that are means over days (support) are not supported here")
     eng = FractalEngine(t, np.zeros(t.size), X0, x1[:, None], M=M, **engine_kw)
     bi = int(np.argmin(np.abs(eng.betas - noise.beta)))
     C = eng.U0.T @ cov_matrix(float(eng.betas[bi]), lags, M) @ eng.U0

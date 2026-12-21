@@ -525,3 +525,47 @@ def test_twoslope_noise_keeps_the_weighty_shapes():
     r_post = signal_test(t, y, X0, tr, B=19, rng=2, engine=eng, null="h1post")
     assert r.p_boot == r_post.p_boot and np.array_equal(r.t_null, r_post.t_null)
     assert 0 < r.p_boot <= 1 and r.fit_h1.noise_shape
+
+
+def test_block_sums_match_direct_average_of_daily_covariance():
+    from fgta_wq.covariance import BlockSums, acf_row
+    rng = np.random.default_rng(1)
+    sup = [np.sort(rng.choice(np.arange(30 * a, 30 * a + 30), size=rng.integers(1, 20), replace=False)) for a in range(12)]
+    days = np.unique(np.concatenate(sup))
+    idx = {d: i for i, d in enumerate(days)}
+    bs = BlockSums(sup)
+    for b in (0.3, 1.0, 1.8):
+        K = cov_matrix(b, lag_matrix(days.astype(float)))
+        S = np.array([[K[np.ix_([idx[d] for d in a], [idx[d] for d in c])].sum() for c in sup] for a in sup])
+        assert np.allclose(bs.sums(acf_row(b)), S, rtol=1e-10, atol=1e-10 * np.abs(S).max())
+        X = np.column_stack([np.ones(days.size), days])
+        assert np.allclose(bs.xsums(acf_row(b), days, X), K @ X, rtol=1e-9, atol=1e-9 * np.abs(K @ X).max())
+
+
+def test_one_day_support_reproduces_point_engine():
+    t, y = _series(n_years=8, seed=4)
+    X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
+    x1 = trend_column(t)
+    e1 = FractalEngine(t, y, X0, x1[:, None])
+    e2 = FractalEngine(t, y, X0, x1[:, None], support=[np.array([int(v)]) for v in t], support_X0=X0)
+    assert np.allclose(e1.lam, e2.lam, atol=1e-9) and np.allclose(e1.sc, e2.sc, rtol=1e-10)
+    r1 = signal_test(t, y, X0, x1, B=99, rng=3, engine=e1)
+    r2 = signal_test(t, y, X0, x1, B=99, rng=3, engine=e2)
+    assert np.isclose(r1.estimate, r2.estimate, rtol=1e-8) and np.isclose(r1.t, r2.t, rtol=1e-8)
+    assert r1.p_boot == r2.p_boot
+
+
+def test_monthly_mean_engine_recovers_coefficients_of_means():
+    rng = np.random.default_rng(2)
+    sup = [np.arange(30 * a, 30 * a + 30)[rng.random(30) < 0.8] for a in range(48)]
+    tm = np.array([d.mean() for d in sup])
+    days = np.concatenate(sup)
+    yd = 0.3 + 0.2 * (days - days.mean()) / 365.25 + rng.standard_normal(days.size)
+    ym = np.array([yd[np.isin(days, d)].mean() for d in sup])
+    X0 = np.ones((tm.size, 1))
+    x1 = np.array([((d - days.mean()) / 365.25).mean() for d in sup])
+    e = FractalEngine(tm, ym, X0, x1[:, None], support=sup)
+    f = e.fit()
+    assert abs(f.theta[0] - 0.2) < 4 * np.sqrt(f.cov_theta[0, 0])
+    with pytest.raises(ValueError):
+        decompose(tm, ym, support=sup)
