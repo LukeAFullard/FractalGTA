@@ -55,6 +55,8 @@ stopped.
 | `run_time.py` | run time and peak memory of one site report by record length | user guide §14 |
 | `steep_long_periods.py` | noise that steepens beyond a few years: false positives by break period, warning check, placebo visibility | §12 |
 | `stress_tests.py` | white-noise-dominated records, seasonal variance and one-sided dips, default and robust | §12 |
+| `twoslope_calibration.py` | the two-slope noise option for dense records: its pre-written check, which it failed | §19 |
+| `twoslope_*.py` (others) | exploratory study of that failure, selection rules and alternatives: [TWOSLOPE_STUDY.md](simulation/TWOSLOPE_STUDY.md) | §19 |
 
 Run with the defaults used in the documentation, for example:
 
@@ -86,6 +88,7 @@ CSV in the directory you give (a few MB).
 | `specification_range.py` | the trend tests under alternative analysis settings | §17 |
 | `monitoring_design_check.py` | the whole record's detectable trend predicted from its first half | §4 |
 | `seasonal_variance.py` | how much the noise variance changes with season, and what modelling it could gain | §12 |
+| `sensor_twoslope.py` | fresh-data test of the two-slope option on 21 USGS sensor sites ([protocol](usgs/SENSOR_TWOSLOPE_PROTOCOL.md)); sites chosen, not run, since the option failed in simulation | §19 |
 
 ```bash
 python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt

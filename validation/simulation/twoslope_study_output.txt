@@ -1,0 +1,93 @@
+1. Per noise: false positives (two-slope and default), SE ratio, and what the two-slope fit finds
+noise       var     yrs   n  two-slope FP         default FP           SE ratio      b_lo      b_hi       break  w_ts
+ts_steep    base    3.0 100   8.0% (4.1%-15.0%)    6.0% (2.8%-12.5%)       1.12 1.23/1.50 1.97/2.50    31/7      0.43
+ts_offgrid  base    3.0 100   8.0% (4.1%-15.0%)    0.0% (0.0%- 3.7%)       0.89 1.03/1.20 2.08/2.20    33/20     0.86
+ts_typical  base    3.0  60   6.7% (2.6%-15.9%)    0.0% (0.0%- 6.0%)       1.03 0.92/1.00 2.46/2.50    15/14     1.00
+ts_flat     base    3.0  40   2.5% (0.4%-12.9%)    0.0% (0.0%- 8.8%)       0.99 0.43/0.50 1.99/2.00    31/30     1.00
+pl15        base    3.0  40  10.0% (4.0%-23.1%)    7.5% (2.6%-19.9%)       1.10 1.19/1.50 1.92/1.50    41/-      0.44
+pl10        base    3.0  40   7.5% (2.6%-19.9%)    7.5% (2.6%-19.9%)       0.94 0.98/1.00 2.05/1.00     8/-      0.24
+smooth      base    3.0  40   5.0% (1.4%-16.5%)    0.0% (0.0%- 8.8%)       0.86 0.89/1.00 1.98/2.50    31/14     0.91
+steep0      base    3.0  40  10.0% (4.0%-23.1%)   10.0% (4.0%-23.1%)       1.03 1.39/1.50 2.35/2.50     9/7      0.89
+ts_steep    base    1.5  40  10.0% (4.0%-23.1%)    5.0% (1.4%-16.5%)       1.15 1.05/1.50 1.86/2.50    36/7      0.48
+ts_typical  base    1.5  40   5.0% (1.4%-16.5%)    0.0% (0.0%- 8.8%)       0.92 0.85/1.00 2.25/2.50    19/14     0.94
+ts_steep    base    6.0  10  10.0% (1.8%-40.4%)    0.0% (0.0%-27.8%)       1.12 1.34/1.50 2.00/2.50    26/7      0.43
+ts_typical  base    6.0  10  10.0% (1.8%-40.4%)    0.0% (0.0%-27.8%)       0.99 1.00/1.00 2.43/2.50    14/14     1.00
+   SE ratio: median over records of the true SD of the trend estimate over the reported SE (above 1: claims too much).
+   b_lo, b_hi, break: median posterior mean over the two-slope shapes / true value.
+
+2. What goes with an overconfident record (correlations across records)
+noise       var     yrs  SEr~b_lo  SEr~2dl b_lo~2dl  SEr~|t|
+ts_steep    base    3.0     -0.64     0.54    -0.43     0.34
+ts_offgrid  base    3.0     -0.69     0.71    -0.35     0.33
+ts_typical  base    3.0     -0.88     0.68    -0.53     0.48
+ts_flat     base    3.0     -0.92     0.76    -0.66     0.31
+pl15        base    3.0     -0.67     0.10    -0.25     0.31
+pl10        base    3.0     -0.44    -0.04    -0.60     0.25
+smooth      base    3.0     -0.83     0.77    -0.52     0.13
+steep0      base    3.0     -0.59     0.55    -0.11     0.36
+ts_steep    base    1.5     -0.71     0.74    -0.41     0.05
+ts_typical  base    1.5     -0.81     0.64    -0.45     0.10
+ts_steep    base    6.0     -0.85    -0.13     0.04     0.15
+ts_typical  base    6.0     -0.99     0.86    -0.86     0.17
+
+3. Selection rules: share choosing two slopes; false positives of the two-slope test among the records it chooses;
+   false positives of the gated procedure (two-slope p if chosen, else default p)
+   emp: 95% quantile of 2*dlogL under single power laws (pl10, pl15; n=80) = 5.6
+noise       var     yrs                      AIC                      BIC                     mBIC                      emp
+ts_steep    base    3.0      11% sel  27% | 9.0%       0% sel   -  | 6.0%       0% sel   -  | 6.0%       5% sel  60% | 9.0%
+ts_offgrid  base    3.0      62% sel  13% | 8.0%      12% sel  25% | 3.0%       5% sel  40% | 2.0%      47% sel  17% | 8.0%
+ts_typical  base    3.0      98% sel   7% | 6.7%      62% sel   5% | 3.3%      37% sel   9% | 3.3%      95% sel   7% | 6.7%
+ts_flat     base    3.0     100% sel   2% | 2.5%      78% sel   3% | 2.5%      68% sel   4% | 2.5%      98% sel   3% | 2.5%
+pl15        base    3.0       8% sel   0% | 7.5%       0% sel   -  | 7.5%       0% sel   -  | 7.5%       5% sel   0% | 7.5%
+pl10        base    3.0      10% sel   0% | 7.5%       0% sel   -  | 7.5%       0% sel   -  | 7.5%       5% sel   0% | 7.5%
+smooth      base    3.0      68% sel   4% | 2.5%      25% sel  10% | 2.5%      15% sel  17% | 2.5%      57% sel   4% | 2.5%
+steep0      base    3.0     52% sel   0% | 10.0%     12% sel   0% | 10.0%      2% sel   0% | 10.0%     45% sel   0% | 10.0%
+ts_steep    base    1.5      15% sel  17% | 7.5%       0% sel   -  | 5.0%       0% sel   -  | 5.0%      10% sel  25% | 7.5%
+ts_typical  base    1.5      82% sel   6% | 5.0%      15% sel   0% | 0.0%      10% sel   0% | 0.0%      65% sel   8% | 5.0%
+ts_steep    base    6.0      10% sel   0% | 0.0%       0% sel   -  | 0.0%       0% sel   -  | 0.0%      10% sel   0% | 0.0%
+ts_typical  base    6.0    100% sel  10% | 10.0%      90% sel   0% | 0.0%      80% sel   0% | 0.0%    100% sel  10% | 10.0%
+   cell: chosen | FP among chosen | gated FP
+
+4. By quartile of 2*dlogL, failing noises (3-year): false positives, SE ratio and posterior b_lo
+ts_offgrid
+                   n    fp  se_ratio  b_lo  b_hi
+d2                                              
+(0.367, 3.087]    25  0.00      0.71  1.06  1.82
+(3.087, 5.076]    25  0.00      0.80  1.05  1.97
+(5.076, 10.525]   25  0.16      0.93  0.95  2.14
+(10.525, 29.488]  25  0.16      1.29  0.98  2.49
+ts_steep
+                 n    fp  se_ratio  b_lo  b_hi
+d2                                            
+(-0.59, 0.408]  25  0.04      1.15  1.26  1.92
+(0.408, 1.103]  25  0.12      1.02  1.31  2.01
+(1.103, 2.215]  25  0.00      1.07  1.25  1.97
+(2.215, 7.376]  25  0.16      1.28  1.13  2.03
+
+5. Block means tested with the default single power law (same records as section 1, no trend)
+noise         n              daily FP  beta             weekly FP  beta            monthly FP  beta
+ts_steep    100     6.0% (2.8%-12.5%)  1.46     2.0% (0.6%- 7.0%)  1.73     4.0% (1.6%- 9.8%)  1.74
+ts_offgrid  100     0.0% (0.0%- 3.7%)  1.49     2.0% (0.6%- 7.0%)  1.62     3.0% (1.0%- 8.5%)  1.60
+pl10        100     4.0% (1.6%- 9.8%)  0.98     0.0% (0.0%- 3.7%)  1.40     3.0% (1.0%- 8.5%)  1.46
+pl15        100     4.0% (1.6%- 9.8%)  1.49     4.0% (1.6%- 9.8%)  1.73     3.0% (1.0%- 8.5%)  1.75
+ts_typical  100     0.0% (0.0%- 3.7%)  1.36     1.0% (0.2%- 5.4%)  1.48     6.0% (2.8%-12.5%)  1.52
+ts_flat     100     0.0% (0.0%- 3.7%)  1.40     1.0% (0.2%- 5.4%)  1.26     6.0% (2.8%-12.5%)  1.11
+smooth      100     0.0% (0.0%- 3.7%)  1.40     0.0% (0.0%- 3.7%)  1.55     5.0% (2.2%-11.2%)  1.54
+steep0      100     5.0% (2.2%-11.2%)  1.63     1.0% (0.2%- 5.4%)  1.79     2.0% (0.6%- 7.0%)  1.74
+
+6. Power (share p < 0.05) and median 95% interval width ratio to the daily default, with a trend
+noise       trend   n   daily weekly monthly   weekly/daily monthly/daily
+ts_typical    0.5 100       -     4%      7%              -             -
+ts_offgrid    0.5 100       -     0%      3%              -             -
+ts_typical    1.5  60      2%     7%      8%           0.74          0.90
+ts_flat       1.5  60      0%    13%     37%           0.43          0.28
+pl10          1.5  60     28%    12%     13%           1.34          1.88
+ts_steep      1.5  60      5%     2%      2%           1.32          1.56
+   trend 0.5: no daily test here; twoslope_calibration_output.txt has the daily default and two-slope power on the same records.
+
+7. Berger-Boos p-value over a confidence set of noise shapes (no trend): false positives and median interval width / default
+noise         n  default         pl_0.001          pl_0.01         ts_0.001          ts_0.01
+ts_typical   20       0%    0% w  2.59x    0% w  2.20x    0% w  2.01x    0% w  1.25x
+ts_steep     20       0%    0% w  2.55x    0% w  2.16x    0% w  3.37x    0% w  3.13x
+pl10         20       5%    0% w  2.88x    0% w  2.32x    0% w  5.95x    0% w  3.33x
+   pl: single power laws only; ts: with the 238 two-slope shapes; number: gamma.
