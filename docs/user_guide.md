@@ -163,7 +163,9 @@ Months with values on at least 15 days are kept and averaged, and the daily nois
 days. At daily resolution, storms and recessions make one power law overstate persistence. Monthly means keep only
 the long periods, where one slope holds. This test was calibrated on simulated records of 5–25 years and on 17 USGS
 sensor records of 5 years (validation §19). Flow terms go in `X0` as daily values (`flow_features` on the daily
-days). Do not use `signal_test` on the daily values themselves. The short-period slope of such records cannot be
+days). `signal_test` on the daily values themselves also passed its placebo test, on 18 New Zealand sensor records of
+2–8 years, but on the safe side: β reads too high and intervals are wide (validation §19). For records shorter than 5
+years it is the tested option; from 5 years, use monthly means. The short-period slope of such records cannot be
 estimated reliably: no tool for it is offered.
 
 `r.fit_h1.beta` and `r.fit_h1.beta_ci95` are the slope at periods of about two months and longer, with a 95%
