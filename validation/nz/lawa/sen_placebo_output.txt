@@ -1,0 +1,27 @@
+Checks S3 and S4 of validation/simulation/SEN_SLOPE_PROTOCOL.md on real LAWA records.
+
+Records: the LAWA placebo set (trend_designs.py placebo with FGTA_SITES=lawa: gauges not used in the first New
+Zealand test, at most 40% non-detects), restricted to records with no non-detects (stage 1).
+
+S3, placebo test (as placebo_calibration.py): 12 independent synthetic 1/f^b series per record (b = 0.5, 1.0, 1.5;
+4 each; the same placebos as the earlier tests), sampled on the grab dates. The Sen slope and the seasonal Sen slope
+(pairs within calendar months) of log10 concentration against the placebo, with fgta_wq.sen_test (B = 199), under
+the three site_report models: measured (intercept + 2 harmonics), flow-adjusted (+ log Q, (log Q)^2, log Q x time)
+and storage-adjusted (+ storage terms of 90 and 1095 days). The trend column is in each design (as in the earlier
+placebo tests) and is removed with the flow and storage terms before the slope; the season stays in the data
+(the seasonal slope blocks it). True slope 0: the rejection rate at 5% is the false-positive rate.
+S4: the Sen and seasonal Sen slopes against time equal MannKS 0.8.0's on every record.
+
+Placebo-set candidates: 638; used (no non-detects): 359 records at 86 gauges; skipped: censored 244, not in the placebo set 35
+By constituent: TURB 76, TN 59, TP 57, ECOLI 54, CLAR 47, NO3 34, DRP 25, NH4 7
+
+S3. Placebo false positives at alpha = 0.05 (target 5%; criterion 2.5-7.5%), 95% interval from resampling gauges
+  measured  sen             2.5% [2.0, 3.0]  (b 0.5: 2.5%, b 1.0: 2.9%, b 1.5: 2.2%; 4308 tests)
+  measured  seasonal_sen    2.0% [1.6, 2.4]  (b 0.5: 2.4%, b 1.0: 1.9%, b 1.5: 1.6%; 4308 tests)
+  flow      sen             3.3% [2.7, 4.0]  (b 0.5: 3.1%, b 1.0: 3.2%, b 1.5: 3.6%; 4308 tests)
+  flow      seasonal_sen    2.5% [1.9, 3.0]  (b 0.5: 2.2%, b 1.0: 2.2%, b 1.5: 3.1%; 4308 tests)
+  storage   sen             3.5% [2.9, 4.1]  (b 0.5: 3.2%, b 1.0: 3.5%, b 1.5: 3.8%; 4308 tests)
+  storage   seasonal_sen    2.7% [2.2, 3.3]  (b 0.5: 2.5%, b 1.0: 2.6%, b 1.5: 3.1%; 4308 tests)
+S3: FAIL
+
+S4 (real records): largest relative difference from MannKS 2.22e-16 over 359 records -> PASS
