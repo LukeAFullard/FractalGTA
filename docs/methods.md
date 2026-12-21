@@ -132,6 +132,29 @@ Because the null replicates have this record's own sample days, design and fitte
 calibrated for this record, not for an idealised regular series. A plug-in p-value (t against a t distribution) is
 also reported for reference; under 1/f noise it over-rejects, most for short records and trend columns.
 
+### Daily sensor records: calendar-month means
+
+On daily data the spectrum of stream concentration is often bilinear: steep (f^−2 to f^−3) at periods shorter than a
+break of 7–30 days, from storms and recessions, and close to 1/f beyond (Kirchner and Neal 2013). One power law fitted
+to all those short periods overstates the long-period variance a trend's uncertainty depends on. The short and long
+parts cannot both be estimated from a few years of daily data: the long-period slope is fixed by the few Fourier
+ordinates beyond the break, and comes out too low (validation §19).
+
+`monthly_signal_test` therefore tests calendar-month means. A month is kept if it has values on at least 15 days.
+Calendar-month means keep only periods of about 60 days and longer, beyond the break, where one slope holds. The
+averaging is modelled exactly. With A the matrix that averages each kept month's days,
+
+```
+ȳ = A y,   X̄ = A X,   Cov(ē) = σ² A (K_β + η I) Aᵀ
+```
+
+where K_β is the daily 1/f^β covariance, normalised as for a daily record on the same days. Entry (a, b) of
+A K_β Aᵀ is the sum of the daily autocovariance over all pairs of days of months a and b, over n_a n_b. It is
+computed exactly from the runs of consecutive days, by double cumulative sums of the autocovariance row. The nugget
+adds η / n_a to month a. Rows are scaled by √n_a, so the engine, grids, priors and bootstrap are those of the default
+test. Gaps and the varying number of days per month enter the covariance and do not bias the test. β is then the
+slope at periods of about two months and longer.
+
 ## 5. Detectable trend and equivalence
 
 The refit of every replicate keeps x1 in the REML model. Adding θ·x1 to a record then shifts its estimate by
