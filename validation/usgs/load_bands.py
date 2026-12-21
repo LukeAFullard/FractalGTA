@@ -64,20 +64,25 @@ EPOCH = pd.Timestamp("1970-01-01")
 LOAD_FACTOR = 86.4 * 0.0283168                                 # mg/L x ft3/s -> kg/day
 
 
-def get(url, tries=6):
-    for k in range(tries):
+def get(url, tries=6, net_tries=6):
+    """`tries` bounds refusals (HTTP errors); dropped connections and timeouts get their own `net_tries`."""
+    k = n = 0
+    while True:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r:
                 return r.read().decode()
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return ""
-            if k == tries - 1 or e.code not in (429, 500, 502, 503, 504):
+            k += 1
+            if k >= tries or e.code not in (429, 500, 502, 503, 504):
                 raise
+            time.sleep(5 * 2 ** (k - 1))
         except (urllib.error.URLError, ConnectionError, TimeoutError):
-            if k == tries - 1:
+            n += 1
+            if n >= net_tries:
                 raise
-        time.sleep(5 * 2 ** k)
+            time.sleep(5 * 2 ** (n - 1))
 
 
 def rdb(txt):
