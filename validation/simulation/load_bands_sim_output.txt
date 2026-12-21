@@ -1,0 +1,61 @@
+Check I2 of validation/usgs/LOAD_BANDS_PROTOCOL.md: load bands with variance that grows with flow, the model true.
+
+Daily records of 4 and 10 water years are drawn from the changed model and sampled by monthly grabs; 100 records per
+cell, gamma = 0, 0.5, 1.
+
+  flow       synthetic daily discharge: a seasonal, slowly wandering base flow plus storms (Poisson, 0.08 a day,
+             lognormal peaks, 3-day recessions), with 4 years of flow before the record for the storage terms;
+  conc       log10 C(d) = 0.3 + 0.1 cos + 0.08 sin (annual) + 0.2 x(d) + s(d) (f(d) + e), s(d) = exp(gamma xc(d) / 2),
+             x = log Q standardised over the grab days and xc = x clamped to its range over the grab days (the
+             changed model as the protocol defines it), f a 1/f^beta series (beta = 1) with SD 0.15 within the
+             record, e the grab-scale nugget with SD 0.075 (nugget fraction 0.2), independent within the day;
+  truth      daily load = Q(d) x 10^(log10 C without e) x the lognormal mean of 10^(s(d) e) (the nugget is real
+             within-day variation); water-year load = sum over the water year (October-September);
+  grabs      day 15 of every month: y = log10 C(d) with its own draw of e;
+  estimate   decompose_bands (B = 200, trend, 2 harmonics, blocks flow = log Q, (log Q)^2 and sponge = storage terms
+             of 90 and 1095 days), flow_variance=True and nugget_in_load=True (the changed model); the current
+             default is run on the same grabs for comparison.
+Reported without a criterion: coverage against a truth whose variance is not clamped (s(d) = exp(gamma x(d) / 2) on
+every day; same grabs, so the same fits). It shows what extrapolating the variance past the grabbed flows can cost.
+Pass (protocol): the 90% band of the water-year load covers the truth in 85-95% of water years in every cell; the
+median over records of the posterior median of gamma is within 0.3 of the truth in every cell.
+
+Records: 600
+
+years gamma method   water yrs  coverage  above  below median err med |err| gamma median  pass
+    4   0.0 change         400     87.2%   6.0%   6.8%      +2.5%     12.0%         0.00   yes
+    4   0.0 default        400     85.5%   7.5%   7.0%      -0.5%     11.5% 
+    4   0.5 change         400     89.8%   5.0%   5.2%      +1.7%     16.6%         0.50   yes
+    4   0.5 default        400     72.5%  21.5%   6.0%      -8.4%     17.9% 
+    4   1.0 change         400     87.5%   5.2%   7.2%     +11.0%     35.8%         1.00   yes
+    4   1.0 default        400     50.2%  35.5%  14.2%     -19.4%     33.6% 
+   10   0.0 change        1000     89.6%   4.0%   6.4%      +2.3%      8.1%         0.00   yes
+   10   0.0 default       1000     89.4%   6.7%   3.9%      -0.3%      7.8% 
+   10   0.5 change        1000     87.5%   5.2%   7.3%      +1.4%     14.5%         0.50   yes
+   10   0.5 default       1000     61.6%  28.3%  10.1%      -6.2%     15.1% 
+   10   1.0 change        1000     87.2%   4.3%   8.5%      +5.7%     29.7%         1.00   yes
+   10   1.0 default       1000     44.2%  45.3%  10.5%     -19.2%     30.7% 
+
+I2: PASS
+
+Against the unclamped truth (no criterion): coverage, share above the band, median error
+   4 years, gamma 0.0, change  :  87.2%  above   6.0%    +2.5%
+   4 years, gamma 0.0, default :  85.5%  above   7.5%    -0.5%
+   4 years, gamma 0.5, change  :  88.5%  above   6.5%    -0.4%
+   4 years, gamma 0.5, default :  70.5%  above  23.2%   -10.0%
+   4 years, gamma 1.0, change  :  80.8%  above  12.5%    -4.2%
+   4 years, gamma 1.0, default :  41.2%  above  47.2%   -25.7%
+  10 years, gamma 0.0, change  :  89.6%  above   4.0%    +2.3%
+  10 years, gamma 0.0, default :  89.4%  above   6.7%    -0.3%
+  10 years, gamma 0.5, change  :  86.2%  above   6.5%    +0.8%
+  10 years, gamma 0.5, default :  60.0%  above  29.8%    -7.3%
+  10 years, gamma 1.0, change  :  82.8%  above   9.8%    -1.7%
+  10 years, gamma 1.0, default :  40.4%  above  50.5%   -23.6%
+
+Posterior median of gamma, quartiles over records:
+   4 years, gamma 0.0: -0.25 +0.00 +0.25
+   4 years, gamma 0.5: +0.25 +0.50 +0.75
+   4 years, gamma 1.0: +0.75 +1.00 +1.25
+  10 years, gamma 0.0: +0.00 +0.00 +0.00
+  10 years, gamma 0.5: +0.50 +0.50 +0.50
+  10 years, gamma 1.0: +1.00 +1.00 +1.00
