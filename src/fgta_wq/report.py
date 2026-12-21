@@ -34,6 +34,7 @@ import numpy as np
 
 from .bands import decompose_bands
 from .censor import censored_signal_test, impute_censored
+from .sen import sen_test
 from .design import flow_features, harmonics, trend_column
 from .engine import FitResult, FractalEngine
 from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope, flow_memory, load_apportionment,
@@ -104,6 +105,7 @@ class SiteReport:
     errors: dict = field(default_factory=dict)         # part -> message, for parts that failed
     confidence_scale: str = "lwp"                      # wording of the confidence in direction (CONFIDENCE_SCALES)
     better: str | None = None                          # "increase" / "decrease": which direction is an improvement
+    slope: str = "gls"                                 # trend slope estimator: "gls", "sen" or "seasonal_sen"
     _plot: dict = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------ helpers
@@ -168,7 +170,10 @@ class SiteReport:
             L.append(f"  routine grabs only: beta = {self.beta_routine.beta:.2f}")
         m = self.margin
         mtxt = (f" Margin for 'no change': +-{self.scale(m):.3g} {self.trend_units}." if m is not None else "")
-        L.append(f"\nTrend (calibrated bootstrap test, alpha = {self.alpha:g}; {self.trend_units}).{mtxt}")
+        how = {"gls": "GLS slope, calibrated bootstrap test",
+               "sen": "Sen slope, interval and p from the persistence model",
+               "seasonal_sen": "seasonal Sen slope, interval and p from the persistence model"}[self.slope]
+        L.append(f"\nTrend ({how}, alpha = {self.alpha:g}; {self.trend_units}).{mtxt}")
         for k, r in self.trends.items():
             L.append(f"- {MODEL_LABEL[k]}: " + r.statement(margin=m, alpha=self.alpha, scale=self.scale,
                                                            units=self.trend_units)
@@ -217,7 +222,7 @@ class SiteReport:
                  storm_frac=self.storm_frac, censoring_aware=self.censoring_aware, beta=b.beta,
                  beta_lo=b.beta_ci95[0], beta_hi=b.beta_ci95[1], nugget_frac=b.nugget_fraction,
                  beta_routine=np.nan if self.beta_routine is None else self.beta_routine.beta,
-                 trend_units=self.trend_units,
+                 trend_units=self.trend_units, slope=self.slope,
                  margin=np.nan if self.margin is None else self.scale(self.margin))
         for k, t in self.trends.items():
             lo, hi = t.ci95
@@ -274,7 +279,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                 washout: bool = True,
                 sources: bool = False, load_factor: float = 1.0, flux_units: str = "flux", rng=None,
                 parts_fail_soft: bool = True, confidence_scale: str = "lwp",
-                better: str | None = None) -> SiteReport:
+                better: str | None = None, slope: str = "gls") -> SiteReport:
     """Run the standard analysis on one record.
 
     t_days : integer sample days (days since `epoch`).  y : log10 concentration (log10=True) or natural units (DO).
@@ -299,11 +304,19 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
         categories: very likely > 0.90, likely > 0.67, otherwise indeterminate) or "ipcc" (Mastrandrea et al.
         2010). better : "increase" or "decrease" if one direction is an improvement (e.g. "decrease" for nutrients,
         "increase" for clarity or dissolved oxygen); the report then says improving / degrading.
+    slope : the trend slope and its test, for all three models.
+        "gls" (default): the GLS coefficient with the calibrated bootstrap test (signal_test).
+        "sen" / "seasonal_sen": the Sen slope / seasonal Sen slope (pairs within calendar months), the slope used in
+        New Zealand and LWP-TRENDS reporting and equal to MannKS's for these data, with its interval, p-value and
+        confidence in direction from the same persistence model (sen_test). Flow and storage terms are removed with
+        their GLS coefficients from the fit that includes the trend. Records without non-detects only.
     """
     if confidence_scale not in CONFIDENCE_SCALES:
         raise ValueError(f"confidence_scale must be one of {sorted(CONFIDENCE_SCALES)}")
     if better not in (None, "increase", "decrease"):
         raise ValueError("better must be None, 'increase' or 'decrease'")
+    if slope not in ("gls", "sen", "seasonal_sen"):
+        raise ValueError("slope must be 'gls', 'sen' or 'seasonal_sen'")
     # one independent random stream per part, named, so that no part's numbers depend on which other parts ran or
     # on how many random numbers they used
     seed0 = int(np.random.default_rng(rng).integers(2 ** 63))
@@ -345,6 +358,9 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
 
     # ---------------------------------------------------------------- trends (censoring-aware if needed)
     aware = bool(cens.any())
+    if aware and slope != "gls":
+        raise ValueError("slope='sen' / 'seasonal_sen' needs a record without non-detects (the censored version is "
+                         "not yet validated); use slope='gls', which handles censoring")
     if aware:
         dl_ = default_limits(t, y, cens) if dl is None else np.broadcast_to(np.asarray(dl, float), y.shape)
         Xfull = np.column_stack([designs.get("sponge", designs["raw"]), tr])
@@ -357,6 +373,12 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     for k, X0 in designs.items():
         if aware:
             trends[k] = censored_signal_test(t, y, cens, dl_, X0, tr, B=B, rng=stream(f"trend {k}"))
+        elif slope != "gls":
+            trends[k] = sen_test(t, yi, X0, tr, adjust=np.arange(1 + H.shape[1], X0.shape[1]),
+                                 seasonal=slope == "seasonal_sen", epoch=epoch, B=B, rng=stream(f"trend {k}"),
+                                 confidence_scale=confidence_scale)
+            if steps and k == k_steps:
+                s1 = soft("step scan", lambda: step_scan(t, yi, X0, B=B_scan, rng=stream("step scan")))
         else:
             # the step scan uses the same data and design, so it reuses this engine (identical results, one
             # eigendecomposition grid fewer); it runs here so that only one engine is held in memory at a time
@@ -374,7 +396,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     rep = SiteReport(name=name, what=what, units=units, log10=log10, epoch=epoch, n=n, first_day=int(t.min()),
                      last_day=int(t.max()), cens_frac=float(cens.mean()), storm_frac=float(st.mean()), alpha=alpha,
                      margin=margin, beta=beta, trends=trends, censoring_aware=aware, beta_routine=beta_routine,
-                     errors=errors, confidence_scale=confidence_scale, better=better)
+                     errors=errors, confidence_scale=confidence_scale, better=better, slope=slope)
     # for display: concentration with season (and same-day flow) removed, keeping level and trend (OLS)
     Xa = designs["flow" if has_flow else "raw"]
     b_ = np.linalg.lstsq(np.column_stack([Xa, tr]), yi, rcond=None)[0]
