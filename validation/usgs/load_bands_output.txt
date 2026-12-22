@@ -1,0 +1,67 @@
+Load bands against true loads from USGS continuous nitrate sensors (validation/usgs/LOAD_BANDS_PROTOCOL.md).
+
+Records: NWIS instantaneous values (15-minute) of nitrate plus nitrite (99133) and discharge (00060), water years
+2022-2025. Candidates are the stream sites whose catalogue spans of both series cover the window; they are sorted by
+site number, put in the order numpy.random.default_rng(20261223).permutation, and walked until 30 sites (at most 6
+per state) have at least 3 of the 4 water years with at least 300 complete days. A complete day has at least 90% of
+its expected readings with approved ("A") values of both, above 0; the expected readings are those at the interval
+of the less frequent of the two series. Where a site has more than one series of a parameter, the one with the most
+approved readings above 0 in the window is used (rule fixed before any download). The service refuses requests over
+some days (for several sites, the spring daylight-saving day); each series is fetched by quarter, a refused interval
+is halved down to single days, and a day still refused is left out (listed in WORK/data/SITE_refused_days.txt).
+
+Test, as validation/nz/high_frequency_loads.py:
+  truth      daily load = mean over the day of C x Q on complete days; water-year load (October-September) = sum over
+             the complete days of a water year with at least 300 of them;
+  grabs      monthly: day D of every month at 12:00 local time, the nearest reading with both values (approved,
+             above 0) within 2 hours, D = 5, 12, 19, 26; weekly: Tuesday or Thursday of every week at 12:00;
+  estimate   decompose_bands (B = 200, trend, 2 harmonics) on log10 concentration, blocks flow (log Q, (log Q)^2) and
+             sponge (90 and 1095 days) from the record's daily mean discharge; the estimated daily load is summed
+             over the same complete days as the truth;
+  methods    default: the current default (nugget left out of the load, constant variance);
+             change: flow_variance=True, nugget_in_load=True (the changed model);
+             fv_only: flow_variance=True, nugget left out; nug_only: nugget_in_load=True, constant variance.
+Criteria (water-year loads, monthly and weekly grabs separately):
+  LB1  coverage of the change's 90% band within 80-97%;
+  LB2  median |error| of the change's median <= 1.1 x the default's, error = 100 x (estimate / truth - 1).
+Rates carry 95% intervals from 2,000 resamples of whole sites.
+
+Selection: 79 candidates walked, 8 kept in 4 states (ia 1, in 2, tx 1, va 4); too few complete water years: 71, kept: 8
+Runs failed: 0
+
+Water-year loads: coverage of the 90% band and error of the median (% of the true load), with 95% intervals from resampling sites
+scheme   method    sites cases               coverage  above  below median err             median |err| band width
+monthly  default       8   100    87.0% [ 77.1,  95.0]   4.0%   9.0%      +0.7%       6.3% [  5.2,   7.0]        34%
+monthly  change        8   100    84.0% [ 70.8,  94.4]   6.0%  10.0%      +3.1%       6.0% [  4.8,   7.0]        36%
+monthly  fv_only       8   100    88.0% [ 78.0,  96.4]   6.0%   6.0%      +0.4%       6.3% [  4.7,   8.0]        38%
+monthly  nug_only      8   100    87.0% [ 77.1,  95.4]   2.0%  11.0%      +1.4%       7.0% [  5.6,  10.4]        35%
+  monthly: LB1 coverage 84.0% -> pass;  LB2 median |error| ratio change / default 0.96 [0.79, 1.15] -> pass
+weekly   default       8    50    68.0% [ 44.0,  90.0]   8.0%  24.0%      +1.6%       4.0% [  1.9,   5.3]        13%
+weekly   change        8    50    78.0% [ 56.2,  94.0]   2.0%  20.0%      +1.0%       2.6% [  1.1,   5.1]        11%
+weekly   fv_only       8    50    74.0% [ 54.0,  91.7]   6.0%  20.0%      +0.1%       2.8% [  1.4,   5.1]        11%
+weekly   nug_only      8    50    68.0% [ 44.0,  90.0]   8.0%  24.0%      +2.4%       4.0% [  2.7,   5.5]        12%
+  weekly: LB1 coverage 78.0% -> FAIL;  LB2 median |error| ratio change / default 0.65 [0.32, 1.15] -> pass
+
+Decision: NOT ADOPTED
+
+By flow class of the water year (thirds of annual mean flow within each site): coverage / median error
+  monthly  default   dry   91%    +3%  middle   84%    +1%  wet   86%    -1%
+  monthly  change    dry   84%    +4%  middle   81%    +4%  wet   86%    +1%
+  monthly  fv_only   dry   91%    +1%  middle   91%    -1%  wet   83%    +0%
+  monthly  nug_only  dry   94%    +4%  middle   84%    +2%  wet   83%    +0%
+  weekly   default   dry   75%    +2%  middle   62%    +2%  wet   67%    +1%
+  weekly   change    dry   75%    +1%  middle   69%    +1%  wet   89%    +0%
+  weekly   fv_only   dry   75%    +0%  middle   62%    +1%  wet   83%    -0%
+  weekly   nug_only  dry   75%    +3%  middle   62%    +3%  wet   67%    +2%
+
+By site, monthly grabs: coverage and median error, default vs change; gamma (median over replicates)
+  01645762         va  years 3  default   67%    -3%   change   50%    -3%   gamma -0.62  nugget fraction 0.00
+  01654000         va  years 3  default   67%    +2%   change   75%    +4%   gamma -0.50  nugget fraction 0.00
+  01673000         va  years 3  default  100%    +6%   change   92%    +4%   gamma -0.62  nugget fraction 0.80
+  02035000         va  years 3  default  100%    +5%   change   92%    +8%   gamma -0.38  nugget fraction 0.00
+  05482000         ia  years 3  default  100%    +6%   change   92%    +5%   gamma -0.44  nugget fraction 0.00
+  05518000         in  years 4  default   94%    -4%   change  100%    +0%   gamma +1.00  nugget fraction 0.19
+  05524500         in  years 3  default   83%    -2%   change   67%    -2%   gamma -0.38  nugget fraction 0.31
+  08181800         tx  years 3  default   83%    -1%   change  100%    +0%   gamma +0.44  nugget fraction 0.25
+
+Posterior median of gamma over records: monthly quartiles -0.50 -0.31 +0.41; weekly quartiles -0.56 -0.12 +0.31

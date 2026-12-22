@@ -897,6 +897,32 @@ series of complete days (651–2,944 days each), with the placebos of §13 (B = 
     understate the variance of the days between grabs.
   - A correction would need these two parts set from outside the grab record, for example from sensor records, and
     a test on sensor records not used here. It has not been made.
+- **A correction for the first reason was tested on fresh US records and not adopted**
+  ([`load_bands.py`](../validation/usgs/load_bands.py); protocol
+  [LOAD_BANDS_PROTOCOL.md](../validation/usgs/LOAD_BANDS_PROTOCOL.md), written before any US load was estimated).
+  - *The change:* a noise variance that varies with flow, σ² exp(γ x) with x the standardised log flow, plus the
+    nugget carried into the load. γ is estimated with the other noise parameters.
+  - *Simulation:* the change kept 90% bands at 87–90% coverage where the variance rose with flow, against 44–89% for
+    the default.
+  - *Real records:* 8 USGS sites with sensor nitrate and discharge, 2022–2025, 3–4 approved water years each, in 4
+    states. Of 79 candidates, 71 lacked enough approved recent water years, many because their recent nitrate is
+    still provisional. Water-year loads:
+
+    | Grabs | Default: 90% band coverage | Change: coverage | Change / default median error | Verdict |
+    | :--- | :---: | :---: | :---: | :---: |
+    | monthly | 87% (77–95) | 84% (71–94) | 0.96 | passes |
+    | weekly | 68% (44–90) | 78% (56–94) | 0.65 | coverage below 80% |
+
+  - *The change needed both grab schemes to pass, and weekly fails coverage, so it was not adopted.*
+  - *These US records do not show the New Zealand problem with monthly grabs:* the default covers 87% of years.
+    Their fitted γ was mostly negative, so the noise was smaller at high flow, the opposite of the New Zealand
+    records.
+  - *Weekly bands were too narrow under both models.*
+  - *The evidence is thin* (8 sites, about 25 site-years) and does not settle how general either pattern is.
+  - Data access, disclosed: the service refused some intervals, so refused days were left out and logged. A bug in
+    the expected readings per day (hourly nitrate against 5-minute discharge) was fixed before any load was
+    estimated. The simulation check first used a truth that did not match the model's definition; it was corrected
+    and both versions are reported in `validation/simulation/load_bands_sim_output.txt`.
 - **Two slopes (exploratory).** Daily spectra may be bilinear on a log-log plot. This was checked afterwards, on
   the same records (`sensor_spectra.py`).
   - A two-slope spectrum fits better by BIC in 5 of 6 nitrate records and 3 of 12 total-P records. In those 8 the

@@ -171,7 +171,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   and 35% for TP; the published study, on its own sites, reports 29% and 52% from monthly data), but the 90% band
   contains the sensor load in only 54–72% of years. The sensor records show why: the noise is larger on the
   high-flow days that carry most of the load, and monthly grabs cannot show how it behaves over days to weeks.
-  Treat the bands as too narrow; do not rescale them.
+  Treat the bands as too narrow; do not rescale them. A flow-dependent noise variance, tested on 8 fresh US sensor
+  records under a protocol, was not adopted. With monthly grabs those records' default bands covered 87% of years;
+  with weekly grabs, 68% under both models ([validation §19](docs/validation.md#19-real-loads-against-high-frequency-sensor-records)).
 - **Continuous sensor records: test monthly means.** On daily values, storms and recessions make one power law
   overstate persistence. `monthly_signal_test` tests calendar-month means with the averaging modelled exactly. It is
   calibrated for records of 5 years or more (validation §19, on simulation and 17 USGS sensor records). How
