@@ -77,6 +77,8 @@ def one(args):
     if f.exists():
         return f.name
     import fgta_wq as fw
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import bands_flow_variance as bfv       # the tested bands, frozen (the option was not adopted)
     from fgta_wq.covariance import simulate_daily
     rng = np.random.default_rng(zlib.crc32(f"lbsim_{years}_{gamma}_{i}".encode()))
     nd = int((np.datetime64(f"{2010 + years}-10-01") - np.datetime64("2010-10-01")).astype(int))
@@ -110,7 +112,7 @@ def one(args):
     wy = water_year(dd)
     res = dict(years=years, gamma=gamma, rec=i, n=int(t.size))
     for meth, kw in (("change", dict(flow_variance=True, nugget_in_load=True)), ("default", {})):
-        r = fw.decompose_bands(t.astype(float), y, blocks, daily, B=200, q=q, log_base=10.0, keep_draws=True,
+        r = bfv.decompose_bands(t.astype(float), y, blocks, daily, B=200, q=q, log_base=10.0, keep_draws=True,
                                rng=zlib.crc32(f"lbsim_{years}_{gamma}_{i}_{meth}".encode()), **kw)
         L = np.asarray(r.draws["load"], np.float64)
         units = []

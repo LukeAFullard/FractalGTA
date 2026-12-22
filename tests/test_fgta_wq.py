@@ -219,27 +219,6 @@ def test_decompose_bands_cover_and_cohere():
     assert r.coef["trend"][0, 1] < slope < r.coef["trend"][0, 2]  # GLS slope inside the posterior 95% interval
 
 
-def test_decompose_bands_flow_variance_at_gamma_zero_is_the_default():
-    from fgta_wq import decompose_bands
-    rng = np.random.default_rng(13)
-    t, y = _series(n_years=6, beta=1.0, seed=5)
-    t, idx = np.unique(np.rint(t).astype(int), return_index=True)
-    y = y[idx]
-    dd = np.arange(t.min(), t.max() + 1)
-    q = np.exp(np.convolve(rng.standard_normal(dd.size), np.ones(10) / 10, mode="same") * 2)
-    kw = dict(B=40, rng=4, q=q, log_base=10.0, betas=np.arange(0.2, 1.61, 0.2), keep_draws=True)
-    r0 = decompose_bands(t.astype(float), y, None, {"day": dd}, **kw)
-    r1 = decompose_bands(t.astype(float), y, None, {"day": dd}, flow_variance=True, gamma_grid=(0.0,), **kw)
-    for k in r0.draws:                                            # draw for draw, same seed
-        assert np.array_equal(r0.draws[k], r1.draws[k])
-    assert np.array_equal(r0.theta_draws, r1.theta_draws[:, :3]) and np.all(r1.theta_draws[:, 3] == 0)
-    r2 = decompose_bands(t.astype(float), y, None, {"day": dd}, flow_variance=True, gamma_grid=(-1.0, 0.0, 1.0),
-                         **kw)
-    assert set(np.unique(r2.theta_draws[:, 3])) <= {-1.0, 0.0, 1.0}
-    with pytest.raises(ValueError):
-        decompose_bands(t.astype(float), y, None, {"day": dd}, flow_variance=True, B=10, rng=1, log_base=10.0)
-
-
 def test_decompose_bands_flow_normalisation():
     from fgta_wq import decompose_bands, flow_features
     rng = np.random.default_rng(12)

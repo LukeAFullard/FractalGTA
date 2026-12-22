@@ -300,6 +300,8 @@ def run_one(args):
     if f.exists():
         return f.name
     import fgta_wq as fw
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "simulation"))
+    import bands_flow_variance as bfv       # the tested bands, frozen (the option was not adopted)
     d = read(work / "data" / f"{site}.csv.gz")
     D = daily_truth(d)
     full = np.arange(int((pd.Timestamp(START) - EPOCH).days), int((pd.Timestamp(END) - EPOCH).days) + 1)
@@ -325,7 +327,7 @@ def run_one(args):
     res["units"] = {}
     for meth, kw in METHODS.items():
         try:
-            r = fw.decompose_bands(t.astype(float), y, {"flow": F["flow"], "sponge": F["sponge"]}, daily, B=200,
+            r = bfv.decompose_bands(t.astype(float), y, {"flow": F["flow"], "sponge": F["sponge"]}, daily, B=200,
                                    rng=zlib.crc32(f"{site}_{scheme}_{k}_{meth}".encode()), q=qd, log_base=10.0,
                                    load_factor=LOAD_FACTOR, keep_draws=True, **kw)
         except Exception as e:                                         # noqa: BLE001

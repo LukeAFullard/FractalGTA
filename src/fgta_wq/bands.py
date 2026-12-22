@@ -34,7 +34,6 @@ from .design import harmonics, trend_column
 from .engine import FractalEngine, FitResult
 
 PROBS = (0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975)
-GAMMA_GRID_DEFAULT = tuple(np.round(np.arange(-1.5, 1.5001, 0.25), 2))
 
 
 def _q(x, axis=-1):
@@ -51,7 +50,7 @@ class DecompositionBands:
     annual: dict | None                   # water-year table: 'year', 'n_days', then name -> (len(probs), n_years)
     fit: FitResult
     n_draws: int
-    theta_draws: np.ndarray               # (B, 3) beta, eta, sigma2 of each draw; (B, 4) with gamma if flow_variance
+    theta_draws: np.ndarray               # (B, 3) beta, eta, sigma2 of each draw
     draws: dict | None = field(default=None)   # name -> (n_days, B) float32, if keep_draws
     fn: dict | None = field(default=None)      # flow-normalised flux / concentration by water year and their change
 
@@ -115,8 +114,7 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                     theta: str = "posterior", q=None, log_base: float | None = 10.0, load_factor: float = 1.0,
                     nugget_in_load: bool = False, epoch: str = "1970-01-01", keep_draws: bool = False,
                     chunk: int = 25, flow_normalise: tuple = (), block_names: dict | None = None,
-                    fn_window: int | None = None, flow_variance: bool = False,
-                    gamma_grid=GAMMA_GRID_DEFAULT, **engine_kw) -> DecompositionBands:
+                    fn_window: int | None = None, **engine_kw) -> DecompositionBands:
     """Posterior bands for the daily decomposition (same model and components as `decompose`) and for loads.
 
     blocks : name -> (n, k) covariates at the sample times (as in `decompose`).
@@ -138,14 +136,6 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
              change then include the effect of the changing flow distribution; .fn also gives the split of the
              change into a C-Q part (the stationary-FN change: EGRET's CQTC) and a flow part (total / C-Q ratio:
              EGRET's QTC, multiplicative here).
-    flow_variance : noise variance that grows with flow. The noise sigma^2 (K_beta + eta I) becomes
-             sigma^2 S (K_beta + eta I) S with S = diag(exp(gamma x / 2)), x = log q standardised over the sample days
-             (mean 0, SD 1), so exp(gamma) is the variance ratio between one SD above mean flow and mean flow. gamma
-             has a uniform prior on gamma_grid and is integrated over with beta and eta (one REML engine per gamma,
-             on rows divided by S, with K_beta normalised as at gamma = 0). On the daily grid x is clamped to its range
-             over the sample days. The 1/f part and the nugget on day d are scaled by exp(gamma x_d / 2); so are
-             fractal_slow and fractal_fast. Needs q; not combined with flow_normalise. Use nugget_in_load=True with
-             it when the grab-scale scatter is real concentration variation.
 
     Components (daily): level, seasonal, each block, trend, fractal_slow, fractal_fast, plus "slow" = trend +
     fractal_slow and "conc" = the latent daily log concentration; with q also "load". Regression components are
@@ -194,62 +184,25 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
 
     if engine_kw.get("support") is not None:
         raise ValueError("observations that are means over days (support) are not supported here")
-    if theta not in ("posterior", "plugin"):
-        raise ValueError("theta must be 'posterior' or 'plugin'")
-    if flow_variance:
-        if q is None:
-            raise ValueError("flow_variance needs the daily discharge q")
-        if flow_normalise:
-            raise ValueError("flow_variance is not combined with flow_normalise")
-        lqd = np.log(np.asarray(q, float))
-        mu_x, sd_x = lqd[pos].mean(), lqd[pos].std() + 1e-12
-        xv = (lqd[pos] - mu_x) / sd_x                                   # standardised log Q at the samples
-        xvd = np.clip((lqd - mu_x) / sd_x, xv.min(), xv.max())         # on the daily grid, clamped to their range
-        gammas = np.asarray(gamma_grid, float)
-    else:
-        xv, xvd, gammas = np.zeros(n), np.zeros(nd), np.zeros(1)
-    ng = gammas.size
-    logdet_XX = np.linalg.slogdet(X.T @ X)[1]
-    lls, s2s, fits, lws = [], [], [], []
-    for g in gammas:
-        sv = np.exp(g * xv / 2)
-        Xg = X / sv[:, None]
-        eng = FractalEngine(t, y / sv, Xg, None, **engine_kw)
-        if not fits:
-            sc0 = np.asarray(eng.sc, float)
-        else:                                       # K_beta normalised once (as at gamma = 0) for every gamma
-            eng.lam *= (np.asarray(eng.sc, float) / sc0)[:, None]
-            eng.sc = list(sc0)
-        fits.append(eng.fit(False))
-        ll_g, _, _, s2_g = eng.loglik_grid(eng._rotate(eng.z[:, None]), False)
-        # REML of the original data: Jacobian of the row scaling and the change of contrast basis
-        corr = -0.5 * g * xv.sum() + 0.5 * logdet_XX - 0.5 * np.linalg.slogdet(Xg.T @ Xg)[1]
-        lls.append(ll_g[..., 0] + corr)
-        s2s.append(s2_g)
-        if ng == 1:
-            lws.append(eng.posterior_weights(ll_g)[..., 0])
-        else:
-            lws.append(lls[-1] + eng.log_w_eta[None, :] + eng.log_w_shape[:, None])
-        M, df = eng.M, eng.m0
-        # the conditional simulation below needs only the grid values: free the engine's eigenvectors before the
-        # (days x samples) matrices are built, so the two are never held together
-        betas_, etas_ = eng.betas, eng.etas
-        del eng
-    sc_ = list(sc0)
-    nb, ne = lls[0].shape
+    eng = FractalEngine(t, y, X, None, **engine_kw)
+    fit = eng.fit(False)
+    M = eng.M
     if nd >= M // 2:
         raise ValueError(f"daily grid of {nd} d exceeds half the outer scale M={M}")
-    g_best = int(np.argmax([l.max() for l in lls]))
-    fit = fits[g_best]
-    if ng == 1:
-        w = lws[0].ravel()
-    else:
-        lw = np.stack(lws)
-        w = np.exp(lw - lw.max()).ravel()
+    ll, _, _, s2 = eng.loglik_grid(eng._rotate(eng.z[:, None]), False)
+    nb, ne = ll.shape[:2]
+    df = eng.m0
     if theta == "posterior":
-        picks = rng.choice(ng * nb * ne, size=B, p=w / w.sum())
+        w = eng.posterior_weights(ll)[..., 0].ravel()
+        picks = rng.choice(nb * ne, size=B, p=w / w.sum())
+    elif theta == "plugin":
+        picks = np.full(B, fit.bi * ne + fit.ei)
     else:
-        picks = np.full(B, g_best * nb * ne + fit.bi * ne + fit.ei)
+        raise ValueError("theta must be 'posterior' or 'plugin'")
+    # the conditional simulation below needs only the grid values: free the engine's eigenvectors before the
+    # (days x samples) matrices are built, so the two are never held together
+    betas_, sc_, etas_ = eng.betas, eng.sc, eng.etas
+    del eng
 
     f = np.fft.rfftfreq(M, d=1.0)
     slow_mask = (f <= 1.0 / slow_cutoff_days)
@@ -257,7 +210,7 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     names = ["level"] + list(slices) + ["fractal_slow", "fractal_fast", "slow", "conc"] + (["load"] if q is not None else [])
     store = {nm: np.empty((nd, B), np.float32) for nm in names}
     coefs = np.empty((B, p))
-    thetas = np.empty((B, 4 if flow_variance else 3))
+    thetas = np.empty((B, 3))
     qd = None if q is None else np.asarray(q, float)
     lb = None if log_base is None else np.log(log_base)
 
@@ -301,25 +254,22 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     col = 0
     for pk in np.unique(picks):
         m_all = int(np.sum(picks == pk))
-        gi, rem = divmod(int(pk), nb * ne)
-        bi, ei = divmod(rem, ne)
-        beta, sc, eta, gam = betas_[bi], sc_[bi], etas_[ei], gammas[gi]
-        s2hat = s2s[gi][bi, ei, 0]
-        sv, sd_d = np.exp(gam * xv / 2), np.exp(gam * xvd / 2)     # noise scale at the samples, on the daily grid
-        Xg, yg = X / sv[:, None], y / sv                             # rows divided by S: noise K + eta I
+        bi, ei = divmod(int(pk), ne)
+        beta, sc, eta = betas_[bi], sc_[bi], etas_[ei]
+        s2hat = s2[bi, ei, 0]
         K = acf_row(beta, M)[lag_tt] / sc
         cf = cho_factor(K + (eta + 1e-9) * np.eye(n))
-        SiX = cho_solve(cf, Xg)
-        A = np.linalg.inv(Xg.T @ SiX)
+        SiX = cho_solve(cf, X)
+        A = np.linalg.inv(X.T @ SiX)
         Kd = acf_row(beta, M)[lag_dt] / sc
         Kds = acf_row_band(beta, 1.0 / slow_cutoff_days, M)[lag_dt] / sc
 
         def est(Y):
             b = A @ (SiX.T @ Y)
-            alpha = cho_solve(cf, Y - Xg @ b)
+            alpha = cho_solve(cf, Y - X @ b)
             return b, Kd @ alpha, Kds @ alpha
 
-        b0, F0, Fs0 = est(yg[:, None])
+        b0, F0, Fs0 = est(y[:, None])
         S = np.zeros_like(f)
         S[1:] = f[1:] ** (-beta)
         amp = np.sqrt(S / 2.0)
@@ -339,8 +289,8 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
             Ys = xf[:, pos].T + np.sqrt(sig2 * eta)[None, :] * rng.standard_normal((n, m))
             bs, Fs_, Fss = est(Ys)
             bdraw = b0 - bs                                           # (p, m)
-            fdraw = (F0 - Fs_ + xf.T) * sd_d[:, None]                 # (nd, m)
-            fsdraw = (Fs0 - Fss + xs.T) * sd_d[:, None]
+            fdraw = F0 - Fs_ + xf.T                                   # (nd, m)
+            fsdraw = Fs0 - Fss + xs.T
             ffdraw = fdraw - fsdraw
             ms, mf = fsdraw[pos].mean(axis=0), ffdraw[pos].mean(axis=0)
             sl_ = slice(col, col + m)
@@ -359,9 +309,7 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
             store["conc"][:, sl_] = conc
             if qd is not None:
                 cn = np.exp(lb * conc) if lb is not None else conc
-                if nugget_in_load and lb is not None and flow_variance:
-                    cn = cn * np.exp(0.5 * lb ** 2 * np.outer(sd_d ** 2, sig2 * eta))
-                elif nugget_in_load and lb is not None:
+                if nugget_in_load and lb is not None:
                     cn = cn * np.exp(0.5 * lb ** 2 * sig2 * eta)[None, :]
                 store["load"][:, sl_] = load_factor * qd[:, None] * cn
             if flow_normalise:
@@ -394,8 +342,7 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                     fn_store["flux" + sfx][tg, sl_] = load_factor * common * fq_ * slowf
                     fn_store["conc" + sfx][tg, sl_] = common * fc_ * slowf
             coefs[sl_] = bdraw.T
-            thetas[sl_] = np.column_stack([np.full(m, beta), np.full(m, eta), sig2]
-                                          + ([np.full(m, gam)] if flow_variance else []))
+            thetas[sl_] = np.column_stack([np.full(m, beta), np.full(m, eta), sig2])
             col += m
             done += m
 
