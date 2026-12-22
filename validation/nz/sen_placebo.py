@@ -35,9 +35,11 @@ import pandas as pd  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "usgs"))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "simulation"))
 import placebo_calibration as pc  # noqa: E402
 import usgs_data as ud  # noqa: E402
 import fgta_wq as fw  # noqa: E402
+import sen_stage1 as s1  # noqa: E402  (the stage-1 test, frozen; the package now has the revision)
 from fgta_wq.design import harmonics, trend_column  # noqa: E402
 
 MODELS = {"measured": None, "flow": {"cq_drift": True}, "storage": {"cq_drift": True}}
@@ -86,9 +88,9 @@ def one(args):
         X0 = np.column_stack([X1, tr])
         adjust = np.arange(5, X0.shape[1])            # flow / storage terms and the trend (last column)
         for b, k, x1 in pls:
-            dr = fw.sen.sen_draws(t, y, X0, x1, adjust, B, zlib.crc32(f"sen{lab}{sp}{nm}{b}{k}".encode()))
+            dr = s1.sen_draws(t, y, X0, x1, adjust, B, zlib.crc32(f"sen{lab}{sp}{nm}{b}{k}".encode()))
             for seas in (False, True):
-                r = fw.sen_test(t, y, X0, x1, adjust=adjust, seasonal=seas, draws=dr)
+                r = s1.sen_test(t, y, X0, x1, adjust=adjust, seasonal=seas, draws=dr)
                 res["rows"].append(dict(model=nm, estimator="seasonal_sen" if seas else "sen", placebo_beta=b,
                                         draw=k, p=r.p_boot))
     f.write_text(json.dumps(res))

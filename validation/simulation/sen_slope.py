@@ -79,6 +79,7 @@ def one(args):
     import pandas as pd
     import fgta_wq as fw
     import MannKS
+    import sen_stage1 as s1                 # the stage-1 test, frozen (the package now has the revision)
     rng = np.random.default_rng(zlib.crc32(("sen " + lab).encode()))
     t, y, qd, q = make(fam, beta, L, model, s, rng)
     tr = fw.trend_column(t)
@@ -91,11 +92,11 @@ def one(args):
         X0 = np.column_stack([X0, F["flow"]])
         adjust = np.arange(5, X0.shape[1])
     res = dict(fam=fam, beta=beta, L=L, model=model, s=s, rec=i, n=int(t.size))
-    dr = fw.sen.sen_draws(t, y, X0, tr, adjust, B, zlib.crc32(("draws " + lab).encode()))
+    dr = s1.sen_draws(t, y, X0, tr, adjust, B, zlib.crc32(("draws " + lab).encode()))
     true_pct = 100 * (10 ** s - 1)
     for seas in (False, True):
         for raw in (False, True):
-            r = fw.sen_test(t, y, X0, tr, adjust=adjust, seasonal=seas, raw_percent=raw, draws=dr)
+            r = s1.sen_test(t, y, X0, tr, adjust=adjust, seasonal=seas, raw_percent=raw, draws=dr)
             lo, hi = r.ci(0.90)
             res[f"{'ssen' if seas else 'sen'}_{'raw' if raw else 'log'}"] = dict(
                 est=r.estimate, p=r.p_boot, lo=lo, hi=hi, cd=1 - r.p_increase)
