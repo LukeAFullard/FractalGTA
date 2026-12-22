@@ -113,3 +113,30 @@ No method is changed by this test, whatever its result. It is evidence:
   discharge with sizes consistent with mass balance.
 - **Either fails:** the failure is reported with the case table as a limit of the method on real changes, and
   investigated. Any further analysis is labelled as done after the result.
+
+## Amendment A1 (22 December 2026, before any test was run)
+
+Written after the selection and before any river sample after a change date was used. Only effluent loads,
+discharge, sample dates and concentrations before each change had been read.
+
+- **What changed.** Step 3 no longer requires the gauge-level cut to be at least 40% of the total upstream
+  point-source load. The gauge-level event is the month of the largest relative cut in T(m), as before, and needs
+  pre − post ≥ 25 kg/d (TN) or 2.5 kg/d (TP). Everything else is unchanged, including |P| ≥ 0.05.
+- **Why.** As written, the selection gave 6 cases, below the 8 needed for a verdict. The ratio gate removed most of
+  the remaining candidates (103 gauges), often narrowly (ratios of 0.61–0.66): on larger rivers other plants
+  upstream dilute a real cut. The gate was meant to keep only clean, detectable events. The predicted change P
+  measures detectability directly, so the ratio gate was the weaker of the two.
+- **Result of the selection under A1:** 13 cases (TN 5, TP 8) and 1 control, against 6 cases (TN 2, TP 4) as written.
+  Both case lists are kept (`selection_as_written/`, `selection_a1/`).
+
+### Implementation details the protocol did not fix
+
+- **Event windows:** each of the 24-month windows needs at least 12 months with a value.
+- **Total upstream load T(m):** internal gaps in a permit's record are filled by linear interpolation. Outside a
+  permit's record, its load is held at its nearest value. The 10% rule of step 3 then decides whether a permit's
+  missing span is allowed.
+- **Record screen:** the sample catalogue gives totals and date ranges, not counts by date. It was used as a first
+  screen (at least 48 results, spanning t0 − 3 years to t0 + 6 months + 3 years). The counts before and after t0
+  were then taken from the dates of the downloaded samples. Concentrations after t0 were not used in selection.
+- **Errors:** a gauge whose data could not be read is excluded and logged with the error (none remained in the final
+  run).

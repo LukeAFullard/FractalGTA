@@ -63,7 +63,9 @@ RATIO = 0.6
 P_MIN = 0.05
 NAV_KM = 300
 B = 999
-GAUGE_ANY_CUT = os.environ.get("FGTA_DATED_ANY_CUT") == "1"   # amendment A1 (counted only): no ratio gate at the gauge
+# Amendment A1 (DATED_CHANGE_PROTOCOL.md): no ratio gate at the gauge. FGTA_DATED_AS_WRITTEN=1 gives the selection as
+# first written.
+GAUGE_ANY_CUT = os.environ.get("FGTA_DATED_AS_WRITTEN") != "1"
 CFS = 0.028316846592                             # m3/s per ft3/s
 
 
