@@ -1,0 +1,73 @@
+LAWA's published river trends against fgta_wq on the same monthly values (validation/nz/LWP_COMPARISON_PROTOCOL.md).
+
+Rows: 4597; with all three results: 4597; fewer than 24 values: 0; MannKS errors: 0; fgta_wq errors: 0
+
+=== 10 years: 3120 rows. Reproduction vs LAWA: exact 93.6%, within one category 99.6%
+Share of rows by category (%):
+         LAWA  reproduction  fgta_wq
+VL impr  38.1          37.8      9.8
+L impr   16.9          17.2     28.3
+Indet    18.5          18.3     44.5
+L degr   10.8          11.0     13.4
+VL degr  15.7          15.7      4.0
+LAWA (rows) against fgta_wq (columns):
+fg       VL impr  L impr  Indet  L degr  VL degr
+lawa                                            
+VL impr      286     609    287       7        0
+L impr        15     184    319       9        0
+Indet          5      77    441      52        1
+L degr         1      12    207     107       10
+VL degr        0       1    134     242      114
+Of LAWA's 1680 'very likely' calls, fgta_wq: very likely same direction 23.8%, likely same direction 50.7%, indeterminate 25.1%, opposite direction 0.5%
+Direction disagreements among rows both call at least likely: 30 of 1597
+
+=== 20 years: 1477 rows. Reproduction vs LAWA: exact 95.5%, within one category 98.6%
+Share of rows by category (%):
+         LAWA  reproduction  fgta_wq
+VL impr  46.0          45.0     17.0
+L impr   13.3          13.5     31.3
+Indet    12.1          12.2     32.8
+L degr    8.9           8.9     12.6
+VL degr  19.7          20.3      6.3
+LAWA (rows) against fgta_wq (columns):
+fg       VL impr  L impr  Indet  L degr  VL degr
+lawa                                            
+VL impr      244     330    100       6        0
+L impr         4      87    100       5        0
+Indet          1      37    118      20        2
+L degr         1       6     92      30        3
+VL degr        1       3     74     125       88
+Of LAWA's 971 'very likely' calls, fgta_wq: very likely same direction 34.2%, likely same direction 46.9%, indeterminate 17.9%, opposite direction 1.0%
+Direction disagreements among rows both call at least likely: 22 of 933
+
+=== both periods: 4597 rows. Reproduction vs LAWA: exact 94.2%, within one category 99.3%
+Share of rows by category (%):
+         LAWA  reproduction  fgta_wq
+VL impr  40.7          40.1     12.1
+L impr   15.7          16.0     29.3
+Indet    16.4          16.4     40.7
+L degr   10.2          10.3     13.1
+VL degr  17.0          17.2      4.7
+LAWA (rows) against fgta_wq (columns):
+fg       VL impr  L impr  Indet  L degr  VL degr
+lawa                                            
+VL impr      530     939    387      13        0
+L impr        19     271    419      14        0
+Indet          6     114    559      72        3
+L degr         2      18    299     137       13
+VL degr        1       4    208     367      202
+Of LAWA's 2651 'very likely' calls, fgta_wq: very likely same direction 27.6%, likely same direction 49.3%, indeterminate 22.4%, opposite direction 0.7%
+Direction disagreements among rows both call at least likely: 52 of 2530
+
+By indicator (both periods): share 'very likely' (either direction), LAWA / fgta_wq, and median beta
+                                 n  lawa_vl  fgta_vl  lawa_indet  fgta_indet  beta
+indicator                                                                         
+Clarity (BDISC)                269     53.2     11.2        16.0        51.3   0.8
+Dissolved inorganic nitrogen   355     59.4     17.2        14.1        36.3   1.1
+Dissolved reactive phosphorus  615     65.2     17.9        12.7        40.5   1.0
+E.coli                         527     50.7     22.0        19.5        32.3   0.4
+Nitrate nitrogen               428     54.0     11.0        19.6        45.8   1.1
+Total nitrogen                 647     59.7     17.8        14.2        40.6   1.0
+Total oxidised nitrogen        658     59.9     13.4        17.8        42.1   1.1
+Total phosphorus               613     52.4     19.7        18.4        40.1   0.8
+Turbidity (NTU)                485     61.2     18.1        15.3        42.1   0.8

@@ -136,6 +136,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **Agrees with the USGS reference method where it should.** Flow-normalised concentration changes correlate
   0.85 with WRTDS; annual loads agree with WRTDS-K within 2% on average. Held-out samples are predicted better than
   by WRTDS-K in 82% of series, with honest 90% intervals (91% coverage against WRTDS-K's 84%).
+- **What it changes in practice.** On the same monthly values as LAWA's published New Zealand river trends (4,597
+  trends at 481 sites), it keeps the direction of LAWA's "very likely" trends 99% of the time, but calls only 28% of
+  them "very likely": 49% become "likely" and 22% indeterminate. The drop is largest for the most persistent
+  indicators ([validation §20](docs/validation.md#lawas-published-trends-re-tested)).
 
 ## Limits
 

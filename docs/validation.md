@@ -1110,6 +1110,40 @@ One region, Auckland (60 records), runs at 7.1–7.5% with intervals just above 
 nine regions examined, one such deviation is plausible by chance. Until more Auckland records are checked, read
 Auckland p-values between 0.01 and 0.05 as weaker evidence.
 
+### LAWA's published trends, re-tested
+
+LAWA's published river trends (results file of 27 October 2026, data to June 2025) come from the Mann–Kendall or
+seasonal Kendall test of LWP-TRENDS, which assumes independent samples. They were compared with fgta_wq on the same
+monthly values: 4,597 site–indicator trends at 481 North Island sites, over 10 and 20 years, for nine indicators.
+This is descriptive, with no pass/fail criteria
+([design](../validation/nz/LWP_COMPARISON_PROTOCOL.md), script
+[validation/nz/lawa_trend_comparison.py](../validation/nz/lawa_trend_comparison.py), output
+[validation/nz/lawa/lwp_comparison_output.txt](../validation/nz/lawa/lwp_comparison_output.txt)).
+
+- **The data line up.** Re-running the Mann–Kendall test (MannKS) on the extracted monthly values gives LAWA's
+  published category in 94% of trends, and within one category in 99%.
+- **fgta_wq makes far fewer "very likely" calls.**
+
+  | Category | LAWA | fgta_wq |
+  | :--- | :---: | :---: |
+  | Very likely improving | 40.7% | 12.1% |
+  | Likely improving | 15.7% | 29.3% |
+  | Indeterminate | 16.4% | 40.7% |
+  | Likely degrading | 10.2% | 13.1% |
+  | Very likely degrading | 17.0% | 4.7% |
+
+- **Of LAWA's 2,651 "very likely" trends,** fgta_wq calls 28% very likely, 49% likely and 22% indeterminate, all in
+  the same direction. It reverses the direction of 0.7%. Among the trends both methods call at least likely, they
+  disagree on direction in 52 of 2,530.
+- **The shift is largest where persistence is strongest.** "Very likely" falls from 54% to 11% for nitrate (median
+  β 1.1) and from 53% to 11% for clarity, but only from 51% to 22% for E. coli (median β 0.4), the least persistent
+  indicator. Over 20 years fgta_wq keeps more of LAWA's very likely calls (34%) than over 10 years (24%).
+
+The comparison has no ground truth. Which method's confidence to trust rests on calibration. On real records with
+no trend, fgta_wq reports a trend at p < 0.05 in 4.6–5.4% of placebos (§13, §20). In simulated trend-free records
+with β = 1, close to the median of these indicators, the seasonal Kendall test does so in 59% (§2). The direction of
+most of LAWA's trends stands, but their stated confidence is too high where records are persistent.
+
 ## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records
