@@ -31,7 +31,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import dated_changes as dc
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dated_changes as dc  # noqa: E402
 
 WQP = "https://www.waterqualitydata.us/data/Result/search"
 CHARS = {"TP": ["Phosphorus"], "TN": ["Nitrogen", "Total Nitrogen, mixed forms"]}
