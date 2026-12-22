@@ -1119,8 +1119,15 @@ Auckland p-values between 0.01 and 0.05 as weaker evidence.
   Canterbury in the South Island. Records from other climates or very different monitoring programmes
   should be checked with the placebo test before relying on the p-values.
 - **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
-  clean multiples of the record. Real interventions (a dated wastewater upgrade with measured load cuts) have
-  not been used as test cases.
+  clean multiples of the record. A test on real dated wastewater upgrades did not succeed.
+  - *Design:* 13 USGS gauges downstream of treatment plants whose nitrogen or phosphorus discharge fell sharply after
+    2009, sized from EPA discharge reports ([protocol](../validation/usgs/DATED_CHANGE_PROTOCOL.md),
+    [results](../validation/usgs/DATED_CHANGE_RESULTS.md)).
+  - *Result:* no significant step in the wrong direction. But the estimated steps were 13% of the pre-specified
+    mass-balance prediction (95% interval 6–20%), against a criterion of 50–100%, and no decrease was significant.
+  - *After the result:* the prediction rule overstated the change, by weighting low-flow samples where mass balance
+    does not hold. Against a load-based prediction the steps were 49% of it (16–89%). But the expected changes were
+    all smaller than two standard errors, so these records could not show whether the test finds real changes.
 - **Trend tests on sensor data beyond 18 short records.** On daily series from 18 New Zealand sensor records of 3–11
   years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
   sub-daily data have not been tested.

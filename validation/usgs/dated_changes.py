@@ -6,6 +6,7 @@ Usage (WORK holds the inputs and outputs; CACHE the downloaded USGS and NLDI fil
   python -I dated_changes.py select WORK CACHE [threads]       WORK/monthly/*.csv + WORK/outfalls.csv -> cases.csv
   python -I dated_changes.py run WORK CACHE [workers]          the step tests -> WORK/runs/*.json
   python -I dated_changes.py score WORK                        criteria K1, K2 and the reported tables
+  python -I dated_changes.py posthoc WORK CACHE                analysis done after the result (labelled)
 
 Inputs: EPA ECHO state DMR files (NPDES_by_state_year/ST_FYyyyy_NPDES_DMRS_LIMITS.zip, FY2009-2026) and the NPDES
 outfall layer (npdes_outfalls_layer.csv, cut to WORK/outfalls.csv). River data: USGS Samples API and NWIS daily
@@ -615,6 +616,45 @@ def score(work: Path):
     D.to_csv(work / "dated_changes_rows.csv", index=False)
 
 
+def posthoc(work: Path, cache: Path):
+    """Done after the result (K2 failed), and labelled so: (1) the share of pre-change samples whose river load is
+    smaller than the load removed (r <= -1, impossible under conservative mixing); (2) a load-based prediction
+    P_load = log10(1 + dL / mean river load at the pre-change samples), with the pooled delivery and expected
+    detections recomputed from it."""
+    C = pd.read_csv(work / "cases.csv", dtype={"site": str})
+    rows = []
+    for r in C.itertuples():
+        t0 = pd.Period(r.t0, "M")
+        wq = river(cache, r.site, r.par)
+        wq["date"] = pd.to_datetime(wq.date)
+        q = flow(cache, r.site)
+        pre = wq[wq.date < t0.to_timestamp()].merge(q, on="date")
+        pre = pre[(pre.q > 0) & (pre.value > 0)]
+        rr = r.dL / (86.4 * pre.q * CFS * pre.value)
+        load = 86.4 * float(np.mean(pre.q * CFS * pre.value))
+        j = json.loads((work / "runs" / f"case_{r.site}_{r.par}.json").read_text())
+        g = {float(k): v for k, v in j["power_grid"].items()}
+        ks = sorted(g)
+        Pl = float(np.log10(1 + r.dL / load))
+        rows.append(dict(site=r.site, par=r.par, plant_load_pre=r.pre, dL=r.dL, river_load=load, cut_share=-r.dL / load,
+                         impossible=float(np.mean(rr <= -1)), P=r.P, P_load=Pl, b=j["trend"]["b"], se=j["trend"]["se"],
+                         power_load=float(np.interp(Pl, ks, [g[k] for k in ks]))))
+    X = pd.DataFrame(rows)
+    pd.set_option("display.width", 250)
+    print("POST HOC (after the result)\n" + X.round(3).to_string(index=False))
+
+    def dl(d):
+        return float(np.sum(d.b * d.P_load / d.se ** 2) / np.sum(d.P_load ** 2 / d.se ** 2))
+    rng = np.random.default_rng(20261222)
+    bs = np.array([dl(X.iloc[rng.integers(0, len(X), len(X))]) for _ in range(2000)])
+    print(f"\ncases with impossible samples: {int((X.impossible > 0).sum())} of {len(X)}; median cut share "
+          f"{X.cut_share.median():.2f}")
+    print(f"load-based delivery = {dl(X):.2f} [{np.percentile(bs, 2.5):.2f}, {np.percentile(bs, 97.5):.2f}]; expected "
+          f"detections at delta = 1: {X.power_load.sum():.1f} of {len(X)}; cases with |P_load| > 2 se: "
+          f"{int((X.P_load.abs() > 2 * X.se).sum())}")
+    X.to_csv(work / "dated_changes_posthoc.csv", index=False)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "effluent":
@@ -625,3 +665,5 @@ if __name__ == "__main__":
         run(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 4)
     elif cmd == "score":
         score(Path(sys.argv[2]))
+    elif cmd == "posthoc":
+        posthoc(Path(sys.argv[2]), Path(sys.argv[3]))
