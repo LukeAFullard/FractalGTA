@@ -1172,8 +1172,9 @@ placebos were power-law series drawn from the model's own family; these are real
   Kendall rate rises from 13.4% for the least smooth placebos to 21.2% for the smoothest. Time is smoother than any
   of them.
 
-So the direction of most of LAWA's trends stands, but their stated confidence is too high: on these records, a test
-with LWP-TRENDS' rules says "very likely" about trends that are not there at least 36% of the time, not 20%.
+So the direction of most of LAWA's trends stands, but their stated confidence is too high. On these records a
+Kendall test with LWP-TRENDS' rules calls a relation that does not exist "very likely" 36% of the time, not 20%.
+Against time, the smoothest regressor, the rate is expected to be higher still.
 
 ## 21. What has not been tested
 
