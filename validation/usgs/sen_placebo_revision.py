@@ -1,5 +1,5 @@
 """Check R3 (and R4 on real records) of validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md: placebo test of the
-studentised Sen test (fgta_wq.sen_test) on real records with no non-detects.
+studentised Sen test (withdrawn; frozen in validation/simulation/sen_revision.py) on real records with no non-detects.
 
 Record sets (each the placebo set of its earlier test, usgs_data.left_out):
   usgs     the USGS development records (validation/usgs)              fresh for the Sen option

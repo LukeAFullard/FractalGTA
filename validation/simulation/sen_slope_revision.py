@@ -1,5 +1,5 @@
-"""Simulation of validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md: the studentised Sen test now in
-fgta_wq.sen_test, on fresh records from the stage-1 generator (sen_slope.make; same 20 cells and 9,000 records,
+"""Simulation of validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md: the studentised Sen test (withdrawn;
+frozen in sen_revision.py), on fresh records from the stage-1 generator (sen_slope.make; same 20 cells and 9,000 records,
 seeds "sen2 " + label). Per record: Sen and seasonal Sen from one set of B = 499 refitted replicates (log10 slope;
 raw percent-of-median estimate, whose p equals the log one), and signal_test (B = 199) for a paired comparison.
 
