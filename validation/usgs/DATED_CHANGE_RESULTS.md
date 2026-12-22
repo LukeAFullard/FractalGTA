@@ -11,7 +11,7 @@ written and under A1, `score_output.txt`, `posthoc_output.txt`, the case rows an
 - Most have no usable USGS gauge downstream. 1,948 gauges reached by the downstream navigation had no USGS record
   of the constituent spanning the change (catalogue screen). In several states the long nutrient records at gauges
   are collected by state agencies and are not in the USGS samples service.
-- As written: 6 cases (TN 2, TP 4). Under A1: **13 cases (TN 5, TP 8)** in 9 states, and 1 control.
+- As written: 6 cases (TN 2, TP 4). Under A1: **13 cases (TN 5, TP 8)** and 1 control.
 
 ## Pre-specified criteria
 
