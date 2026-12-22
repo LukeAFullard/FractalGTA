@@ -138,6 +138,15 @@ also reported for reference; under 1/f noise it over-rejects, most for short rec
 1982) of the record as measured: the median of the pairwise slopes, over all pairs or within calendar months. They
 are reported for comparison with Sen-based reporting and carry no test.
 
+With non-detects a pairwise slope is often undetermined, and two versions are given:
+- **The LWP-TRENDS rule.** A "<" value is replaced by half its limit (Snelder et al. 2021). A pair is counted as a zero
+  slope when the censoring leaves its sign undetermined: both values censored, or a censored value later and higher,
+  or earlier and lower, than a detected one (LWP-TRENDS `GetInterObservationSlopes`). This compares with LAWA.
+- **The Akritas–Theil–Sen slope** (Akritas, Murphy and LaValley 1995; Helsel 2012). It is the slope b at which
+  Kendall's S between time and the residual intervals [L − bx, U − bx] is zero, a "<" value being the interval below
+  its limit. A pair scores only when its residual intervals do not overlap. The estimate is the midpoint of the set
+  where S = 0, as NADA's `cenken`. Seasonal versions sum the within-month scores.
+
 A Sen test with uncertainty from the persistence model was built and withdrawn, because neither version met the
 criteria of its protocol (validation §2):
 - **First version.** The slope's null distribution was simulated directly, with β, η and σ² drawn from the
@@ -365,6 +374,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 
 ## 15. References
 
+- Akritas, M. G., Murphy, S. A. and LaValley, M. P. (1995). The Theil–Sen estimator with doubly censored data and
+  applications to astronomy. *Journal of the American Statistical Association* 90, 170–177.
 - Beran, R. (1987). Prepivoting to reduce level error of confidence sets. *Biometrika* 74, 457–468.
 - Bowes, M. J., Smith, J. T., Jarvie, H. P. and Neal, C. (2008). Modelling of phosphorus inputs to rivers from
   diffuse and point sources. *Science of the Total Environment* 395, 125–138.
@@ -383,6 +394,7 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   hypothesis. *Journal of Hydrology* 349, 350–363.
 - Hamed, K. H. and Rao, A. R. (1998). A modified Mann–Kendall trend test for autocorrelated data. *Journal of
   Hydrology* 204, 182–196.
+- Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*, 2nd edn. Wiley, Hoboken.
 - Hirsch, R. M., Slack, J. R. and Smith, R. A. (1982). Techniques of trend analysis for monthly water quality
   data. *Water Resources Research* 18, 107–121.
 - Hirsch, R. M., Archfield, S. A. and De Cicco, L. A. (2015). A bootstrap method for estimating uncertainty of
@@ -405,6 +417,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   *Biometrika* 58, 545–554.
 - Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau. *Journal of the American
   Statistical Association* 63, 1379–1389.
+- Snelder, T., Fraser, C., Larned, S. and Whitehead, A. (2021). *Guidance for the analysis of temporal trends in
+  environmental data*. NIWA Client Report 2021017WN, prepared for Horizons Regional Council and MBIE Envirolink.
 - Snelder, T. H., Fraser, C. and Whitehead, A. L. (2022). Continuous measures of confidence in direction of
   environmental trends at site and other spatial scales. *Environmental Challenges* 9, 100601.
 - Theil, H. (1950). A rank-invariant method of linear and polynomial regression analysis, I, II and III.

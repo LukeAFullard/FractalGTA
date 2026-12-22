@@ -34,7 +34,7 @@ import numpy as np
 
 from .bands import decompose_bands
 from .censor import censored_signal_test, impute_censored
-from .sen import months, sen_slope
+from .sen import censored_sen_slope, months, sen_slope
 from .design import flow_features, harmonics, trend_column
 from .engine import FitResult, FractalEngine
 from .memory import (FlowMemory, LoadApportionment, TTDProfile, WashoutEnvelope, flow_memory, load_apportionment,
@@ -103,7 +103,7 @@ class SiteReport:
     washout: dict = field(default_factory=dict)        # "flow", "trend", "two_speed" -> WashoutEnvelope
     sources: LoadApportionment | None = None
     errors: dict = field(default_factory=dict)         # part -> message, for parts that failed
-    sen_slopes: dict | None = None                     # descriptive Sen / seasonal Sen slope of y per year (None with non-detects)
+    sen_slopes: dict | None = None                     # descriptive Sen / seasonal Sen (and with non-detects ATS) slopes of y per year
     confidence_scale: str = "lwp"                      # wording of the confidence in direction (CONFIDENCE_SCALES)
     better: str | None = None                          # "increase" / "decrease": which direction is an improvement
     _plot: dict = field(default_factory=dict, repr=False)
@@ -177,12 +177,17 @@ class SiteReport:
                      + f" [p = {r.p_boot:.3f}; {self.confidence_text(r)}]"
                      + self._borderline(r))
         if self.sen_slopes is not None:
-            L.append(f"  For comparison (no test): Sen slope {self.scale(self.sen_slopes['sen']):+.3g}, seasonal Sen slope "
-                     f"{self.scale(self.sen_slopes['seasonal_sen']):+.3g} {self.trend_units}, as measured (median of "
-                     "pairwise slopes, as LWP-TRENDS / MannKS). The p-values, intervals and confidence above are the GLS "
-                     "test's.")
-        elif self.censoring_aware:
-            L.append("  Sen slope not shown: the record has non-detects (LWP-TRENDS uses the Akritas-Theil-Sen slope).")
+            S = {k: self.scale(v) for k, v in self.sen_slopes.items()}
+            if self.censoring_aware:
+                L.append(f"  For comparison (no test), as measured: Sen slope {S['sen']:+.3g}, seasonal Sen slope "
+                         f"{S['seasonal_sen']:+.3g} {self.trend_units} by the LWP-TRENDS rule for non-detects (half the "
+                         f"limit; pairs the censoring leaves undetermined count as zero); Akritas-Theil-Sen slope "
+                         f"{S['ats']:+.3g}, seasonal {S['seasonal_ats']:+.3g} (the estimator for censored data). The "
+                         "p-values, intervals and confidence above are the GLS test's.")
+            else:
+                L.append(f"  For comparison (no test): Sen slope {S['sen']:+.3g}, seasonal Sen slope "
+                         f"{S['seasonal_sen']:+.3g} {self.trend_units}, as measured (median of pairwise slopes, as "
+                         "LWP-TRENDS / MannKS). The p-values, intervals and confidence above are the GLS test's.")
         if self.fn is not None:
             F, P = self.fn, self.fn_probs
             i5, i50, i95 = P.index(0.05), P.index(0.5), P.index(0.95)
@@ -229,6 +234,8 @@ class SiteReport:
                  trend_units=self.trend_units,
                  sen_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["sen"]),
                  seasonal_sen_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["seasonal_sen"]),
+                 ats_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["ats"]),
+                 seasonal_ats_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["seasonal_ats"]),
                  margin=np.nan if self.margin is None else self.scale(self.margin))
         for k, t in self.trends.items():
             lo, hi = t.ci95
@@ -277,6 +284,18 @@ class SiteReport:
         return draw(self, path, dpi)
 
 
+def _sen_slopes(tr, y, cens, mon, log10):
+    """Descriptive slopes of y per year (no test): Sen and seasonal Sen (by the LWP-TRENDS rule if there are
+    non-detects), and the Akritas-Theil-Sen equivalents (equal to the Sen slopes without non-detects)."""
+    if not cens.any():
+        s, ss = sen_slope(tr, y), sen_slope(tr, y, mon)
+        return {"sen": s, "seasonal_sen": ss, "ats": s, "seasonal_ats": ss}
+    return {"sen": censored_sen_slope(tr, y, cens, None, "lwp", log10),
+            "seasonal_sen": censored_sen_slope(tr, y, cens, mon, "lwp", log10),
+            "ats": censored_sen_slope(tr, y, cens, None, "ats"),
+            "seasonal_ats": censored_sen_slope(tr, y, cens, mon, "ats")}
+
+
 def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=None, name: str = "", what: str = "",
                 units: str = "", log10: bool = True, epoch: str = "1970-01-01", alpha: float = 0.05,
                 margin_pct_per_decade: float | None = 25.0, margin_per_decade: float | None = None,
@@ -311,8 +330,10 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
         2010). better : "increase" or "decrease" if one direction is an improvement (e.g. "decrease" for nutrients,
         "increase" for clarity or dissolved oxygen); the report then says improving / degrading.
     The report also gives the Sen and seasonal Sen slopes of y as measured (rep.sen_slopes; row columns sen_slope and
-    seasonal_sen_slope), as descriptive numbers for comparison with Sen-based reporting (LWP-TRENDS, MannKS). They
-    carry no test: the p-values, intervals and confidence are the GLS test's. Not given for records with non-detects.
+    seasonal_sen_slope), as descriptive numbers for comparison with Sen-based reporting (LWP-TRENDS, MannKS). With
+    non-detects they follow the LWP-TRENDS rule, and the Akritas-Theil-Sen slopes are given as well (ats,
+    seasonal_ats; row columns ats_slope, seasonal_ats_slope; equal to the Sen slopes without non-detects). They carry
+    no test: the p-values, intervals and confidence are the GLS test's.
     """
     if confidence_scale not in CONFIDENCE_SCALES:
         raise ValueError(f"confidence_scale must be one of {sorted(CONFIDENCE_SCALES)}")
@@ -389,8 +410,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                      last_day=int(t.max()), cens_frac=float(cens.mean()), storm_frac=float(st.mean()), alpha=alpha,
                      margin=margin, beta=beta, trends=trends, censoring_aware=aware, beta_routine=beta_routine,
                      errors=errors, confidence_scale=confidence_scale, better=better,
-                     sen_slopes=None if aware else {"sen": sen_slope(tr, y),
-                                                    "seasonal_sen": sen_slope(tr, y, months(t, epoch))})
+                     sen_slopes=_sen_slopes(tr, y, cens, months(t, epoch), log10))
     # for display: concentration with season (and same-day flow) removed, keeping level and trend (OLS)
     Xa = designs["flow" if has_flow else "raw"]
     b_ = np.linalg.lstsq(np.column_stack([Xa, tr]), yi, rcond=None)[0]

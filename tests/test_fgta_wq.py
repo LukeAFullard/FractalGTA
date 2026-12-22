@@ -587,3 +587,44 @@ def test_site_report_descriptive_sen_slope():
     assert np.isclose(rep.row()["sen_slope"], rep.scale(s))
     assert "For comparison (no test): Sen slope" in rep.summary()
 
+
+
+def test_censored_sen_slope_equals_mannks():
+    pytest.importorskip("MannKS")
+    from MannKS._ats import ats_slope, seasonal_ats_slope
+    from MannKS._stats import _sens_estimator_censored
+    from fgta_wq import censored_sen_slope, sen_slope
+    rng = np.random.default_rng(4)
+    for _ in range(25):
+        n = int(rng.integers(30, 150))
+        t = np.sort(rng.choice(np.arange(5000), n, replace=False)).astype(float)
+        y = np.round(rng.normal(0, 1, n) - 0.2 * t / 3650, 2)
+        dl = np.where(t < 2500, np.quantile(y, 0.4), np.quantile(y, 0.2))
+        c = y < dl
+        y = np.where(c, np.round(dl, 2), y)
+        seas = (t // 30) % 12
+        ref = ats_slope(t, y, c, compute_intercept=False)["beta"]
+        assert np.isclose(censored_sen_slope(t, y, c), ref, rtol=1e-12, equal_nan=True)
+        ref = seasonal_ats_slope(t, y, c, seas, var_s=0.0, compute_intercept=False)["beta"]
+        assert np.isclose(censored_sen_slope(t, y, c, seas), ref, rtol=1e-12, equal_nan=True)
+        z = 10 ** y
+        ref = np.median(_sens_estimator_censored(z, t, np.where(c, "lt", "not"), lt_mult=0.5, method="lwp"))
+        assert np.isclose(censored_sen_slope(t, z, c, None, "lwp", log10=False), ref, rtol=1e-12)
+        none = np.zeros(n, bool)
+        assert np.isclose(censored_sen_slope(t, y, none), sen_slope(t, y))
+        assert np.isclose(censored_sen_slope(t, y, none, seas, "lwp"), sen_slope(t, y, seas))
+
+
+def test_site_report_censored_sen_slopes():
+    import fgta_wq as fw
+    t, y = _series(n_years=8, beta=1.0, seed=3)
+    t, idx = np.unique(np.rint(t).astype(int), return_index=True)
+    y = y[idx]
+    dl = np.quantile(y, 0.2)
+    cens = y < dl
+    y = np.where(cens, dl, y)
+    rep = fw.site_report(t, y, censored=cens, B=49, steps=False, flow_normalised=False, memory=False, washout=False,
+                         rng=1)
+    assert set(rep.sen_slopes) == {"sen", "seasonal_sen", "ats", "seasonal_ats"}
+    assert "Akritas-Theil-Sen slope" in rep.summary()
+    assert np.isfinite(rep.row()["ats_slope"])

@@ -160,6 +160,14 @@ label per value, e.g. `fgta_wq.sen.months(t)`) the seasonal Sen slope (pairs wit
 MannKS / LWP-TRENDS for data without non-detects. A descriptive number: no test is attached (see
 docs/methods.md, "The Sen slope").
 
+### `censored_sen_slope(x, y, censored, seasons=None, method="ats", log10=True) -> float`
+
+The Sen slope of a record with non-detects (`censored` True where "< limit"; `y` holds the limit there), plain or
+seasonal. `method="ats"`: the Akritas–Theil–Sen slope (as NADA `cenken` and MannKS). `method="lwp"`: the LWP-TRENDS
+rule, a "<" value at half its limit and undetermined pairs as zero (as MannKS `sens_slope_method="lwp"`); with
+`log10=True`, `y` is log10 of the measured value, so half the limit is the limit + log10(0.5). Both equal
+`sen_slope` when nothing is censored. Descriptive, no test.
+
 ### `monthly_signal_test(t_days, y, X0, x1, origin="1970-01-01", min_days=15, B=499, rng=None, **engine_kw) -> SignalTest`
 
 `signal_test` on calendar-month means of a daily (sensor) record, for records of 5 years or more.

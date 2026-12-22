@@ -114,7 +114,19 @@ slopes of MannKS and LWP-TRENDS, so results can be set beside Sen-based reportin
   records, the second too liberal at some persistence levels in simulation (validation §2). The Sen and
   Mann–Kendall intervals of other tools assume independent samples, and in persistent records report trends far
   too often (validation §2).
-- **Records with non-detects:** no Sen slope is given (LWP-TRENDS uses the Akritas–Theil–Sen slope there).
+- **Records with non-detects** get two versions, both matching MannKS exactly:
+  - *Sen and seasonal Sen slopes by the LWP-TRENDS rule:* a "<" value is replaced by half its limit (Snelder et al.
+    2021), and a pair whose slope the censoring leaves undetermined counts as zero. Use these to compare with LAWA.
+  - *Akritas–Theil–Sen slopes* (`ats`, `seasonal_ats`; columns `ats_slope`, `seasonal_ats_slope`): the slope at
+    which Kendall's S between time and the residuals is zero, where a non-detect is only known to lie below its limit
+    (Akritas et al. 1995; Helsel 2012). This is the standard estimator for censored data.
+
+  The substitution rule pulls the slope to zero as censoring rises. On 1,763 LAWA monthly records with non-detects,
+  the two agree where at most 15% of values are censored. Above 15%, the LWP-rule seasonal slope is exactly zero in
+  76% of records, against 17% for Akritas–Theil–Sen. So an LWP-rule slope of zero in a heavily censored record means
+  "too censored to say", not "no change".
+
+  Without non-detects all of them equal the plain Sen slopes.
 
 `SiteReport` objects pickle (about 0.1 MB), so figures can be redrawn later without re-running the analysis.
 
@@ -160,6 +172,9 @@ The Sen slope as a descriptive number (no test; see "The Sen slope, for comparis
 ```python
 s = fw.sen_slope(tr, y)                                  # Sen slope, log10 units per year
 s_seas = fw.sen_slope(tr, y, fw.sen.months(t))           # seasonal Sen slope
+# with non-detects (cens True where "< limit"; y holds the log10 limit there):
+s_lwp = fw.censored_sen_slope(tr, y, cens, method="lwp")   # LWP-TRENDS rule
+s_ats = fw.censored_sen_slope(tr, y, cens, method="ats")   # Akritas-Theil-Sen
 ```
 
 `trend_column(t)` is centred time in years, so the coefficient is a slope per year (log10 units per year for log
