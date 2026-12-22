@@ -151,6 +151,11 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   record cannot show whether it has this shape, and the real-river placebo test would barely notice it. A trend
   claim therefore also needs support from outside the record: a mechanism, a dated cause, or agreement across
   catchments ([validation §12](docs/validation.md#12-the-robust-noise-option)).
+- **The trend test is slightly liberal at some persistence levels.** In simulation with the model's own noise,
+  it reports a trend in 6.5% of trend-free records at the 5% level, averaged over persistence and record length,
+  and in up to 10% at high persistence. The cause is the error in the estimated persistence, which a single record
+  cannot reveal. On real rivers the placebo tests gave 4.6–5.4%. Treat p-values just below 0.05 as borderline
+  ([validation §2](docs/validation.md#2-trend-test-false-positives-power-and-intervals)).
 - **Steps are dated well but sized roughly (step scan: experimental).** The step scan dates a clear step to within a year in most
   records, but its date and size intervals are too narrow. The trend and the flow-normalised change draw a step as a
   straight line; the flow-normalised change then overstates its size by about a sixth.

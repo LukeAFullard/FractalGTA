@@ -84,8 +84,40 @@ Rejection rate at α = 0.05 with no trend (false positives), and for a trend of 
 - **The interval covers as it should**: 91–97%, and 90% under the misspecified noise. It is the inverted test, so
   on the trend-free records it misses the true value exactly when p ≤ 0.05 (the rejection rates in the table
   count p < 0.05, which with B = 199 can differ by a record or two at p = 0.050).
-- **fgta_wq holds its level** at 3.0–8.0% across the model family and the storage-driven rivers. It runs at
-  9.3% under the misspecified two-pool noise; the robust noise option (§12) brings that to 5%.
+- **fgta_wq is close to its level, slightly liberal at some persistence levels and record lengths.** In this
+  table it runs at 3.0–8.0% across the model family and the storage-driven rivers. It runs at 9.3% under the
+  misspecified two-pool noise; the robust noise option (§12) brings that to 5%. A wider map follows.
+
+**Level by persistence and record length.** The map comes from
+[`gls_calibration.py`](../validation/simulation/gls_calibration.py) under a protocol written beforehand
+([GLS_CALIBRATION_PROTOCOL.md](../validation/simulation/GLS_CALIBRATION_PROTOCOL.md)):
+- exact-model noise (1/f^β plus a 20% Gaussian nugget, with a season), monthly grabs, no trend;
+- 400 records per cell, B = 199;
+- the study followed a 10.3% rate at β = 1.5 and 20 years in the Sen-slope simulation.
+
+False positives at α = 0.05 (%); * marks a cell whose rate differs from 5% beyond chance (exact binomial test,
+Bonferroni over the 25 cells):
+
+| β | 10 yr | 15 yr | 20 yr | 25 yr | 30 yr |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 0.5 | 6.0 | 6.8 | 8.0 | 7.8 | 6.5 |
+| 1.0 | 5.2 | 3.2 | 4.2 | 4.5 | 4.5 |
+| 1.25 | 4.2 | 4.8 | 8.0 | 8.8 | 5.8 |
+| 1.5 | 7.2 | 6.2 | 9.2* | 6.2 | 5.0 |
+| 1.75 | 10.0* | 8.5 | 8.2 | 7.5 | 6.5 |
+
+- **Pooled, the test runs at 6.5%,** from 4.4% (β = 1) to 8.2% (β = 1.75) by true β, with single cells up to 10%.
+  It is close to its level, but slightly liberal away from β = 1.
+- **The cause is the error in the estimated persistence.** Records whose β is underestimated get too narrow a null
+  distribution: they reject 10–21% of the time in the lowest third of β̂ − β, against about 0% in the highest
+  third.
+- **A record cannot show it.** The error in β̂ is invisible, and records with a high fitted β are the most
+  conservative (1.4% when β̂ ≥ 1.5). So no per-record warning is possible.
+- **Two remedies were tried and failed the protocol.** A posterior-predictive null (`null="h1post"`) was
+  conservative at β = 1 and liberal at β = 0.5 over 20 years. The fast double bootstrap (Davidson and MacKinnon
+  2007) was liberal in 11 of 25 cells. Neither was adopted.
+- **On real rivers the placebo tests gave 4.6–5.4%** (§13, §18): the real records do not show the excess. A
+  p-value near 0.05 should still be read as near the edge.
 - **Power is low by nature.** A 1-SD trend over 25 years at β = 1 is found 15–16% of the time. That is the
   information in a persistent monthly record, not a defect: the same record detects a trend of about 3 SD with
   80% power (§4).

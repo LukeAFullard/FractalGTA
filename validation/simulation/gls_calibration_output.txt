@@ -1,0 +1,62 @@
+D1 of validation/simulation/GLS_CALIBRATION_PROTOCOL.md: the level of signal_test over beta and record length.
+
+Records: sen_slope.make (family G, measured): simulate_daily(beta) at SD 0.15 + Gaussian nugget (20% of the noise
+variance) + annual season, monthly grabs on day 15 +- 0-5; no trend. Design: intercept, 2 harmonics, trend.
+Cells beta {0.5, 1.0, 1.25, 1.5, 1.75} x {10, 15, 20, 25, 30} years, 400 records each, seeds "gls-d1 " + label.
+Per record (B = 199): default (signal_test as shipped), h1post (null="h1post") and fdb (fast double bootstrap,
+Davidson and MacKinnon 2007, on the default's replicates).
+
+Records: 10000 of 10000. Cell rule: exact two-sided binomial test of a 5% rate at 0.05/25 = 0.0020; * marks a miscalibrated cell.
+
+default: false positives at alpha = 0.05 (%), columns 10 yr, 15 yr, 20 yr, 25 yr, 30 yr
+  beta 0.50    6.0     6.8     8.0     7.8     6.5 
+  beta 1.00    5.2     3.2     4.2     4.5     4.5 
+  beta 1.25    4.2     4.8     8.0     8.8     5.8 
+  beta 1.50    7.2     6.2     9.2*    6.2     5.0 
+  beta 1.75   10.0*    8.5     8.2     7.5     6.5 
+  miscalibrated cells: 2
+
+h1post: false positives at alpha = 0.05 (%), columns 10 yr, 15 yr, 20 yr, 25 yr, 30 yr
+  beta 0.50    4.5     5.8     9.2*    7.2     5.0 
+  beta 1.00    4.5     2.2     2.0     3.0     3.0 
+  beta 1.25    2.2     2.8     3.8     5.8     5.0 
+  beta 1.50    3.8     3.8     6.5     4.5     4.2 
+  beta 1.75    6.0     8.8     5.8     7.0     6.2 
+  miscalibrated cells: 1
+
+fdb: false positives at alpha = 0.05 (%), columns 10 yr, 15 yr, 20 yr, 25 yr, 30 yr
+  beta 0.50   10.5*    8.8     8.2     8.8     8.2 
+  beta 1.00   10.0*    7.2     7.5     6.0     7.2 
+  beta 1.25    9.8*    7.8    10.0*   10.5*    6.5 
+  beta 1.50   12.5*    9.5*   10.0*    6.5     6.2 
+  beta 1.75   10.5*   10.0*   10.0*    8.8     7.0 
+  miscalibrated cells: 11
+
+Mechanism: default's rejection rate by tercile of beta_hat - beta (low / middle / high), all lengths
+  beta 0.50: low 16.8%, mid 4.1%, high 0.1%   (median beta_hat 0.32)
+  beta 1.00: low 10.5%, mid 2.4%, high 0.1%   (median beta_hat 1.12)
+  beta 1.25: low 15.4%, mid 3.3%, high 0.1%   (median beta_hat 1.33)
+  beta 1.50: low 16.2%, mid 4.1%, high 0.1%   (median beta_hat 1.48)
+  beta 1.75: low 20.8%, mid 3.2%, high 0.4%   (median beta_hat 1.63)
+
+Mechanism: 95% quantile of |t| over the cell's records (true) vs the median of the records' own null replicate quantiles
+  beta 0.50  1.58/1.59  1.77/1.72  1.98/1.81  1.98/1.88  1.86/1.89
+  beta 1.00  1.76/1.85  1.60/1.73  1.47/1.62  1.56/1.59  1.60/1.60
+  beta 1.25  1.64/1.80  1.64/1.65  1.69/1.63  1.79/1.68  1.72/1.70
+  beta 1.50  2.06/1.89  1.91/1.90  2.01/1.94  1.88/1.96  1.83/2.00
+  beta 1.75  2.30/2.41  2.61/2.48  2.51/2.39  2.26/2.38  2.23/2.33
+
+Decision inputs: default miscalibrated cells 2; h1post 1; fdb 11
+
+Pooled over the 10,000 records: default 6.5% (by true beta: 0.5 7.0%, 1.0 4.4%, 1.25 6.3%, 1.5 6.8%, 1.75 8.2%).
+By fitted beta (default): fitted beta >= 1.5: 1.4% of 2,846 records; below 1.5: 8.5% of 7,154.
+
+Decision (GLS_CALIBRATION_PROTOCOL.md, rule 2):
+- default has 2 miscalibrated cells (beta 1.5 at 20 years, 9.2%; beta 1.75 at 10 years, 10.0%): confirmed.
+- Neither candidate qualifies (h1post: 1 cell, beta 0.5 at 20 years, 9.2%; fdb: 11 cells, liberal). No D2, no
+  method change; the level error is documented.
+- Deviation: the protocol's site_report caveat (records whose fitted beta lies in the miscalibrated region) cannot be
+  built. The excess comes from records whose beta is underestimated (rejection 10-21% in the lowest tercile of
+  beta_hat - beta, about 0% in the highest), which a user cannot see; records with a high fitted beta are the most
+  conservative. A caveat keyed to the fitted beta would flag the wrong records, so none is added. The level error is
+  stated in docs/validation.md and the README limits instead.
