@@ -6,8 +6,7 @@ Main entry points
 estimate_beta(t, y, X)            alias-exact REML beta with profile CI (optionally QA-anchored nugget)
 signal_test(t, y, X0, x1, B)      parametric-bootstrap-calibrated test of a trend / step / interaction
 monthly_signal_test(t, y, X0, x1) the same on calendar-month means of a daily (sensor) record of 5+ years
-sen_test(t, y, X0, x1, B)         the Sen / seasonal Sen slope with an interval, p and confidence from the same
-                                  persistence model (alternative to the GLS slope; site_report(slope='sen'))
+sen_slope(x, y, seasons)          the Sen / seasonal Sen slope, descriptive (as LWP-TRENDS / MannKS; no test)
 predict(t, y, X, t_new, X_new)    kriged prediction of new grabs (held-out skill, gap filling)
 decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fractal + noise
 decompose_bands(t, y, blocks, daily, q=Q)  posterior bands for the daily components, concentration and loads
@@ -27,7 +26,7 @@ detectable_trend(t_plan, noise)    the trend a planned sampling schedule could d
 
 from .bands import DecompositionBands, decompose_bands
 from .censor import censored_signal_test, impute_censored
-from .sen import SenTest, sen_slope, sen_test
+from .sen import sen_slope
 from .changes import (ChangeTable, change_tests, cq_drift, cq_step, driver_column, ramp_column,
                       step_column)
 from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
@@ -56,7 +55,7 @@ def estimate_beta(t_days, y, X, nugget_prior=None, **engine_kw) -> FitResult:
 
 
 __all__ = [
-    "DecompositionBands", "decompose_bands", "SenTest", "sen_slope", "sen_test",
+    "DecompositionBands", "decompose_bands", "sen_slope",
     "BETA_GRID_DEFAULT", "M_DEFAULT", "acf_row", "simulate_daily", "Decomposition", "decompose", "ewma",
     "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine",
     "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "monthly_signal_test",

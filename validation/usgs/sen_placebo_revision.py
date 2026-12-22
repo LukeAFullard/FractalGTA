@@ -48,6 +48,8 @@ def one(args):
     import placebo_calibration as pc
     import usgs_data as ud
     import fgta_wq as fw
+    sys.path.insert(0, str(HERE.parent / "simulation"))
+    import sen_revision as srv              # the revised Sen test, frozen (withdrawn from the package)
     from fgta_wq.design import harmonics, trend_column
     from fgta_wq.sen import months, sen_slope
     data = ud.load_series(w, q, sp, cache)
@@ -74,9 +76,9 @@ def one(args):
         X0 = np.column_stack([X1, tr])
         adjust = np.arange(5, X0.shape[1])            # flow / storage terms and the trend (last column)
         for b, k, x1 in pls:
-            dr = fw.sen.sen_draws(t, y, X0, x1, adjust, B, zlib.crc32(f"sen2{lab}{sp}{nm}{b}{k}".encode()))
+            dr = srv.sen_draws(t, y, X0, x1, adjust, B, zlib.crc32(f"sen2{lab}{sp}{nm}{b}{k}".encode()))
             for seas in (False, True):
-                r = fw.sen_test(t, y, X0, x1, adjust=adjust, seasonal=seas, draws=dr)
+                r = srv.sen_test(t, y, X0, x1, adjust=adjust, seasonal=seas, draws=dr)
                 res["rows"].append(dict(model=nm, estimator="seasonal_sen" if seas else "sen", placebo_beta=b,
                                         draw=k, p=r.p_boot))
     f.write_text(json.dumps(res))

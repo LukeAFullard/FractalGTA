@@ -82,10 +82,7 @@ rep = fw.site_report(
 print(rep.summary())              # plain-English report, with the caveats that apply to this record
 rep.figure("Patuxent_SRP.png")    # nine panels, each a question with its answer
 row = rep.row()                   # one flat dict, for a table of many sites
-
-# Sen or seasonal Sen slope instead of the GLS slope (interval and p still from the persistence model)
-rep = fw.site_report(day(samples.date), np.log10(samples.value), day(flow.date), flow.q.to_numpy(),
-                     slope="seasonal_sen")
+print(rep.sen_slopes)              # Sen and seasonal Sen slopes, for comparison with LWP-TRENDS (no test)
 
 # no discharge record: leave out the two flow arguments
 rep = fw.site_report(day(samples.date), np.log10(samples.value), name="Patuxent", what="SRP")

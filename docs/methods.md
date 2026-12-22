@@ -132,44 +132,22 @@ Because the null replicates have this record's own sample days, design and fitte
 calibrated for this record, not for an idealised regular series. A plug-in p-value (t against a t distribution) is
 also reported for reference; under 1/f noise it over-rejects, most for short records and trend columns.
 
-### The Sen slope option
+### The Sen slope (descriptive)
 
-`sen_test` (and `site_report(slope="sen" | "seasonal_sen")`) reports the Sen slope (Theil 1950; Sen 1968) or the
-seasonal Sen slope (Hirsch, Slack and Smith 1982) instead of the GLS slope. Only the uncertainty comes from the
-persistence model.
+`site_report` also gives the Sen slope (Theil 1950; Sen 1968) and the seasonal Sen slope (Hirsch, Slack and Smith
+1982) of the record as measured: the median of the pairwise slopes, over all pairs or within calendar months. They
+are reported for comparison with Sen-based reporting and carry no test.
 
-1. **Estimate.** The median of the pairwise slopes, over all pairs or over pairs within calendar months.
-   - In the flow- and storage-adjusted models, A y = y − X_adj·b_adj is taken first.
-   - b_adj are the GLS coefficients of the flow and storage terms in the fit that includes the trend, so the
-     adjustment cannot absorb the trend.
-2. **Statistic.** T = S / s(θ̂), where θ̂ = (β, η, σ²) is the REML maximum of the fit with the trend in the design.
-   - s(θ)² = wᵀ A_θ Σ_θ A_θᵀ w is the model variance of the least-squares slope on x1. w are its weights, with
-     season indicators for the seasonal estimator.
-   - s only has to track the noise level and β. The bootstrap calibrates the rest.
-3. **Null replicates.** As for `signal_test` (§4):
-   - B replicates of the fitted mean without x1, plus noise drawn exactly on the sample days at θ̂;
-   - each replicate is refitted by REML, and its adjustment and scale are recomputed at its own θ̂*;
-   - T* = S(A_θ̂* y*) / s(θ̂*).
-4. **Results.**
-   - p = (1 + #{|T*| ≥ |T|}) / (B + 1); P(decrease) = (1 + #{T* > T}) / (B + 2); C is worded as in step 4 above.
-   - The interval is the test inverted, S ± q(|T*|)·s(θ̂). Adding c·x1 to the data adds exactly c to S (the Sen slope
-     is regression equivariant, within seasons and after the adjustment) and changes neither θ̂, A nor s. So the
-     interval and the p-value always agree.
-5. **Raw-scale percent slope** (LAWA's percent annual change: the slope of 10^y as % of its median).
-   - 10^y is increasing in y, so every pairwise slope keeps its sign and the raw slope has the sign of the log
-     slope. The p-value and C are therefore the log-scale ones.
-   - The interval is the log-scale interval as 100 (10^end − 1) % per year.
+A Sen test with uncertainty from the persistence model was built and withdrawn, because neither version met the
+criteria of its protocol (validation §2):
+- **First version.** The slope's null distribution was simulated directly, with β, η and σ² drawn from the
+  posterior. On real records it was conservative: 2.0–3.5% false positives at α = 0.05.
+- **Second version.** A studentised bootstrap (Beran 1987; Hall 1992): T = S / s(θ̂), every replicate refitted. In
+  simulation it was liberal where the GLS test is (up to 11% at β = 1.5 over 20 years), because both depend on the
+  same estimate of β.
 
-**Why studentised.** A first version simulated the slope's error directly, without a scale, and drew β, η and σ²
-from the posterior. It failed its real-data placebo test (2.0–3.5% false positives at α = 0.05).
-- Drawing the parameters from the posterior widens the replicates by an amount that varies with β.
-- Fixing them at the fit lets the null move with the record's own error in β.
-- Studentising with re-estimation in every replicate is the standard remedy (Hall 1992; Beran 1987): it makes the
-  statistic asymptotically pivotal.
-
-Protocols: [SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md) (first version) and
-[SEN_SLOPE_REVISION_PROTOCOL.md](../validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md) (this test, validation
-in progress). Records with non-detects use the GLS tests only; a censored Sen slope is a later stage.
+Protocols: [SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md) and
+[SEN_SLOPE_REVISION_PROTOCOL.md](../validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md).
 
 ### Daily sensor records: calendar-month means
 
@@ -394,6 +372,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
+- Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
+  bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,

@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zlib, warnings, numpy as np
 warnings.simplefilter("ignore")
 import sen_slope as m, fgta_wq as fw
-from fgta_wq.sen import _sen, _pairs, months, sen_draws
+from fgta_wq.sen import _sen, _pairs, months
+from sen_stage1 import sen_draws          # the stage-1 replicates (frozen copy)
 from fgta_wq.covariance import acf_row, lag_matrix
 for cell in [("G", 0.5, 10, "measured"), ("G", 1.0, 10, "measured"), ("G", 1.5, 10, "measured")]:
     est, sd_post, sd_fix, q_post, q_fix = [], [], [], [], []

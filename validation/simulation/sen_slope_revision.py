@@ -33,6 +33,7 @@ def one(args):
     if f.exists():
         return lab
     import fgta_wq as fw
+    import sen_revision as srv              # the revised Sen test, frozen (withdrawn from the package)
     rng = np.random.default_rng(zlib.crc32(("sen2 " + lab).encode()))
     t, y, qd, q = make(fam, beta, L, model, s, rng)
     tr = fw.trend_column(t)
@@ -45,11 +46,11 @@ def one(args):
         X0 = np.column_stack([X0, F["flow"]])
         adjust = np.arange(5, X0.shape[1])
     res = dict(fam=fam, beta=beta, L=L, model=model, s=s, rec=i, n=int(t.size), true_pct=100 * (10 ** s - 1))
-    dr = fw.sen.sen_draws(t, y, X0, tr, adjust, B, zlib.crc32(("sen2 draws " + lab).encode()))
+    dr = srv.sen_draws(t, y, X0, tr, adjust, B, zlib.crc32(("sen2 draws " + lab).encode()))
     for seas in (False, True):
-        r = fw.sen_test(t, y, X0, tr, adjust=adjust, seasonal=seas, draws=dr)
+        r = srv.sen_test(t, y, X0, tr, adjust=adjust, seasonal=seas, draws=dr)
         lo, hi = r.ci(0.90)
-        raw = fw.sen_test(t, y, X0, tr, adjust=adjust, seasonal=seas, raw_percent=True, draws=dr)
+        raw = srv.sen_test(t, y, X0, tr, adjust=adjust, seasonal=seas, raw_percent=True, draws=dr)
         res["ssen" if seas else "sen"] = dict(est=r.estimate, se=r.se, p=r.p_boot, lo=lo, hi=hi, cd=r.p_increase,
                                               raw_est=raw.estimate, raw_p=raw.p_boot)
     g = fw.signal_test(t, y, X0, tr, B=B_GLS, rng=zlib.crc32(("sen2 gls " + lab).encode()))

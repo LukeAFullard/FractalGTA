@@ -122,6 +122,31 @@ Bonferroni over the 25 cells):
   information in a persistent monthly record, not a defect: the same record detects a trend of about 3 SD with
   80% power (§4).
 
+**A Sen slope test: built, tested and withdrawn.** New Zealand reporting gives the rate as a Sen or seasonal Sen
+slope. A test of that slope with uncertainty from the persistence model was built in two versions, each against a
+protocol written before its code. Neither met its criteria, so the package gives the Sen slopes only as descriptive
+numbers next to the GLS result (methods, "The Sen slope").
+- **First version** ([SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md)). The slope's null
+  distribution was simulated with β, η and σ² drawn from the posterior.
+  - It failed the real-data placebo: on 359 LAWA records without non-detects (86 sites), 2.0–3.5% false positives
+    at α = 0.05 (criterion 2.5–7.5% in every model and estimator), against 5.1–5.4% for the GLS test on the same
+    records ([`sen_placebo_output.txt`](../validation/nz/lawa/sen_placebo_output.txt)).
+  - Its slope matched MannKS 0.8.0 to rounding error (largest relative difference 2.2 × 10⁻¹⁶).
+  - A diagnosis ([`sen_slope_diagnosis_output.txt`](../validation/simulation/sen_slope_diagnosis_output.txt))
+    traced the failure to the posterior draws, which widen the null by an amount that depends on β.
+- **Second version** ([SEN_SLOPE_REVISION_PROTOCOL.md](../validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md)):
+  a studentised bootstrap (Beran 1987; Hall 1992), T = S / s(θ̂), with every replicate refitted.
+  - It failed in simulation ([`sen_slope_revision_output.txt`](../validation/simulation/sen_slope_revision_output.txt);
+    9,000 new records, 150 per cell): false positives reached 11.3% (Sen) and 11.0% (seasonal Sen) at β = 1.5 over
+    20 years, and the 90% interval covered the true slope in 83–85% of records at β = 1.5.
+  - The GLS test was 10.3% in the same cell. Both depend on the same estimate of β, which is the cause of the level
+    error in the map above.
+  - Elsewhere the test behaved like the GLS test: interval widths 0.95–1.04 times the GLS width (1.11–1.13 at
+    β = 1.5), and detection rates within a few points.
+- Both versions were withdrawn. The code is frozen for reproduction in
+  [`sen_stage1.py`](../validation/simulation/sen_stage1.py) and
+  [`sen_revision.py`](../validation/simulation/sen_revision.py).
+
 ## 3. Persistence (β)
 
 `beta_accuracy.py` (60 records per β, 25 years monthly, 25% nugget, season and trend in the model):

@@ -559,27 +559,6 @@ def test_monthly_signal_test_is_the_validated_monthly_mean_test():
     assert np.isclose(r.estimate, r_ref.estimate, rtol=1e-9) and r.p_boot == r_ref.p_boot
 
 
-def test_sen_slope_point_estimate_and_pivot():
-    from scipy import stats
-    from fgta_wq import sen_slope, sen_test
-    from fgta_wq.sen import months
-    t, y = _series(n_years=10, beta=1.0, seed=8)
-    t = np.unique(np.rint(t))
-    y = y[: t.size]
-    assert np.isclose(sen_slope(t, y), stats.theilslopes(y, t)[0], rtol=1e-12)
-    m = months(t)
-    within = [(y[j] - y[i]) / (t[j] - t[i]) for i in range(t.size) for j in range(i + 1, t.size) if m[i] == m[j]]
-    assert np.isclose(sen_slope(t, y, m), np.median(within), rtol=1e-12)
-    X0 = np.column_stack([np.ones_like(t), harmonics(t, 2)])
-    tr = trend_column(t)
-    kw = dict(B=99, rng=3, betas=np.arange(0.2, 1.61, 0.2))
-    r = sen_test(t, y, X0, tr, **kw)
-    r2 = sen_test(t, y + 0.02 * tr, X0, tr, **kw)               # equivariance: everything shifts by exactly 0.02
-    assert np.isclose(r2.estimate - r.estimate, 0.02) and np.allclose(np.subtract(r2.ci95, r.ci95), 0.02)
-    assert r.ci95[0] < r.estimate < r.ci95[1] and 0 < r.p_boot <= 1 and 0.5 <= r.p_direction <= 1
-    assert r.mdt(0.8) > 0
-
-
 def test_sen_slope_equals_mannks():
     MannKS = pytest.importorskip("MannKS")
     import pandas as pd
@@ -594,19 +573,17 @@ def test_sen_slope_equals_mannks():
                       MannKS.seasonal_trend_test(y, dt, season_type="month").slope_per_second * 86400, rtol=1e-9)
 
 
-def test_site_report_slope_choice():
-    from fgta_wq import site_report
-    rng = np.random.default_rng(21)
-    qd = np.arange(0, 6000)
-    q = np.exp(np.convolve(rng.standard_normal(qd.size), np.ones(20) / 20, mode="same") * 3 + 4)
-    t = np.unique(np.rint(np.arange(2200, 6000, 30.44) + rng.uniform(-4, 4, 125)).astype(int))
-    y = 0.3 * np.log10(q[t]) + 0.1 * rng.standard_normal(t.size)
-    kw = dict(q_day=qd, q=q, B=49, B_scan=19, steps=False, flow_normalised=False, memory=False, washout=False, rng=1)
-    reps = {s: site_report(t, y, slope=s, **kw) for s in ("gls", "seasonal_sen")}
-    assert "Sen slope" in reps["seasonal_sen"].summary() and "GLS slope" in reps["gls"].summary()
-    assert reps["seasonal_sen"].row()["slope"] == "seasonal_sen"
-    assert set(reps["seasonal_sen"].trends) == {"raw", "flow", "sponge"}
-    with pytest.raises(ValueError):
-        site_report(t, y, slope="median", **kw)
-    with pytest.raises(ValueError):
-        site_report(t, y, censored=np.r_[True, np.zeros(t.size - 1, bool)], slope="sen", **kw)
+def test_site_report_descriptive_sen_slope():
+    import fgta_wq as fw
+    from fgta_wq.design import trend_column
+    from fgta_wq.sen import months
+    t, y = _series(n_years=8, beta=1.0, seed=3)
+    t, idx = np.unique(np.rint(t).astype(int), return_index=True)
+    y = y[idx]
+    rep = fw.site_report(t, y, B=49, steps=False, flow_normalised=False, memory=False, washout=False, rng=1)
+    s = fw.sen_slope(trend_column(t), y)
+    assert np.isclose(rep.sen_slopes["sen"], s)
+    assert np.isclose(rep.sen_slopes["seasonal_sen"], fw.sen_slope(trend_column(t), y, months(t)))
+    assert np.isclose(rep.row()["sen_slope"], rep.scale(s))
+    assert "For comparison (no test): Sen slope" in rep.summary()
+
