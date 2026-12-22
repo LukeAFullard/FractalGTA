@@ -1,0 +1,83 @@
+Simulation of validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md: the studentised Sen test now in
+fgta_wq.sen_test, on fresh records from the stage-1 generator (sen_slope.make; same 20 cells and 9,000 records,
+seeds "sen2 " + label). Per record: Sen and seasonal Sen from one set of B = 499 refitted replicates (log10 slope;
+raw percent-of-median estimate, whose p equals the log one), and signal_test (B = 199) for a paired comparison.
+
+Records: 9000 of 9000
+Raw percent-of-median rows: p identical to the log-scale p on every record: True
+
+R1. False positives at alpha = 0.05 (no trend); criterion 2.5-7.5% for sen and ssen, families G and T. gls (signal_test) for comparison.
+method                 sen  ssen   gls
+fam beta L  model                     
+C   1.0  10 flow       5.0   6.0   4.7
+            measured   7.0   6.7   6.3
+         20 flow       7.3   7.7   6.0
+            measured   3.7   4.3   3.7
+G   0.5  10 flow       5.3   7.3   4.3
+            measured   4.0   5.0   4.7
+         20 flow       7.3   8.0   9.3
+            measured   8.7   8.7   8.3
+    1.0  10 flow       5.3   5.7   4.7
+            measured   3.7   4.7   4.3
+         20 flow       4.7   4.3   3.3
+            measured   5.0   5.3   4.3
+    1.5  10 flow       9.0   8.7   7.3
+            measured   5.3   5.7   3.3
+         20 flow       9.7   9.0   9.3
+            measured  11.3  11.0  10.3
+T   1.0  10 flow       5.0   4.7   4.7
+            measured   5.3   6.3   4.0
+         20 flow       6.0   6.7   5.3
+            measured   5.0   5.0   3.7
+R1 (G and T): FAIL; family C (reported): outside 2.5-7.5%
+
+R2. Coverage of the true slope by the 90% interval (trend -0.01 log10/yr); criterion 85-95% for sen and ssen, families G and T.
+method                 sen  ssen   gls
+fam beta L  model                     
+C   1.0  10 flow      88.7  86.7  90.0
+            measured  86.7  88.0  86.7
+         20 flow      88.7  90.0  90.7
+            measured  91.3  91.3  92.7
+G   0.5  10 flow      90.0  88.7  90.0
+            measured  89.3  92.0  92.7
+         20 flow      87.3  90.0  88.0
+            measured  90.0  89.3  88.7
+    1.0  10 flow      90.7  90.0  93.3
+            measured  90.7  90.7  93.3
+         20 flow      91.3  89.3  91.3
+            measured  92.0  92.7  92.7
+    1.5  10 flow      83.3  83.3  84.7
+            measured  84.7  86.7  86.0
+         20 flow      84.0  84.7  84.7
+            measured  90.0  90.0  90.7
+T   1.0  10 flow      90.7  90.7  94.0
+            measured  91.3  92.7  94.0
+         20 flow      88.0  86.7  88.7
+            measured  90.7  90.0  88.0
+R2 (G and T): FAIL
+
+Comparison with the GLS slope (trend cells): detection rate at alpha = 0.05 (%), and median 90% interval width relative to signal_test's on the same record
+                       sen  ssen   gls  sen_width_vs_gls  ssen_width_vs_gls
+fam beta L  model                                                          
+C   1.0  10 flow      12.7  11.3  10.7              0.98               0.98
+            measured  12.7  12.0  12.0              1.04               1.04
+         20 flow      21.3  20.0  19.3              0.99               0.99
+            measured  27.3  28.0  19.3              0.95               0.95
+G   0.5  10 flow      34.0  28.0  26.0              1.01               1.01
+            measured  27.3  22.0  22.7              1.03               1.03
+         20 flow      84.0  78.7  79.3              1.02               1.02
+            measured  87.3  85.3  82.0              1.02               1.01
+    1.0  10 flow       7.3   6.7   6.0              1.00               1.01
+            measured   8.0   6.0   7.3              1.01               1.01
+         20 flow      17.3  16.7  21.3              1.00               1.01
+            measured  22.0  20.0  22.7              1.03               1.03
+    1.5  10 flow      11.3  12.0  12.7              1.13               1.13
+            measured  12.7  10.7  11.3              1.11               1.11
+         20 flow      14.0  14.0  18.0              1.11               1.12
+            measured   9.3   9.3  10.7              1.12               1.12
+T   1.0  10 flow      10.7   8.0   6.7              0.99               1.01
+            measured   8.0   6.0   4.7              1.00               0.99
+         20 flow      19.3  18.0  14.7              1.03               1.04
+            measured  20.7  18.7  20.7              1.02               1.03
+
+Decision inputs: R1 FAIL, R2 FAIL (R3 real-data placebo and R4 compatibility: separate scripts)
