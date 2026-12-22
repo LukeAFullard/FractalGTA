@@ -143,6 +143,12 @@ numbers next to the GLS result (methods, "The Sen slope").
     error in the map above.
   - Elsewhere the test behaved like the GLS test: interval widths 0.95–1.04 times the GLS width (1.11–1.13 at
     β = 1.5), and detection rates within a few points.
+  - On real records it was conservative instead
+    ([`sen_placebo_revision_output.txt`](../validation/usgs/sen_placebo_revision_output.txt)). On 155 fresh records
+    without non-detects (USGS development, USGS holdout and the first New Zealand set; 55 gauges), it flagged
+    2.0–3.8% of placebos at α = 0.05 across models and estimators, against the criterion of 2.5–7.5% with an
+    interval including 5%. On the 359 LAWA records it flagged 2.4–3.9%. One holdout record (of 156) was still
+    running when this was scored; it cannot change the verdict.
 - Both versions were withdrawn. The code is frozen for reproduction in
   [`sen_stage1.py`](../validation/simulation/sen_stage1.py) and
   [`sen_revision.py`](../validation/simulation/sen_revision.py).

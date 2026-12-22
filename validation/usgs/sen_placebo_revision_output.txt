@@ -1,0 +1,64 @@
+NOTE (22 December 2026): one holdout record (MissouriOmaha SSC, 1,875 samples; 1 of 156 fresh records) was still
+running when this was scored. With all 12 of its placebos rejected, no pooled rate would rise by more than 0.6
+points, so the R3 verdict below cannot change.
+
+Check R3 (and R4 on real records) of validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md: placebo test of the
+studentised Sen test (withdrawn; frozen in validation/simulation/sen_revision.py) on real records with no non-detects.
+
+Record sets (each the placebo set of its earlier test, usgs_data.left_out):
+  usgs     the USGS development records (validation/usgs)              fresh for the Sen option
+  holdout  the USGS holdout records (validation/holdout)               fresh
+  nz       the records of the first New Zealand test (validation/nz)   fresh
+  lawa     the LAWA placebo set of stage 1 (validation/nz/lawa)        seen; must pass too
+Placebos: the 12 of placebo_calibration.py per record (b = 0.5, 1.0, 1.5; 4 each; the same series as the earlier
+placebo tests), Sen and seasonal Sen of y against the placebo, B = 199 refitted replicates, three models: measured
+(intercept + 2 harmonics), flow-adjusted (+ log Q, (log Q)^2, log Q x time) and storage-adjusted (+ storage terms of
+90 and 1095 days); the trend column is in each design and is removed with the flow and storage terms.
+
+usgs: 80 candidates, 33 used (no non-detects); skipped: censored 44, not in the placebo set 3
+
+holdout: 197 candidates, 74 used (no non-detects); skipped: not in the placebo set 73, censored 50
+
+nz: 118 candidates, 48 used (no non-detects); skipped: censored 49, not in the placebo set 21
+
+lawa: 638 candidates, 359 used (no non-detects); skipped: censored 244, not in the placebo set 35
+
+R3. Placebo false positives at alpha = 0.05 (target 5%; criterion 2.5-7.5%), 95% interval from resampling gauges
+  fresh (pooled) (155 records, 55 gauges)
+    measured  sen             2.7% [1.9, 3.6]  (b 0.5: 3.5%, b 1.0: 1.6%, b 1.5: 2.9%; 1860 tests)
+    measured  seasonal_sen    2.0% [1.4, 2.7]  (b 0.5: 2.9%, b 1.0: 1.1%, b 1.5: 2.1%; 1860 tests)
+    flow      sen             3.0% [2.2, 3.8]  (b 0.5: 3.9%, b 1.0: 2.1%, b 1.5: 2.9%; 1860 tests)
+    flow      seasonal_sen    2.2% [1.5, 2.8]  (b 0.5: 2.6%, b 1.0: 2.1%, b 1.5: 1.8%; 1860 tests)
+    storage   sen             3.8% [2.8, 4.8]  (b 0.5: 3.9%, b 1.0: 4.0%, b 1.5: 3.5%; 1860 tests)
+    storage   seasonal_sen    2.8% [2.1, 3.6]  (b 0.5: 2.7%, b 1.0: 2.7%, b 1.5: 3.1%; 1860 tests)
+  lawa (359 records, 86 gauges)
+    measured  sen             3.0% [2.5, 3.6]  (b 0.5: 3.2%, b 1.0: 3.5%, b 1.5: 2.4%; 4308 tests)
+    measured  seasonal_sen    2.4% [1.9, 2.9]  (b 0.5: 2.8%, b 1.0: 2.2%, b 1.5: 2.2%; 4308 tests)
+    flow      sen             3.8% [3.2, 4.3]  (b 0.5: 3.6%, b 1.0: 4.0%, b 1.5: 3.7%; 4308 tests)
+    flow      seasonal_sen    2.6% [2.2, 3.1]  (b 0.5: 2.6%, b 1.0: 2.7%, b 1.5: 2.6%; 4308 tests)
+    storage   sen             3.9% [3.3, 4.5]  (b 0.5: 3.0%, b 1.0: 4.4%, b 1.5: 4.4%; 4308 tests)
+    storage   seasonal_sen    3.3% [2.7, 4.0]  (b 0.5: 2.9%, b 1.0: 3.3%, b 1.5: 3.8%; 4308 tests)
+  usgs (33 records, 10 gauges), reported
+    measured  sen             3.8% [1.7, 6.2]  (b 0.5: 3.0%, b 1.0: 5.3%, b 1.5: 3.0%; 396 tests)
+    measured  seasonal_sen    2.3% [0.9, 3.9]  (b 0.5: 0.8%, b 1.0: 3.8%, b 1.5: 2.3%; 396 tests)
+    flow      sen             2.8% [1.2, 4.7]  (b 0.5: 2.3%, b 1.0: 3.0%, b 1.5: 3.0%; 396 tests)
+    flow      seasonal_sen    2.3% [1.0, 4.3]  (b 0.5: 1.5%, b 1.0: 3.0%, b 1.5: 2.3%; 396 tests)
+    storage   sen             4.3% [2.2, 6.1]  (b 0.5: 3.0%, b 1.0: 8.3%, b 1.5: 1.5%; 396 tests)
+    storage   seasonal_sen    3.3% [1.8, 5.0]  (b 0.5: 2.3%, b 1.0: 5.3%, b 1.5: 2.3%; 396 tests)
+  holdout (74 records, 22 gauges), reported
+    measured  sen             1.8% [1.0, 2.7]  (b 0.5: 3.4%, b 1.0: 0.3%, b 1.5: 1.7%; 888 tests)
+    measured  seasonal_sen    1.7% [0.9, 2.6]  (b 0.5: 3.4%, b 1.0: 0.7%, b 1.5: 1.0%; 888 tests)
+    flow      sen             3.0% [1.9, 4.2]  (b 0.5: 4.7%, b 1.0: 1.7%, b 1.5: 2.7%; 888 tests)
+    flow      seasonal_sen    2.3% [1.3, 3.2]  (b 0.5: 3.7%, b 1.0: 1.4%, b 1.5: 1.7%; 888 tests)
+    storage   sen             3.2% [1.7, 4.8]  (b 0.5: 3.4%, b 1.0: 2.7%, b 1.5: 3.4%; 888 tests)
+    storage   seasonal_sen    2.6% [1.6, 3.7]  (b 0.5: 3.0%, b 1.0: 2.7%, b 1.5: 2.0%; 888 tests)
+  nz (48 records, 23 gauges), reported
+    measured  sen             3.3% [2.0, 5.0]  (b 0.5: 4.2%, b 1.0: 1.0%, b 1.5: 4.7%; 576 tests)
+    measured  seasonal_sen    2.4% [1.3, 3.8]  (b 0.5: 3.6%, b 1.0: 0.0%, b 1.5: 3.6%; 576 tests)
+    flow      sen             3.0% [1.9, 4.2]  (b 0.5: 3.6%, b 1.0: 2.1%, b 1.5: 3.1%; 576 tests)
+    flow      seasonal_sen    1.9% [0.9, 3.1]  (b 0.5: 1.6%, b 1.0: 2.6%, b 1.5: 1.6%; 576 tests)
+    storage   sen             4.5% [2.9, 6.5]  (b 0.5: 5.2%, b 1.0: 3.1%, b 1.5: 5.2%; 576 tests)
+    storage   seasonal_sen    3.0% [1.6, 4.6]  (b 0.5: 2.6%, b 1.0: 1.0%, b 1.5: 5.2%; 576 tests)
+R3: FAIL
+
+R4 (real records): largest relative difference from MannKS 2.84e-16 over 514 records -> PASS
