@@ -1145,10 +1145,35 @@ This is descriptive, with no pass/fail criteria
   β 1.1) and from 53% to 11% for clarity, but only from 51% to 22% for E. coli (median β 0.4), the least persistent
   indicator. Over 20 years fgta_wq keeps more of LAWA's very likely calls (34%) than over 10 years (24%).
 
-The comparison has no ground truth. Which method's confidence to trust rests on calibration. On real records with
-no trend, fgta_wq reports a trend at p < 0.05 in 4.6–5.4% of placebos (§13, §20). In simulated trend-free records
-with β = 1, close to the median of these indicators, the seasonal Kendall test does so in 59% (§2). The direction of
-most of LAWA's trends stands, but their stated confidence is too high where records are persistent.
+The comparison has no ground truth. Which method's confidence to trust rests on calibration, checked next with no
+noise model at all.
+
+**Real placebos, no noise model.** Each New Zealand record without non-detects was tested against 4 segments of
+real US river discharge, unrelated to it, so a correct test calls them related 5% of the time at α = 0.05. This
+used 2,705 records at 471 sites, 10,820 tests in all
+([protocol](../validation/nz/KENDALL_PLACEBO_PROTOCOL.md), written before the run; script
+[validation/nz/kendall_placebo.py](../validation/nz/kendall_placebo.py); output
+[validation/nz/lawa/kendall_placebo_output.txt](../validation/nz/lawa/kendall_placebo_output.txt)). The earlier
+placebos were power-law series drawn from the model's own family; these are real records.
+
+| Test | False positives | 95% interval | "Very likely" under the placebo (expected 20%) |
+| :--- | :---: | :---: | :---: |
+| Kendall, LWP-TRENDS rules (matches MannKS exactly with time as x) | 17.2% | 16.3–18.1% | 36% |
+| fgta_wq, no trend term | 5.0% | 4.6–5.4% | 20% |
+| fgta_wq, trend term | 4.9% | 4.5–5.4% | 20% |
+
+- **The Kendall test over-reports on real records,** with no assumption about their noise. It holds over 10 years
+  (16.5%) and 20 years (18.6%), and for every indicator: from 11.5% for E. coli, the least persistent, to 20–21%
+  for dissolved phosphorus and oxidised nitrogen.
+- **fgta_wq stays at its stated rate:** 4.1–6.6% across indicators. Its LAWA categories under the placebo match the
+  expected 20 / 46 / 34%.
+- **This is a lower bound for the Mann–Kendall trend test.** With independent samples, Kendall's test has the same
+  null distribution whatever it is tested against. Persistence breaks that more the smoother the regressor: the
+  Kendall rate rises from 13.4% for the least smooth placebos to 21.2% for the smoothest. Time is smoother than any
+  of them.
+
+So the direction of most of LAWA's trends stands, but their stated confidence is too high: on these records, a test
+with LWP-TRENDS' rules says "very likely" about trends that are not there at least 36% of the time, not 20%.
 
 ## 21. What has not been tested
 

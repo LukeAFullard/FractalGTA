@@ -140,6 +140,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   trends at 481 sites), it calls only 28% of LAWA's "very likely" trends "very likely": 49% become "likely" and 22%
   indeterminate, and fewer than 1% reverse direction. The drop is largest for the most persistent
   indicators ([validation §20](docs/validation.md#lawas-published-trends-re-tested)).
+- **And the difference is not an artefact of its own model.** Tested against real, unrelated US river discharge,
+  with no simulated noise, the Kendall test of LWP-TRENDS calls these New Zealand records "significant" 17% of the
+  time instead of 5%, and "very likely" related 36% of the time instead of 20%; `fgta_wq` gives 5.0% and 20%.
 
 ## Limits
 

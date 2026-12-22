@@ -1,0 +1,48 @@
+Real placebos for Kendall tests and fgta_wq on New Zealand records (validation/nz/KENDALL_PLACEBO_PROTOCOL.md).
+
+Every record of the LAWA trend comparison without censored values is tested against 4 segments of real US river
+discharge (monthly mean log10 Q), with the Kendall test of LWP-TRENDS (seasonal if Kruskal-Wallis says so) and with
+fgta_wq's signal_test (with and without a trend term).
+
+Rows: 4597; used (no censored values): 2705; skipped: censored 1892
+Placebo tests: 10820 (471 sites)
+
+=== all: 10820 placebo tests
+  False positives at alpha = 0.05 (95% interval, sites resampled); LAWA categories under the placebo (expected: very likely 20%, likely 46%, indeterminate 34%)
+  Kendall (LWP rules)       17.2% [16.3, 18.1]   very likely 36.3%, likely 37.9%, indeterminate 25.8%
+  fgta_wq, no trend term     5.0% [4.6, 5.4]   very likely 19.8%, likely 45.6%, indeterminate 34.6%
+  fgta_wq, trend term        4.9% [4.5, 5.4]   very likely 19.7%, likely 45.5%, indeterminate 34.8%
+
+=== 10 years: 7568 placebo tests
+  False positives at alpha = 0.05 (95% interval, sites resampled); LAWA categories under the placebo (expected: very likely 20%, likely 46%, indeterminate 34%)
+  Kendall (LWP rules)       16.5% [15.6, 17.5]   very likely 35.4%, likely 38.6%, indeterminate 26.0%
+  fgta_wq, no trend term     4.9% [4.4, 5.4]   very likely 19.7%, likely 45.4%, indeterminate 34.9%
+  fgta_wq, trend term        4.8% [4.3, 5.3]   very likely 19.7%, likely 44.8%, indeterminate 35.4%
+
+=== 20 years: 3252 placebo tests
+  False positives at alpha = 0.05 (95% interval, sites resampled); LAWA categories under the placebo (expected: very likely 20%, likely 46%, indeterminate 34%)
+  Kendall (LWP rules)       18.6% [17.1, 20.1]   very likely 38.2%, likely 36.3%, indeterminate 25.4%
+  fgta_wq, no trend term     5.2% [4.3, 6.0]   very likely 20.0%, likely 46.2%, indeterminate 33.8%
+  fgta_wq, trend term        5.3% [4.5, 6.1]   very likely 19.6%, likely 47.0%, indeterminate 33.4%
+
+By placebo smoothness (terciles of the lag-12 autocorrelation of the placebo's monthly anomalies)
+  least smooth  (ac12 -0.50 to -0.09): Kendall (LWP rules) 13.4%, fgta_wq, no trend term 4.1%, fgta_wq, trend term 4.2%
+  middle        (ac12 -0.09 to +0.06): Kendall (LWP rules) 16.9%, fgta_wq, no trend term 5.5%, fgta_wq, trend term 5.3%
+  smoothest     (ac12 +0.06 to +0.72): Kendall (LWP rules) 21.2%, fgta_wq, no trend term 5.4%, fgta_wq, trend term 5.4%
+
+By indicator: false positives (%)
+                                  n  Kendall (LWP rules)  fgta_wq, no trend term  fgta_wq, trend term
+indicator                                                                                            
+Clarity (BDISC)                 752                 18.4                     5.3                  4.9
+Dissolved inorganic nitrogen    648                 17.3                     5.2                  6.5
+Dissolved reactive phosphorus  1092                 20.1                     4.8                  4.1
+E.coli                          864                 11.5                     4.1                  3.5
+Nitrate nitrogen                620                 18.5                     6.0                  6.6
+Total nitrogen                 1732                 19.1                     5.8                  5.3
+Total oxidised nitrogen        1336                 20.9                     4.5                  4.6
+Total phosphorus               1972                 15.1                     4.9                  5.3
+Turbidity (NTU)                1804                 14.7                     4.6                  4.5
+
+H1 (Kendall above 7.5%, interval above 5%): supported
+H2 fgta_wq, no trend term: 5.0% [4.6, 5.4] -> pass
+H2 fgta_wq, trend term: 4.9% [4.5, 5.4] -> pass
