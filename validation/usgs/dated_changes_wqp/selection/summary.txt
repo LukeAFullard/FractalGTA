@@ -1,0 +1,15 @@
+exclusions (unique station x constituent):
+status
+gap in a large permit         193
+discharge < 90%               129
+no gauge                      101
+record too short around t0     43
+|P| < 0.05                     30
+no samples                     15
+kept                            5
+no station-level event          4
+cut exceeds river load          1
+cases: 4 (TN 0, TP 4)
+effluent events: TN 263, TP 690
+stations passing the catalogue screen: 448
+with a gauge (ratio 0.67-1.5): 365

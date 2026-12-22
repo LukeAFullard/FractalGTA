@@ -1162,6 +1162,10 @@ most of LAWA's trends stands, but their stated confidence is too high where reco
   - *After the result:* the prediction rule overstated the change, by weighting low-flow samples where mass balance
     does not hold. Against a load-based prediction the steps were 49% of it (16–89%). But the expected changes were
     all smaller than two standard errors, so these records could not show whether the test finds real changes.
+  - *A second test* on state and other agency records from the Water Quality Portal
+    ([protocol](../validation/usgs/DATED_CHANGE_WQP_PROTOCOL.md)) found only 4 usable cases, against a pre-set
+    minimum of 15, and gives no verdict. Most agency stations lie below many plants whose reports are incomplete
+    around the change.
 - **Trend tests on sensor data beyond 18 short records.** On daily series from 18 New Zealand sensor records of 3–11
   years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
   sub-daily data have not been tested.

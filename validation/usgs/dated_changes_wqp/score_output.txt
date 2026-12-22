@@ -1,0 +1,24 @@
+Real dated changes, second test: non-USGS records from the Water Quality Portal
+(validation/usgs/DATED_CHANGE_WQP_PROTOCOL.md). Shares the effluent events, the event rule and the network helpers
+with dated_changes.py (the first test).
+
+Cases: 4 (TN 0, TP 4) of 4 selected
+               station par      t0    gauge       dL    Lbar      P     P1   n  n_cens      b    se     p  beta  power1  power05   b_nt  p_nt       scan
+            21AWIC-426  TP 2018-10 02401000  -26.441 181.534 -0.068 -0.086  87       0 -0.067 0.074 0.309 0.461   0.160    0.076 -0.069 0.049 2020-02-26
+            21AWIC-983  TP 2019-10 02398300  -93.939 190.789 -0.294 -0.536 146       0 -0.250 0.148 0.122 0.998   0.380    0.130 -0.217 0.041 2021-09-23
+   21FLMOSA_WQX-024003  TP 2020-06 02300100  -35.854  65.392 -0.345 -0.836 217       0  0.213 0.183 0.210 1.260   0.469    0.147  0.136 0.325 2018-10-02
+21GAEPD_WQX-RV_12_4091  TP 2019-09 02342881 -377.713 712.971 -0.328 -0.729 164       4  0.001 0.134 0.995 1.282   0.455    0.145  0.004 0.981        NaN
+
+Clusters (cases sharing an event plant): 4
+K0 power gate: N = 4, se(delta) = 0.264 -> NO VERDICT (underpowered)
+K1 significant wrong-direction steps: 0 (limit 1) -> pass
+K2 pooled delivery delta = 0.14 [-0.40, 0.87] -> FAIL
+Verdict: none (K0)
+
+Detected changes in the predicted direction: 0 of 4; expected from power(P): 1.5 at delta = 1, 0.5 at delta = 0.5
+Standardised residuals beyond +-1.96: 0 of 4
+TP: 4 cases, delta = 0.14 [-0.40, 0.87], detected 0
+Without the trend term: delta = 0.16 [-0.26, 0.78]
+First test's per-sample prediction P1: delta = 0.03 [-0.19, 0.50]
+Cases overlapping the first test (same plant and paired gauge): 1
+Without them: N = 3, delta = 0.24 [-0.62, 0.97], wrong-direction 0

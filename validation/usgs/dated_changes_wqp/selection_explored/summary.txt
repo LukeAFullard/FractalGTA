@@ -1,0 +1,11 @@
+exclusions (unique station x constituent):
+status
+no station-level event        160
+record too short around t0    141
+no gauge                      101
+|P| < 0.05                     51
+no samples                     36
+discharge < 90%                17
+kept                           12
+cut exceeds river load          3
+cases: 11 (TN 1, TP 10)

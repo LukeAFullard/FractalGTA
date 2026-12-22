@@ -39,6 +39,11 @@ CHARS = {"TP": ["Phosphorus"], "TN": ["Nitrogen", "Total Nitrogen, mixed forms"]
 NAV_GAUGE_KM = 50
 RATIO_LO, RATIO_HI = 0.67, 1.5
 P_MIN = 0.05
+# FGTA_WQP_AMEND=1: two selection changes explored after the selection as written gave 4 cases, before any step
+# test (event month only among windows without a large-permit gap; discharge coverage over the river record's span).
+# They gave 11 cases, still below the protocol's K0 minimum of 15, and were not adopted. Kept so that the explored
+# counts (dated_changes_wqp/selection_explored/) reproduce.
+AMEND = os.environ.get("FGTA_WQP_AMEND") == "1"
 UNITS = {"mg/l": 1.0, "ppm": 1.0, "ug/l": 1e-3, "ppb": 1e-3}
 CENS_WORDS = ("not detected", "below", "not quantified")
 
@@ -113,6 +118,39 @@ def near_gauges(cache, comid):
         g += [f["properties"]["identifier"].removeprefix("USGS-") for f in (d or {}).get("features", [])
               if f["properties"]["identifier"].startswith("USGS-")]
     return sorted(set(g))
+
+
+def gap_share(spans, i):
+    """Share of the pre-window median load carried by permits whose record does not span months i-24 .. i+29."""
+    lo, hi = i - 24, i + 29
+    bad = [pid for pid, (i0, i1, v) in spans.items() if i0 > lo or i1 < hi]
+    prev = {pid: np.nanmedian(np.interp(np.arange(len(v)), np.flatnonzero(np.isfinite(v)), v[np.isfinite(v)])[lo:i])
+            for pid, (i0, i1, v) in spans.items()}
+    return sum(prev[p] for p in bad) / max(sum(prev.values()), 1e-12)
+
+
+def event_complete(T, spans, thr):
+    """Candidate amendment B1: dc.event_rule restricted to months whose windows have no gap in a permit carrying
+    >= 10% of the load (the window rule, min post / pre, pre - post >= thr). Same result as gap_share per month."""
+    pids = list(spans)
+    I = np.array([np.interp(np.arange(len(v)), np.flatnonzero(np.isfinite(v)), v[np.isfinite(v)])
+                  for (i0, i1, v) in spans.values()]) if pids else np.zeros((0, len(T)))
+    i0s = np.array([spans[p][0] for p in pids])
+    i1s = np.array([spans[p][1] for p in pids])
+    best = None
+    for i in range(24, len(T) - 29):
+        a, b = T[i - 24:i], T[i + 6:i + 30]
+        pre, post = np.nanmedian(a), np.nanmedian(b)
+        if pre <= 0 or pre - post < thr:
+            continue
+        if pids:
+            prev = np.nanmedian(I[:, i - 24:i], axis=1)
+            bad = (i0s > i - 24) | (i1s < i + 29)
+            if prev[bad].sum() / max(prev.sum(), 1e-12) >= 0.10:
+                continue
+        if best is None or post / pre < best[1]:
+            best = (i, post / pre, pre, post, True)
+    return best
 
 
 # ============================================================================ river records
@@ -238,7 +276,7 @@ def select(work: Path, cache: Path, sums: Path, threads: int = 4):
         g, ratio = gauge[st]
         q = flow_scaled(cache, g, ratio)
         days = pd.date_range(dc.WY0, dc.WY1, freq="D")
-        if q.date.isin(days).sum() / len(days) < 0.9:
+        if not AMEND and q.date.isin(days).sum() / len(days) < 0.9:
             return "discharge < 90%", {"gauge": g}
         paths = P[st][2]
         if paths is None:
@@ -246,16 +284,12 @@ def select(work: Path, cache: Path, sums: Path, threads: int = 4):
         Op = Opar[par]
         permits = sorted(set(Op.EXTERNAL_PERMIT_NMBR[dc.in_basin(paths, Op.lon.to_numpy(), Op.lat.to_numpy())]))
         T, spans = dc.total_upstream(series, permits, par)
-        r = dc.event_rule(T, dc.THRESH[par])
+        r = event_complete(T, spans, dc.THRESH[par]) if AMEND else dc.event_rule(T, dc.THRESH[par])
         if r is None or not (r[2] - r[3] >= dc.THRESH[par]):
             return "no station-level event", {"permits": len(permits)}
         i, ratio_ev, pre, post, _ = r
         t0 = dc.MONTHS[i]
-        lo, hi = i - 24, i + 29
-        bad = [pid for pid, (i0, i1, v) in spans.items() if i0 > lo or i1 < hi]
-        prev = {pid: np.nanmedian(np.interp(np.arange(len(v)), np.flatnonzero(np.isfinite(v)), v[np.isfinite(v)])[lo:i])
-                for pid, (i0, i1, v) in spans.items()}
-        share_bad = sum(prev[p] for p in bad) / max(sum(prev.values()), 1e-12)
+        share_bad = gap_share(spans, i)
         if share_bad >= 0.10:
             return "gap in a large permit", {"t0": str(t0)}
         wq = river(cache, st, par)
@@ -263,6 +297,10 @@ def select(work: Path, cache: Path, sums: Path, threads: int = 4):
             return "no samples", {"t0": str(t0)}
         if not dc.record_ok(wq.date, t0):
             return "record too short around t0", {"t0": str(t0)}
+        if AMEND:
+            span = pd.date_range(wq.date.min(), wq.date.max(), freq="D")
+            if q.date.isin(span).sum() / len(span) < 0.9:
+                return "discharge < 90%", {"gauge": g, "t0": str(t0)}
         pre_s = wq[wq.date < t0.to_timestamp()].merge(q, on="date")
         pre_s = pre_s[(pre_s.q > 0) & (pre_s.value > 0)]
         if len(pre_s) == 0:
