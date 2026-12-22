@@ -164,22 +164,21 @@ alternative to `signal_test` behind `site_report(slope="sen" | "seasonal_sen")`.
   MannKS / LWP-TRENDS when `adjust` is None and there are no non-detects.
 - **`adjust`:** columns of `X0` (indices or a mask) removed from `y` before the slope, such as flow and storage
   terms. Their coefficients are GLS estimates from the fit that includes `x1`.
-- **Uncertainty:** the model is fitted with design `[X0, x1]`. B noise replicates are drawn with (β, η, σ²) from
-  its posterior and added to the fitted mean without `x1`. The Sen slope is regression equivariant, so the
-  replicate slopes are the distribution of the estimation error:
-  - interval [S − q_hi, S − q_lo];
-  - p = (1 + #|S*| ≥ |S|) / (B + 1);
-  - P(decrease) = (1 + #S* > S) / (B + 2).
-- **`raw_percent=True`:** the slope of 10^y (after adjustment) as % of its median per unit `x1`, LAWA's percent
-  annual change. Its p-value comes from replicates without `x1`; its interval and confidence come from replicates
-  with the fitted slope (basic bootstrap).
-- **`draws`:** `fw.sen.sen_draws(...)` reuses one fit and one set of replicates for several estimators on the same
-  record.
+- **Uncertainty:** a studentised bootstrap, as `signal_test`.
+  - The statistic is T = S / s(θ̂), with s the model SD of the least-squares slope on `x1` after the adjustment.
+  - B replicates are simulated at the REML fit of `[X0, x1]`, and every replicate is refitted.
+  - p = (1 + #|T*| ≥ |T|) / (B + 1); P(decrease) = (1 + #T* > T) / (B + 2).
+  - The interval is S ± q(|T*|)·s, the test inverted, so it agrees with p.
+- **`raw_percent=True`:** the estimate is the slope of 10^y (after adjustment) as % of its median per unit `x1`,
+  LAWA's percent annual change. Its p and C are the log-scale ones (the two slopes always have the same sign). Its
+  interval is the log-scale interval as 100 (10^end − 1) %. `power` and `mdt` stay in log units.
+- **`draws`:** `fw.sen.sen_draws(t, y, X0, x1, adjust, B, rng, seasons, epoch)` shares one fit and one set of
+  refitted replicates between the estimators on a record.
 - **Returns `SenTest`:** the fields and methods of `SignalTest` (`ci`, `power`, `mdt`, `equivalence`,
-  `statement`). `ci(level)` is the equal-tailed interval above, and `p_plugin` is NaN. Extra fields: `estimator`
-  ("sen" or "seasonal_sen") and `raw_percent`.
+  `statement`), with `se` the model scale and `p_plugin` NaN. Extra fields: `estimator` ("sen" or "seasonal_sen"),
+  `raw_percent` and `log_estimate`.
 
-Provisional until the validation of validation/simulation/SEN_SLOPE_PROTOCOL.md is reported.
+Provisional until the validation of validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md is reported.
 
 ### `sen_slope(x, y, seasons=None) -> float`
 

@@ -136,29 +136,40 @@ also reported for reference; under 1/f noise it over-rejects, most for short rec
 
 `sen_test` (and `site_report(slope="sen" | "seasonal_sen")`) reports the Sen slope (Theil 1950; Sen 1968) or the
 seasonal Sen slope (Hirsch, Slack and Smith 1982) instead of the GLS slope. Only the uncertainty comes from the
-persistence model. Validation is in progress under a protocol fixed beforehand
-([SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md)).
+persistence model.
 
-1. **Estimate.** The median of the pairwise slopes, over all pairs or over pairs within calendar months. In the
-   flow- and storage-adjusted models, X_adj·b_adj is removed first. b_adj are the GLS coefficients of the flow and
-   storage terms in the fit that includes the trend, at its REML noise parameters. The adjustment is linear in y
-   and fixed, and its design contains x1.
-2. **Exact pivot.** The Sen slope is regression equivariant: S(y + c·x1) = S(y) + c. This holds within seasons, and
-   after the fixed adjustment because it removes nothing of c·x1. The estimation error S(y) − θ therefore depends
-   only on the noise, and its distribution is simulated from the fitted model:
-   - B noise replicates with (β, η, σ²) drawn from the posterior of the fit with x1;
-   - 1/f^β noise on the daily grid, sampled on the sample days, plus the nugget (as for the bands, §11);
-   - each replicate added to the fitted mean without x1, giving the slopes S*.
-3. **Results.** The interval is [S − q_hi(S*), S − q_lo(S*)] (equal-tailed). The p-value is
-   (1 + #{|S*| ≥ |S|}) / (B + 1). P(decrease) is (1 + #{S* > S}) / (B + 2), and C is worded as in step 4 above.
-4. **Raw-scale percent slope** (LAWA's percent annual change: the slope of 10^y as % of its median). No exact pivot
-   exists on that scale: the p-value comes from replicates without the trend, and the interval from replicates
-   with the fitted trend (basic bootstrap).
+1. **Estimate.** The median of the pairwise slopes, over all pairs or over pairs within calendar months.
+   - In the flow- and storage-adjusted models, A y = y − X_adj·b_adj is taken first.
+   - b_adj are the GLS coefficients of the flow and storage terms in the fit that includes the trend, so the
+     adjustment cannot absorb the trend.
+2. **Statistic.** T = S / s(θ̂), where θ̂ = (β, η, σ²) is the REML maximum of the fit with the trend in the design.
+   - s(θ)² = wᵀ A_θ Σ_θ A_θᵀ w is the model variance of the least-squares slope on x1. w are its weights, with
+     season indicators for the seasonal estimator.
+   - s only has to track the noise level and β. The bootstrap calibrates the rest.
+3. **Null replicates.** As for `signal_test` (§4):
+   - B replicates of the fitted mean without x1, plus noise drawn exactly on the sample days at θ̂;
+   - each replicate is refitted by REML, and its adjustment and scale are recomputed at its own θ̂*;
+   - T* = S(A_θ̂* y*) / s(θ̂*).
+4. **Results.**
+   - p = (1 + #{|T*| ≥ |T|}) / (B + 1); P(decrease) = (1 + #{T* > T}) / (B + 2); C is worded as in step 4 above.
+   - The interval is the test inverted, S ± q(|T*|)·s(θ̂). Adding c·x1 to the data adds exactly c to S (the Sen slope
+     is regression equivariant, within seasons and after the adjustment) and changes neither θ̂, A nor s. So the
+     interval and the p-value always agree.
+5. **Raw-scale percent slope** (LAWA's percent annual change: the slope of 10^y as % of its median).
+   - 10^y is increasing in y, so every pairwise slope keeps its sign and the raw slope has the sign of the log
+     slope. The p-value and C are therefore the log-scale ones.
+   - The interval is the log-scale interval as 100 (10^end − 1) % per year.
 
-The noise parameters are not re-estimated within each replicate, unlike `signal_test`. With an exact pivot, the
-remaining error is only that of the drawn parameters, which the posterior draws carry. Whether that is enough is
-what the protocol's simulation and placebo checks test. Records with non-detects use the GLS tests only (a
-censored Sen slope is a later stage).
+**Why studentised.** A first version simulated the slope's error directly, without a scale, and drew β, η and σ²
+from the posterior. It failed its real-data placebo test (2.0–3.5% false positives at α = 0.05).
+- Drawing the parameters from the posterior widens the replicates by an amount that varies with β.
+- Fixing them at the fit lets the null move with the record's own error in β.
+- Studentising with re-estimation in every replicate is the standard remedy (Hall 1992; Beran 1987): it makes the
+  statistic asymptotically pivotal.
+
+Protocols: [SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md) (first version) and
+[SEN_SLOPE_REVISION_PROTOCOL.md](../validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md) (this test, validation
+in progress). Records with non-detects use the GLS tests only; a censored Sen slope is a later stage.
 
 ### Daily sensor records: calendar-month means
 
@@ -376,6 +387,7 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 
 ## 15. References
 
+- Beran, R. (1987). Prepivoting to reduce level error of confidence sets. *Biometrika* 74, 457–468.
 - Bowes, M. J., Smith, J. T., Jarvie, H. P. and Neal, C. (2008). Modelling of phosphorus inputs to rivers from
   diffuse and point sources. *Science of the Total Environment* 395, 125–138.
 - Choquette, A. F., Hirsch, R. M., Murphy, J. C., Johnson, L. T. and Confesor, R. B. (2019). Tracking changes in

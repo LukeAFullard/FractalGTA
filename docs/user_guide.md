@@ -132,8 +132,9 @@ rep = fw.site_report(t, y, q_day, q, slope="seasonal_sen")   # the slope used in
   `rep.row()`.
 
 The Sen option is being validated against a protocol fixed before its code
-([validation/simulation/SEN_SLOPE_PROTOCOL.md](../validation/simulation/SEN_SLOPE_PROTOCOL.md)). Until the results
-are reported in docs/validation.md, treat it as provisional.
+([validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md](../validation/simulation/SEN_SLOPE_REVISION_PROTOCOL.md);
+a first version failed its real-data test and was replaced). Until the results are reported in docs/validation.md,
+treat it as provisional.
 
 `SiteReport` objects pickle (about 0.1 MB), so figures can be redrawn later without re-running the analysis.
 
