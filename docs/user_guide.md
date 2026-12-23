@@ -93,11 +93,35 @@ Without `q_day` and `q`, only the as-measured trend, the step scan and persisten
 | `load_factor`, `flux_units` | 1, `"flux"` | flux = factor × concentration × discharge, e.g. 2.446576 for mg/L × ft³/s → kg/day, 86.4 for mg/L × m³/s → kg/day |
 | `confidence_scale` | `"lwp"` | wording of the confidence in direction C: `"lwp"` = highly likely > 0.95, very likely > 0.90, likely > 0.67 (Snelder et al. 2022; LWP-TRENDS, as in New Zealand reporting); `"lawa"` = LAWA's categories: very likely > 0.90, likely > 0.67, otherwise indeterminate (use with `better` for improving / degrading); `"ipcc"` = the IPCC likelihood words |
 | `better` | `None` | `"decrease"` (nutrients, sediment, E. coli) or `"increase"` (clarity, dissolved oxygen): report improving / degrading instead of increasing / decreasing |
+| `primary` | `None` | the primary trend model: `"storage"` (flow- and storage-adjusted; the default with flow), `"flow"` (flow-adjusted) or `"measured"` (as measured; the default, and the only choice, without flow). See below |
 | `epoch` | `"1970-01-01"` | the epoch of the day numbers, for dates and water years |
 | `rng` | `None` | seed, for reproducible bootstrap results |
 
 A part that fails (for instance, too few samples for the step scan) is recorded in `rep.errors` and in the summary;
 the other parts still run.
+
+### The primary trend model
+
+The report runs three trend models, and each answers a different question
+([interpreting results §3](interpreting_results.md#3-trends-three-models-one-verdict-each)). Three tests give three
+chances of a significant result, so choosing the model after seeing the results would make the p-values mean less
+than they say. Choose one model before the analysis, from the question, and pass it as `primary`. The summary, the
+figure and the `primary_*` columns of `rep.row()` mark it. The other two are still reported, as secondary results.
+
+| `primary` | Question | When to choose it |
+| :--- | :--- | :--- |
+| `"storage"` (default with flow) | Has concentration changed beyond what this river's wet and dry years explain? | Did management work? Also the default when there is no reason to choose otherwise |
+| `"flow"` | Has concentration changed at a given flow? | Comparing with WRTDS-based reporting |
+| `"measured"` (default without flow) | Has concentration changed, for any reason? | State-of-environment reporting, such as LAWA's, which does not adjust for flow; comparing with Sen slopes and Mann–Kendall results |
+
+Why the flow- and storage-adjusted model is the default: it is the most sensitive (median detectable trend 33% per
+decade on 78 USGS records, against 49% flow-adjusted and 52% as measured; validation §16), and it is the only
+model whose false-positive rate passed the pre-set criterion on the 25 sites held out until the method was frozen
+(4.2%; the other two were slightly conservative, at 3.7–3.9%; validation §18). It answers a narrower question: if
+the catchment is drying, it reports the change beyond the drying. For "is the river getting worse?", choose
+`"measured"`.
+
+For many sites, set one `primary` for the whole study and say so in the methods.
 
 ### The Sen slope, for comparison
 

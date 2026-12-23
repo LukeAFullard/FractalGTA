@@ -25,6 +25,13 @@ site_report(t, y, q_day, q, ...)  everything above on one record: plain-English 
 detectable_trend(t_plan, noise)    the trend a planned sampling schedule could detect (monitoring design)
 """
 
+from importlib.metadata import PackageNotFoundError, version as _version
+
+try:
+    __version__ = _version("fgta-wq")
+except PackageNotFoundError:  # running from a source tree that is not installed
+    __version__ = "unknown"
+
 from .bands import DecompositionBands, decompose_bands
 from .censor import censored_signal_test, impute_censored
 from .sen import censored_sen_slope, sen_slope

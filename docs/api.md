@@ -53,6 +53,7 @@ Runs the standard analysis on one record. Each part is optional and switched off
 | `parts_fail_soft` | True | a failing part is recorded in `.errors` instead of stopping the report |
 | `confidence_scale` | "lwp" | wording of the confidence in direction: "lwp" (Snelder et al. 2022; LWP-TRENDS), "lawa" (very likely > 0.90, likely > 0.67, otherwise indeterminate) or "ipcc" |
 | `better` | None | "increase" or "decrease": the direction that is an improvement; the report then says improving / degrading |
+| `primary` | None | the trend model that answers the question, chosen before looking: "storage" (the default with flow), "flow" or "measured" (the default, and the only choice, without flow). All three still run; the summary, figure and row mark the primary one |
 
 Returns a **`SiteReport`**:
 
@@ -63,6 +64,7 @@ Returns a **`SiteReport`**:
 | `row()` | one flat dict of every number, for a table across sites |
 | `trends` | dict `"raw"`, `"flow"`, `"sponge"` → `SignalTest` |
 | `category(model)` | the verdict for one model |
+| `primary` | key of the primary model: `"raw"`, `"flow"` or `"sponge"` |
 | `steps` | dict `"step"`, `"beyond_trend"` → `StepScan` |
 | `fn` | flow-normalised series and change (as `DecompositionBands.fn`) |
 | `memory`, `sources` | `FlowMemory` and `LoadApportionment` (None when not run) |

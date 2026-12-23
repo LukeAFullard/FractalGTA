@@ -404,12 +404,21 @@ def test_site_report_runs_end_to_end(tmp_path):
     assert "Trend" in text and "Catchment memory" in text and "Thought experiment" in text
     rep.figure(tmp_path / "r.png", dpi=40)
     assert (tmp_path / "r.png").stat().st_size > 1000
+    # the primary model: flow- and storage-adjusted by default with flow, marked in the summary and the row
+    assert rep.primary == "sponge" and "- flow- and storage-adjusted (primary):" in text
+    assert row["primary_model"] == "flow- and storage-adjusted" and row["primary_p"] == row["sponge_p"]
+    assert row["primary_category"] == rep.category("sponge")
+    with pytest.raises(ValueError):
+        site_report(t.astype(float), y, primary="storage")       # needs flow
+    with pytest.raises(ValueError):
+        site_report(t.astype(float), y, primary="sponge")        # not a valid name
     # censored, no flow: only the as-measured model, censoring-aware
     cens = y < np.quantile(y, 0.3)
     yc = np.where(cens, np.quantile(y, 0.3), y)
     rep2 = site_report(t.astype(float), yc, censored=cens, name="S2", what="NH4", B=39, steps=False,
                        memory=False, rng=2)
     assert set(rep2.trends) == {"raw"} and rep2.censoring_aware and rep2.fn is None
+    assert rep2.primary == "raw" and rep2.row()["primary_model"] == "as measured"
     assert np.isfinite(rep2.row()["raw_trend"])
     # wording of the confidence in direction: improving / degrading when the better direction is given
     rep2.better = "decrease"
@@ -549,7 +558,7 @@ def test_monthly_mean_engine_recovers_coefficients_of_means():
 def test_monthly_signal_test_is_the_validated_monthly_mean_test():
     import sys, os
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation", "simulation"))
-    import long_record as lr
+    lr = pytest.importorskip("long_record", reason="needs validation/simulation from the repository")
     from fgta_wq import monthly_signal_test
     t, y, _ = lr.gen("pl", (1.0,), 0.25, 11, 5, 0.0)
     sup = lr.l2_support(t)

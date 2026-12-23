@@ -9,6 +9,20 @@ description = "Calibrated trend tests, flow normalisation and catchment-memory a
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "LukeAFullard" }]
+keywords = ["water quality", "trend test", "long-range dependence", "1/f noise", "flow normalisation",
+            "censored data", "hydrology"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Hydrology",
+]
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24",
@@ -16,13 +30,23 @@ dependencies = [
     "matplotlib>=3.7",
 ]
 
+[project.urls]
+Homepage = "https://github.com/LukeAFullard/FractalGTA"
+Documentation = "https://github.com/LukeAFullard/FractalGTA/tree/main/docs"
+Source = "https://github.com/LukeAFullard/FractalGTA"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=7.4",
+    "pandas>=2.0",     # for the test that checks monthly_signal_test against the validation code
+    "mannks>=0.8",     # for the tests that check the Sen slopes against MannKS
 ]
 validation = [
     "pandas>=2.0",
 ]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/fgta_wq", "tests", "docs", "examples", "README.md", "LICENSE", "CITATION.cff"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fgta_wq"]

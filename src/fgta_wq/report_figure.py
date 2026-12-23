@@ -212,7 +212,11 @@ def draw(rep, path=None, dpi=200):
             ax.axvline(xm_, color=ORANGE, lw=1, ls=(0, (4, 2)))
     ax.axvline(0, color=INK2, lw=0.8)
     ax.set_yticks(range(len(names)))
-    ax.set_yticklabels([MODEL_ROW[m] for m in names], color=INK, fontsize=9)
+    prim = getattr(rep, "primary", None)
+    ax.set_yticklabels([MODEL_ROW[m] + ("\n(primary)" if m == prim else "") for m in names], color=INK, fontsize=9)
+    for lab, m in zip(ax.get_yticklabels(), names):
+        if m == prim:
+            lab.set_fontweight("bold")
     ax.set_ylim(-0.55, len(names) + 0.55)
     pad = 0.04 * (cap - xlo)
     ax.set_xlim(xlo - pad, cap + pad)

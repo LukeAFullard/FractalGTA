@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "fgta-wq: calibrated trend and change analysis for sparse water-quality records"
+version: 0.1.0
+authors:
+  - alias: LukeAFullard
+license: MIT
+repository-code: "https://github.com/LukeAFullard/FractalGTA"
+abstract: >-
+  Trend, change and flow-normalisation tools for monthly river water-quality records whose noise is persistent
+  (1/f). Persistence is modelled directly on the actual sample days, and every test is calibrated by simulation,
+  so false-positive rates stay close to the stated level on real records. Includes censoring-aware tests,
+  detectable-trend and equivalence statements, flow-normalised concentration and flux with uncertainty bands,
+  regional pooling and catchment-memory estimates.
+keywords:
+  - water quality
+  - trend test
+  - long-range dependence
+  - 1/f noise
+  - flow normalisation
+  - censored data
+  - hydrology

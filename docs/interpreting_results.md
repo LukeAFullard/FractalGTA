@@ -27,12 +27,14 @@ Persistence: beta = 1.21 (95% CI 0.96 to 1.50), strongly persistent (1/f-like): 
 false trends several times too often.
 
 Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
+Primary model: flow- and storage-adjusted (set before the analysis with `primary`); the others are secondary and
+answer different questions.
 - as measured: inconclusive: changes from -58 to +6.0 % per decade are consistent with the data; detectable with
   80% power: -47 / +90 % per decade [p = 0.078; highly likely decreasing (C = 0.96)]
 - flow-adjusted: change detected: -32 % per decade (95% CI -52 to -2.6); detectable with 80% power: -45 / +80 %
   per decade [p = 0.040; highly likely decreasing (C = 0.97)] Within Monte Carlo error of the 0.05 line (MC
   SE 0.010): treat it as marginal, or rerun with a larger B.
-- flow- and storage-adjusted: inconclusive: changes from -55 to +3.2 % per decade are consistent with the data;
+- flow- and storage-adjusted (primary): inconclusive: changes from -55 to +3.2 % per decade are consistent with the data;
   detectable with 80% power: -46 / +87 % per decade [p = 0.058; highly likely decreasing (C = 0.97)] Within
   Monte Carlo error of the 0.05 line (MC SE 0.010): treat it as marginal, or rerun with a larger B.
 
@@ -50,12 +52,12 @@ Catchment memory:
 - Thought experiment, this site alone: If all inputs stopped, SRP would fall to half after at least 1.6 yr ...
 ```
 
-Read in plain words: SRP in the Patuxent has fallen by about a third per decade once flow is accounted for, and
-flow-normalised concentration and load are both down by about two thirds since 1995. The evidence for the
-linear trend is marginal: p = 0.040 with flow removed and p = 0.058 with flow and catchment wetness removed, both
-within Monte Carlo error of the line, with nearly the same estimate (−32% per decade). Treat the two models as
-agreeing on a moderate decline, not as one detection and one non-detection; a run with a larger `B` would settle
-which side of 0.05 the p-values fall. As measured, the record cannot separate the decline from slow natural
+Read in plain words: flow-normalised SRP concentration and load in the Patuxent are both down by about two thirds
+since 1995. The evidence for a linear trend is marginal. The primary model, with flow and catchment wetness
+removed, gives p = 0.058, within Monte Carlo error of the line. The flow-adjusted model, a secondary result, gives
+p = 0.040, also within Monte Carlo error, with nearly the same estimate (−32% per decade). Report the primary
+result as marginal, with the secondary one in support; do not switch to the flow-adjusted model because it crossed
+the line. A run with a larger `B` would settle which side of 0.05 the p-values fall. As measured, the record cannot separate the decline from slow natural
 wander. There is no sign of a sudden drop. About a third of SRP comes from sources that do not rise with flow,
 which on this river, with large wastewater discharges, is likely effluent.
 
@@ -120,7 +122,13 @@ The differences between them are informative:
 
 If a catchment is drying, the storage terms absorb the drying, and the storage-adjusted trend is the change
 *beyond* the new hydrology. That is the right question for "did management work?" and the wrong one for "is the
-river getting worse?". Report all three; lead with the one that fits the question.
+river getting worse?".
+
+**One primary model, chosen before looking.** Three models give three chances of a significant result. The
+report marks one as primary: flow- and storage-adjusted by default when flow is given, as measured without flow.
+Set `primary` from the question before running the analysis
+([user guide §2](user_guide.md#the-primary-trend-model)), lead with that result, and report the other two as
+secondary. Choosing the model after seeing which one is significant makes the p-value mean less than it says.
 
 The storage-adjusted model is usually the most informative: the storage terms remove slow wander that would
 otherwise look like trend, so its intervals are narrower. For sediment, turbidity, phosphorus and carbon this is
@@ -311,6 +319,7 @@ input, no `sources=True`) say so.
 | `beta`, `beta_lo`, `beta_hi`, `nugget_frac`, `beta_routine` | persistence |
 | `{raw,flow,sponge}_trend`, `_lo`, `_hi`, `_p`, `_pdir` (C), `_p_decrease`, `_direction`, `_confidence` (C in words), `_p_improving` (with `better`) | each trend model (`raw` = as measured, `flow` = flow-adjusted, `sponge` = flow- and storage-adjusted), in `trend_units` |
 | `{raw,flow,sponge}_category`, `_mdt80`, `margin` | the verdict, the minimum detectable trend and the margin |
+| `primary_model`, `primary_trend`, `_lo`, `_hi`, `_p`, `_pdir`, `_confidence`, `_category`, `_mdt80` | the primary model's name and results (copies of its columns) |
 | `fn_{conc,flux}_change`, `_lo90`, `_hi90`, `_pdecrease` | flow-normalised change, first to last water year |
 | `step_p`, `step_day`, `step_size`; `beyond_trend_p`, ... | the step scan |
 | `mem_half_life_d`, `mem_lo_d`, `mem_hi_d`, `mem_p`, `mem_effect`, `mem_slow_*` | flow memory |

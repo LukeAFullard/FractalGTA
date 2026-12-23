@@ -43,6 +43,7 @@ from .scan import StepScan, step_scan
 from .trend import CONFIDENCE_SCALES, SignalTest, confidence_category, pct_per_decade, signal_test
 
 MODEL_LABEL = {"raw": "as measured", "flow": "flow-adjusted", "sponge": "flow- and storage-adjusted"}
+PRIMARY = {"measured": "raw", "flow": "flow", "storage": "sponge"}   # site_report(primary=...) -> model key
 
 
 def _date(day, epoch):
@@ -106,6 +107,7 @@ class SiteReport:
     sen_slopes: dict | None = None                     # descriptive Sen / seasonal Sen (and with non-detects ATS) slopes of y per year
     confidence_scale: str = "lwp"                      # wording of the confidence in direction (CONFIDENCE_SCALES)
     better: str | None = None                          # "increase" / "decrease": which direction is an improvement
+    primary: str | None = None                         # model key of the primary trend ("raw", "flow", "sponge")
     _plot: dict = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------ helpers
@@ -171,8 +173,12 @@ class SiteReport:
         m = self.margin
         mtxt = (f" Margin for 'no change': +-{self.scale(m):.3g} {self.trend_units}." if m is not None else "")
         L.append(f"\nTrend (calibrated bootstrap test, alpha = {self.alpha:g}; {self.trend_units}).{mtxt}")
+        if self.primary in self.trends:
+            L.append(f"Primary model: {MODEL_LABEL[self.primary]} (set before the analysis with `primary`); the others "
+                     "are secondary and answer different questions.")
         for k, r in self.trends.items():
-            L.append(f"- {MODEL_LABEL[k]}: " + r.statement(margin=m, alpha=self.alpha, scale=self.scale,
+            tag = " (primary)" if k == self.primary else ""
+            L.append(f"- {MODEL_LABEL[k]}{tag}: " + r.statement(margin=m, alpha=self.alpha, scale=self.scale,
                                                            units=self.trend_units)
                      + f" [p = {r.p_boot:.3f}; {self.confidence_text(r)}]"
                      + self._borderline(r))
@@ -248,6 +254,11 @@ class SiteReport:
                       f"{k}_mdt80": self.scale(t.mdt(0.8, self.alpha)), f"{k}_beta": t.fit_h1.beta})
             if self.better is not None:
                 r[f"{k}_p_improving"] = t.p_increase if self.better == "increase" else 1.0 - t.p_increase
+        if self.primary in self.trends:
+            k = self.primary
+            r["primary_model"] = MODEL_LABEL[k]
+            for c in ("trend", "lo", "hi", "p", "pdir", "confidence", "category", "mdt80"):
+                r[f"primary_{c}"] = r[f"{k}_{c}"]
         if self.fn is not None:
             P = self.fn_probs
             i5, i50, i95 = P.index(0.05), P.index(0.5), P.index(0.95)
@@ -304,7 +315,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                 washout: bool = True,
                 sources: bool = False, load_factor: float = 1.0, flux_units: str = "flux", rng=None,
                 parts_fail_soft: bool = True, confidence_scale: str = "lwp",
-                better: str | None = None) -> SiteReport:
+                better: str | None = None, primary: str | None = None) -> SiteReport:
     """Run the standard analysis on one record.
 
     t_days : integer sample days (days since `epoch`).  y : log10 concentration (log10=True) or natural units (DO).
@@ -329,6 +340,11 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
         categories: very likely > 0.90, likely > 0.67, otherwise indeterminate) or "ipcc" (Mastrandrea et al.
         2010). better : "increase" or "decrease" if one direction is an improvement (e.g. "decrease" for nutrients,
         "increase" for clarity or dissolved oxygen); the report then says improving / degrading.
+    primary : the trend model that answers the question asked, chosen before looking at results: "storage" (flow-
+        and storage-adjusted: changed beyond what wet and dry years explain; the default with flow), "flow" (flow-
+        adjusted: changed at a given flow, the WRTDS question) or "measured" (as measured: changed for any reason,
+        the question of LAWA's reporting; the default and the only choice without flow). All three are still run
+        and reported; the summary and the row mark the primary one (row columns primary_*).
     The report also gives the Sen and seasonal Sen slopes of y as measured (rep.sen_slopes; row columns sen_slope and
     seasonal_sen_slope), as descriptive numbers for comparison with Sen-based reporting (LWP-TRENDS, MannKS). With
     non-detects they follow the LWP-TRENDS rule, and the Akritas-Theil-Sen slopes are given as well (ats,
@@ -339,6 +355,10 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
         raise ValueError(f"confidence_scale must be one of {sorted(CONFIDENCE_SCALES)}")
     if better not in (None, "increase", "decrease"):
         raise ValueError("better must be None, 'increase' or 'decrease'")
+    if primary not in (None, *PRIMARY):
+        raise ValueError(f"primary must be None or one of {sorted(PRIMARY)}")
+    if primary in ("flow", "storage") and (q_day is None or q is None):
+        raise ValueError(f"primary={primary!r} needs daily discharge (q_day, q); without it use primary='measured'")
     # one independent random stream per part, named, so that no part's numbers depend on which other parts ran or
     # on how many random numbers they used
     seed0 = int(np.random.default_rng(rng).integers(2 ** 63))
@@ -410,6 +430,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                      last_day=int(t.max()), cens_frac=float(cens.mean()), storm_frac=float(st.mean()), alpha=alpha,
                      margin=margin, beta=beta, trends=trends, censoring_aware=aware, beta_routine=beta_routine,
                      errors=errors, confidence_scale=confidence_scale, better=better,
+                     primary=PRIMARY[primary or ("storage" if has_flow else "measured")],
                      sen_slopes=_sen_slopes(tr, y, cens, months(t, epoch), log10))
     # for display: concentration with season (and same-day flow) removed, keeping level and trend (OLS)
     Xa = designs["flow" if has_flow else "raw"]

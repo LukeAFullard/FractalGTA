@@ -1,5 +1,7 @@
 # fgta-wq
 
+[![tests](https://github.com/LukeAFullard/FractalGTA/actions/workflows/tests.yml/badge.svg)](https://github.com/LukeAFullard/FractalGTA/actions/workflows/tests.yml)
+
 **Calibrated trend and change analysis for sparse water-quality records.**
 
 Most river water quality is measured from a grab sample taken about once a month. Those records are *persistent*:
@@ -51,12 +53,20 @@ statistical ingredients are standard; how they relate to existing methods, and t
 ## Install
 
 ```bash
-git clone https://github.com/LukeAFullard/FractalGTA.git
-cd FractalGTA
-pip install -e .
+pip install git+https://github.com/LukeAFullard/FractalGTA.git
 ```
 
-Python 3.10 or later; depends on NumPy, SciPy and Matplotlib.
+To run the tests or the validation scripts, clone the repository and install it with the test dependencies:
+
+```bash
+git clone https://github.com/LukeAFullard/FractalGTA.git
+cd FractalGTA
+pip install -e ".[dev]"
+pytest
+```
+
+Python 3.10 or later; depends on NumPy (1.24 or later), SciPy (1.10 or later) and Matplotlib (3.7 or later). The
+tests run on Linux, macOS and Windows, from the oldest supported versions to the newest.
 
 ## Quick start
 
@@ -97,7 +107,8 @@ runs on a synthetic river, with no downloads.
 
 - **Three trend models answer three questions.** *As measured*: has concentration changed, for any reason?
   *Flow-adjusted*: has it changed at a given flow? *Flow- and storage-adjusted*: has it changed beyond what this
-  river's wet and dry years explain? Lead with the last one when asking whether management worked.
+  river's wet and dry years explain? One is the primary result, chosen from the question before the analysis
+  (`primary`; flow- and storage-adjusted by default with flow, as measured without); the others are secondary.
 - **The verdict comes with the margin.** "No change larger than ±25% per decade" is a real finding.
   "Inconclusive" means the record cannot tell; the report says what it *could* have detected.
 - **β measures persistence.** Above about 0.5, standard tests would over-report trends; around 1 they would do
@@ -217,6 +228,11 @@ examples/        a runnable quick start on synthetic data
 docs/            documentation
 validation/      the evidence: simulation studies, USGS real-data runs, comparison with WRTDS (EGRET)
 ```
+
+## Citing
+
+If you use `fgta_wq` in published work, cite the version you used; [CITATION.cff](CITATION.cff) gives the details,
+and GitHub's "Cite this repository" button formats them. `fgta_wq.__version__` gives the installed version.
 
 ## License
 
