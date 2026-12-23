@@ -129,6 +129,8 @@ def one(args):
         q = daily_flow(cache, gauge)
         if d is None or len(d) < 20:
             res["skip"] = "fewer than 20 samples"
+        elif len(d) > 2300:
+            res["skip"] = "more than 2,300 sample days"
         elif q is None:
             res["skip"] = "no daily flow"
         else:
@@ -158,17 +160,114 @@ def one(args):
     fo.write_text(json.dumps(res))
 
 
-def run(bootout: Path, datadir: Path, info: Path, cache: Path, out: Path, workers: int = 4, only=None):
+def run(bootout: Path, datadir: Path, info: Path, cache: Path, out: Path, workers: int = 4, final: bool = True):
+    """final=False: only records whose gauge's flow has been fetched (the rest wait for a later pass)."""
     out.mkdir(parents=True, exist_ok=True)
     R = records(bootout)
-    if only is not None:
-        R = R[R.rid.isin(only)]
-    jobs = [(r, datadir, cache, out) for r in R.to_dict("records")]
-    print(f"records: {len(jobs)}", flush=True)
+    I = pd.read_csv(info, dtype=str)
+    gmap = {(a, b): gauge_id(g) for a, b, g in zip(I.Site_no, I.paramShortName, I.Gage_number)}
+    R["gauge"] = [gmap.get((s_, p_)) for s_, p_ in zip(R.Site_no, R.param_nm)]
+    done = {int(f.stem) for f in out.glob("*.json")}
+    R = R[~R.rid.isin(done)]
+    if not final:
+        R = R[[(cache / f"dv_{g}_{FLOW_START}_{FLOW_END}.csv.gz").exists() for g in R.gauge]]
+    # largest records first, so that the slowest ones do not finish last
+    R = R.assign(order=R.yearStart).sort_values("order")
+    jobs = [(r, datadir, cache, out) for r in R.drop(columns=["gauge", "order"]).to_dict("records")]
+    print(f"records this pass: {len(jobs)}", flush=True)
     with ProcessPoolExecutor(workers) as ex:
         for n, _ in enumerate(ex.map(one, jobs, chunksize=1)):
             if n % 200 == 0:
                 print(n, flush=True)
+
+
+# ============================================================================ scoring
+CATS = ["highly likely", "very likely", "likely", "as likely as not"]
+MODELS = {"flow": "flow-adjusted (comparison model)", "sponge": "flow- and storage-adjusted", "raw": "as measured"}
+
+
+def cat(C):
+    C = np.asarray(C, float)
+    return np.select([C > 0.95, C > 0.90, C > 0.67], CATS[:3], CATS[3])
+
+
+def score(bootout: Path, out: Path):
+    print(__doc__.split("Usage")[0].strip())
+    Rb = records(bootout)
+    J = {int(f.stem): json.loads(f.read_text()) for f in out.glob("*.json")}
+    assert len(J) == len(Rb), f"run incomplete: {len(J)} of {len(Rb)}"
+    rows = []
+    for r in Rb.itertuples():
+        j = J[r.rid]
+        row = dict(rid=r.rid, site=r.Site_no, param=r.param_nm, y0=r.yearStart, y1=r.yearEnd,
+                   period={1972: "1972-2012", 1973: "1972-2012", 1982: "1982-2012", 1983: "1982-2012",
+                           1992: "1992-2012", 1993: "1992-2012", 2002: "2002-2012", 2003: "2002-2012"}[r.yearStart],
+                   U_up=r.likeCUp, U_C=max(r.likeCUp, r.likeCDown), U_p=r.pValC, U_est=r.estC,
+                   skip=j.get("skip", "error" if "error" in j else ""), error=j.get("error", ""))
+        for k in ("n", "cens_frac", "n_interval", "flow_ratio", "flow_lead_years", "beta", "nugget"):
+            row[k] = j.get(k, np.nan)
+        for m in MODELS:
+            t = j.get(m) or {}
+            row[f"{m}_C"] = t.get("C", np.nan)
+            row[f"{m}_up"] = t.get("p_increase", np.nan)
+            row[f"{m}_p"] = t.get("p", np.nan)
+            row[f"{m}_est"] = t.get("est", np.nan)
+        rows.append(row)
+    D = pd.DataFrame(rows)
+    D.to_csv(HERE / "national_trends_rows.csv", index=False)
+    print(f"\nRecords: {len(D)} accepted published trends at {D.site.nunique()} sites")
+    print("Left out: " + (", ".join(f"{k} {v}" for k, v in D[D.skip != ""].skip.value_counts().items()) or "none"))
+    E = D[D.error != ""]
+    if len(E):
+        print("  errors, first: " + E.error.iloc[0][:200])
+    A = D[(D.skip == "") & D.flow_C.notna()].copy()
+    print(f"Analysed: {len(A)} trends at {A.site.nunique()} sites; samples per trend median {A.n.median():.0f} "
+          f"(range {A.n.min():.0f}-{A.n.max():.0f}); with non-detects {100 * (A.cens_frac > 0).mean():.0f}%; "
+          f"interval-censored values in {int((A.n_interval > 0).sum())} trends")
+    fr = A.flow_ratio
+    print(f"Flow alignment (NWIS / release, median on sample days): within 0.95-1.05 in {int(fr.between(0.95, 1.05).sum())}"
+          f" trends; outside in {int((~fr.between(0.95, 1.05)).sum())}; lead-in before the first sample median "
+          f"{A.flow_lead_years.median():.1f} years")
+    A["U_cat"] = cat(A.U_C)
+    for m in MODELS:
+        A[f"{m}_cat"] = cat(A[f"{m}_C"])
+
+    def shares(d, col):
+        return "  ".join(f"{c} {100 * np.mean(d[col] == c):4.1f}%" for c in CATS)
+
+    def block(d, lab):
+        print(f"\n=== {lab}: {len(d)} trends")
+        print(f"  {'published (WRTDS bootstrap)':38s} " + shares(d, "U_cat"))
+        for m, nm in MODELS.items():
+            print(f"  {'fgta_wq, ' + nm:38s} " + shares(d, f"{m}_cat"))
+        print(f"  significant at alpha = 0.1: published {100 * np.mean(d.U_p < 0.1):.1f}%, "
+              + ", ".join(f"fgta_wq {nm.split(' (')[0]} {100 * np.mean(d[m + '_p'] < 0.1):.1f}%" for m, nm in MODELS.items()))
+
+    block(A, "ALL")
+    for per in ["1972-2012", "1982-2012", "1992-2012", "2002-2012"]:
+        block(A[A.period == per], per)
+    print("\nCross-table, published category (rows) against fgta_wq flow-adjusted (columns), counts")
+    print(pd.crosstab(pd.Categorical(A.U_cat, CATS), pd.Categorical(A.flow_cat, CATS)).to_string())
+    hl = A[A.U_cat == "highly likely"]
+    print(f"\nOf the {len(hl)} published 'highly likely' trends, fgta_wq flow-adjusted: " + shares(hl, "flow_cat"))
+    for thr, lab in ((0.67, "likely or more"), (0.90, "very likely or more")):
+        both = A[(A.U_C > thr) & (A.flow_C > thr)]
+        dis = np.sign(both.U_up - 0.5) != np.sign(both.flow_up - 0.5)
+        print(f"Direction disagreements where both are {lab}: {int(dis.sum())} of {len(both)} "
+              f"({100 * dis.mean():.1f}%)")
+    from scipy.stats import spearmanr
+    pct = 100 * (10 ** (A.flow_est * (A.y1 - A.y0)) - 1)
+    rho = spearmanr(A.U_est, pct).correlation
+    same = np.mean(np.sign(A.U_est) == np.sign(pct))
+    print(f"Size: rank correlation of the published change with fgta_wq's flow-adjusted change over the same years "
+          f"{rho:.2f}; same sign {100 * same:.0f}%")
+    print("\nBy constituent: share 'highly likely' (published | fgta_wq flow-adjusted), median beta")
+    g = A.groupby("param").agg(n=("U_C", "size"), pub=("U_cat", lambda s: 100 * np.mean(s == "highly likely")),
+                               fgta=("flow_cat", lambda s: 100 * np.mean(s == "highly likely")),
+                               beta=("beta", "median")).sort_values("beta")
+    print(g.round(2).to_string())
+    print(f"  rank correlation across constituents of median beta with the drop in 'highly likely' share: "
+          f"{spearmanr(g.beta, g.pub - g.fgta).correlation:.2f}")
 
 
 if __name__ == "__main__":
@@ -177,4 +276,6 @@ if __name__ == "__main__":
         flows(Path(sys.argv[2]), Path(sys.argv[3]), *(int(a) for a in sys.argv[4:6]))
     elif cmd == "run":
         run(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]),
-            int(sys.argv[7]) if len(sys.argv) > 7 else 4)
+            int(sys.argv[7]) if len(sys.argv) > 7 else 4, final=(len(sys.argv) <= 8 or sys.argv[8] != "partial"))
+    elif cmd == "score":
+        score(Path(sys.argv[2]), Path(sys.argv[3]))
