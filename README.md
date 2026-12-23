@@ -144,7 +144,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   with no simulated noise, the Kendall test of LWP-TRENDS calls these New Zealand records "significant" 17% of the
   time instead of 5%, and "very likely" related 36% of the time instead of 20%; `fgta_wq` gives 5.0% and 20%.
   MannKS's block-bootstrap correction for persistence brings the Kendall test down to 9.6%, still about twice the
-  stated rate.
+  stated rate. On the same placebos, GAMs give 11.1% (baytrends settings) and 9.0% (with AR(1) errors). A
+  structural state-space model gives 5.7%, just outside the pre-set criterion, and has less power. The AR(1) GAM
+  is as powerful as `fgta_wq` once its over-reporting is corrected for. The difference is that `fgta_wq`'s stated
+  confidence is right.
 
 ## Limits
 

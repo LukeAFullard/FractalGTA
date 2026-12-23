@@ -1183,6 +1183,63 @@ So the direction of most of LAWA's trends stands, but their stated confidence is
 Kendall test with LWP-TRENDS' rules calls a relation that does not exist "very likely" 36% of the time, not 20%.
 Against time, the smoothest regressor, the rate is expected to be higher still.
 
+**Stronger competitors on the same placebos.** The same records were tested against draws 0 and 1 of the same
+placebos (5,410 tests per method) with three model-based methods
+([protocol](../validation/nz/COMPETITORS_PROTOCOL.md), written before any code or result; scripts
+[validation/nz/competitors.py](../validation/nz/competitors.py) and
+[validation/nz/competitors_gam.R](../validation/nz/competitors_gam.R); output
+[validation/nz/lawa/competitors_output.txt](../validation/nz/lawa/competitors_output.txt)):
+
+- **G1:** a GAM with the settings of the baytrends package (mgcv; smooth trend, cyclic season and their interaction,
+  term selection on), plus the placebo as a linear term. No serial-correlation term, as in baytrends.
+- **G2:** a GAM (smooth trend and cyclic season) with continuous-time AR(1) errors, fitted by REML with `mgcv::gamm`.
+- **S1:** a structural state-space model (local linear trend, monthly seasonal, placebo as a regressor; statsmodels,
+  maximum likelihood).
+
+A method was called calibrated if its rate was within 2.5–7.5% with an interval that includes 5%. It matched
+`fgta_wq` if it was calibrated and its size-adjusted power was within 2 points of `fgta_wq`'s at every relation size.
+
+| Test | False positives | 95% interval | "Very likely" (expected 20%) | Fits that failed |
+| :--- | :---: | :---: | :---: | :---: |
+| G1 GAM, baytrends settings | 11.1% | 10.3–12.0% | 29% | 0 |
+| G2 GAM, CAR(1) errors | 9.0% | 8.3–9.8% | 26% | 2 |
+| S1 structural model | 5.7% | 5.0–6.3% | 19% | 268 (5.0%) |
+| fgta_wq, no trend term | 5.1% | 4.5–5.7% | 20% | 0 |
+| fgta_wq, trend term | 5.0% | 4.4–5.6% | 20% | 0 |
+
+Power, with a real relation added (c × the record's deseasonalised SD per placebo SD), at c = 0.2:
+
+| Test | Raw (α = 0.05) | Size-adjusted |
+| :--- | :---: | :---: |
+| G1 GAM, baytrends settings | 46.9% | 33.0% |
+| G2 GAM, CAR(1) errors | 45.4% | 35.5% |
+| S1 structural model | 31.6% | 30.0% |
+| fgta_wq, no trend term | 34.6% | 32.6% |
+| fgta_wq, trend term | 33.7% | 33.7% |
+
+- **Both GAMs over-report.** G1, with no term for serial correlation, gives 11.1%: less than the Kendall test,
+  because its smooth trend takes up some slow drift, but more than twice the stated rate. Adding CAR(1) errors (G2)
+  brings it to 9.0%. Both hold at 10 and 20 years and for every indicator (G1 10–13%, G2 6–14%). Both were expected.
+  An AR(1) error model forgets within months, so it treats slow wandering as independent information.
+- **The structural model is close but fails the pre-set criterion narrowly.** S1 gives 5.7%, and its interval
+  starts at 5.05%. Over 10 years it is calibrated (5.2%); over 20 years it gives 7.0% (5.6–8.4%). 268 fits (5.0%)
+  did not report convergence with statsmodels' default settings. Counting those as not significant gives 5.4%.
+- **The GAMs' extra raw power comes from over-reporting.** Measured against each method's own false-positive rate
+  (size-adjusted), G1 matches `fgta_wq` and G2 is about 2 points higher (35.5% against 33.7% at c = 0.2; 83.0%
+  against 81.0% at c = 0.4). So an AR(1) GAM extracts about as much signal as `fgta_wq`, or slightly more. What it
+  gets wrong is the stated confidence. Size adjustment needs the method's real null distribution, which an analyst
+  does not have.
+- **The structural model has less power.** Size-adjusted: 30.0% against 33.7% at c = 0.2 and 74.2% against 81.0% at
+  c = 0.4, and over 10 years 21.7% against 25.2%. Its wandering level takes up slow variation that a relation could
+  explain, as expected.
+
+No competitor matched `fgta_wq` under the pre-set criteria: the GAMs are not calibrated, and the structural model
+narrowly misses on size and has less power. The comparison does not show that `fgta_wq` detects more. Its advantage
+is that its stated confidence is right. Limits stated in advance: these are placebo regressions, not each method's
+own trend test (baytrends' first-to-last-year change, or a change in a structural model's level); only records
+without non-detects were used; and the structural model was fitted by maximum likelihood, not with a Bayesian
+package such as bsts.
+
 ## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records

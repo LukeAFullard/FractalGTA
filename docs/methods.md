@@ -368,7 +368,8 @@ bootstrap draws of `regional_test` was calibrated when sites share noise (valida
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry
 persistence at decade scales. WRTDS-K (Zhang and Hirsch 2019) adds an AR(1) residual model. GAM-based trend models
 (Murphy et al. 2019) model the mean flexibly; where they model serial correlation it is short-memory (AR(1) or
-continuous-time AR(1), the error model of the CAR(1) comparison in validation §2 and §13). `fgta_wq` borrows the flow-normalisation idea of WRTDS
+continuous-time AR(1), the error model of the CAR(1) comparison in validation §2 and §13; GAMs and a structural
+state-space model are compared on real New Zealand placebos in validation §20). `fgta_wq` borrows the flow-normalisation idea of WRTDS
 and the generalised flow normalisation of Choquette et al. (2019), and replaces the short-memory error model with
 the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 
