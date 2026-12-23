@@ -1249,7 +1249,7 @@ getting worse. This test measures how often confident trends keep their directio
 [validation/nz/trend_continuation.py](../validation/nz/trend_continuation.py); output
 [validation/nz/lawa/trend_continuation_output.txt](../validation/nz/lawa/trend_continuation_output.txt)).
 
-The records are 991 LAWA records at 275 sites in 11 council areas, with no non-detects and at least 96 of 120
+The records are 991 LAWA records at 275 sites in 9 North Island regions, with no non-detects and at least 96 of 120
 monthly values in each window. Window 1 is July 2005 to June 2015 and window 2 is July 2015 to June 2025, LAWA's own
 10-year window. The download starts in 2005, so this is the only pair. In each window the Kendall test with
 LWP-TRENDS rules (K) and `fgta_wq` as measured (F) were run on the monthly values. A trend continues if the
@@ -1265,17 +1265,17 @@ window-2 Sen slope has the same sign; both methods are scored on that one measur
 
 - **A confident trend is weak evidence about the next decade, whichever method rated it** (H1 holds). Of the
   Kendall test's "very likely" trends, 67% kept their direction, against a stated confidence of 0.98: a gap of 31
-  points (95% interval 24–40, resampling council areas). For `fgta_wq` the gap is 27 points. "Very likely" trends
+  points (95% interval 24–42, resampling regions). For `fgta_wq` the gap is 27 points. "Very likely" trends
   continued only about 10 points more often than "indeterminate" ones.
 - **Trend sizes barely carry over.** Across records, a straight line through the window-2 Sen slopes against the
   window-1 Sen slopes has slope 0.04 (rank correlation 0.08). By indicator it ranges from −0.15 (E. coli) to +0.35
   (total nitrogen). A decade's trend says almost nothing about the size of the next decade's.
 - **`fgta_wq`'s confident trends do not continue more often** (H2 fails). Its "very likely" trends continued 2.4
-  points more often, with an interval of −7 to +7 points. With the same number of records selected by each
+  points more often, with an interval of −7 to +8 points. With the same number of records selected by each
   method's confidence, the Kendall test's picks continued slightly more often (72% against 70%; interval −7 to +2).
   `fgta_wq` does not rank trends better. The protocol expected a small gain; there was none.
 - **`fgta_wq`'s confidence is the better guide** (H3 holds). Taking C as the chance that the direction holds, its
-  Brier score is 0.261 against 0.298 (difference interval −0.055 to −0.012). The gain comes from humility, not
+  Brier score is 0.261 against 0.298 (difference interval −0.059 to −0.014). The gain comes from humility, not
   foresight: it rates 28% of these trends very likely, against 60% for the Kendall test. So it makes far fewer
   confident claims that the next decade overturns.
 - **Read after the results,** from the pre-specified table of window-1 against window-2 ratings: of the Kendall
@@ -1297,6 +1297,10 @@ that confidence is closer to what happened. Limits stated in advance: one pair o
 nationwide shift between them affects every record at once (the US pairs, from other decades, agree on the main
 point); trends can reverse for real reasons, so continuation is not ground truth; C is not a forecast, and neither
 method claims it is; only records without non-detects were used.
+
+Intervals resample whole regions, as the protocol intended. The first scoring took the region from the file-name
+prefix, but two prefixes are not councils: NIWA's national network (102 records across 9 regions) and LAWA-coded
+sites. With true regions no interval end moved by more than 3.4 points and no verdict changed; the output gives both.
 
 ## 21. What has not been tested
 

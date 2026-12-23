@@ -7,7 +7,13 @@ same sign as its window-1 direction.
 Usage
     python -I trend_continuation.py nz CSVDIR OUT [workers]          New Zealand: LAWA monitoring CSVs
     python -I trend_continuation.py usgs CACHE OUT [workers]         United States: USGS cache (validation/usgs)
-    python -I trend_continuation.py score OUT > lawa/trend_continuation_output.txt
+    python -I trend_continuation.py score OUT SITES > lawa/trend_continuation_output.txt
+        (SITES: the LAWA sites.csv of the download, for each site's region)
+
+Correction after the first scoring, disclosed: the protocol resamples whole council areas because records in one
+region share weather. The first scoring took the cluster from the file-name prefix, but two prefixes are not
+councils: "nrwqn" (NIWA's national network, 102 records across 9 regions) and "LAWA". Clusters are now the regions
+of sites.csv (9 North Island regions); the prefix intervals of the first scoring are still printed.
 """
 from __future__ import annotations
 
@@ -282,7 +288,7 @@ def report(D, outcome, label, clusters, criteria=False):
         h1 = lo[0] > 0
         h2 = est[2] > 0 and lo[2] > 0
         h3 = est[3] < 0 and hi[3] < 0          # F (first model) vs K: index 2 = continuation, 3 = Brier
-        print("\n  Criteria (council intervals):")
+        print("\n  Criteria (intervals resampling regions):")
         print(f"  H1 Kendall confidence overstates continuation: {'holds' if h1 else 'does not hold'}")
         print(f"  H2 fgta_wq's very likely trends continue more often: {'holds' if h2 else 'does not hold'}")
         print(f"  H3 fgta_wq's confidence is the better guide (Brier): {'holds' if h3 else 'does not hold'}")
@@ -324,20 +330,28 @@ def transitions(D, dcol, ccol, c2col, label):
     print("\n" + T.to_string())
 
 
-def score(out: Path):
+def score(out: Path, sites: Path):
     print(__doc__.split("Usage")[0].strip())
-    N = pairs(out, "nz")
+    S = pd.read_csv(sites, dtype=str).drop_duplicates("LAWASiteID").set_index("LAWASiteID").Region
+
+    def nzpairs(min_months=MIN_MONTHS):
+        D = pairs(out, "nz", min_months)
+        D["prefix"] = D.cluster
+        D["cluster"] = D.site.map(S)
+        assert D.cluster.notna().all(), "site without a region"
+        return D
+    N = nzpairs()
     N.to_csv(HERE / "lawa" / "trend_continuation_rows.csv", index=False)
     print(f"\nNew Zealand: {len(N)} records used (>= {MIN_MONTHS} months in each window, no non-detects); "
-          f"median months {int(N.n1.median())} / {int(N.n2.median())}; {N.cluster.nunique()} council areas")
+          f"median months {int(N.n1.median())} / {int(N.n2.median())}; {N.cluster.nunique()} regions")
     print("Window-1 trends rated very likely: K %d (%.0f%%), F %d (%.0f%%)" % (
         (cat(N.K_C) == "very likely").sum(), 100 * np.mean(cat(N.K_C) == "very likely"),
         (cat(N.Fraw_C) == "very likely").sum(), 100 * np.mean(cat(N.Fraw_C) == "very likely")))
-    report(N, "sen2", "PRIMARY: New Zealand, outcome = window-2 Sen slope", ["cluster", "site"], criteria=True)
+    report(N, "sen2", "PRIMARY: New Zealand, outcome = window-2 Sen slope", ["cluster", "prefix", "site"], criteria=True)
     carry_over(N)
     print("\n--- Secondary analyses")
-    report(N, "Fraw_est2", "New Zealand, outcome = window-2 fgta_wq estimate", ["cluster", "site"])
-    report(pairs(out, "nz", 108), "sen2", "New Zealand, >= 108 months in each window", ["cluster", "site"])
+    report(N, "Fraw_est2", "New Zealand, outcome = window-2 fgta_wq estimate", ["cluster", "prefix", "site"])
+    report(nzpairs(108), "sen2", "New Zealand, >= 108 months in each window", ["cluster", "prefix", "site"])
     print("\nBy indicator (outcome = window-2 Sen slope): continuation among very likely trends, and the gap")
     for ind, d in N.groupby("indicator"):
         S = {nm: stats(d, dc, cc, "sen2", 0) for nm, (dc, cc) in method_cols(d).items()}
@@ -366,4 +380,4 @@ if __name__ == "__main__":
     elif cmd == "usgs":
         us(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 4)
     else:
-        score(Path(sys.argv[2]))
+        score(Path(sys.argv[2]), Path(sys.argv[3]))
