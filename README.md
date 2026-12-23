@@ -168,7 +168,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **A trend says little about the next decade.** On 991 New Zealand records, trends rated "very likely" over
   2005–2015 kept their direction over 2015–2025 only about two times in three, whether rated by the Kendall test or
   by `fgta_wq`, and the size of one decade's trend barely predicted the next's. `fgta_wq` does not see further
-  ahead. It rates fewer trends as confident, and its confidence is closer to what followed
+  ahead. It rates fewer trends as confident, and its confidence is closer to what followed. A probability built
+  for the question from `fgta_wq`'s model put the chance of continuing at about one half. On fresh records, no
+  forecast tested beat a coin flip
   ([validation §20](docs/validation.md#do-trends-found-in-one-decade-continue-into-the-next)).
 - **One kind of noise cannot be told from a trend.** Suppose a record is nearly white at short scales but steepens
   beyond a few years, as multi-year climate cycles or slow groundwater could make it. Then every test, this one

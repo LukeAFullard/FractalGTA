@@ -357,6 +357,11 @@ def report(d, label, clusters, criteria=False):
         print(f"    {nm:26s} " + "  ".join(f"{lb}: {100 * m:5.1f}% ({int(n):3d})" if n else f"{lb}:   -   (  0)"
                                            for lb, (m, n) in zip(labs, g.itertuples(index=False)))
               + (f"  below 0.5: {low}" if low else ""))
+    lowb = pd.cut(d.P_F, [0, 0.3, 0.4, 0.5], right=False, labels=["below 0.3", "0.3-0.4", "0.4-0.5"])
+    g = d.groupby(lowb, observed=False).cont_F.agg(["mean", "size"])
+    print("    (read after the results) P_F below 0.5: " + "  ".join(
+        f"{lb}: {100 * m:5.1f}% ({int(n):3d})" if n else f"{lb}:   -   (  0)"
+        for lb, (m, n) in zip(g.index, g.itertuples(index=False))))
     x = d.sen1.to_numpy()
     print("  Carry-over (slope on the window-1 Sen slope): observed window-2 Sen slope %+.2f; predicted mean, "
           "fgta_wq model %+.2f, persistence only %+.2f, independence model %+.2f" % (

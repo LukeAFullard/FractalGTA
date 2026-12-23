@@ -1,0 +1,86 @@
+A probability that a trend continues: stage 2 (validation/nz/TREND_CONTINUATION_STAGE2_PROTOCOL.md).
+
+For each record-pair (window 1 -> window 2): P_F, the chance under fgta_wq's model (1/f noise conditioned on window
+1 by kriging, the trend held but shrunk by an empirical-Bayes prior) that the window-2 Sen slope keeps the window-1
+direction; P_K, the same under the Kendall test's independence model. Scored against continuation, with both
+methods' C and a coin flip.
+
+Prior variances tau^2 (log10 per year, squared): fgta_wq GLS model | independence model, and the median shrinkage weight w of each
+  nz Clarity (BDISC)                  0.00e+00 | 1.12e-04   w: 0.00 | 0.65  (n = 132)
+  nz Dissolved inorganic nitrogen     0.00e+00 | 1.07e-03   w: 0.00 | 0.96  (n = 75)
+  nz Dissolved reactive phosphorus    0.00e+00 | 7.99e-04   w: 0.00 | 0.97  (n = 122)
+  nz E.coli                           0.00e+00 | 7.75e-04   w: 0.00 | 0.72  (n = 88)
+  nz Nitrate nitrogen                 0.00e+00 | 1.62e-04   w: 0.00 | 0.77  (n = 51)
+  nz Total nitrogen                   0.00e+00 | 2.83e-04   w: 0.00 | 0.89  (n = 248)
+  nz Total oxidised nitrogen          0.00e+00 | 2.08e-04   w: 0.00 | 0.92  (n = 166)
+  nz Total phosphorus                 5.89e-05 | 5.41e-04   w: 0.30 | 0.93  (n = 277)
+  nz Turbidity (NTU)                  0.00e+00 | 2.00e-04   w: 0.00 | 0.65  (n = 314)
+  us DO                               0.00e+00 | 2.81e-03   w: 0.00 | 0.71  (n = 25)
+  us DOC                              3.42e-05 | 6.91e-05   w: 0.25 | 0.84  (n = 5)
+  us NO3                              0.00e+00 | 6.20e-05   w: 0.00 | 0.72  (n = 13)
+  us SRP                              0.00e+00 | 6.20e-04   w: 0.00 | 0.93  (n = 6)
+  us SSC                              0.00e+00 | 5.55e-04   w: 0.00 | 0.79  (n = 15)
+  us TP                               0.00e+00 | 1.38e-04   w: 0.00 | 0.76  (n = 15)
+  us TURB                             0.00e+00 | 4.87e-06   w: 0.00 | 0.06  (n = 2)
+
+Check against stage 1: 991 development records, 991 stage-1 records, 991 with the same Kendall C, fgta_wq C and window-2 Sen slope
+
+=== CONFIRMATORY: fresh New Zealand records (60-95 months in a window): 448 record-pairs at 181 sites (window-1 direction and a non-zero window-2 Sen slope)
+  forecast                     Brier   mean forecast  observed continuation
+  P_F (fgta_wq model)          0.2443   0.489          0.533
+  P_K (independence model)     0.3266   0.764          0.576
+  C of fgta_wq                 0.3287   0.751          0.533
+  C of the Kendall test        0.3617   0.867          0.576
+  coin (0.5)                   0.2500   0.500          0.576
+  P_F, persistence only        0.2417   0.474          0.533
+  Brier differences (negative favours P_F):
+  H4  P_F minus coin             -0.0057   95%: region [-0.0125, +0.0112]; site [-0.0127, +0.0019]  -> does not hold
+  H5  P_F minus C of fgta_wq     -0.0844   95%: region [-0.1288, -0.0624]; site [-0.1236, -0.0464]  -> holds
+  H6  P_F minus P_K              -0.0823   95%: region [-0.1747, -0.0414]; site [-0.1301, -0.0362]  -> holds
+  Reliability: observed continuation (n) by forecast bin
+    P_F (fgta_wq model)        0.5-0.6:  61.9% (168)  0.6-0.7:  75.0% (  8)  0.7-0.8:  50.0% (  8)  0.8-0.9:  66.7% (  3)  0.9-1.0:   -   (  0)  below 0.5: 261
+    P_K (independence model)   0.5-0.6:  62.4% ( 85)  0.6-0.7:  65.2% ( 92)  0.7-0.8:  60.8% ( 74)  0.8-0.9:  58.0% ( 81)  0.9-1.0:  45.7% (116)
+    C of fgta_wq               0.5-0.6:  51.6% ( 93)  0.6-0.7:  60.6% ( 99)  0.7-0.8:  56.3% ( 87)  0.8-0.9:  51.5% ( 66)  0.9-1.0:  46.6% (103)
+    C of the Kendall test      0.5-0.6:  66.7% ( 33)  0.6-0.7:  55.8% ( 43)  0.7-0.8:  60.4% ( 48)  0.8-0.9:  62.7% ( 75)  0.9-1.0:  54.6% (249)
+    (read after the results) P_F below 0.5: below 0.3:   0.0% (  1)  0.3-0.4:  32.3% ( 31)  0.4-0.5:  49.3% (229)
+  Carry-over (slope on the window-1 Sen slope): observed window-2 Sen slope -0.10; predicted mean, fgta_wq model -0.07, persistence only -0.09, independence model +0.48
+
+=== Development: the stage-1 New Zealand records: 886 record-pairs at 272 sites (window-1 direction and a non-zero window-2 Sen slope)
+  forecast                     Brier   mean forecast  observed continuation
+  P_F (fgta_wq model)          0.2576   0.504          0.634
+  P_K (independence model)     0.2729   0.807          0.640
+  C of fgta_wq                 0.2613   0.775          0.634
+  C of the Kendall test        0.2980   0.880          0.640
+  coin (0.5)                   0.2500   0.500          0.640
+  P_F, persistence only        0.2627   0.467          0.634
+  Brier differences (negative favours P_F):
+  H4  P_F minus coin             +0.0076   95%: region [-0.0103, +0.0185]; site [+0.0005, +0.0146]
+  H5  P_F minus C of fgta_wq     -0.0037   95%: region [-0.0739, +0.0226]; site [-0.0298, +0.0227]
+  H6  P_F minus P_K              -0.0153   95%: region [-0.0950, +0.0144]; site [-0.0440, +0.0148]
+  Reliability: observed continuation (n) by forecast bin
+    P_F (fgta_wq model)        0.5-0.6:  59.7% (290)  0.6-0.7:  70.0% ( 30)  0.7-0.8:  64.0% ( 25)  0.8-0.9:  76.5% ( 17)  0.9-1.0:  73.3% ( 15)  below 0.5: 509
+    P_K (independence model)   0.5-0.6:  58.3% (132)  0.6-0.7:  61.0% (136)  0.7-0.8:  63.6% (118)  0.8-0.9:  58.7% (150)  0.9-1.0:  69.7% (350)
+    C of fgta_wq               0.5-0.6:  55.8% (165)  0.6-0.7:  63.8% (141)  0.7-0.8:  62.1% (174)  0.8-0.9:  62.0% (158)  0.9-1.0:  70.2% (248)
+    C of the Kendall test      0.5-0.6:  57.8% ( 64)  0.6-0.7:  56.8% ( 74)  0.7-0.8:  58.9% ( 95)  0.8-0.9:  60.8% (120)  0.9-1.0:  67.4% (533)
+    (read after the results) P_F below 0.5: below 0.3:  77.8% (  9)  0.3-0.4:  67.2% ( 61)  0.4-0.5:  63.8% (439)
+  Carry-over (slope on the window-1 Sen slope): observed window-2 Sen slope +0.04; predicted mean, fgta_wq model -0.04, persistence only -0.10, independence model +0.75
+
+=== United States: the stage-1 record-pairs (intervals resample rivers): 62 record-pairs at 19 sites (window-1 direction and a non-zero window-2 Sen slope)
+  forecast                     Brier   mean forecast  observed continuation
+  P_F (fgta_wq model)          0.2525   0.477          0.548
+  P_K (independence model)     0.3836   0.759          0.435
+  C of fgta_wq                 0.3480   0.739          0.548
+  C of the Kendall test        0.4479   0.847          0.435
+  coin (0.5)                   0.2500   0.500          0.435
+  P_F, persistence only        0.2503   0.459          0.548
+  Brier differences (negative favours P_F):
+  H4  P_F minus coin             +0.0025   95%: region [-0.0186, +0.0226]
+  H5  P_F minus C of fgta_wq     -0.0955   95%: region [-0.1764, -0.0130]
+  H6  P_F minus P_K              -0.1311   95%: region [-0.2306, -0.0438]
+  Reliability: observed continuation (n) by forecast bin
+    P_F (fgta_wq model)        0.5-0.6:  52.9% ( 17)  0.6-0.7: 100.0% (  1)  0.7-0.8:   -   (  0)  0.8-0.9:   -   (  0)  0.9-1.0: 100.0% (  1)  below 0.5: 43
+    P_K (independence model)   0.5-0.6:  50.0% ( 16)  0.6-0.7:  37.5% (  8)  0.7-0.8:  33.3% (  9)  0.8-0.9:  44.4% (  9)  0.9-1.0:  45.0% ( 20)
+    C of fgta_wq               0.5-0.6:  80.0% ( 15)  0.6-0.7:  46.2% ( 13)  0.7-0.8:  53.8% ( 13)  0.8-0.9:  50.0% (  6)  0.9-1.0:  40.0% ( 15)
+    C of the Kendall test      0.5-0.6:  50.0% (  8)  0.6-0.7:  60.0% (  5)  0.7-0.8:  25.0% (  8)  0.8-0.9:  50.0% ( 10)  0.9-1.0:  41.9% ( 31)
+    (read after the results) P_F below 0.5: below 0.3:  50.0% (  2)  0.3-0.4:  50.0% (  4)  0.4-0.5:  54.1% ( 37)
+  Carry-over (slope on the window-1 Sen slope): observed window-2 Sen slope +0.11; predicted mean, fgta_wq model -0.10, persistence only -0.19, independence model +0.68

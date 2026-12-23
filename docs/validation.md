@@ -1302,6 +1302,57 @@ Intervals resample whole regions, as the protocol intended. The first scoring to
 prefix, but two prefixes are not councils: NIWA's national network (102 records across 9 regions) and LAWA-coded
 sites. With true regions no interval end moved by more than 3.4 points and no verdict changed; the output gives both.
 
+**Stage 2: a probability built for the question.** C answers a question about the decade tested, so stage 2 asked
+whether a probability built to forecast continuation does better
+([protocol](../validation/nz/TREND_CONTINUATION_STAGE2_PROTOCOL.md), written before any stage-2 code; script
+[validation/nz/trend_continuation_stage2.py](../validation/nz/trend_continuation_stage2.py); output
+[validation/nz/lawa/trend_continuation_stage2_output.txt](../validation/nz/lawa/trend_continuation_stage2_output.txt)).
+
+- **P_F, from window 1 only.** Fit window 1 with `fgta_wq`'s noise model. Then draw window 2 from the predictive
+  distribution: the 1/f residual conditioned on window 1 by kriging, and the trend continued but shrunk by an
+  empirical-Bayes prior. The prior's variance τ² is set by indicator from the window-1 slopes of all records. P_F is
+  the share of 400 simulated window-2 series whose Sen slope keeps the window-1 direction.
+- **P_K** is the same construction with the Kendall test's independence model.
+- **The test set.** It was judged on 482 fresh records at 186 sites: no non-detects and 60–95 monthly values in a
+  window, so none was in stage 1. (The protocol's count was 481. Its inventory gave one record 96 months; the
+  analysis finds 94 usable values, so stage 1 did not use it either.) 448 of them, at 181 sites, have a direction in
+  both windows. The stage-1 records served as
+  development.
+
+| Forecast of continuation (fresh records) | Brier score | Mean forecast |
+| :--- | :---: | :---: |
+| P_F (`fgta_wq`'s model) | 0.244 | 0.49 |
+| coin flip (0.5) | 0.250 | 0.50 |
+| P_K (independence model) | 0.327 | 0.76 |
+| C of `fgta_wq` | 0.329 | 0.75 |
+| C of the Kendall test | 0.362 | 0.87 |
+
+53–58% of these trends continued. Results:
+
+- **No forecast beat a coin flip** (H4 fails). P_F's Brier score was 0.006 lower, with a 95% interval of −0.013 to
+  +0.011 (resampling regions). On the development records it was 0.008 *higher* than a coin's, and on the US
+  record-pairs 0.003 higher. As the protocol set out, nothing is added to the package.
+- **The model's own forecast is "about even".** Under `fgta_wq`'s model, τ² came out as zero for 8 of the 9
+  indicators. The window-1 slopes of different records spread no more than their stated uncertainty, so the model
+  finds no evidence that decade trends differ between records beyond noise. It does not say that every trend is
+  zero. P_F lay between 0.4 and 0.6 for 89% of records.
+- **It beats both methods' C and the independence model** (H5 and H6 hold). The Brier differences were −0.084
+  against `fgta_wq`'s C (interval −0.129 to −0.062) and −0.082 against P_K (−0.175 to −0.041). Under independence the
+  window-1 slopes look precise, so P_K expects 76% of trends to continue. Where it said above 0.9, 46% did.
+- **The size of the next decade's trend is predicted correctly by the persistent model only.** The predicted
+  carry-over slope (window-2 slope on window-1 slope) was −0.07 under `fgta_wq`'s model, against −0.10 observed. It
+  was +0.48 under the independence model. On the development records the figures were −0.04 under `fgta_wq`'s
+  model, +0.04 observed, and +0.75 under independence.
+- **The protocol's expectation was wrong.** It expected P_F mostly between 0.5 and 0.8. It was mostly just below 0.5,
+  because conditioning on window 1 predicts a partial reversal of the wander. Read after the results: where P_F was
+  below 0.5, 49% of fresh trends and 64% of development trends continued. So the predicted reversal is not reliable
+  either.
+
+So from one decade of monthly data, the honest chance that a trend keeps its direction in the next decade is about
+one half. `fgta_wq`'s model says so. A model with independent errors says three in four, and is wrong. Limits stated in
+advance: the same two decades as stage 1; plug-in noise parameters; τ² shared across New Zealand by indicator; records
+without non-detects only.
+
 ## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records
