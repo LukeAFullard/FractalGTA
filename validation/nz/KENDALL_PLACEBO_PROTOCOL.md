@@ -64,3 +64,36 @@ direction.
 
 Both are reported whatever the outcome. If H2 fails, the failure is reported in the validation document and the
 README. No change to the method follows from this test.
+
+## Amendment B: block-bootstrap Kendall (23 December 2026, before any block-bootstrap result)
+
+After the run above, the block-bootstrap Mann–Kendall test is added. It is the correction for persistence that MannKS
+offers (`autocorr_method="block_bootstrap"`), and the obvious question is whether it is enough. The records, placebo
+segments and draws are exactly those above: each draw is regenerated from its seed and must match the gauge and
+start month recorded in the first run.
+
+**Test 4. Kendall, LWP rules, with MannKS's block bootstrap**, 1,000 resamples, two-sided p = (1 + #{|S*| ≥ |S|}) /
+1,001. Seasonality from the same Kruskal–Wallis test.
+
+- **Not seasonal:** MannKS's `block_bootstrap_mann_kendall`, with the record's values in time order and the placebo
+  in the place of time. It removes the Sen slope of y on x, resamples the series in circular blocks in time order
+  (block length from the autocorrelation of the residuals), and scores S against x.
+- **Seasonal:** MannKS's cycle bootstrap, rebuilt because MannKS takes the time order from the resampled order and
+  can't be given a placebo.
+  - Remove the seasonal Sen slope of y on x.
+  - Resample whole years in circular blocks, with MannKS's sampler and its block-length rule (autocorrelation of
+    yearly means of the residuals).
+  - Put the j-th resampled year in the j-th year of the window, each value keeping its month, and score the
+    seasonal S against the placebo value of that slot.
+  - Years are the July–June years of the LAWA windows, so every slot has a placebo value. MannKS uses calendar
+    years.
+- **Check of the implementation:** with time in the place of the placebo, calendar years and the same seed, the
+  rebuilt seasonal test and the non-seasonal call must reproduce MannKS's `seasonal_trend_test` and `trend_test`
+  p-values with `autocorr_method="block_bootstrap"` exactly.
+
+**Criterion H3:** the block-bootstrap test is within 2.5–7.5% with a 95% interval including 5%. Reported whatever
+the outcome, overall, for 10 and 20 years, by smoothness and by indicator, as for the other tests.
+
+**Expectation, stated before the run:** with 10 or 20 years and blocks of 3–4 years, the resampling keeps
+dependence only within blocks, so persistence on longer scales is lost and the test is expected still to
+over-report, though less than the plain Kendall test.
