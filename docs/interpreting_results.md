@@ -15,6 +15,7 @@ Contents:
 8. [The table row](#8-the-table-row)
 9. [Decomposition components](#9-decomposition-components)
 10. [Common misreadings](#10-common-misreadings)
+11. [Before an upgrade: `fixcheck`](#11-before-an-upgrade-fixcheck)
 
 ## 1. The report at a glance
 
@@ -366,3 +367,36 @@ the raw data, and use the calibrated tests for inference about any one of them.
 | "The 90% load band contains the true annual load 9 times in 10." | The load bands are experimental. Against loads measured by sensors they did so only 5 to 7 times in 10, mostly missing storm loads (validation §19). Treat the band as too narrow; the size of the shortfall is known only for those records. |
 | "Very likely degrading, so it will keep getting worse." | C is about the decade tested, not the next. On 991 New Zealand records, "very likely" trends from either method kept their direction in the next decade only about two times in three (validation §20). |
 | "The trend is significant as measured, so management worked." | Check the flow- and storage-adjusted model; the as-measured trend includes weather. |
+
+## 11. Before an upgrade: `fixcheck`
+
+**Experimental.** `fixcheck` ([user guide §5](user_guide.md#before-an-upgrade-could-a-fix-be-seen)) is separate from the site report. It
+answers one question for each discharge and indicator: could a fix be seen in the river?
+
+| Verdict | Meaning | What to do |
+| :--- | :--- | :--- |
+| Yes: removing half would show | the fall needed is at most half of the discharge's whole effect | a good indicator to judge the upgrade by |
+| Only if most of the effect goes | the fall needed is between half and all of the whole effect | river samples can confirm a near-complete fix, not a partial one |
+| No: even a complete fix would not show | the fall needed is larger than the whole effect | wait longer if `years_for_whole` gives a number; otherwise judge the upgrade by the effluent |
+| No: no effect on the river to remove | downstream is typically no worse than upstream | use another indicator, or the effluent |
+| Can't tell: too few same-day samples | fewer than 36 months, in the last 8 years, with both sites sampled on the same day | sample both sites on the same day |
+| Can't tell: too many values below the limit | 30% or more of the downstream values are at or below the detection limit | use a lower limit, or another indicator |
+| Can't tell: upstream and downstream are identical | the two sites have the same values | check that the pair is really two sites |
+
+The numbers behind the verdict:
+
+| Column | Meaning |
+| :--- | :--- |
+| `ratio`, `ratio_low`, `ratio_high` | typical (geometric mean) downstream / upstream, with a 95% range from the yearly means. For clarity and other indicators where higher is better it is upstream / downstream, so above 1 always means worse downstream |
+| `whole_effect` | the % fall downstream if it became the same as upstream |
+| `need` | the smallest % fall found 80% of the time with the planned samples, margin included |
+| `share_needed` | `need` / `whole_effect`: the share of the effect that must go. Above 1, not even a complete fix would show |
+| `years_for_whole` | the first of 2, 4, 6, 8 and 10 years after which a complete fix would show; `>10` if none; empty without an effect |
+| `months`, `last`, `at_limit` | months used, the last one, and the share of downstream values at or below the limit |
+
+What it does not mean:
+- **"No" does not mean that the upgrade is not worth doing**, or that it does nothing. It means that river samples would
+  not show it.
+- **"Yes" is not a forecast that the upgrade will work.** It says that a change of that size would be seen if it came.
+- **80% is not certainty.** One time in five, a fall of exactly the size needed is missed.
+- **A verdict close to a boundary is not firm.** `ratio_low` and `ratio_high` show how uncertain the present effect is.

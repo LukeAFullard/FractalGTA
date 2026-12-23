@@ -329,10 +329,21 @@ from fgta_wq import fixcheck as fc
 samples = fc.from_lawa(lawa_rows, {"Eketahuna": ("HRC-00077", "LAWA-101925")})    # LAWA download, site pairs
 fc.check_table(samples, years=4)
 
-# after the upgrade, the test this was planned for
-x = fc.monthly_pairs(date, upstream, downstream)
-fc.step_test(x.t, x.down - x.up, start_day)                      # start_day fixed beforehand, in days like x.t
 ```
+
+After the upgrade, run the test this was planned for. `date`, `upstream` and `downstream` are the columns of one pair and one
+indicator, from before and after:
+
+```python
+x = fc.monthly_pairs(date, upstream, downstream)
+start_day = (pd.Timestamp("2025-07-01") - pd.Timestamp("1970-01-01")).days       # fixed BEFORE looking at the data
+r = fc.step_test(x.t, x.down - x.up, start_day)
+change, ends = 100 * (10 ** r.estimate - 1), [100 * (10 ** v - 1) for v in r.ci95]
+print(f"{change:+.0f}% relative to upstream (95% interval {ends[0]:+.0f} to {ends[1]:+.0f}), p = {r.p_boot:.3f}")
+```
+
+If the work took months, leave the samples of that period out before the test. For clarity and other indicators where
+higher is better, an improvement is an increase here.
 
 - **Limits of detection:** everything at or below the highest common limit is set to one value, so a limit that improves over
   time does not look like a cleaner river. With 30% or more of downstream values there, it declines to answer.
@@ -340,7 +351,12 @@ fc.step_test(x.t, x.down - x.up, start_day)                      # start_day fix
   a change in dilution between the two periods can look like a change in the discharge.
 - **Whole effect** is everything that differs between the two sites, including anything else that enters between them.
 - **Close calls** (the whole effect only a little above the fall needed) can go either way.
-- For clarity, falls are in 1 / clarity, so that a fall always means improvement.
+- For clarity, `down/up` is turned round and falls are in 1 / clarity, so that above 1 is always worse downstream and a fall
+  is always an improvement.
+- **Run time:** about 10 seconds for the 16 series of the example on four cores.
+
+What each verdict and column means is in [interpreting results §11](interpreting_results.md#11-before-an-upgrade-fixcheck); how the
+fall is computed is in [methods §5](methods.md#planning-a-step-fixcheck).
 
 ## 6. Values below a reporting limit
 

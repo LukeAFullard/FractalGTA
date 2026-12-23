@@ -228,7 +228,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 | Document | Contents |
 | :--- | :--- |
 | [Interpreting results](docs/interpreting_results.md) | What every number, verdict and figure panel means, and what it does not mean |
-| [User guide](docs/user_guide.md) | Preparing data, `site_report` options, and each tool on its own: change tests, regional pooling, loads, censoring, memory |
+| [User guide](docs/user_guide.md) | Preparing data, `site_report` options, and each tool on its own: change tests, planning an upgrade (`fixcheck`), regional pooling, loads, censoring, memory |
 | [Methods](docs/methods.md) | The statistical model and how each test, band and estimate is computed |
 | [Validation](docs/validation.md) | The evidence: simulation studies, real-river calibration, comparisons with WRTDS and standard tests |
 | [API reference](docs/api.md) | Every public function and result object |
@@ -238,7 +238,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 ```
 src/fgta_wq/     the package
 tests/           unit tests (pytest -m "not slow")
-examples/        a runnable quick start on synthetic data
+examples/        a runnable quick start on synthetic data, and sample data for fixcheck
 docs/            documentation
 validation/      the evidence: simulation studies, USGS real-data runs, comparison with WRTDS (EGRET)
 ```

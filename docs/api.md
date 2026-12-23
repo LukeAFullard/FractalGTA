@@ -301,11 +301,12 @@ Integer sample days of a regular schedule, with optional jitter and a share of s
 
 Could a fix at a discharge be seen in the river? Imported by name (`from fgta_wq import fixcheck`), because it needs
 pandas. Also runs as `python -m fgta_wq.fixcheck samples.csv --years 4 --out result.csv`. How to use it:
-[user guide §5](user_guide.md#before-an-upgrade-could-a-fix-be-seen).
+[user guide §5](user_guide.md#before-an-upgrade-could-a-fix-be-seen); what the verdicts and columns mean:
+[interpreting results §11](interpreting_results.md#11-before-an-upgrade-fixcheck).
 
 | Function | Gives |
 | :--- | :--- |
-| `check(date, upstream, downstream, years=4, years_before=8, per_year=12, higher_is_better=False, power=0.8, B=499, find_years=True)` | a dict for one discharge and indicator: `verdict`, `ratio` (downstream / upstream, with `ratio_low` and `ratio_high`), `whole_effect` and `need` (% falls), `share_needed`, `years_for_whole`, `months`, `last`, `at_limit` |
+| `check(date, upstream, downstream, years=4, years_before=8, per_year=12, higher_is_better=False, power=0.8, B=499, find_years=True)` | a dict for one discharge and indicator: `verdict`, `ratio` (downstream / upstream, or the reverse where higher is better, with `ratio_low` and `ratio_high`), `whole_effect` and `need` (% falls), `share_needed`, `years_for_whole`, `months`, `last`, `at_limit` |
 | `check_table(samples, workers=1, **kw)` | the same for every pair and indicator of a table with columns `pair, indicator, date, upstream, downstream`. With `workers` above 1, call it under `if __name__ == "__main__":` |
 | `from_lawa(df, pairs)` | that table from LAWA download rows; `pairs` is `{name: (upstream LAWASiteID, downstream LAWASiteID)}` |
 | `monthly_pairs(date, upstream, downstream)` | same-day pairs, one a month: `day`, `t`, `up`, `down` (log10), `at_limit` |
