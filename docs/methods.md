@@ -282,6 +282,10 @@ same draws, so the bands are coherent: daily components, the daily concentration
 trend plus slow 1/f, daily loads Q × C, and water-year loads and mean concentrations. The nugget is treated as
 measurement error and left out of loads (`nugget_in_load=True` treats it as real within-day variation).
 
+The load bands are experimental. They carry the uncertainty within the model: one noise variance at all flows, and a
+power law extended below the shortest gap between grabs. Against sensor-measured loads they were too narrow, because
+the noise is larger on high-flow days and the grabs cannot show it at days to weeks (validation §19).
+
 **Flow normalisation** (`flow_normalise=("flow", "sponge")`), per draw:
 - the flow and storage blocks for a target day take the values of every grid day with the same calendar date
   (stationary normalisation, as in WRTDS), and the model is averaged over them. The log Q × time column is rebuilt

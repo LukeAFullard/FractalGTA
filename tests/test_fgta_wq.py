@@ -214,6 +214,7 @@ def test_decompose_bands_cover_and_cohere():
     assert inside > 0.8                                           # latent band near the data (nugget aside)
     assert r.annual is not None and r.annual["load"].shape[0] == len(r.probs)
     assert np.all(r.annual["load"][0] <= r.annual["load"][-1])
+    assert r.table().startswith("Load bands are experimental")
     d = decompose(t.astype(float), y, None, betas=np.arange(0.2, 1.61, 0.2))
     slope = d.coef["trend"][0][0]
     assert r.coef["trend"][0, 1] < slope < r.coef["trend"][0, 2]  # GLS slope inside the posterior 95% interval

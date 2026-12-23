@@ -415,7 +415,10 @@ print(r.fn_table())             # flow-normalised flux and concentration, and th
 ```
 
 - Use B ≥ 500 for published bands.
-- Annual loads and mean concentrations are the most reliable outputs; daily bands are slightly optimistic.
+- **The load bands are experimental.** Annual loads are accurate against loads from high-frequency sensors (mean
+  error 20% for nitrate and 35% for TP from monthly grabs). But their 90% bands held the sensor load in only 54–72% of
+  years, mostly missing storm loads (validation §19). Use the bands to compare years, not as 90% intervals, and do
+  not rescale them. `table()` prints this note.
 - Loads depend on the shape of the concentration–flow curve at extreme flows, which few samples see. Check them with
   the plain flow terms as well (`rich=False`), and flag series where the total moves by more than the band.
 - **When the flow regime changes** (wetter decades, regulation), add `fn_window=7` for a moving 15-year flow window.

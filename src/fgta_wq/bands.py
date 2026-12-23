@@ -20,6 +20,10 @@ Loads: with y = log_base(concentration), the daily load is load_factor * Q * log
 concentration, so the nugget is treated as measurement / grab-scale error and left out. nugget_in_load=True instead
 treats it as real within-day variability and multiplies by its lognormal mean, exp(0.5 (ln base)^2 sigma^2 eta).
 On USGS data REML usually puts the nugget near zero, so the choice rarely matters.
+
+The load bands are EXPERIMENTAL. The load estimates were accurate against loads from high-frequency sensors, but
+the 90% bands contained the sensor load in only 54-72% of years in New Zealand rivers, mostly missing storm loads
+(validation §19). Use them to compare years, not as 90% intervals.
 """
 
 from __future__ import annotations
@@ -28,6 +32,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
+
+LOAD_BAND_NOTE = ("Load bands are experimental: against loads from high-frequency sensors the 90% band held the "
+                  "true annual load in only 54-72% of years (validation §19). Compare years with them; do not quote "
+                  "them as 90% intervals.")
 
 from .covariance import acf_row, acf_row_band, lag_matrix
 from .design import harmonics, trend_column
@@ -64,7 +72,7 @@ class DecompositionBands:
         if self.annual is None:
             return "no annual table (pass q for loads)"
         i5, i50, i95 = self.probs.index(0.05), self.probs.index(0.5), self.probs.index(0.95)
-        L = ["water year  days   load median [90% band]            mean conc median [90% band]"]
+        L = [LOAD_BAND_NOTE, "water year  days   load median [90% band]            mean conc median [90% band]"]
         for j, yr in enumerate(self.annual["year"]):
             ld, mc = self.annual["load"][:, j], self.annual["conc_mean"][:, j]
             L.append(f"{yr:10d} {self.annual['n_days'][j]:5d}   {ld[i50]:11.4g} [{ld[i5]:.4g}, {ld[i95]:.4g}]"
@@ -119,7 +127,8 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
 
     blocks : name -> (n, k) covariates at the sample times (as in `decompose`).
     daily  : {"day": consecutive integer days covering all sample days, name: (n_days, k) for every block}.
-    q      : optional daily discharge on `daily["day"]` -> daily and water-year loads.
+    q      : optional daily discharge on `daily["day"]` -> daily and water-year loads. The load bands are experimental:
+             too narrow against sensor-measured loads (validation §19).
     log_base : base of the log scale of y (10 for log10 concentrations; None if y is in natural units).
     theta  : "posterior" (integrate over beta, eta, sigma^2) or "plugin" (fix them at the REML optimum).
     flow_normalise : block names (e.g. ("flow", "sponge")) to flow-normalise, WRTDS-style: on each day those blocks

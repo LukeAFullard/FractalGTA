@@ -340,7 +340,8 @@ Splits y into additive parts: level, season, each covariate block, trend, the sl
 Posterior bands, from conditional simulation, for:
 - every daily component;
 - daily concentration;
-- daily and annual loads, when `q` is given.
+- daily and annual loads, when `q` is given. The load bands are experimental: too narrow against sensor-measured
+  loads (validation §19).
 
 Flow normalisation:
 - `flow_normalise=("flow", "sponge")` adds flow-normalised concentration and flux by water year. It needs `q`

@@ -35,7 +35,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
 | How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits |
-| What are the annual loads? | Daily and water-year loads with uncertainty bands |
+| What are the annual loads? *(bands experimental)* | Daily and water-year loads, accurate against sensor-measured loads; the bands are too narrow and are not 90% intervals |
 | What about values reported as "< limit"? | Censoring-aware tests that stay calibrated at 30–50% non-detects and changing reporting limits |
 
 ## What it needs
@@ -116,6 +116,8 @@ runs on a synthetic river, with no downloads.
 - **The unknown-date step scan is experimental.** Its steps are leads, not findings: check every step date
   against laboratory and method changes before reading it as a change in the river. Known-date step tests are
   not affected.
+- **Load bands are experimental.** The loads themselves are accurate, but the bands missed the sensor-measured
+  load in 28–46% of years, not 10%. Use them to compare years, not as intervals.
 - **Washout times are one-sided.** A single record can usually say only "at least"; pooling similar
   catchments gives ranges.
 
@@ -197,7 +199,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   direction instead.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
   half-lives and one-sided washout limits, not ages.
-- **Load bands are too narrow.** Against loads from high-frequency sensors in New Zealand rivers (nitrate
+- **Load bands are too narrow (experimental).** Against loads from high-frequency sensors in New Zealand rivers (nitrate
   measured; TP derived from turbidity), annual loads from monthly grabs are accurate (mean error 20% for nitrate
   and 35% for TP; the published study, on its own sites, reports 29% and 52% from monthly data), but the 90% band
   contains the sensor load in only 54–72% of years. The sensor records show why: the noise is larger on the

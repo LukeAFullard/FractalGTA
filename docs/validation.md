@@ -896,6 +896,7 @@ was fixed before the first run.
   the grabs never sampled, or within-day peaks that a daily model does not see. The method has not been changed
   because of this result: a correction fitted to these records could not be tested on them. This is the first test of the load bands against measured truth, on short
   (3–11 year), flashy records; how far it carries to large rivers with longer records is not known.
+  The load bands are therefore labelled experimental in the package and its documentation.
 
 **Trend tests on the daily sensor series** (`validation/nz/sensor_trends.py`; protocol and results in
 `validation/nz/SENSOR_PROTOCOL.md` and `SENSOR_RESULTS.md`, written before the run). The 18 records, as daily
