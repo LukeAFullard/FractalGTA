@@ -251,6 +251,7 @@ the second (a laboratory improving its method), about 30% censored overall. Reje
   positives at β = 0.5. An independent-errors Tobit imputation over-rejects (up to 10.7%), because imputed values
   look less noisy than real ones.
 - β on censored data reads slightly high (+0.03 to +0.08).
+- On real records the test is on the safe side up to 40% censored, and over-reports above that (§20).
 
 ## 6. Known-date changes
 
@@ -1239,6 +1240,50 @@ is that its stated confidence is right. Limits stated in advance: these are plac
 own trend test (baytrends' first-to-last-year change, or a change in a structural model's level); only records
 without non-detects were used; and the structural model was fitted by maximum likelihood, not with a Bayesian
 package such as bsts.
+
+**Real placebos for records with non-detects.** The test above left out every record with a value reported as "<"
+or ">". These were tested in the same way: 1,892 records at 432 sites, 4 placebos each
+([protocol](../validation/nz/CENSORED_PLACEBO_PROTOCOL.md), written before any code or test; script
+[validation/nz/censored_placebo.py](../validation/nz/censored_placebo.py); output
+[validation/nz/lawa/censored_placebo_output.txt](../validation/nz/lawa/censored_placebo_output.txt)).
+
+- The Kendall test is LWP-TRENDS' censored form, MannKS's port of `GetKendal`. With time in the place of the
+  placebo it reproduces MannKS exactly on 300 of these records.
+- `fgta_wq` used `censored_signal_test`. A ">" value enters at its reported value, as in `site_report`, which has no
+  right-censoring.
+
+| Records | Censored Kendall | `fgta_wq`, no trend term | `fgta_wq`, trend term |
+| :--- | :---: | :---: | :---: |
+| at most 40% censored (primary; 1,817 records) | 15.1% (14.2–16.1) | 4.2% (3.7–4.7) | 4.1% (3.6–4.6) |
+| at most 5% censored | 16.6% | 4.5% | 4.1% |
+| 5–15% | 13.1% | 3.0% | 3.2% |
+| 15–40% | 11.9% | 5.1% | 5.5% |
+| above 40% (75 records) | 14.3% | 18.7% | 20.7% |
+
+False positives at α = 0.05; 95% intervals resample sites.
+
+- **The censored Kendall test over-reports as the uncensored one does** (H1 holds). It gives 15.1% false positives
+  and calls an unrelated series "very likely" related 34% of the time, against 20% expected. The rate rises with the
+  placebo's smoothness (12.3% to 18.1%).
+- **`fgta_wq` is on the safe side up to 40% censored.** Its rate is 4.1–4.2%, and 3.0–5.5% in each band (H3
+  holds). The pre-set criterion H2 fails on the safe side: the interval lies below 5%. The same happened on the 97
+  New Zealand records above. Records with ">" values gave 5.3–5.7%. The protocol fixed that no change to the method
+  follows from this.
+- **Above 40% censored, `fgta_wq` over-reports badly**, and more than the Kendall test. Read after the results, by
+  censored share:
+
+  | Censored share | Records | `fgta_wq` false positives |
+  | :--- | :---: | :---: |
+  | 40–50% | 26 | 5–8% |
+  | 50–60% | 14 | 11–13% |
+  | 60–80% | 14 | 21–25% |
+  | above 80% | 21 | 33–45% |
+
+  The simulation of §5 found the test calibrated at 50% censoring. Real records with most values below the limit
+  are not like the simulation: most are dissolved phosphorus or total nitrogen near their detection limits.
+
+  So `site_report` now warns when more than 40% of values are censored, and its row has a `heavily_censored`
+  column. The warning changes no number; it marks the records where the p-values cannot be trusted.
 
 ### Do trends found in one decade continue into the next?
 

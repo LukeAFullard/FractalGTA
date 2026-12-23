@@ -1,0 +1,78 @@
+Real placebos for records with non-detects (validation/nz/CENSORED_PLACEBO_PROTOCOL.md).
+
+Every record of the LAWA trend comparison with a censored value ("<" or ">") is tested against the 4 segments of real
+US river discharge of the uncensored test (kendall_placebo.py), with the censored Kendall test of LWP-TRENDS
+(MannKS's port of GetKendal; seasonal if MannKS's Kruskal-Wallis check says so) and with fgta_wq's
+censored_signal_test (with and without a trend term).
+
+Rows: 4597; used (a censored value, 24+ months): 1892; skipped: no censored values 2705
+False positives at alpha = 0.05 (95% interval, sites resampled); LAWA categories under the placebo (expected: very likely 20%, likely 46%, indeterminate 34%)
+
+=== PRIMARY SET: at most 40% censored: 7268 placebo tests, 1817 records, 430 sites
+  Kendall, censored (LWP rules)   15.1% [14.2, 16.1]   very likely 34.2%, likely 39.9%, indeterminate 25.9%
+  fgta_wq, no trend term           4.2% [3.7, 4.7]   very likely 16.1%, likely 43.7%, indeterminate 40.2%
+  fgta_wq, trend term              4.1% [3.6, 4.6]   very likely 16.4%, likely 43.2%, indeterminate 40.4%
+
+===   10 years: 4732 placebo tests, 1183 records, 396 sites
+  Kendall, censored (LWP rules)   14.1% [12.9, 15.3]   very likely 33.3%, likely 40.3%, indeterminate 26.4%
+  fgta_wq, no trend term           4.1% [3.6, 4.7]   very likely 15.4%, likely 43.9%, indeterminate 40.7%
+  fgta_wq, trend term              4.2% [3.6, 4.9]   very likely 16.0%, likely 43.3%, indeterminate 40.8%
+
+===   20 years: 2536 placebo tests, 634 records, 226 sites
+  Kendall, censored (LWP rules)   17.0% [15.6, 18.5]   very likely 35.9%, likely 39.1%, indeterminate 25.0%
+  fgta_wq, no trend term           4.4% [3.6, 5.3]   very likely 17.4%, likely 43.2%, indeterminate 39.4%
+  fgta_wq, trend term              3.7% [3.0, 4.5]   very likely 17.3%, likely 43.1%, indeterminate 39.6%
+
+=== Censored share at most 5%: 4564 placebo tests, 1141 records, 387 sites
+  Kendall, censored (LWP rules)   16.6% [15.4, 17.8]   very likely 35.6%, likely 39.4%, indeterminate 25.0%
+  fgta_wq, no trend term           4.5% [3.9, 5.1]   very likely 17.7%, likely 45.0%, indeterminate 37.3%
+  fgta_wq, trend term              4.1% [3.5, 4.7]   very likely 17.9%, likely 44.1%, indeterminate 38.0%
+
+=== Censored share 5-15%: 1744 placebo tests, 436 records, 211 sites
+  Kendall, censored (LWP rules)   13.1% [11.2, 14.8]   very likely 33.0%, likely 41.0%, indeterminate 26.0%
+  fgta_wq, no trend term           3.0% [2.2, 3.9]   very likely 13.8%, likely 43.5%, indeterminate 42.7%
+  fgta_wq, trend term              3.2% [2.4, 4.0]   very likely 14.6%, likely 43.2%, indeterminate 42.2%
+
+=== Censored share 15-40%: 960 placebo tests, 240 records, 123 sites
+  Kendall, censored (LWP rules)   11.9% [9.7, 13.9]   very likely 30.1%, likely 40.1%, indeterminate 29.8%
+  fgta_wq, no trend term           5.1% [3.8, 6.5]   very likely 12.7%, likely 37.6%, indeterminate 49.7%
+  fgta_wq, trend term              5.5% [4.1, 7.1]   very likely 12.8%, likely 39.0%, indeterminate 48.2%
+
+=== Censored share above 40%: 300 placebo tests, 75 records, 39 sites
+  Kendall, censored (LWP rules)   14.3% [10.1, 18.6]   very likely 36.0%, likely 42.3%, indeterminate 21.7%
+  fgta_wq, no trend term          18.7% [12.7, 26.0]   very likely 30.7%, likely 25.3%, indeterminate 44.0%
+  fgta_wq, trend term             20.7% [14.1, 29.0]   very likely 31.7%, likely 24.7%, indeterminate 43.7%
+
+=== Primary set, '<' only: 6528 placebo tests, 1632 records, 416 sites
+  Kendall, censored (LWP rules)   15.3% [14.3, 16.3]   very likely 34.2%, likely 39.9%, indeterminate 25.9%
+  fgta_wq, no trend term           4.0% [3.5, 4.5]   very likely 15.7%, likely 43.2%, indeterminate 41.1%
+  fgta_wq, trend term              3.9% [3.5, 4.5]   very likely 15.9%, likely 42.9%, indeterminate 41.2%
+
+=== Primary set, any '>': 740 placebo tests, 185 records, 140 sites
+  Kendall, censored (LWP rules)   13.8% [11.3, 16.5]   very likely 34.7%, likely 39.9%, indeterminate 25.4%
+  fgta_wq, no trend term           5.7% [4.1, 7.4]   very likely 19.7%, likely 47.7%, indeterminate 32.6%
+  fgta_wq, trend term              5.3% [3.9, 6.9]   very likely 21.5%, likely 45.8%, indeterminate 32.7%
+
+Primary set by placebo smoothness (lag-12 autocorrelation of the placebo's anomalies, cut at -0.09 and +0.06)
+  least smooth  n =  2350: Kendall, censored (LWP rules) 12.3%, fgta_wq, no trend term 3.1%, fgta_wq, trend term 3.1%
+  middle        n =  2499: Kendall, censored (LWP rules) 14.8%, fgta_wq, no trend term 4.3%, fgta_wq, trend term 3.9%
+  smoothest     n =  2419: Kendall, censored (LWP rules) 18.1%, fgta_wq, no trend term 5.2%, fgta_wq, trend term 5.2%
+
+Primary set by indicator: false positives (%)
+                                  n  Kendall, censored (LWP rules)  fgta_wq, no trend term  fgta_wq, trend term
+indicator                                                                                                      
+Clarity (BDISC)                 324                           17.0                     5.9                  5.9
+Dissolved inorganic nitrogen    768                           16.7                     4.4                  4.0
+Dissolved reactive phosphorus  1236                           18.2                     3.3                  3.9
+E.coli                         1240                           12.1                     4.7                  4.3
+Nitrate nitrogen               1080                           12.2                     4.4                  3.9
+Total nitrogen                  740                           16.9                     3.6                  3.9
+Total oxidised nitrogen        1272                           15.0                     4.7                  4.6
+Total phosphorus                472                           13.6                     3.0                  2.8
+Turbidity (NTU)                 136                           21.3                     4.4                  2.2
+
+H1 (censored Kendall above 7.5%, interval above 5%): 15.1% [14.2, 16.1] -> supported
+H2 fgta_wq, no trend term: 4.2% [3.7, 4.7] -> FAIL
+H2 fgta_wq, trend term: 4.1% [3.6, 4.6] -> FAIL
+H3 fgta_wq, no trend term: at most 5% 4.5%, 5-15% 3.0%, 15-40% 5.1% -> pass
+H3 fgta_wq, trend term: at most 5% 4.1%, 5-15% 3.2%, 15-40% 5.5% -> pass

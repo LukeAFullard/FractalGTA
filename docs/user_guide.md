@@ -47,7 +47,9 @@ are filled by log-linear interpolation; long gaps should be filled from a nearby
 
 **Non-detects.** Put the reporting limit (on the same log scale) in place of each "< limit" value and pass a
 boolean `censored` array. Pass the limit at every sample date as `dl` if you have it; otherwise `site_report` uses
-the limit of the nearest non-detect in time (`fw.default_limits`).
+the limit of the nearest non-detect in time (`fw.default_limits`). With more than 40% of values censored,
+`site_report` warns and does not trust its own p-values. On real placebo tests such records gave 19–21% false
+positives against the 5% stated, and up to 45% when most values were censored (validation §20).
 
 **Storm-targeted samples.** If some samples were collected because of a storm, pass a boolean `storm` array. The
 same-day flow term handles storm sampling in the trend tests; the flag adds a persistence estimate from routine

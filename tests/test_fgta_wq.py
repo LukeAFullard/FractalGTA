@@ -426,6 +426,13 @@ def test_site_report_runs_end_to_end(tmp_path):
     word = "improving" if r2.p_increase < 0.5 else "degrading"
     assert f"{word} (C = {r2.p_direction:.2f})" in rep2.summary()
     assert np.isclose(rep2.row()["raw_p_improving"], 1 - r2.p_increase)
+    assert not rep2.row()["heavily_censored"] and "WARNING" not in rep2.summary()
+    # more than 40% below the limit: a warning, in the summary and the row (validation §20)
+    cens3 = y < np.quantile(y, 0.5)
+    y3 = np.where(cens3, np.quantile(y, 0.5), y)
+    with pytest.warns(UserWarning, match="More than 40%"):
+        rep3 = site_report(t.astype(float), y3, censored=cens3, B=19, steps=False, memory=False, rng=2)
+    assert rep3.row()["heavily_censored"] and "WARNING: More than 40%" in rep3.summary()
 
 
 def test_confidence_scales():

@@ -316,6 +316,7 @@ input, no `sources=True`) say so.
 | Columns | Content |
 | :--- | :--- |
 | `site`, `what`, `N`, `start`, `end`, `years`, `cens_frac`, `storm_frac` | the record |
+| `heavily_censored` | more than 40% of values below the limit: do not rely on the p-values or confidence (validation §20) |
 | `beta`, `beta_lo`, `beta_hi`, `nugget_frac`, `beta_routine` | persistence |
 | `{raw,flow,sponge}_trend`, `_lo`, `_hi`, `_p`, `_pdir` (C), `_p_decrease`, `_direction`, `_confidence` (C in words), `_p_improving` (with `better`) | each trend model (`raw` = as measured, `flow` = flow-adjusted, `sponge` = flow- and storage-adjusted), in `trend_units` |
 | `{raw,flow,sponge}_category`, `_mdt80`, `margin` | the verdict, the minimum detectable trend and the margin |

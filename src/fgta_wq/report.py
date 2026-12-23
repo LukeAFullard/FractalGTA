@@ -44,6 +44,12 @@ from .trend import CONFIDENCE_SCALES, SignalTest, confidence_category, pct_per_d
 
 MODEL_LABEL = {"raw": "as measured", "flow": "flow-adjusted", "sponge": "flow- and storage-adjusted"}
 PRIMARY = {"measured": "raw", "flow": "flow", "storage": "sponge"}   # site_report(primary=...) -> model key
+# Above this share of values below the reporting limit, the trend tests over-reported on real placebo tests
+# (validation §20: 19-21% false positives above 40% censored, up to 45% above 80%, against 5% stated).
+HEAVY_CENSORING = 0.40
+HEAVY_CENSORING_NOTE = ("More than 40% of values are below the reporting limit. On real placebo tests of such records "
+                        "the trend tests gave 19-21% false positives against the 5% stated, and up to 45% when most "
+                        "values were censored (validation §20). Do not rely on the p-values or confidence here.")
 
 
 def _date(day, epoch):
@@ -164,6 +170,8 @@ class SiteReport:
         storm = f"; {100 * self.storm_frac:.0f}% storm-targeted" if self.storm_frac > 0 else ""
         L.append(f"{self.n} samples, {_date(self.first_day, self.epoch)} to {_date(self.last_day, self.epoch)} "
                  f"({self.years:.0f} yr){cens}{storm}.")
+        if self.cens_frac > HEAVY_CENSORING:
+            L.append("WARNING: " + HEAVY_CENSORING_NOTE)
         b = self.beta
         kind = ("strongly persistent (1/f-like): standard trend tests would report false trends several times too "
                 "often" if b.beta >= 0.7 else "moderately persistent" if b.beta >= 0.3 else "close to white noise")
@@ -234,6 +242,7 @@ class SiteReport:
         b = self.beta
         r = dict(site=self.name, what=self.what, N=self.n, start=_date(self.first_day, self.epoch),
                  end=_date(self.last_day, self.epoch), years=round(self.years, 2), cens_frac=self.cens_frac,
+                 heavily_censored=bool(self.cens_frac > HEAVY_CENSORING),
                  storm_frac=self.storm_frac, censoring_aware=self.censoring_aware, beta=b.beta,
                  beta_lo=b.beta_ci95[0], beta_hi=b.beta_ci95[1], nugget_frac=b.nugget_fraction,
                  beta_routine=np.nan if self.beta_routine is None else self.beta_routine.beta,
@@ -367,6 +376,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     y = np.asarray(y, float)
     n = t.size
     cens = np.zeros(n, bool) if censored is None else np.asarray(censored, bool)
+    if cens.mean() > HEAVY_CENSORING:
+        warnings.warn(HEAVY_CENSORING_NOTE, UserWarning, stacklevel=2)
     has_flow = q_day is not None and q is not None
     if flow_normalised is None:
         flow_normalised = has_flow and log10

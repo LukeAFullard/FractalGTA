@@ -172,6 +172,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   for the question from `fgta_wq`'s model put the chance of continuing at about one half. On fresh records, no
   forecast tested beat a coin flip
   ([validation §20](docs/validation.md#do-trends-found-in-one-decade-continue-into-the-next)).
+- **More than 40% non-detects: do not trust the p-value.** On real placebo tests of 1,892 New Zealand records with
+  non-detects, `fgta_wq` gave 4.1–4.2% false positives up to 40% censored. It gave 19–21% above 40%, rising to
+  33–45% above 80%. `site_report` warns in that case
+  ([validation §20](docs/validation.md#20-real-rivers-new-zealand)).
 - **One kind of noise cannot be told from a trend.** Suppose a record is nearly white at short scales but steepens
   beyond a few years, as multi-year climate cycles or slow groundwater could make it. Then every test, this one
   included, gives too many false positives: up to 28% at the 5% level. The robust noise option does not fix it. The
