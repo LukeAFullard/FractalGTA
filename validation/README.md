@@ -254,6 +254,28 @@ cd validation/usgs && FGTA_SITES=lawa python trend_designs.py score WORK > ../nz
 python validation/nz/lawa_regions.py pool CACHE 199 4 > validation/nz/lawa/regional_output.txt
 ```
 
+### `fixcheck` (`nz/fixcheck_check.py`)
+
+Protocol and results: `nz/FIXCHECK_PROTOCOL.md` (docs/validation.md §20). CACHE holds the LAWA files from `lawa_data.py prep` (above)
+and the South Island samples, which `south` fetches from the councils' public servers on its first run. About 6 minutes on
+4 cores:
+
+```bash
+python validation/nz/fixcheck_check.py north CACHE 4 > validation/nz/fixcheck/north_output.txt
+```
+
+```bash
+python validation/nz/fixcheck_check.py south CACHE 4 > validation/nz/fixcheck/south_output.txt
+```
+
+```bash
+python validation/nz/fixcheck_check.py persistence CACHE 4 > validation/nz/fixcheck/persistence_output.txt
+```
+
+`python validation/nz/fixcheck_check.py sites CACHE` chooses the South Island pairs again, from sampling dates alone. It
+makes several thousand small requests to the councils' servers, and is not needed: the pairs are in
+`nz/fixcheck/south_pairs.csv`.
+
 ## Comparison with WRTDS (`wrtds/`)
 
 Needs R with the EGRET package (version 3.0.12 was used):
