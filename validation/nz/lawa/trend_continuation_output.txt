@@ -1,0 +1,162 @@
+Do trends found in one decade continue into the next? (validation/nz/TREND_CONTINUATION_PROTOCOL.md)
+
+Each record is cut into windows of ten water years. In each window the Kendall test with LWP-TRENDS rules (K) and
+fgta_wq's site_report (F) are run on monthly values. A window-1 trend "continues" if the window-2 Sen slope has the
+same sign as its window-1 direction.
+
+New Zealand: 991 records used (>= 96 months in each window, no non-detects); median months 119 / 114; 11 council areas
+Window-1 trends rated very likely: K 593 (60%), F 274 (28%)
+
+=== PRIMARY: New Zealand, outcome = window-2 Sen slope: 991 record-pairs at 275 sites; outcome sen2; 103 left out with a window-2 slope of exactly zero
+  method                            very likely           likely    indeterminate  mean C (v.l.)   gap   Brier  matched (k=245)
+  K  Kendall, LWP rules          67.4% (n= 533)  59.2% (n= 240)  58.4% (n= 113)   0.981    30.7  0.298   72.2%
+  F  fgta_wq, as measured        69.8% (n= 245)  62.8% (n= 376)  58.8% (n= 267)   0.967    26.9  0.261   69.8%
+  overall continuation (all records with a direction): 64.0%
+  K gap (mean C - continuation, very likely)              30.7   95%: cluster [24.4, 40.4]; site [25.8, 36]
+  F (as measured) gap                                     26.9   95%: cluster [20, 43.4]; site [20.6, 33.8]
+  F (as measured) - K: continuation, very likely          2.44   95%: cluster [-7.13, 6.96]; site [-2.63, 7.27]
+  F (as measured) - K: Brier score                     -0.0371   95%: cluster [-0.0552, -0.0121]; site [-0.0521, -0.0226]
+  F (as measured) - K: matched selection                 -2.45   95%: cluster [-6.94, 1.63]; site [-7.76, 3.67]
+
+  Criteria (council intervals):
+  H1 Kendall confidence overstates continuation: holds
+  H2 fgta_wq's very likely trends continue more often: does not hold
+  H3 fgta_wq's confidence is the better guide (Brier): holds
+
+  Carry-over (M5): slope of window-2 Sen slope on window-1 Sen slope, by indicator (1 = continues, 0 = no carry-over)
+    Clarity (BDISC)                  n= 105  slope +0.14  rank correlation +0.16
+    Dissolved inorganic nitrogen     n=  44  slope +0.31  rank correlation +0.42
+    Dissolved reactive phosphorus    n=  90  slope +0.06  rank correlation -0.02
+    E.coli                           n=  56  slope -0.15  rank correlation -0.15
+    Nitrate nitrogen                 n=  30  slope +0.18  rank correlation +0.15
+    Total nitrogen                   n= 131  slope +0.35  rank correlation +0.27
+    Total oxidised nitrogen          n= 124  slope +0.06  rank correlation +0.20
+    Total phosphorus                 n= 202  slope -0.09  rank correlation -0.03
+    Turbidity (NTU)                  n= 209  slope -0.09  rank correlation -0.10
+    all                              n= 991  slope +0.04  rank correlation +0.08
+
+--- Secondary analyses
+
+=== New Zealand, outcome = window-2 fgta_wq estimate: 991 record-pairs at 275 sites; outcome Fraw_est2; 0 left out with a window-2 slope of exactly zero
+  method                            very likely           likely    indeterminate  mean C (v.l.)   gap   Brier  matched (k=274)
+  K  Kendall, LWP rules          60.4% (n= 593)  60.7% (n= 262)  61.2% (n= 134)   0.981    37.7  0.334   63.1%
+  F  fgta_wq, as measured        63.1% (n= 274)  58.7% (n= 419)  58.4% (n= 298)   0.967    33.6  0.290   63.1%
+  overall continuation (all records with a direction): 60.6%
+  K gap (mean C - continuation, very likely)              37.7   95%: cluster [29.4, 46.3]; site [32.4, 43.1]
+  F (as measured) gap                                     33.6   95%: cluster [27, 48]; site [26.8, 40.5]
+  F (as measured) - K: continuation, very likely          2.77   95%: cluster [-4.55, 6.21]; site [-2.29, 7.74]
+  F (as measured) - K: Brier score                     -0.0436   95%: cluster [-0.0652, -0.0105]; site [-0.0584, -0.029]
+  F (as measured) - K: matched selection                     0   95%: cluster [-6.57, 2.92]; site [-5.84, 6.2]
+
+=== New Zealand, >= 108 months in each window: 696 record-pairs at 204 sites; outcome sen2; 65 left out with a window-2 slope of exactly zero
+  method                            very likely           likely    indeterminate  mean C (v.l.)   gap   Brier  matched (k=187)
+  K  Kendall, LWP rules          66.8% (n= 395)  59.1% (n= 164)  57.7% (n=  71)   0.983    31.4  0.303   73.3%
+  F  fgta_wq, as measured        70.6% (n= 187)  60.9% (n= 258)  59.1% (n= 186)   0.969    26.3  0.264   70.6%
+  overall continuation (all records with a direction): 63.8%
+  K gap (mean C - continuation, very likely)              31.4   95%: cluster [28.1, 41.9]; site [25.6, 37.4]
+  F (as measured) gap                                     26.3   95%: cluster [20, 45.9]; site [18.8, 33.7]
+  F (as measured) - K: continuation, very likely          3.75   95%: cluster [-6.76, 7.73]; site [-1.93, 9.02]
+  F (as measured) - K: Brier score                     -0.0385   95%: cluster [-0.0526, -0.0126]; site [-0.0547, -0.0208]
+  F (as measured) - K: matched selection                 -2.67   95%: cluster [-8.02, 1.6]; site [-8.56, 3.74]
+
+By indicator (outcome = window-2 Sen slope): continuation among very likely trends, and the gap
+  Clarity (BDISC)                  K:  62.5% of  48, gap  34.7   F:  60.0% of  20, gap  35.8
+  Dissolved inorganic nitrogen     K:  80.8% of  26, gap  17.8   F:  78.6% of  14, gap  18.4
+  Dissolved reactive phosphorus    K:  81.8% of  44, gap  16.9   F:  87.5% of  24, gap   9.5
+  E.coli                           K:  51.9% of  27, gap  45.7   F:  43.8% of  16, gap  53.6
+  Nitrate nitrogen                 K:  82.4% of  17, gap  15.3   F:  83.3% of   6, gap  13.3
+  Total nitrogen                   K:  76.0% of  75, gap  21.6   F:  87.5% of  24, gap   9.0
+  Total oxidised nitrogen          K:  60.3% of  73, gap  38.0   F:  66.7% of  33, gap  30.1
+  Total phosphorus                 K:  69.3% of 127, gap  29.5   F:  69.2% of  65, gap  28.2
+  Turbidity (NTU)                  K:  57.3% of  96, gap  40.4   F:  62.8% of  43, gap  33.0
+
+window 2          very likely up  likely up  indeterminate  likely down  very likely down
+K: window 1                                                                              
+very likely up                41         23             20           17                64
+likely up                     14          7             16           20                39
+indeterminate                 13         12             23           31                57
+likely down                   13         14             26           38                75
+very likely down              51         34             69           82               192
+
+window 2                 very likely up  likely up  indeterminate  likely down  very likely down
+F as measured: window 1                                                                         
+very likely up                        9         14             22           17                 6
+likely up                            11         14             51           38                13
+indeterminate                         8         27            137           91                35
+likely down                           6         27            136           86                37
+very likely down                      5         21             98           51                31
+
+United States: 79 record-pairs (1->2: 27, 2->3: 52; pairs 1->2 = 1995-2005 -> 2005-2015, 2->3 = 2005-2015 -> 2015-2025) at 18 rivers
+
+=== United States, outcome = window-2 Sen slope (intervals resample rivers): 79 record-pairs at 18 sites; outcome sen2; 18 left out with a window-2 slope of exactly zero
+  method                            very likely           likely    indeterminate  mean C (v.l.)   gap   Brier  matched (k=15)
+  K  Kendall, LWP rules          41.9% (n=  31)  35.3% (n=  17)  53.8% (n=  13)   0.982    56.2  0.454   46.7%
+  F  fgta_wq, as measured        40.0% (n=  15)  52.4% (n=  21)  64.0% (n=  25)   0.959    55.9  0.350   40.0%
+  F  fgta_wq, flow-adjusted      35.7% (n=  14)  50.0% (n=  26)  71.4% (n=  21)   0.943    58.6  0.347   40.0%
+  F  fgta_wq, flow + storage     50.0% (n=  16)  52.0% (n=  25)  55.0% (n=  20)   0.961    46.1  0.345   46.7%
+  overall continuation (all records with a direction): 42.6%
+  K gap (mean C - continuation, very likely)              56.2   95%: cluster [39.6, 79]
+  F (as measured) gap                                     55.9   95%: cluster [24.9, 86.6]
+  F (as measured) - K: continuation, very likely         -1.94   95%: cluster [-25, 26.5]
+  F (as measured) - K: Brier score                      -0.104   95%: cluster [-0.181, -0.0481]
+  F (as measured) - K: matched selection                 -6.67   95%: cluster [-26.7, 20]
+  F (flow-adjusted) gap                                   58.6   95%: cluster [40.1, 81.8]
+  F (flow-adjusted) - K: continuation, very likely       -6.22   95%: cluster [-25.2, 18.3]
+  F (flow-adjusted) - K: Brier score                    -0.107   95%: cluster [-0.186, -0.046]
+  F (flow-adjusted) - K: matched selection               -6.67   95%: cluster [-33.3, 13.3]
+  F (flow + storage) gap                                  46.1   95%: cluster [18, 74.5]
+  F (flow + storage) - K: continuation, very likely       8.06   95%: cluster [-12.5, 32.4]
+  F (flow + storage) - K: Brier score                    -0.11   95%: cluster [-0.179, -0.0515]
+  F (flow + storage) - K: matched selection                  0   95%: cluster [-20, 26.7]
+
+=== United States, pair 1->2: 27 record-pairs at 15 sites; outcome sen2; 4 left out with a window-2 slope of exactly zero
+  method                            very likely           likely    indeterminate  mean C (v.l.)   gap   Brier  matched (k=5)
+  K  Kendall, LWP rules          38.5% (n=  13)  33.3% (n=   6)  50.0% (n=   4)   0.982    59.8  0.492   40.0%
+  F  fgta_wq, as measured        20.0% (n=   5)  57.1% (n=   7)  45.5% (n=  11)   0.977    77.7  0.387   20.0%
+  F  fgta_wq, flow-adjusted      50.0% (n=   6)  28.6% (n=   7)  70.0% (n=  10)   0.937    43.7  0.359   40.0%
+  F  fgta_wq, flow + storage     33.3% (n=   6)  55.6% (n=   9)  75.0% (n=   8)   0.964    63.1  0.363   40.0%
+  overall continuation (all records with a direction): 39.1%
+  K gap (mean C - continuation, very likely)              59.8   95%: cluster [27.4, 89.1]
+  F (as measured) gap                                     77.7   95%: cluster [22.7, 98.6]
+  F (as measured) - K: continuation, very likely         -18.5   95%: cluster [-50, 26.5]
+  F (as measured) - K: Brier score                      -0.105   95%: cluster [-0.216, -0.00676]
+  F (as measured) - K: matched selection                   -20   95%: cluster [-60, 60]
+  F (flow-adjusted) gap                                   43.7   95%: cluster [-8.3, 98]
+  F (flow-adjusted) - K: continuation, very likely        11.5   95%: cluster [-27.3, 60.7]
+  F (flow-adjusted) - K: Brier score                    -0.132   95%: cluster [-0.26, -0.0177]
+  F (flow-adjusted) - K: matched selection                   0   95%: cluster [-40, 60]
+  F (flow + storage) gap                                  63.1   95%: cluster [-3.6, 97.4]
+  F (flow + storage) - K: continuation, very likely      -5.13   95%: cluster [-33.3, 33.3]
+  F (flow + storage) - K: Brier score                   -0.129   95%: cluster [-0.231, -0.0385]
+  F (flow + storage) - K: matched selection                  0   95%: cluster [-40, 40]
+
+=== United States, pair 2->3: 52 record-pairs at 16 sites; outcome sen2; 14 left out with a window-2 slope of exactly zero
+  method                            very likely           likely    indeterminate  mean C (v.l.)   gap   Brier  matched (k=10)
+  K  Kendall, LWP rules          44.4% (n=  18)  36.4% (n=  11)  55.6% (n=   9)   0.982    53.7  0.431   50.0%
+  F  fgta_wq, as measured        50.0% (n=  10)  50.0% (n=  14)  78.6% (n=  14)   0.951    45.1  0.328   50.0%
+  F  fgta_wq, flow-adjusted      25.0% (n=   8)  57.9% (n=  19)  72.7% (n=  11)   0.948    69.8  0.340   30.0%
+  F  fgta_wq, flow + storage     60.0% (n=  10)  50.0% (n=  16)  41.7% (n=  12)   0.960    36.0  0.333   60.0%
+  overall continuation (all records with a direction): 44.7%
+  K gap (mean C - continuation, very likely)              53.7   95%: cluster [35.4, 75.5]
+  F (as measured) gap                                     45.1   95%: cluster [8.13, 93.8]
+  F (as measured) - K: continuation, very likely          5.56   95%: cluster [-35.3, 36.7]
+  F (as measured) - K: Brier score                      -0.103   95%: cluster [-0.162, -0.0537]
+  F (as measured) - K: matched selection                     0   95%: cluster [-50, 20]
+  F (flow-adjusted) gap                                   69.8   95%: cluster [45.3, 95.5]
+  F (flow-adjusted) - K: continuation, very likely       -19.4   95%: cluster [-48.4, 5.36]
+  F (flow-adjusted) - K: Brier score                   -0.0917   95%: cluster [-0.165, -0.0281]
+  F (flow-adjusted) - K: matched selection                 -20   95%: cluster [-50, 20]
+  F (flow + storage) gap                                    36   95%: cluster [-3.54, 74.6]
+  F (flow + storage) - K: continuation, very likely       15.6   95%: cluster [-17.8, 47.5]
+  F (flow + storage) - K: Brier score                   -0.098   95%: cluster [-0.187, -0.0181]
+  F (flow + storage) - K: matched selection                 10   95%: cluster [-50, 30.2]
+
+  Carry-over (M5): slope of window-2 Sen slope on window-1 Sen slope, by indicator (1 = continues, 0 = no carry-over)
+    DO                               n=  23  slope +0.08  rank correlation +0.05
+    DOC                              n=   5  slope +0.12  rank correlation +0.40
+    NO3                              n=  13  slope -0.49  rank correlation -0.31
+    SRP                              n=   6  slope +0.10  rank correlation +0.37
+    SSC                              n=  15  slope -0.16  rank correlation -0.19
+    TP                               n=  15  slope +0.10  rank correlation -0.02
+    TURB                             n=   2  slope +nan  rank correlation -1.00
+    all                              n=  79  slope +0.05  rank correlation -0.07

@@ -1240,6 +1240,64 @@ own trend test (baytrends' first-to-last-year change, or a change in a structura
 without non-detects were used; and the structural model was fitted by maximum likelihood, not with a Bayesian
 package such as bsts.
 
+### Do trends found in one decade continue into the next?
+
+A trend test answers a question about the decade it is given. In a persistent record much of an apparent drift is
+slow wander that later reverses, yet trend reports are often read as if a "very likely degrading" site will keep
+getting worse. This test measures how often confident trends keep their direction in the following decade
+([protocol](../validation/nz/TREND_CONTINUATION_PROTOCOL.md), written before any code or trend was computed; script
+[validation/nz/trend_continuation.py](../validation/nz/trend_continuation.py); output
+[validation/nz/lawa/trend_continuation_output.txt](../validation/nz/lawa/trend_continuation_output.txt)).
+
+The records are 991 LAWA records at 275 sites in 11 council areas, with no non-detects and at least 96 of 120
+monthly values in each window. Window 1 is July 2005 to June 2015 and window 2 is July 2015 to June 2025, LAWA's own
+10-year window. The download starts in 2005, so this is the only pair. In each window the Kendall test with
+LWP-TRENDS rules (K) and `fgta_wq` as measured (F) were run on the monthly values. A trend continues if the
+window-2 Sen slope has the same sign; both methods are scored on that one measure.
+
+| Window-1 rating | K: share that continue | F: share that continue |
+| :--- | :---: | :---: |
+| very likely | 67.4% (533 records; mean C 0.98) | 69.8% (245; mean C 0.97) |
+| likely | 59.2% (240) | 62.8% (376) |
+| indeterminate | 58.4% (113) | 58.8% (267) |
+
+103 records whose window-2 Sen slope is exactly zero are left out. Over all records, 64% continue.
+
+- **A confident trend is weak evidence about the next decade, whichever method rated it** (H1 holds). Of the
+  Kendall test's "very likely" trends, 67% kept their direction, against a stated confidence of 0.98: a gap of 31
+  points (95% interval 24–40, resampling council areas). For `fgta_wq` the gap is 27 points. "Very likely" trends
+  continued only about 10 points more often than "indeterminate" ones.
+- **Trend sizes barely carry over.** Across records, a straight line through the window-2 Sen slopes against the
+  window-1 Sen slopes has slope 0.04 (rank correlation 0.08). By indicator it ranges from −0.15 (E. coli) to +0.35
+  (total nitrogen). A decade's trend says almost nothing about the size of the next decade's.
+- **`fgta_wq`'s confident trends do not continue more often** (H2 fails). Its "very likely" trends continued 2.4
+  points more often, with an interval of −7 to +7 points. With the same number of records selected by each
+  method's confidence, the Kendall test's picks continued slightly more often (72% against 70%; interval −7 to +2).
+  `fgta_wq` does not rank trends better. The protocol expected a small gain; there was none.
+- **`fgta_wq`'s confidence is the better guide** (H3 holds). Taking C as the chance that the direction holds, its
+  Brier score is 0.261 against 0.298 (difference interval −0.055 to −0.012). The gain comes from humility, not
+  foresight: it rates 28% of these trends very likely, against 60% for the Kendall test. So it makes far fewer
+  confident claims that the next decade overturns.
+- **Read after the results,** from the pre-specified table of window-1 against window-2 ratings: of the Kendall
+  test's very likely trends, 19% were rated very likely in the *opposite* direction in the next decade (115 of 593).
+  For `fgta_wq` the figure is 4% (11 of 274). This depends on both windows' ratings, so it mixes in the Kendall
+  test's over-reporting in window 2.
+- **The result holds** with 90% of months in each window (696 records: gaps 31 and 26 points, Brier difference
+  −0.039) and with `fgta_wq`'s window-2 estimate as the outcome (gaps 38 and 34 points).
+- **United States (secondary; 79 record-pairs from 18 rivers, 1995–2005 → 2005–2015 and 2005–2015 → 2015–2025):**
+  only 43% of trends continued, so they reversed more often than not. 42% of the Kendall test's very likely trends
+  continued, and 36–50% of `fgta_wq`'s (40% as measured, 36% flow-adjusted, 50% with flow and storage). The Brier score favours
+  `fgta_wq` in every model (differences −0.10 to −0.11, intervals excluding zero). The record counts are small and
+  the intervals on continuation are ±20–30 points.
+
+So persistence limits what any single-record trend says about the future. A "very likely" trend over the last
+decade, from either method, kept its direction in the next decade only about two times in three in New Zealand and
+less than half the time in the US records. `fgta_wq` does not see further ahead. It states less confidence, and
+that confidence is closer to what happened. Limits stated in advance: one pair of decades in New Zealand, so a
+nationwide shift between them affects every record at once (the US pairs, from other decades, agree on the main
+point); trends can reverse for real reasons, so continuation is not ground truth; C is not a forecast, and neither
+method claims it is; only records without non-detects were used.
+
 ## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records
