@@ -143,6 +143,8 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **And the difference is not an artefact of its own model.** Tested against real, unrelated US river discharge,
   with no simulated noise, the Kendall test of LWP-TRENDS calls these New Zealand records "significant" 17% of the
   time instead of 5%, and "very likely" related 36% of the time instead of 20%; `fgta_wq` gives 5.0% and 20%.
+  MannKS's block-bootstrap correction for persistence brings the Kendall test down to 9.6%, still about twice the
+  stated rate.
 
 ## Limits
 

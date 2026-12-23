@@ -365,7 +365,7 @@ def score(out: Path, outbb: Path | None = None):
     print("\nBy placebo smoothness (terciles of the lag-12 autocorrelation of the placebo's monthly anomalies)")
     for s, d in D.groupby("smooth", observed=True):
         print(f"  {s:13s} (ac12 {d.ac12.min():+.2f} to {d.ac12.max():+.2f}): "
-              + ", ".join(f"{name.split(',')[0] if 'Kendall' in name else name} {100 * np.mean(d[col] < 0.05):.1f}%"
+              + ", ".join(f"{name} {100 * np.mean(d[col] < 0.05):.1f}%"
                           for name, col in tests.items()))
     print("\nBy indicator: false positives (%)")
     g = D.groupby("indicator").agg(n=("kendall_p", "size"), **{name: (col, lambda s: 100 * np.mean(s < 0.05))

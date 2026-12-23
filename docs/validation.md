@@ -1159,18 +1159,25 @@ placebos were power-law series drawn from the model's own family; these are real
 | Test | False positives | 95% interval | "Very likely" under the placebo (expected 20%) |
 | :--- | :---: | :---: | :---: |
 | Kendall, LWP-TRENDS rules (matches MannKS exactly with time as x) | 17.2% | 16.3–18.1% | 36% |
+| Kendall, MannKS block bootstrap (added after the first run, before its result) | 9.6% | 9.0–10.3% | 27% |
 | fgta_wq, no trend term | 5.0% | 4.6–5.4% | 20% |
 | fgta_wq, trend term | 4.9% | 4.5–5.4% | 20% |
 
 - **The Kendall test over-reports on real records,** with no assumption about their noise. It holds over 10 years
   (16.5%) and 20 years (18.6%), and for every indicator: from 11.5% for E. coli, the least persistent, to 20–21%
   for dissolved phosphorus and oxidised nitrogen.
+- **MannKS's block bootstrap halves the excess but does not remove it.** This is the correction for persistence
+  that MannKS offers. Its pre-set criterion (2.5–7.5%) fails, as the protocol's amendment expected: 9.0% over 20
+  years, 9.9% over 10, and 8.8–11.2% across indicators. Its blocks are 3 or 4 years long, so dependence on longer
+  scales is lost. It does worst on records without a seasonal pattern (13.4%), where it resamples months rather
+  than whole years. Its seasonal version was rebuilt to take a placebo in the place of time; with time it
+  reproduces MannKS exactly.
 - **fgta_wq stays at its stated rate:** 4.1–6.6% across indicators. Its LAWA categories under the placebo match the
   expected 20 / 46 / 34%.
 - **This is a lower bound for the Mann–Kendall trend test.** With independent samples, Kendall's test has the same
   null distribution whatever it is tested against. Persistence breaks that more the smoother the regressor: the
-  Kendall rate rises from 13.4% for the least smooth placebos to 21.2% for the smoothest. Time is smoother than any
-  of them.
+  Kendall rate rises from 13.4% for the least smooth placebos to 21.2% for the smoothest (block bootstrap: 7.8% to
+  11.6%). Time is smoother than any of them.
 
 So the direction of most of LAWA's trends stands, but their stated confidence is too high. On these records a
 Kendall test with LWP-TRENDS' rules calls a relation that does not exist "very likely" 36% of the time, not 20%.
