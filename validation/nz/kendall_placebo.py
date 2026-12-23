@@ -4,10 +4,14 @@ Every record of the LAWA trend comparison without censored values is tested agai
 discharge (monthly mean log10 Q), with the Kendall test of LWP-TRENDS (seasonal if Kruskal-Wallis says so) and with
 fgta_wq's signal_test (with and without a trend term).
 
+Amendment B adds the block-bootstrap Kendall test of MannKS, on the same draws.
+
 Usage:
   python -I kendall_placebo.py check TRENDS.xlsx LAWA_CSV_DIR                 Kendall vs MannKS with x = time
   python -I kendall_placebo.py run TRENDS.xlsx LAWA_CSV_DIR USGS_CACHE OUT [workers]
-  python -I kendall_placebo.py score OUT                                       tables (stdout), rows CSV
+  python -I kendall_placebo.py checkbb TRENDS.xlsx LAWA_CSV_DIR               block bootstrap vs MannKS, x = time
+  python -I kendall_placebo.py runbb TRENDS.xlsx LAWA_CSV_DIR USGS_CACHE OUT OUTBB [workers]
+  python -I kendall_placebo.py score OUT [OUTBB]                               tables (stdout), rows CSV
 """
 from __future__ import annotations
 
@@ -96,6 +100,150 @@ def is_seasonal(y, months):
         return False
 
 
+# ============================================================================ block bootstrap (amendment B)
+NB = 1000
+
+
+def seasonal_sen(y, x, seasons):
+    """Seasonal Sen slope of y on x: median of within-season pairwise slopes (MannKS _seasonal_slope, uncensored)."""
+    out = []
+    for s in np.unique(seasons):
+        g = np.flatnonzero(seasons == s)
+        i, j = np.triu_indices(g.size, 1)
+        dx = x[g][j] - x[g][i]
+        ok = dx != 0
+        out.append((y[g][j] - y[g][i])[ok] / dx[ok])
+    allv = np.concatenate(out) if out else np.array([])
+    return float(np.median(allv)) if allv.size else 0.0
+
+
+def seasonal_block_bootstrap(y, x_obs, month, cyc, Xslot, seed, nb=NB):
+    """MannKS's seasonal cycle bootstrap with a regressor in the place of time.
+
+    y, x_obs, month (1-12), cyc (0..C-1, the rank of the observation's cycle among the cycles present).
+    Xslot[j, m-1]: the regressor at the j-th cycle slot and month m. Remove the seasonal Sen slope of y on x_obs,
+    resample whole cycles in circular blocks (MannKS's sampler and block rule), put the j-th resampled cycle in slot j
+    with each value keeping its month, and score the seasonal S against Xslot. Returns (p, S_obs, block length)."""
+    from MannKS._autocorr import estimate_acf
+    from MannKS._bootstrap import _moving_block_bootstrap_indices, optimal_block_size
+    C = int(cyc.max()) + 1
+    _, S = kendall_p(y, x_obs, month)
+    b = seasonal_sen(y, x_obs, month)
+    r = y - b * (x_obs - np.median(x_obs))
+    R = np.full((C, 12), np.nan)
+    assert not pd.Series(list(zip(cyc, month))).duplicated().any(), "one value per month and cycle"
+    R[cyc, month - 1] = r
+    cm = pd.Series(r).groupby(cyc).mean().to_numpy()
+    blk = optimal_block_size(C, estimate_acf(cm)[0]) if C > 2 else 1
+    rng = np.random.default_rng(seed)
+    idx = np.array([_moving_block_bootstrap_indices(C, blk, rng) for _ in range(nb)])      # (nb, C)
+    i, j = np.triu_indices(C, 1)
+    sx = np.sign(Xslot[j] - Xslot[i])                                                    # (P, 12)
+    Rb = R[idx]                                                                          # (nb, C, 12)
+    sy = np.sign(Rb[:, j] - Rb[:, i])                                                    # (nb, P, 12)
+    Sb = np.nansum(sy * sx[None], axis=(1, 2))
+    p = (1 + np.sum(np.abs(Sb) >= abs(S))) / (nb + 1)
+    return float(p), float(S), int(blk)
+
+
+def plain_block_bootstrap(y, x, seed, nb=NB):
+    """MannKS's block_bootstrap_mann_kendall with x in the place of time (values in time order)."""
+    from MannKS._bootstrap import block_bootstrap_mann_kendall
+    n = len(y)
+    p, S, _ = block_bootstrap_mann_kendall(y, x, np.zeros(n, bool), np.full(n, "not", dtype=object),
+                                           n_bootstrap=nb, random_state=seed, sens_slope_method="ats")
+    return float(p), float(S)
+
+
+def checkbb(xlsx, csvdir, n=120):
+    """With time in the place of the placebo and calendar years, both must reproduce MannKS exactly."""
+    warnings.simplefilter("ignore")
+    import MannKS as mk
+    T = L.rows(xlsx, csvdir).sample(n, random_state=2)
+    worst = {True: 0.0, False: 0.0}
+    used = {True: 0, False: 0}
+    for k, r in enumerate(T.itertuples()):
+        d = L.monthly(Path(r.file), int(r.TrendPeriod))
+        if (d.censor != "").any() or len(d) < 24:
+            continue
+        y = np.log10(d.value.to_numpy())
+        mon = d.time.dt.month.to_numpy()
+        seas = is_seasonal(y, mon)
+        tt = ((d.time - L.EPOCH).dt.total_seconds()).to_numpy()
+        seed = 1000 + k
+        if seas:
+            yr = d.time.dt.year.to_numpy()
+            cyc = np.searchsorted(np.unique(yr), yr)
+            Xslot = 12.0 * np.arange(cyc.max() + 1)[:, None] + np.arange(12)[None, :]
+            p, _, _ = seasonal_block_bootstrap(y, tt, mon, cyc, Xslot, seed)
+            ref = mk.seasonal_trend_test(y, d.time.to_numpy(), autocorr_method="block_bootstrap",
+                                         random_state=seed).p
+        else:
+            p, _ = plain_block_bootstrap(y, tt, seed)
+            ref = mk.trend_test(y, d.time.to_numpy(), autocorr_method="block_bootstrap", random_state=seed).p
+        worst[seas] = max(worst[seas], abs(p - float(ref)))
+        used[seas] += 1
+    for seas in (True, False):
+        print(f"{'seasonal' if seas else 'not seasonal'}: {used[seas]} records, largest |p difference| = "
+              f"{worst[seas]:.2e} -> {'PASS' if worst[seas] == 0 else 'FAIL'}")
+
+
+def one_bb(args):
+    out, outbb, i, site, ind, period, f, cache = args
+    fo = outbb / f"{i:05d}.json"
+    if fo.exists():
+        return fo.name
+    warnings.simplefilter("ignore")
+    first = json.loads((out / f"{i:05d}.json").read_text())
+    res = dict(i=i, site=site, indicator=ind, period=period)
+    if "skip" in first:
+        res["skip"] = first["skip"]
+        fo.write_text(json.dumps(res))
+        return fo.name
+    d = L.monthly(Path(f), period)
+    bank = placebo_bank(Path(cache))
+    gauges = sorted(bank)
+    y = np.log10(d.value.to_numpy())
+    mon = d.time.dt.month.to_numpy()
+    w0 = pd.Period(L.WINDOWS[period][0], "M")
+    k = np.array([(p - w0).n for p in d.time.dt.to_period("M")])
+    W = 12 * period
+    seas = is_seasonal(y, mon)
+    assert seas == first["seasonal"]
+    wy = k // 12                                                     # July-June year of the window
+    present = np.unique(wy)
+    cyc = np.searchsorted(present, wy)
+    res["draws"] = []
+    for dr in range(DRAWS):
+        rng = np.random.default_rng(zlib.crc32(f"kendall placebo {site} {ind} {period} {dr}".encode()))
+        g = gauges[rng.integers(len(gauges))]
+        s0 = int(rng.integers(0, len(SPAN) - W + 1))
+        assert g == first["draws"][dr]["gauge"] and str(SPAN[s0]) == first["draws"][dr]["start"], "draw differs"
+        seg = bank[g][s0:s0 + W]
+        x = seg[k]
+        seed = zlib.crc32(f"kendall placebo bb {site} {ind} {period} {dr}".encode())
+        if seas:
+            Xslot = seg[12 * present[:, None] + (np.arange(1, 13)[None, :] - 7) % 12]
+            p, S, blk = seasonal_block_bootstrap(y, x, mon, cyc, Xslot, seed)
+        else:
+            (p, S), blk = plain_block_bootstrap(y, x, seed), None
+        assert S == first["draws"][dr]["kendall_S"]
+        res["draws"].append(dict(bb_p=p, bb_block=blk))
+    fo.write_text(json.dumps(res))
+    return fo.name
+
+
+def runbb(xlsx, csvdir, cache, out, outbb, workers=4):
+    outbb.mkdir(parents=True, exist_ok=True)
+    T = L.rows(xlsx, csvdir)
+    jobs = [(out, outbb, i, r.LAWASiteID, r.Indicator, int(r.TrendPeriod), str(r.file), str(cache))
+            for i, r in T.iterrows()]
+    with ProcessPoolExecutor(workers) as ex:
+        for n, name in enumerate(ex.map(one_bb, jobs, chunksize=4)):
+            if n % 200 == 0:
+                print(n, name, flush=True)
+
+
 # ============================================================================ the tests
 def one(args):
     out, i, site, ind, period, f, cache = args
@@ -176,7 +324,7 @@ def check(xlsx, csvdir, n=300):
 
 
 # ============================================================================ scoring
-def score(out: Path):
+def score(out: Path, outbb: Path | None = None):
     print(__doc__.split("Usage")[0].strip())
     R = [json.loads(f.read_text()) for f in sorted(out.glob("*.json"))]
     used = [r for r in R if "skip" not in r]
@@ -185,6 +333,13 @@ def score(out: Path):
     D = pd.DataFrame([dict(site=r["site"], indicator=r["indicator"], period=r["period"], seasonal=r["seasonal"], **x)
                       for r in used for x in r["draws"]])
     tests = {"Kendall (LWP rules)": "kendall_p", "fgta_wq, no trend term": "fgta_p", "fgta_wq, trend term": "fgta_trend_p"}
+    if outbb is not None:
+        bb = {r["i"]: r for r in (json.loads(f.read_text()) for f in sorted(outbb.glob("*.json")))}
+        assert all(r["i"] in bb for r in used), "block-bootstrap run incomplete"
+        D["bb_p"] = [x["bb_p"] for r in used for x in bb[r["i"]]["draws"]]
+        D["bb_block"] = [x["bb_block"] for r in used for x in bb[r["i"]]["draws"]]
+        tests = {"Kendall (LWP rules)": "kendall_p", "Kendall, block bootstrap": "bb_p",
+                 "fgta_wq, no trend term": "fgta_p", "fgta_wq, trend term": "fgta_trend_p"}
 
     def rate(d, col, a=0.05, n=2000):
         groups = [g[col].to_numpy() < a for _, g in d.groupby("site")]
@@ -219,7 +374,13 @@ def score(out: Path):
     r1, lo1, _ = rate(D, "kendall_p")
     h1 = r1 > 7.5 and lo1 > 5
     print(f"\nH1 (Kendall above 7.5%, interval above 5%): {'supported' if h1 else 'not supported'}")
-    for name, col in list(tests.items())[1:]:
+    if "bb_p" in D:
+        r, lo, hi = rate(D, "bb_p")
+        print(f"H3 Kendall, block bootstrap: {r:.1f}% [{lo:.1f}, {hi:.1f}] -> "
+              f"{'pass' if 2.5 <= r <= 7.5 and lo <= 5 <= hi else 'FAIL'}"
+              f" (seasonal records {100 * np.mean(D.bb_p[D.seasonal] < 0.05):.1f}%, "
+              f"not seasonal {100 * np.mean(D.bb_p[~D.seasonal] < 0.05):.1f}%)")
+    for name, col in [(k, v) for k, v in tests.items() if v.startswith("fgta")]:
         r, lo, hi = rate(D, col)
         print(f"H2 {name}: {r:.1f}% [{lo:.1f}, {hi:.1f}] -> {'pass' if 2.5 <= r <= 7.5 and lo <= 5 <= hi else 'FAIL'}")
     D.to_csv(HERE / "lawa" / "kendall_placebo_rows.csv", index=False)
@@ -229,8 +390,13 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "check":
         check(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif cmd == "checkbb":
+        checkbb(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif cmd == "runbb":
+        runbb(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]), Path(sys.argv[6]),
+              int(sys.argv[7]) if len(sys.argv) > 7 else 4)
     elif cmd == "run":
         run(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]),
             int(sys.argv[6]) if len(sys.argv) > 6 else 4)
     else:
-        score(Path(sys.argv[2]))
+        score(Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)
