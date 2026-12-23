@@ -31,6 +31,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Is "no trend" real, or could the record simply not tell? | The smallest trend the record could detect, and a verdict: **change detected**, **no change larger than a margin you set**, or **inconclusive** |
 | How long, and how often, must we sample to detect a change of a given size? | The detectable trend of a planned schedule, from the noise of an existing record or assumed values |
 | Is the load changing, at average flows? | Flow-normalised concentration and flux by water year, with uncertainty bands (as WRTDS does, plus bands) |
+| Before an upgrade: could a fix at this discharge be seen in the river, in which indicator, and how soon? *(experimental)* | The discharge's present effect against the smallest fall that planned upstream and downstream samples would show ([`fixcheck`](docs/user_guide.md#before-an-upgrade-could-a-fix-be-seen)) |
 | Did something change at a known date (an upgrade, a new rule)? | Tests of steps, ramps, driver series and changes in the concentration–flow relation at that date |
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
@@ -227,7 +228,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 | Document | Contents |
 | :--- | :--- |
 | [Interpreting results](docs/interpreting_results.md) | What every number, verdict and figure panel means, and what it does not mean |
-| [User guide](docs/user_guide.md) | Preparing data, `site_report` options, and each tool on its own: change tests, regional pooling, loads, censoring, memory |
+| [User guide](docs/user_guide.md) | Preparing data, `site_report` options, and each tool on its own: change tests, planning an upgrade (`fixcheck`), regional pooling, loads, censoring, memory |
 | [Methods](docs/methods.md) | The statistical model and how each test, band and estimate is computed |
 | [Validation](docs/validation.md) | The evidence: simulation studies, real-river calibration, comparisons with WRTDS and standard tests |
 | [API reference](docs/api.md) | Every public function and result object |
@@ -237,7 +238,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 ```
 src/fgta_wq/     the package
 tests/           unit tests (pytest -m "not slow")
-examples/        a runnable quick start on synthetic data
+examples/        a runnable quick start on synthetic data, and sample data for fixcheck
 docs/            documentation
 validation/      the evidence: simulation studies, USGS real-data runs, comparison with WRTDS (EGRET)
 ```

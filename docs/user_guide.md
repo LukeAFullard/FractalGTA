@@ -296,6 +296,68 @@ for name, days in (("monthly", monthly), ("weekly", weekly)):
   and plan with the default seasonal design. Future flows are unknown, and the flow terms themselves cost the trend
   little precision.
 
+### Before an upgrade: could a fix be seen?
+
+**Experimental.** Checked for monthly samples only (validation §20).
+
+`fixcheck` compares the effect a discharge has on the river now (downstream / upstream, sampled the same day) with the
+smallest fall that planned samples would show after a fix. Run it before the change is made, to choose what to measure
+and how long to wait. It needs pandas: `pip install "fgta-wq[fixcheck] @ git+https://github.com/LukeAFullard/FractalGTA.git"`.
+
+```bash
+python -m fgta_wq.fixcheck examples/fixcheck_samples.csv --years 4 --out result.csv
+```
+
+The example holds LAWA data (CC BY 4.0) for the Eketahuna and Pahiatua treatment plants. Part of its output:
+
+```
+     pair                     indicator down/up whole effect fall needed (4 y) years                        could a fix be seen?
+ Pahiatua                Total nitrogen    1.04           4%                9%   >10      No: even a complete fix would not show
+Eketahuna           Ammoniacal nitrogen    2.23          55%               46%     2             Only if most of the effect goes
+Eketahuna                Total nitrogen    1.66          40%               16%     2               Yes: removing half would show
+```
+
+- **whole effect:** the fall if the discharge's effect vanished. **fall needed:** the smallest fall found 80% of the time.
+- **years:** the wait that would show a complete fix (2, 4, 6, 8 and 10 are tried).
+
+The input has columns `pair, indicator, date, upstream, downstream`, one row per day both sites were sampled. Write values
+below a limit as `<0.005`, and dates year first (`2020-02-05`) or day first (`5/02/2020`). From Python:
+
+```python
+from fgta_wq import fixcheck as fc
+
+samples = fc.from_lawa(lawa_rows, {"Eketahuna": ("HRC-00077", "LAWA-101925")})    # LAWA download, site pairs
+fc.check_table(samples, years=4)
+
+```
+
+After the upgrade, run the test this was planned for. `date`, `upstream` and `downstream` are the columns of one pair and one
+indicator, from before and after:
+
+```python
+x = fc.monthly_pairs(date, upstream, downstream)
+start_day = (pd.Timestamp("2025-07-01") - pd.Timestamp("1970-01-01")).days       # fixed BEFORE looking at the data
+r = fc.step_test(x.t, x.down - x.up, start_day)
+change, ends = 100 * (10 ** r.estimate - 1), [100 * (10 ** v - 1) for v in r.ci95]
+print(f"{change:+.0f}% relative to upstream (95% interval {ends[0]:+.0f} to {ends[1]:+.0f}), p = {r.p_boot:.3f}")
+```
+
+If the work took months, leave the samples of that period out before the test. For clarity and other indicators where
+higher is better, an improvement is an increase here.
+
+- **Limits of detection:** everything at or below the highest common limit is set to one value, so a limit that improves over
+  time does not look like a cleaner river. With 30% or more of downstream values there, it declines to answer.
+- **Typical effect:** a discharge that matters mainly at low flow looks smaller here than it is. Flow is not in the model, so
+  a change in dilution between the two periods can look like a change in the discharge.
+- **Whole effect** is everything that differs between the two sites, including anything else that enters between them.
+- **Close calls** (the whole effect only a little above the fall needed) can go either way.
+- For clarity, `down/up` is turned round and falls are in 1 / clarity, so that above 1 is always worse downstream and a fall
+  is always an improvement.
+- **Run time:** about 10 seconds for the 16 series of the example on four cores.
+
+What each verdict and column means is in [interpreting results §11](interpreting_results.md#11-before-an-upgrade-fixcheck); how the
+fall is computed is in [methods §5](methods.md#planning-a-step-fixcheck).
+
 ## 6. Values below a reporting limit
 
 ```python

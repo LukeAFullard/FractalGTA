@@ -23,6 +23,8 @@ ttd_profile / pool_ttd / washout_envelope   gamma travel-time tau0 and zero-inpu
 load_apportionment(t, c, q)       flow-independent (point-like) vs flow-dependent (diffuse) share of concentration
 site_report(t, y, q_day, q, ...)  everything above on one record: plain-English summary, table row and figure
 detectable_trend(t_plan, noise)    the trend a planned sampling schedule could detect (monitoring design)
+fixcheck.check_table(samples)     could a fix at a discharge be seen in the river? (experimental; needs pandas:
+                                  `from fgta_wq import fixcheck`)
 """
 
 from importlib.metadata import PackageNotFoundError, version as _version

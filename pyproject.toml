@@ -36,9 +36,12 @@ Documentation = "https://github.com/LukeAFullard/FractalGTA/tree/main/docs"
 Source = "https://github.com/LukeAFullard/FractalGTA"
 
 [project.optional-dependencies]
+fixcheck = [
+    "pandas>=2.0",
+]
 dev = [
     "pytest>=7.4",
-    "pandas>=2.0",     # for the test that checks monthly_signal_test against the validation code
+    "pandas>=2.0",     # for fixcheck, and the test that checks monthly_signal_test against the validation code
     "mannks>=0.8",     # for the tests that check the Sen slopes against MannKS
 ]
 validation = [
