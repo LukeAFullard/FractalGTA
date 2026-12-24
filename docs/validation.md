@@ -751,6 +751,54 @@ well (rank correlation 0.72–0.86). The flow-regime part agrees less well (EGRE
 records), because it depends on the concentration–flow curve at extreme flows, which the two methods model
 differently. Treat a large flow-regime part as uncertain.
 
+### The USGS's published national trends, re-tested
+
+Oelsner et al. (2017) published flow-normalised concentration trends for US rivers from WRTDS. Each trend comes with
+a likelihood from the WRTDS bootstrap test: 200-day blocks, 100 replicates, likelihood about 1 − p/2. The trends
+cover four periods ending in 2012. `fgta_wq` re-tested the same samples, from the USGS data releases
+([protocol](../validation/usgs/NATIONAL_TRENDS_PROTOCOL.md), written before any `fgta_wq` result on these records;
+script [validation/usgs/national_trends.py](../validation/usgs/national_trends.py); output
+[validation/usgs/national_trends_output.txt](../validation/usgs/national_trends_output.txt)).
+
+- **Records:** 8,389 accepted trends. 7,777 trends at 1,236 sites in 19 constituents were analysed. Left out:
+  - 476 without NWIS daily flow on every sample day (296 of them at 13 trend gauges: 5 with no NWIS daily record for
+    the period, 8 with IDs that are not USGS gauges);
+  - 136 with more than 2,300 sample days, beyond the tested range.
+- **Data:** NWIS flows matched the release's flows on sample days in all but one trend. There was a median of 142
+  samples per trend, and 32% of trends have non-detects.
+- **Model:** the comparison model is `fgta_wq` flow-adjusted, because it asks WRTDS's question: did concentration
+  change at a given flow? B = 199.
+- **A miscount:** the protocol gave 1,234 sites, counted by the 8-digit station number. Counting the release's full
+  site IDs gives 1,292.
+
+| Confidence in direction | Published (WRTDS bootstrap) | `fgta_wq` flow-adjusted | `fgta_wq` flow and storage | `fgta_wq` as measured |
+| :--- | :---: | :---: | :---: | :---: |
+| highly likely (> 0.95) | 53.1% | 18.3% | 19.2% | 13.4% |
+| very likely (0.90–0.95) | 9.6% | 9.5% | 10.8% | 8.9% |
+| likely (0.67–0.90) | 24.5% | 39.1% | 39.4% | 40.5% |
+| as likely as not | 12.8% | 33.1% | 30.6% | 37.2% |
+
+- **Of the 4,132 published "highly likely" trends, `fgta_wq` calls 30% highly likely.** It calls 13% very likely,
+  39% likely and 18% as likely as not. Published as significant at α = 0.1: 53%; `fgta_wq` flow-adjusted: 18%.
+- **The direction rarely differs where both are confident.** Among trends both rate very likely or more, 8 of 1,903
+  (0.4%) disagree. Among trends both rate likely or more, 5.2% disagree. Sizes agree moderately: the published
+  change and `fgta_wq`'s change over the same years have a rank correlation of 0.63 and the same sign in 83%.
+- **It holds in every period.** The published "highly likely" share runs from 70% (1972 and 1982 to 2012) to 43%
+  (2002–2012). `fgta_wq`'s runs from 32% to 12%.
+- **The drop is largest for the most persistent constituents.** Across constituents, median β and the fall in the
+  "highly likely" share have a rank correlation of 0.63. Organic carbon (β 1.1–1.2) falls from 39–46% to 5–6%.
+  Suspended solids (β 0.80) falls from 28% to 12%.
+- **The expectations were set in advance.** The protocol expected 20–30% "highly likely" from `fgta_wq`; it gave
+  18%. It expected fewer than 2% direction disagreements among very likely trends; there were 0.4%. It expected a
+  larger drop for more persistent constituents; there was.
+
+There is no ground truth here; calibration comes from the placebo tests. In §13, a WRTDS-style 200-day block
+bootstrap called an unrelated signal "highly likely" 18% of the time instead of 10%. `fgta_wq` gave 9.6%. The two
+methods also estimate different things. WRTDS reports the change in a smooth curve fitted to the whole record;
+`fgta_wq` fits a linear trend to the period only. So size and sign can differ where the history is curved. The
+direction of the published trends mostly stands. Their stated confidence is too high, most of all for
+persistent constituents and long periods.
+
 ## 16. Real rivers: results for 78 records
 
 `site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.

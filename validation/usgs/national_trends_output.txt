@@ -1,0 +1,82 @@
+The USGS's published national river trends, re-tested (validation/usgs/NATIONAL_TRENDS_PROTOCOL.md).
+
+Oelsner et al. (2017, SIR 2017-5006) report flow-normalised concentration trends from WRTDS for US rivers in four
+periods ending in 2012, with a likelihood from the WRTDS bootstrap test (De Cicco et al. 2017, ScienceBase
+582c7406e4b04d580bd377e2 (input) and 582c7affe4b04d580bd37805 (output)). This re-tests the same samples with fgta_wq.
+
+Records: 8389 accepted published trends at 1292 sites
+Left out: no daily flow 296, daily flow missing on sample days 180, more than 2,300 sample days 136
+Analysed: 7777 trends at 1236 sites; samples per trend median 142 (range 35-2100); with non-detects 32%; interval-censored values in 599 trends
+Flow alignment (NWIS / release, median on sample days): within 0.95-1.05 in 7776 trends; outside in 1; lead-in before the first sample median 31.1 years
+
+=== ALL: 7777 trends
+  published (WRTDS bootstrap)            highly likely 53.1%  very likely  9.6%  likely 24.5%  as likely as not 12.8%
+  fgta_wq, flow-adjusted (comparison model) highly likely 18.3%  very likely  9.5%  likely 39.1%  as likely as not 33.1%
+  fgta_wq, flow- and storage-adjusted    highly likely 19.2%  very likely 10.8%  likely 39.4%  as likely as not 30.6%
+  fgta_wq, as measured                   highly likely 13.4%  very likely  8.9%  likely 40.5%  as likely as not 37.2%
+  significant at alpha = 0.1: published 53.3%, fgta_wq flow-adjusted 18.4%, fgta_wq flow- and storage-adjusted 19.4%, fgta_wq as measured 13.3%
+
+=== 1972-2012: 476 trends
+  published (WRTDS bootstrap)            highly likely 70.0%  very likely  7.6%  likely 14.5%  as likely as not  8.0%
+  fgta_wq, flow-adjusted (comparison model) highly likely 31.7%  very likely  9.2%  likely 34.7%  as likely as not 24.4%
+  fgta_wq, flow- and storage-adjusted    highly likely 34.9%  very likely 10.5%  likely 36.1%  as likely as not 18.5%
+  fgta_wq, as measured                   highly likely 25.2%  very likely 11.8%  likely 37.4%  as likely as not 25.6%
+  significant at alpha = 0.1: published 70.2%, fgta_wq flow-adjusted 30.3%, fgta_wq flow- and storage-adjusted 35.1%, fgta_wq as measured 24.6%
+
+=== 1982-2012: 1117 trends
+  published (WRTDS bootstrap)            highly likely 70.3%  very likely  6.4%  likely 16.0%  as likely as not  7.3%
+  fgta_wq, flow-adjusted (comparison model) highly likely 31.9%  very likely 10.5%  likely 34.7%  as likely as not 22.9%
+  fgta_wq, flow- and storage-adjusted    highly likely 32.7%  very likely 13.2%  likely 34.7%  as likely as not 19.4%
+  fgta_wq, as measured                   highly likely 24.2%  very likely 11.3%  likely 38.7%  as likely as not 25.9%
+  significant at alpha = 0.1: published 70.5%, fgta_wq flow-adjusted 32.6%, fgta_wq flow- and storage-adjusted 32.9%, fgta_wq as measured 24.0%
+
+=== 1992-2012: 2252 trends
+  published (WRTDS bootstrap)            highly likely 58.2%  very likely  9.7%  likely 20.8%  as likely as not 11.4%
+  fgta_wq, flow-adjusted (comparison model) highly likely 19.2%  very likely 10.4%  likely 39.5%  as likely as not 30.9%
+  fgta_wq, flow- and storage-adjusted    highly likely 21.0%  very likely 11.6%  likely 39.6%  as likely as not 27.8%
+  fgta_wq, as measured                   highly likely 14.1%  very likely 10.6%  likely 39.3%  as likely as not 36.0%
+  significant at alpha = 0.1: published 58.4%, fgta_wq flow-adjusted 19.1%, fgta_wq flow- and storage-adjusted 21.1%, fgta_wq as measured 13.9%
+
+=== 2002-2012: 3932 trends
+  published (WRTDS bootstrap)            highly likely 43.3%  very likely 10.7%  likely 30.2%  as likely as not 15.7%
+  fgta_wq, flow-adjusted (comparison model) highly likely 12.4%  very likely  8.7%  likely 40.6%  as likely as not 38.3%
+  fgta_wq, flow- and storage-adjusted    highly likely 12.5%  very likely  9.7%  likely 41.0%  as likely as not 36.7%
+  fgta_wq, as measured                   highly likely  8.6%  very likely  7.0%  likely 42.0%  as likely as not 42.4%
+  significant at alpha = 0.1: published 43.4%, fgta_wq flow-adjusted 12.5%, fgta_wq flow- and storage-adjusted 12.8%, fgta_wq as measured 8.6%
+
+Cross-table, published category (rows) against fgta_wq flow-adjusted (columns), counts
+col_0             highly likely  very likely  likely  as likely as not
+row_0                                                                 
+highly likely              1243          543    1624               722
+very likely                  59           58     318               313
+likely                       93          101     743               968
+as likely as not             30           38     355               569
+
+Of the 4132 published 'highly likely' trends, fgta_wq flow-adjusted: highly likely 30.1%  very likely 13.1%  likely 39.3%  as likely as not 17.5%
+Direction disagreements where both are likely or more: 251 of 4782 (5.2%)
+Direction disagreements where both are very likely or more: 8 of 1903 (0.4%)
+Size: rank correlation of the published change with fgta_wq's flow-adjusted change over the same years 0.63; same sign 83%
+
+By constituent: share 'highly likely' (published | fgta_wq flow-adjusted), median beta
+                                     n    pub   fgta  beta
+param                                                     
+Total suspended solids             302  28.48  12.25  0.80
+Sodium                             222  60.36  28.83  0.86
+Total dissolved solids             362  49.72  20.72  0.87
+Potassium                          209  43.06  12.44  0.88
+Calcium                            285  49.47  16.49  0.90
+Suspended sediment concentration   130  49.23  12.31  0.91
+Orthophosphate, unfiltered          17  35.29   0.00  0.93
+Ammonia                            478  51.46  24.90  0.93
+Magnesium                          272  54.04  20.96  0.94
+Chloride                           518  58.88  24.32  0.95
+Total Nitrogen                     478  63.39  19.04  0.95
+Sulfate                            374  67.65  32.89  0.95
+Total Phosphorus                   692  47.98  14.16  0.95
+Nitrate                            775  55.87  16.26  0.96
+Alkalinity                         776  45.23  12.76  0.98
+Specific conductance              1363  60.53  20.03  0.99
+Orthophosphate, filtered           284  48.94  12.32  1.02
+Total organic carbon               190  38.95   5.26  1.10
+Dissolved organic carbon            50  46.00   6.00  1.16
+  rank correlation across constituents of median beta with the drop in 'highly likely' share: 0.63

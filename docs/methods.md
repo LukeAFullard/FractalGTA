@@ -390,6 +390,10 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
 - Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
   bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281.
+- De Cicco, L. A., Sprague, L. A., Murphy, J. C., Riskin, M. L., Falcone, J. A., Stets, E. G., Oelsner, G. P. and
+  Johnson, H. M. (2017). *Water-quality and streamflow datasets used in the Weighted Regressions on Time,
+  Discharge, and Season (WRTDS) models to determine trends in the Nation's rivers and streams, 1972–2012* (ver.
+  1.1). U.S. Geological Survey data release, https://doi.org/10.5066/F7KW5D4H.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
@@ -418,6 +422,10 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   Consistent Treatment of Uncertainties*. Intergovernmental Panel on Climate Change.
 - Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating
   water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
+- Oelsner, G. P., Sprague, L. A., Murphy, J. C., Zuellig, R. E., Johnson, H. M., Ryberg, K. R., Falcone, J. A., Stets,
+  E. G., Vecchia, A. V., Riskin, M. L., De Cicco, L. A., Mills, T. J. and Farmer, W. H. (2017). *Water-quality trends
+  in the Nation's rivers and streams, 1972–2012: data preparation, statistical methods, and trend results*. U.S.
+  Geological Survey Scientific Investigations Report 2017–5006, https://doi.org/10.3133/sir20175006.
 - Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.
   *Biometrika* 58, 545–554.
 - Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau. *Journal of the American

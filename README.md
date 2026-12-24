@@ -161,6 +161,11 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   structural state-space model gives 5.7%, just outside the pre-set criterion, and has less power. The AR(1) GAM
   is as powerful as `fgta_wq` once its over-reporting is corrected for. The difference is that `fgta_wq`'s stated
   confidence is right.
+- **The same holds for the USGS's national trends.** On the same samples as 7,777 published WRTDS trends in US
+  rivers (Oelsner et al. 2017; 1,236 sites, 19 constituents, periods ending in 2012), the published likelihood calls
+  53% of trends "highly likely" and `fgta_wq` flow-adjusted calls 18% so. Of trends both call very likely, 0.4% differ in
+  direction. The drop is largest for the most persistent constituents
+  ([validation §15](docs/validation.md#the-usgss-published-national-trends-re-tested)).
 
 ## Limits
 
