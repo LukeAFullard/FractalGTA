@@ -1,0 +1,10 @@
+# North Island, with the margin 1.26 that was set on these cases
+discharge: 254 cases, 16 pairs | found 83.5% (76.2 to 90.2) | false alarms 3.5% (1.6 to 5.7)
+  found by date: 2012-01-01 79%, 2016-01-01 88%, 2020-01-01 82%
+  found by indicator: CLAR 79%, DRP 73%, ECOLI 97%, NH4 86%, TN 76%, TON 84%, TP 92%, TURB 79%
+  found by source: lawa 83%
+no discharge: 472 cases, 41 pairs | found 78.2% (72.6 to 82.9) | false alarms 5.9% (3.4 to 8.7)
+  found by date: 2012-01-01 80%, 2016-01-01 78%, 2020-01-01 78%
+  found by indicator: CLAR 67%, DRP 73%, ECOLI 75%, NH4 88%, TN 79%, TON 82%, TP 80%, TURB 81%
+  found by source: lawa 78%
+margin that finds 80% of all 726 cases: 1.257

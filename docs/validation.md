@@ -1447,6 +1447,27 @@ one half. `fgta_wq`'s model says so. A model with independent errors says three 
 advance: the same two decades as stage 1; plug-in noise parameters; τ² shared across New Zealand by indicator; records
 without non-detects only.
 
+### Planning an upgrade: does `fixcheck` name the right fall?
+
+`fixcheck` names the fall that planned samples would show 80% of the time. It was checked on pairs of nearby sites
+([protocol and results](../validation/nz/FIXCHECK_PROTOCOL.md)). It saw only the 8 years before a pretend date. The real samples of the
+4 years after were then lowered by exactly the fall it named, and its test was run. The rules (found 70–90% with 80% in
+the interval; false alarms at most 7.5% with 5% in the interval) were fixed first.
+
+| Check | Cases | Found (target 80%) | False alarms (target 5%) | |
+| :--- | :---: | :---: | :---: | :--- |
+| first version, North Island (LAWA) | 472 (41 pairs) | 63% (57–69) | 7.6% (5.3–10.2) | fails |
+| this version, South Island councils | 403 (37 pairs) | 82% (78–86) | 6.7% (3.8–10.1) | passes |
+
+- **Why the first version failed.** It planned two tests, downstream compared with upstream and downstream alone, and used
+  the better-looking one, which flattered the result. The noise of 8 years of monthly samples is also uncertain.
+- **What changed.** It always compares downstream with upstream, and multiplies the fall by 1.26 on the log scale. The
+  margin was set on the North Island cases and fixed before the South Island values were downloaded.
+- **Persistence matters here too** (added after the results). On the same South Island cases with nothing added, ordinary
+  regression called 32% a step and AR(1) errors 26%. The lag-1 correlation of the paired values is small (median 0.08),
+  but the median β is 0.70, against 0.78 for downstream alone. So comparing with upstream does not remove persistence.
+- **Not shown:** the South Island pairs are river sites, not known discharges, and only monthly sampling was checked.
+
 ## 21. What has not been tested
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records

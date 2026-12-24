@@ -197,6 +197,27 @@ Each null replicate therefore also says whether the test would have rejected had
 The detectable trend is a property of the record's sampling and persistence. It is right on average but uncertain
 for any one record (roughly ×0.6 to ×1.7), because it inherits the uncertainty of β.
 
+### Planning a step: `fixcheck`
+
+`fixcheck` asks which step a planned record would detect, before the change is made.
+
+- **Data.** Days on which both sites were sampled, one a month (nearest the 15th), from the last 8 years. For each site,
+  every value at or below the common detection limit (the 95th percentile of the reported limits) is set to half that
+  limit. One level throughout means that a limit which falls over time does not create a step.
+- **Tested quantity.** y = log10 downstream − log10 upstream (sign reversed where higher is better), with an intercept and
+  two seasonal harmonics. There is no trend term: with a few years on each side, a step and a trend can hardly be told
+  apart.
+- **Noise.** β, the white share and the size of the noise come from the existing record (`NoiseModel.from_record`, whose fit
+  includes a trend, so that a steady drift does not count as noise).
+- **Detectable fall.** B null records are simulated with that noise on the existing and the planned days, and refitted. With
+  c the 95th percentile of |t*|, a fall θ is found when t* − θ/SE* < −c. The fall found with 80% power is therefore the
+  80th percentile of SE*·(c + t*).
+- **Margin.** This treats the estimated noise as known, and 8 years of monthly samples do not determine it well. The fall is
+  multiplied by 1.26 on the log scale, a value set on real records
+  ([validation §20](validation.md#planning-an-upgrade-does-fixcheck-name-the-right-fall)).
+- **Whole effect.** 1 − 10^(−ȳ), the fall if the mean of y went to zero. Removing a share s of what the discharge adds takes
+  away the share s of this fall, so the fall needed divided by the whole effect is the share that must go.
+
 ## 6. Censored values
 
 The exact censored likelihood needs multivariate normal probabilities with one dimension per non-detect, often
