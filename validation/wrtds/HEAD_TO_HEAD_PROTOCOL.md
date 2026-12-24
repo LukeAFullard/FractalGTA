@@ -249,3 +249,11 @@ The bootstrap keeps the USGS's 100 replicates; fewer would not be the USGS's tes
     from run to run (at most 0.003 in log concentration, on a few days). The other machines therefore copied the
     first machine's T020 fit values. With them, every machine's datasets matched the first machine's exactly.
   - So both methods were tested on the same datasets. The `fgta_wq` tests had already run on the first machine.
+- **24 December 2026, before any result was seen: two implementation details made explicit.**
+  - Arena D runs §15's `wrtds.R` unchanged, so WRTDS and WRTDS-K use EGRET's default windows (windowY 7, windowQ 2,
+    windowS 0.5) for all 120 records. For the 6 records where the release used windowQ 1, this differs from arenas
+    A and B.
+  - In arena C, a grab sample's value is that day's daily mean sensor nitrate (the sensor record holds daily means).
+- **24 December 2026, before any result was seen: arena D run on a separate machine.** Arena D runs on one other
+  machine, which rebuilds its inputs from public data and checks them by checksum against the first machine
+  (records and prepared inputs, both identical). It sends back the scored output only.
