@@ -1,7 +1,8 @@
 # fgta_wq against WRTDS, WRTDS-K and the WRTDS bootstrap test: protocol
 
-**DRAFT for review. Nothing below has been run.** When approved, this file is committed unchanged before any data
-are drawn. Changes after that are listed at the end, with dates and reasons.
+Approved on 24 December 2026 and committed before any record was drawn or any method was run on these data. The
+clarifications made at approval, before any data, are listed at the end, as are any later changes, with dates
+and reasons.
 
 ## Why this test
 
@@ -66,7 +67,8 @@ No real record has a known zero trend, so the null data are built on the real te
 dates, real daily flows and real reporting limits.
 
 **Truth with no trend.** WRTDS is fitted to the real record, and its surface is read at the middle year for each
-sample's flow and season. That keeps WRTDS's own concentration–flow–season shape, with the time dependence removed.
+sample's flow and season (decimal year 2002 plus the sample's fraction of the year). That keeps WRTDS's own
+concentration–flow–season shape, with the time dependence removed.
 
 **Noise generators,** each scaled to the record's real residual variance:
 
@@ -82,8 +84,9 @@ sample's flow and season. That keeps WRTDS's own concentration–flow–season s
   carry less long-term persistence than the real record.
 - **G5's rotation size** is the median change in concentration–flow slope between the first and last year in the
   templates' WRTDS surfaces.
-- **Censoring:** a simulated value below the real limit, at a sample that was censored in the real record, is
-  censored.
+- **Censoring:** the rule of §14. Each sample gets the reporting limit of the nearest censored sample in the real
+  record (`fgta_wq.default_limits`); a simulated value below it is reported as "< limit". Records with no
+  censored values stay uncensored.
 - **Scale:** 3 draws per template and generator: 360 null records per generator (95% interval about ±2.3 points
   at a 5% rate), 1,800 in all.
 
@@ -188,6 +191,30 @@ dominates. On this machine (4 cores):
 
 About 4 days in all. Every result is saved on its own, so a container restart loses only the runs in progress.
 The bootstrap keeps the USGS's 100 replicates; fewer would not be the USGS's test.
+
+## Clarifications made at approval, before any data
+
+- **Residuals.** WRTDS residuals are ln(observed) − yHat from EGRET's cross-validated fit; for censored samples,
+  EGRET's random residuals (`makeAugmentedSample`) are used. G1, G2 and G4 take their variance from these.
+- **G3's noise** is `fgta_wq.NoiseModel.from_record` fitted to the real record with the plain flow-adjusted design
+  (level, annual sine and cosine, log Q, (log Q)², trend), converted from log10 to natural-log units.
+  It is simulated exactly on the sample days (Cholesky of its covariance).
+- **G5's rotation** is centred on the mean log flow for each day of the year over the window. Its slope runs
+  linearly in time from −Δ/2 to +Δ/2, where Δ is the median over templates of the absolute change in the WRTDS
+  surface's slope of log concentration on log flow, read at the median flow and averaged over the year, between
+  1993 and 2012.
+- **The target of a change in arena B** is the same for both methods: the change in the injected signal's
+  water-year mean from water year 1993 to 2012. That is what WRTDS's flow-normalised change measures.
+  `fgta_wq`'s estimate is its trend × 19 years, the distance between the centres of those water years; for a
+  linear ramp the two targets coincide. Sizes are scaled so the target is ±ln 1.4.
+  - The step is at 1 October 2002. The late ramp is flat until two-thirds of the window and linear after.
+  - Injection follows §14: a value already "< limit" stays so, and a value pushed below its limit becomes
+    "< limit".
+- **`fgta_wq` settings:** `site_report` defaults for the trend tests (B = 499). Parts that do not affect the trend
+  tests (steps, flow normalisation, memory, washout) are switched off to save time.
+- **Templates:** daily flow complete over the window and the 10 years before it. The 120 are allocated across the
+  19 constituents in proportion to the eligible sites, with at least 2 each. They are drawn in a seeded random
+  order, one record per gauge.
 
 ## Changes after approval
 
