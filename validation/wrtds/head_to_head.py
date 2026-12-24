@@ -9,7 +9,11 @@ Usage (W = a work directory outside the repository; downloaded data are read wit
   python -I head_to_head.py templates INFO.csv DATADIR FLOWCACHE DEVLIST W BOOTOUT  draw the 120 templates
   python -I head_to_head.py truth W [jobs]                                    WRTDS fit of each real record
   python -I head_to_head.py make W FLOWCACHE                                  write the arena A and B datasets
-  python -I head_to_head.py run W FLOWCACHE [jobs]                            fgta_wq, then WRTDS, on every dataset
+  python -I head_to_head.py run W FLOWCACHE [jobs [shard nshard [wrtds-only]]]  fgta_wq, then WRTDS (one shard)
+On another machine, from the committed template list (head_to_head_templates.csv):
+  python -I head_to_head.py fetch head_to_head_templates.csv DATADIR FLOWCACHE  release samples + NWIS discharge
+  python -I head_to_head.py rebuild head_to_head_templates.csv DATADIR FLOWCACHE W, then truth and make
+  python -I head_to_head.py checksum W                                        must match the first machine
   python -I head_to_head.py score W                                           summary -> head_to_head_output.txt
 """
 from __future__ import annotations
@@ -132,6 +136,12 @@ def templates(info: Path, datadir: Path, cache: Path, devlist: Path, W: Path, bo
     T.to_csv(W / "templates.csv", index=False)
     print(f"templates: {len(T)}")
     print(T.groupby("param").size().to_string())
+    write_rec(W, T, datadir, cache)
+
+
+def write_rec(W: Path, T: pd.DataFrame, datadir: Path, cache: Path):
+    """rec/{tid}/real.csv (the samples of water years 1993-2012) and rec/{tid}/daily.csv (daily discharge)."""
+    import national_trends as nt
     for t in T.itertuples():
         rd = W / "rec" / t.tid
         rd.mkdir(parents=True, exist_ok=True)
@@ -141,6 +151,64 @@ def templates(info: Path, datadir: Path, cache: Path, devlist: Path, W: Path, bo
         q = daily_flow(cache, t.gauge)
         q = q[(q.date >= WIN0) & (q.date <= WIN1)]
         pd.DataFrame(dict(date=q.date.dt.strftime("%Y-%m-%d"), q_cfs=q.q)).to_csv(rd / "daily.csv", index=False)
+
+
+SB_INPUT = "https://www.sciencebase.gov/catalog/item/582c7406e4b04d580bd377e2?format=json"   # De Cicco et al. 2017
+SAMPLE_ZIP_BYTES = 188294590
+
+
+def fetch(templates_csv: Path, datadir: Path, cache: Path):
+    """Rebuild the inputs on another machine: the release's Sample files for the template records (De Cicco et al.
+    2017, ScienceBase) and NWIS daily discharge for the template gauges."""
+    import urllib.request
+    import zipfile
+    import usgs_data as ud
+    T = pd.read_csv(templates_csv, dtype=str)
+    datadir.mkdir(parents=True, exist_ok=True)
+    z = datadir / "Sample.zip"
+    if not z.exists() or z.stat().st_size != SAMPLE_ZIP_BYTES:
+        req = urllib.request.Request(SB_INPUT, headers={"User-Agent": "fgta-wq-research/0.1"})
+        item = json.loads(urllib.request.urlopen(req, timeout=120).read())
+        url = [f["url"] for f in item["files"] if f["name"] == "Sample.zip"][0]
+        req = urllib.request.Request(url, headers={"User-Agent": "fgta-wq-research/0.1"})
+        with urllib.request.urlopen(req, timeout=600) as r, open(z, "wb") as fo:
+            while chunk := r.read(1 << 20):
+                fo.write(chunk)
+    assert z.stat().st_size == SAMPLE_ZIP_BYTES, "Sample.zip is not the release file"
+    want = {f"Sample/{t.param}_{t.site}_Sample.csv" for t in T.itertuples()}
+    with zipfile.ZipFile(z) as zf:
+        for n in sorted(want):
+            (datadir / n).parent.mkdir(parents=True, exist_ok=True)
+            (datadir / n).write_bytes(zf.read(n))
+    import national_trends as nt
+    for g in sorted(set(T.gauge)):
+        ud.fetch_daily_q(g, nt.FLOW_START, nt.FLOW_END, cache)
+    print(f"fetched: {len(want)} sample files, {T.gauge.nunique()} gauges")
+
+
+def rebuild(templates_csv: Path, datadir: Path, cache: Path, W: Path):
+    """The template records from the committed template list (templates as drawn by `templates`)."""
+    W.mkdir(parents=True, exist_ok=True)
+    T = pd.read_csv(templates_csv, dtype=str)
+    T.to_csv(W / "templates.csv", index=False)
+    write_rec(W, T, datadir, cache)
+    print(f"records written: {len(T)}")
+
+
+def checksum(W: Path):
+    """SHA-256 of each template's WRTDS fit and datasets, and of all of them: two machines that print the same
+    totals hold the same datasets."""
+    import hashlib
+    T = pd.read_csv(W / "templates.csv", dtype=str)
+    D = pd.read_csv(W / "datasets.csv", dtype={"tid": str})
+    tot = hashlib.sha256()
+    for t in T.tid:
+        h = hashlib.sha256()
+        for f in [W / "truth" / f"{t}.csv"] + [W / "ds" / f"{n}.csv" for n in sorted(D.name[D.tid == t])]:
+            h.update(f.read_bytes())
+        tot.update(h.digest())
+        print(t, h.hexdigest()[:12])
+    print("total", tot.hexdigest())
 
 
 def _r(args):
@@ -373,9 +441,13 @@ def _order(D: pd.DataFrame) -> pd.DataFrame:
     return D.assign(_p=pri).sort_values(["_p", "tid", "name"], kind="stable")
 
 
-def run(W: Path, cache: Path, jobs: int = 4):
+def run(W: Path, cache: Path, jobs: int = 4, shard: int = 0, nshard: int = 1, wrtds_only: bool = False):
+    """fgta_wq on every dataset, then WRTDS on the datasets of this shard: the templates whose number is shard
+    modulo nshard. The WRTDS bootstrap is slow, so the shards run on separate machines."""
     T = pd.read_csv(W / "templates.csv", dtype=str).set_index("tid")
     D = _order(pd.read_csv(W / "datasets.csv", dtype={"tid": str}))
+    if wrtds_only:
+        D = D.iloc[:0]
     for sub in ("out_fgta", "out_wrtds", "logs"):
         (W / sub).mkdir(exist_ok=True)
     fj = [(n, t, T.gauge[t], int(s), W, cache) for n, t, s in zip(D.name, D.tid, D.seed)
@@ -385,6 +457,8 @@ def run(W: Path, cache: Path, jobs: int = 4):
         for i, _ in enumerate(ex.map(fgta_one, fj, chunksize=1)):
             if i % 200 == 0:
                 print("fgta", i, flush=True)
+    D = _order(pd.read_csv(W / "datasets.csv", dtype={"tid": str}))
+    D = D[D.tid.str[1:].astype(int) % nshard == shard]
     wj = [(n, t, T.windowQ[t], int(s), W) for n, t, s in zip(D.name, D.tid, D.seed)
           if not (W / "out_wrtds" / f"{n}.json").exists()]
     print(f"WRTDS runs to do: {len(wj)}", flush=True)
@@ -533,6 +607,14 @@ if __name__ == "__main__":
     elif cmd == "make":
         make(Path(sys.argv[2]), Path(sys.argv[3]))
     elif cmd == "run":
-        run(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 4)
+        a = sys.argv[2:]
+        run(Path(a[0]), Path(a[1]), int(a[2]) if len(a) > 2 else 4, int(a[3]) if len(a) > 3 else 0,
+            int(a[4]) if len(a) > 4 else 1, len(a) > 5 and a[5] == "wrtds-only")
+    elif cmd == "fetch":
+        fetch(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif cmd == "rebuild":
+        rebuild(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
+    elif cmd == "checksum":
+        checksum(Path(sys.argv[2]))
     elif cmd == "score":
         score(Path(sys.argv[2]))
