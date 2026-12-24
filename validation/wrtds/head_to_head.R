@@ -61,6 +61,14 @@ if (mode == "truth") {
   write_json(list(slope_first = slope(Y1 - 0.25), slope_last = slope(Y2 - 0.25), n = nrow(S),
                   sd_resid = sd(resid), egret = as.character(packageVersion("EGRET"))),
              args[6], auto_unbox = TRUE, digits = NA)
+} else if (mode == "loads") {
+  # arena C: daily flux (kg/day) from WRTDS surfaces and from WRTDS-K (EGRET defaults), over the Daily record
+  wq <- as.numeric(args[4])
+  eList <- make_elist(args[2], args[3])
+  eList <- modelEstimation(eList, windowY = 7, windowQ = wq, windowS = 0.5, verbose = FALSE)
+  k <- WRTDSKalman(eList, verbose = FALSE)
+  D <- k$Daily
+  write.csv(data.frame(date = format(D$Date), flux_wrtds = D$FluxDay, flux_k = D$GenFlux), args[5], row.names = FALSE)
 } else if (mode == "test") {
   wq <- as.numeric(args[4]); seed <- as.integer(args[5])
   nboot <- if (length(args) > 6) as.integer(args[7]) else 100
