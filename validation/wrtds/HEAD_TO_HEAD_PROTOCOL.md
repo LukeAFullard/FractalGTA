@@ -240,3 +240,12 @@ The bootstrap keeps the USGS's 100 replicates; fewer would not be the USGS's tes
   design).
   - The primary result follows the protocol as written: all 32 qualifying sites, 13 of them with the monthly design.
   - The result without the 22 sites is reported alongside.
+- **24 December 2026, before any result was seen: running the WRTDS tests on several machines.** The WRTDS
+  bootstrap needs about 350 processor-hours, so the arena A/B WRTDS tests are split by template across 8 machines
+  (`run W FLOWCACHE 4 k 8`). Each machine rebuilds the inputs from the public USGS data (`fetch`, `rebuild`, `truth`,
+  `make`) and must reproduce the first machine's datasets exactly (`checksum`) before it runs anything.
+  - The rebuild reproduced every template except T020. EGRET's `run_WRTDS` adds random jitter to the sample
+    (`jitterSam`) when a local regression fails, and that happens for T020, so its reference fit varies slightly
+    from run to run (at most 0.003 in log concentration, on a few days). The other machines therefore copied the
+    first machine's T020 fit values. With them, every machine's datasets matched the first machine's exactly.
+  - So both methods were tested on the same datasets. The `fgta_wq` tests had already run on the first machine.
