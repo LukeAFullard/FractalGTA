@@ -1,0 +1,24 @@
+Arena D of the head-to-head (HEAD_TO_HEAD_PROTOCOL.md): held-out prediction on the 120 fresh templates.
+
+The design of validation section 15 (compare_prediction.py), unchanged: 5 folds of random samples and 5 folds of whole
+calendar years; WRTDS and WRTDS-K from wrtds.R (EGRET, its default windows); fgta_wq mean model, with kriged 1/f
+residual, and with storage terms (fgta_wq.predict), all scored in log10 on held-out uncensored samples.
+Samples: the templates' water years 1993-2012 (head_to_head.py); flow: NWIS daily discharge with 10 years of lead-in.
+
+Templates scored: 84; failed in either method (dropped): 36 ['T000', 'T007', 'T010', 'T012', 'T014', 'T015', 'T020', 'T021', 'T023', 'T024', 'T029', 'T030', 'T033', 'T037', 'T039', 'T046', 'T048', 'T062', 'T063', 'T067', 'T072', 'T076', 'T079', 'T085', 'T086', 'T088', 'T089', 'T093', 'T097', 'T102', 'T106', 'T109', 'T111', 'T112', 'T116', 'T117']
+
+## fold_random (22153 held-out samples)
+method             median skill   best in beats WRTDS-K  cov90
+WRTDS                    +0.000     8/84           27%   0.90
+WRTDS-K                  +0.030    13/84            0%   0.88
+fgta flow                -0.066     5/84           27%   0.95
+fgta flow+krig           +0.097    14/84           76%   0.91
+fgta sponge+krig         +0.117    44/84           76%   0.91
+
+## fold_year (22153 held-out samples)
+method             median skill   best in beats WRTDS-K  cov90
+WRTDS                    +0.000    19/84           73%   0.88
+WRTDS-K                  -0.007     8/84            0%   0.86
+fgta flow                -0.038     9/84           42%   0.95
+fgta flow+krig           +0.020     8/84           54%   0.90
+fgta sponge+krig         +0.038    40/84           62%   0.91

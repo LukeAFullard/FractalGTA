@@ -1,0 +1,54 @@
+Arena C of the head-to-head (HEAD_TO_HEAD_PROTOCOL.md): annual nitrate loads against US sensor records.
+
+Truth: USGS daily mean nitrate + nitrite (99133, mg/L as N, approved) x daily mean discharge (00060, approved),
+summed by October-September water year over the days with both values, in water years with at least 300 such days
+(the rule of validation section 19). Estimates are summed over the same days. Discharge gaps of up to 30 days are
+filled by log-linear interpolation, because WRTDS and fgta_wq need daily flow on every day.
+Grab samples are taken from the sensor record: weekly (Tuesday and Thursday, 2 replicates; sites with at least 3
+complete water years) and monthly (days 5, 12, 19, 26 of the month, 4 replicates; sites with at least 9 years
+between the first and last complete water year). A grab is that day's mean sensor concentration.
+Methods: WRTDS and WRTDS-K (EGRET; windowY 7, windowQ 2, windowS 0.5; WRTDSKalman defaults) and fgta_wq
+decompose_bands (defaults as in validation section 19: B = 200, flow and storage terms, log10 concentration).
+
+Sites: 32 (monthly design: 13); complete water years per site median 7
+Runs failed in any method (dropped for all): 8: RuntimeError('R exit 1: Error in runSurvReg(SampleCrossV$Dec; ValueError('100 grabs: WRTDS needs more than 100'); ValueError('89 grabs: WRTDS needs more than 100'); ValueError('90 grabs: WRTDS needs more than 100')
+
+##### all sites (primary)
+
+=== weekly grabs: 32 sites, 440 site-years x replicates
+  method      median error  median |error|  mean |error|
+  WRTDS              -0.1%            7.5%         10.9%
+  WRTDS-K            +0.1%            1.6%          2.4%
+  fgta_wq            +0.1%            1.7%          2.9%
+  fgta_wq 90% band covers the true annual load: 91% (above the band 5%, below 4%)
+  median |error| ratio fgta_wq / WRTDS-K: 1.06 (95% interval resampling sites 0.80-1.27): not resolved
+  median |error| ratio fgta_wq / WRTDS: 0.22 (95% interval resampling sites 0.14-0.30): more accurate
+
+=== monthly grabs: 12 sites, 422 site-years x replicates
+  method      median error  median |error|  mean |error|
+  WRTDS              +5.1%           12.0%         17.9%
+  WRTDS-K            +4.0%            7.8%         12.3%
+  fgta_wq            +3.4%            7.6%         12.4%
+  fgta_wq 90% band covers the true annual load: 86% (above the band 5%, below 9%)
+  median |error| ratio fgta_wq / WRTDS-K: 0.98 (95% interval resampling sites 0.67-1.36): not resolved
+  median |error| ratio fgta_wq / WRTDS: 0.64 (95% interval resampling sites 0.41-0.88): more accurate
+
+##### without the 21 sites used in earlier trend tests (sensitivity)
+
+=== weekly grabs: 11 sites, 118 site-years x replicates
+  method      median error  median |error|  mean |error|
+  WRTDS              -0.0%            5.5%          9.8%
+  WRTDS-K            +0.1%            1.2%          2.4%
+  fgta_wq            +0.1%            0.6%          2.2%
+  fgta_wq 90% band covers the true annual load: 87% (above the band 6%, below 7%)
+  median |error| ratio fgta_wq / WRTDS-K: 0.53 (95% interval resampling sites 0.39-1.15): not resolved
+  median |error| ratio fgta_wq / WRTDS: 0.11 (95% interval resampling sites 0.07-0.44): more accurate
+
+=== monthly grabs: 1 sites, 48 site-years x replicates
+  method      median error  median |error|  mean |error|
+  WRTDS              +2.2%           10.9%         11.5%
+  WRTDS-K            +1.7%            5.4%          5.8%
+  fgta_wq            +0.2%            3.0%          3.2%
+  fgta_wq 90% band covers the true annual load: 96% (above the band 4%, below 0%)
+  median |error| ratio fgta_wq / WRTDS-K: 0.55 (95% interval resampling sites 0.55-0.55): more accurate
+  median |error| ratio fgta_wq / WRTDS: 0.27 (95% interval resampling sites 0.27-0.27): more accurate

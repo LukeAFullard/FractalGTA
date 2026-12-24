@@ -117,8 +117,9 @@ runs on a synthetic river, with no downloads.
 - **The unknown-date step scan is experimental.** Its steps are leads, not findings: check every step date
   against laboratory and method changes before reading it as a change in the river. Known-date step tests are
   not affected.
-- **Load bands are experimental.** The loads themselves are accurate, but the bands missed the sensor-measured
-  load in 28–46% of years, not 10%. Use them to compare years, not as intervals.
+- **Load bands are experimental.** The loads themselves are accurate. On short, flashy New Zealand records the bands
+  missed the sensor-measured load in 28–46% of years, not 10%. On 32 larger US rivers they missed it in 9–14%. Use
+  them to compare years, not as intervals.
 - **Washout times are one-sided.** A single record can usually say only "at least"; pooling similar
   catchments gives ranges.
 
@@ -149,7 +150,21 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   ([results](validation/holdout/RESULTS.md)).
 - **Agrees with the USGS reference method where it should.** Flow-normalised concentration changes correlate
   0.85 with WRTDS; annual loads agree with WRTDS-K within 2% on average. Held-out samples are predicted better than
-  by WRTDS-K in 82% of series, with honest 90% intervals (91% coverage against WRTDS-K's 84%).
+  by WRTDS-K in 82% of series, with honest 90% intervals (91% coverage against WRTDS-K's 84%). On 84 fresh records
+  the result holds: better than WRTDS-K in 76% of records for random gaps and 62% for whole missing years.
+- **Head to head with WRTDS, on 120 fresh records, under verdict rules fixed in advance**
+  ([validation §15](docs/validation.md#head-to-head-on-120-fresh-records)):
+  - *Trust in the stated confidence.* On trend-free records with persistent noise, WRTDS's bootstrap test calls
+    33–36% of trends significant. `fgta_wq` stays at or below 6.8% under all five kinds of noise.
+  - *Detection.* At equal false positives the two find linear changes about equally often (−3 points). WRTDS finds
+    7–10 points more steps and late ramps. For those, use `fgta_wq`'s known-date change tests.
+  - *Cost of caution.* Where the noise has little variance beyond a few years, `fgta_wq` is conservative (0.3–1.4%
+    false positives), and at its stated α it finds fewer changes than WRTDS. This failed one of the protocol's four
+    conditions, so the claim is narrowed to the above.
+  - *Annual loads.* Against loads measured by sensors at 32 sites, `fgta_wq` is as accurate as WRTDS-K within what
+    32 sites can resolve (median error 1.7% against 1.6% from weekly samples, 7.6% against 7.8% from monthly). It
+    is far more accurate than WRTDS without kriging, and its 90% bands cover 86–91% of years.
+    WRTDS-K gives no interval for a year's load.
 - **What it changes in practice.** On the same monthly values as LAWA's published New Zealand river trends (4,597
   trends at 481 sites), it calls only 28% of LAWA's "very likely" trends "very likely": 49% become "likely" and 22%
   indeterminate, and fewer than 1% reverse direction. The drop is largest for the most persistent

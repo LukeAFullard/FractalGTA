@@ -799,6 +799,146 @@ methods also estimate different things. WRTDS reports the change in a smooth cur
 direction of the published trends mostly stands. Their stated confidence is too high, most of all for
 persistent constituents and long periods.
 
+### Head-to-head on 120 fresh records
+
+A larger comparison, designed to settle which method suits which task. The verdict rules were fixed before any
+result ([protocol](../validation/wrtds/HEAD_TO_HEAD_PROTOCOL.md)). Scripts and outputs are in `validation/wrtds/`:
+`head_to_head.py` (arenas A and B), `sensor_loads.py` (C) and `prediction_fresh.py` (D), each with its
+`*_output.txt` and `*_rows.csv`.
+
+- **Records:** 120 USGS records, none used in developing `fgta_wq`: 18 constituents at 120 gauges, all accepted for
+  the national study's 1992–2012 trend period. Median 175 samples; 34% have non-detects.
+- **WRTDS:** EGRET 3.0.12 with the national settings. Its trend test is EGRETci's block bootstrap (`runPairsBoot`,
+  100 replicates, 200-day blocks), on the change in flow-normalised concentration from water year 1993 to 2012.
+- **`fgta_wq`:** `site_report` defaults, flow-adjusted and flow- and storage-adjusted.
+
+**Arena A: records with no trend.** Each record's WRTDS surface, read at the middle year, gives a trend-free truth
+with WRTDS's own concentration–flow–season shape. Noise from five generators is added, keeping the record's dates,
+flows and censoring. Each generator is one method's assumption, or neither's. There are 354 records per generator.
+
+| Noise | Whose assumption | WRTDS bootstrap | `fgta_wq` flow-adjusted | `fgta_wq` flow and storage |
+| :--- | :--- | :---: | :---: | :---: |
+| G1 independent | WRTDS's surface fit | 4.2% (2.3–6.2) | 4.5% (2.5–6.5) | 4.0% (2.0–5.9) |
+| G2 daily AR(1), ρ = 0.9 | WRTDS-K | 4.8% (2.8–7.1) | **1.4%** (0.3–2.8) | **1.4%** (0.3–2.8) |
+| G3 1/f^β + nugget, fitted to the record | `fgta_wq` | **33.3%** (28.0–39.0) | 6.5% (4.0–9.3) | **6.8%** (4.2–9.3) |
+| G4 the record's WRTDS residuals, in 5-year blocks | neither | **7.6%** (4.5–11.3) | **0.3%** (0.0–0.9) | **0.3%** (0.0–0.9) |
+| G5 G3, plus a concentration–flow slope that rotates | WRTDS's strength | **35.9%** (30.2–41.5) | 3.7% (2.0–5.6) | 5.4% (3.1–7.6) |
+
+Rejection rate at α = 0.05, with 95% intervals that resample templates. Bold: outside the protocol's calibrated
+range, 3.5–6.5%.
+
+- **WRTDS's bootstrap over-reports trends in persistent noise.**
+  - Under G3 and G5 a third of trend-free records come out significant, and 42–43% are called "highly likely",
+    against 10% expected. Its 200-day blocks cannot carry correlation that lasts for years.
+  - Under its own real residuals (G4) it rejects 7.6%. The protocol said in advance that G4 flatters WRTDS: the
+    7-year window absorbs slow variation, so these residuals carry less persistence than the record itself.
+- **`fgta_wq` never exceeds 6.8%, but it is conservative under G2 and G4.**
+  - Both generators have little variance at periods longer than a few years. Their power at shorter periods still
+    reads as persistence: the median β is 0.49 under G2 and 1.05 under G4. The fitted power law then assumes more
+    variance at the 20-year scale of the trend than the noise has.
+  - This diagnosis was made after the results.
+  - On real records the placebo test of §13 rejects 4.8–5.1%, so real records do not behave like G2 or G4 at long
+    periods. This arena cannot show that by itself.
+
+**Arena B: known changes added to 118 of the real records.** The other 2 have no sample in water year 2012, which
+WRTDS's test needs.
+- **The changes:** ±40% from water year 1993 to 2012, in three shapes: a linear ramp, a step at mid-window and a late
+  ramp (flat for two-thirds of the window).
+- **Detection:** significant in the injected direction, averaged over both signs.
+- **Equal false positives:** each method's α that gives 5% false positives under G4, as the protocol fixed (WRTDS
+  0.033; `fgta_wq` 0.33 flow-adjusted, 0.22 with storage).
+
+| Shape | WRTDS, α 0.05 | `fgta_wq` flow-adj., α 0.05 | WRTDS, equal false positives | `fgta_wq` flow-adj., equal false positives | `fgta_wq` flow + storage, equal false positives |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| linear ramp | 71.7% | 41.2% | 67.8% | 64.8% | 64.8% |
+| step | 76.3% | 20.3% | 70.3% | 60.2% | 59.7% |
+| late ramp | 69.5% | 15.3% | 64.0% | 57.2% | 41.5% |
+
+| Size error, natural-log units (target ±0.336) | WRTDS: median abs. | RMSE | `fgta_wq` flow-adj.: median abs. | RMSE |
+| :--- | :---: | :---: | :---: | :---: |
+| linear ramp | 0.000 | 0.224 | 0.000 | 0.085 |
+| step | 0.091 | 0.256 | 0.060 | 0.159 |
+| late ramp | 0.049 | 0.132 | 0.034 | 0.140 |
+
+- **Detection at the stated α:** WRTDS finds far more changes. But under persistent noise that same α gives 33–36%
+  false positives (arena A).
+- **Detection at equal false positives:** `fgta_wq` finds 3 points fewer linear ramps (95% interval −8.8 to +2.1),
+  within the protocol's 5-point margin.
+  - It finds 7–10 points fewer steps and late ramps (flow-adjusted).
+  - With storage terms it finds 22 points fewer late ramps.
+- **Size, linear ramps:** both methods are exact on uncensored records, because both estimates are linear in the
+  log concentrations. That is why the median error is 0. The errors come from censored records, where `fgta_wq`'s
+  RMSE is 0.085–0.100 against WRTDS's 0.224.
+- **Size, curved changes:** `fgta_wq` reports a linear trend.
+  - It overstates the step by a median 18% and understates the late ramp by 9%. The protocol expected a 1.5-fold
+    overstatement of the step, as ordinary least squares gives. GLS under persistent noise gives more weight to the
+    ends of the record.
+  - Even so, its median error is smaller than WRTDS's for both shapes.
+  - WRTDS has the smaller RMSE for the late ramp. For curved changes, `fgta_wq`'s known-date step and ramp tests
+    (§6) are the right tool.
+
+**Arena C: annual nitrate loads against measured loads.** The truth is USGS sensor nitrate × discharge at 32 sites.
+Grab samples are taken from the sensor record, weekly at 32 sites and monthly at 12. Each method estimates
+water-year loads.
+
+| Grabs | WRTDS median abs. error | WRTDS-K | `fgta_wq` | `fgta_wq` / WRTDS-K (95% interval) | `fgta_wq` / WRTDS | `fgta_wq` 90% band covers |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| weekly (440 site-years × replicates) | 7.5% | 1.6% | 1.7% | 1.06 (0.80–1.27) | 0.22 (0.14–0.30) | 91% |
+| monthly (422) | 12.0% | 7.8% | 7.6% | 0.98 (0.67–1.36) | 0.64 (0.41–0.88) | 86% |
+
+- **`fgta_wq` against WRTDS-K: not resolved.**
+  - The median errors are nearly equal, but each interval is wider than the protocol's 0.9–1.1. So it supports
+    neither "as accurate" nor "more or less accurate".
+- **`fgta_wq` against WRTDS without kriging:** clearly more accurate.
+- **Bands:** `fgta_wq`'s 90% bands cover the measured load in 91% (weekly) and 86% (monthly) of years. EGRET gives
+  WRTDS-K no interval for a year's load.
+  - On these larger US rivers the bands hold much better than on the short, flashy New Zealand records of §19.
+- **Sensitivity check:** without the 21 sites used in earlier trend tests, 11 weekly sites remain, and the results
+  are similar (ratio to WRTDS-K 0.53, 0.39–1.15). Only one monthly site remains, so its interval means nothing.
+- **Drops:** 8 monthly runs, at 4 sites, had too few grabs for WRTDS's minimum of 100 samples. They were dropped
+  for all methods, and one of the 13 monthly sites lost every replicate.
+
+**Arena D: held-out prediction on fresh records.** This repeats the §15 design on 84 of the fresh records (22,153
+held-out samples per design). The other 36 have too few samples: EGRET needs 100 in each 80% training set. They
+were dropped for every method.
+
+| Method | Random: skill | Best of 5 | Beats WRTDS-K | 90% coverage | Years: skill | Best of 5 | Beats WRTDS-K | 90% coverage |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| WRTDS | 0 | 8/84 | 27% | 0.90 | 0 | 19/84 | 73% | 0.88 |
+| WRTDS-K | +3.0% | 13/84 | — | 0.88 | −0.7% | 8/84 | — | 0.86 |
+| fgta_wq mean model only | −6.6% | 5/84 | 27% | 0.95 | −3.8% | 9/84 | 42% | 0.95 |
+| fgta_wq + kriged 1/f residual | +9.7% | 14/84 | 76% | 0.91 | +2.0% | 8/84 | 54% | 0.90 |
+| **fgta_wq + storage + kriged 1/f** | **+11.7%** | **44/84** | **76%** | 0.91 | **+3.8%** | **40/84** | **62%** | 0.91 |
+
+- §15's result holds on fresh records: the full model predicts best in both designs, with 91% coverage.
+- The margin over WRTDS-K for whole missing years is smaller than in §15: it beats WRTDS-K in 62% of records, not
+  71%.
+
+**What the head-to-head shows, against the verdicts fixed in advance.**
+
+- **Trend test: the protocol's full claim is not met.** Its claim was "prefer `fgta_wq` to WRTDS with its bootstrap
+  test", which needed four conditions.
+  - WRTDS's bootstrap is outside 3.5–6.5% (met).
+  - `fgta_wq` detects linear ramps within 5 points of WRTDS at equal false positives (met: −3.0 points).
+  - Its median size error for linear ramps is no more than 10% above WRTDS's (met: both are near zero; its RMSE is
+    lower).
+  - It is calibrated under all five generators. This one failed: it is conservative under G2 and G4, and at 6.8%
+    marginally high under G3 with storage terms.
+- **The claim the evidence supports:**
+  - `fgta_wq`'s stated confidence can be trusted where WRTDS's bootstrap cannot. Its false positives stay at or
+    below 6.8% under every noise type, while WRTDS's reach 33–36% when noise persists.
+  - At equal false positives the two find linear changes about equally often.
+  - `fgta_wq` gives up power at its stated α where the noise has little long-period variance. It also finds fewer
+    steps and late ramps than WRTDS at equal false positives.
+- **Annual loads:** as accurate as WRTDS-K within the precision of 32 sites, and much more accurate than WRTDS.
+  `fgta_wq` also gives bands, which cover 86–91% of measured loads.
+- **Prediction:** `fgta_wq` with storage and kriged residual is best, as in §15.
+- **Failures, which removed a dataset for both methods:**
+  - **2 records, all their datasets:** no sample in water year 2012, which WRTDS's test needs. The eligibility screen
+    did not check this.
+  - **4 datasets:** too few uncensored samples for EGRET's minimum of 50.
+  - **36 records in arena D:** EGRET's minimum of 100 samples per training set.
+
 ## 16. Real rivers: results for 78 records
 
 `site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.

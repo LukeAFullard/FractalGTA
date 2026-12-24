@@ -306,6 +306,39 @@ Then `loads_and_flow_normalisation.py` (stages `egret`, `fgta`, `score`, `score_
 `score_gfn`) for loads and flow-normalised change, `prediction_flow_terms.py` for the richer flow terms, and
 `plot_loads.py` for the load figures. The prediction comparison takes several hours; the WRTDS-K runs dominate.
 
+**Head-to-head on 120 fresh records** ([HEAD_TO_HEAD_PROTOCOL.md](wrtds/HEAD_TO_HEAD_PROTOCOL.md)). Also needs the
+EGRETci package. `W` is a work directory outside the repository. From the committed template list:
+
+```bash
+python -I validation/wrtds/head_to_head.py fetch validation/wrtds/head_to_head_templates.csv DATADIR FLOWCACHE
+```
+
+```bash
+python -I validation/wrtds/head_to_head.py rebuild validation/wrtds/head_to_head_templates.csv DATADIR FLOWCACHE W
+```
+
+```bash
+python -I validation/wrtds/head_to_head.py truth W 4
+```
+
+```bash
+python -I validation/wrtds/head_to_head.py make W FLOWCACHE
+```
+
+```bash
+python -I validation/wrtds/head_to_head.py run W FLOWCACHE 4
+```
+
+```bash
+python -I validation/wrtds/head_to_head.py score W > validation/wrtds/head_to_head_output.txt
+```
+
+The WRTDS bootstrap tests take about 350 processor-hours. `run W FLOWCACHE 4 k 8` runs shard `k` of 8, so the
+work can be split across machines. Each machine checks its datasets with `checksum W` before running.
+
+Arena C (`sensor_loads.py select`, `run`, `score`) and arena D (`prediction_fresh.py prep`, `run`, `score`) follow
+the usage lines at the top of each script.
+
 ## Reproducibility
 
 Every script uses fixed random seeds, so a rerun gives the same numbers.

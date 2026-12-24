@@ -257,3 +257,29 @@ The bootstrap keeps the USGS's 100 replicates; fewer would not be the USGS's tes
 - **24 December 2026, before any result was seen: arena D run on a separate machine.** Arena D runs on one other
   machine, which rebuilds its inputs from public data and checks them by checksum against the first machine
   (records and prepared inputs, both identical). It sends back the scored output only.
+
+## Notes made after the results
+
+No analysis was changed after any result was seen. These notes record failures and corrections to what the
+protocol said it expected.
+
+- **Failures, all dropped for both methods.**
+  - T005 and T028: no sample in water year 2012, so `runPairs` cannot compare 1993 with 2012. All 22 datasets of
+    each failed. The eligibility screen required quarterly samples in the last 2 years, but not a sample in the last
+    year itself. A check of all 120 templates found no other record affected.
+  - A_G4_T073_0, B_linear_m_T073, B_linear_m_T059 and B_linear_m_T070: fewer uncensored samples than EGRET's
+    minimum of 50 (8–47).
+  - Arena D: 36 of 120 records have 106–153 samples. EGRET's minimum of 100 is not met in every 80% training set of
+    the random folds.
+  - Arena C: 8 runs of the monthly design, at 4 sites, are below WRTDS's minimum of 100 samples. Six have 89–100
+    grabs. In the other two, EGRET's own cross-validation falls below 100. One site lost all 4 replicates, so 12 of
+    the 13 monthly sites are scored.
+- **Arena B, the step.** The protocol expected `fgta_wq`'s linear trend to overstate a mid-window step about
+  1.5-fold. That holds for ordinary least squares. GLS under persistent noise gives more weight to the ends of the
+  record, and the median overstatement is 18%.
+- **Arena C, one-site interval.** In the sensitivity check, the monthly design has only 1 site. Its "interval"
+  resamples that one site and means nothing. The label "more accurate" on that row is not a result.
+- **Why `fgta_wq` is conservative under G2 and G4.** This is a diagnosis made after the results. Both generators
+  have little variance at periods longer than a few years, yet `fgta_wq` reads β of 0.49 and 1.05 (medians) from
+  the shorter periods.
+

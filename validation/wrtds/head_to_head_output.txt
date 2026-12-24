@@ -1,0 +1,58 @@
+fgta_wq against WRTDS and the WRTDS bootstrap test: arenas A and B (HEAD_TO_HEAD_PROTOCOL.md).
+
+Arena A: 120 fresh templates x 5 noise generators x 3 draws of records with no trend.
+Arena B: the 120 real records with known changes added (3 shapes x 2 signs), plus the originals.
+Each dataset is tested by WRTDS (EGRET runPairs + EGRETci runPairsBoot, head_to_head.R) and by fgta_wq
+(site_report: flow-adjusted and flow- and storage-adjusted trend tests).
+
+Templates: 120 (18 constituents, 120 gauges); samples per record median 175; with non-detects 34%
+G5 rotation (median change in C-Q slope, 1993 to 2012): 0.056
+Datasets: 2640; failed in either method (dropped for both): 48 (fgta_wq 0, WRTDS 48)
+
+=== Arena A: no trend. Rejection rate (95% interval resampling templates); calibrated = 3.5-6.5% at 0.05
+      test                          n           alpha 0.05           alpha 0.10  highly likely  p quantiles 5/10/50%
+G1    WRTDS bootstrap             354   4.2% ( 2.3- 6.2)   8.8% ( 5.9-11.9)          8.8%  0.057/0.117/0.470
+G1    fgta_wq flow-adjusted       354   4.5% ( 2.5- 6.5)   9.6% ( 6.8-12.7)          9.3%  0.050/0.110/0.560
+G1    fgta_wq flow and storage    354   4.0% ( 2.0- 5.9)  10.5% ( 7.3-13.8)          9.9%  0.055/0.097/0.577
+G2    WRTDS bootstrap             354   4.8% ( 2.8- 7.1)  11.3% ( 7.9-14.7)         11.3%  0.052/0.086/0.466
+G2    fgta_wq flow-adjusted       354   1.4% ( 0.3- 2.8)   4.5% ( 2.5- 6.8)          4.0%  0.119/0.195/0.660
+G2    fgta_wq flow and storage    354   1.4% ( 0.3- 2.8)   4.0% ( 2.0- 6.2)          4.5%  0.108/0.176/0.633
+G3    WRTDS bootstrap             354  33.3% (28.0-39.0)  42.7% (37.0-48.6)         42.4%  0.020/0.020/0.169
+G3    fgta_wq flow-adjusted       354   6.5% ( 4.0- 9.3)  10.7% ( 7.3-14.7)         11.0%  0.026/0.091/0.541
+G3    fgta_wq flow and storage    354   6.8% ( 4.2- 9.3)   9.3% ( 6.5-12.4)         10.2%  0.037/0.105/0.522
+G4    WRTDS bootstrap             353   7.6% ( 4.5-11.3)  13.6% ( 9.6-17.8)         13.6%  0.033/0.073/0.470
+G4    fgta_wq flow-adjusted       353   0.3% ( 0.0- 0.9)   0.8% ( 0.0- 2.0)          0.8%  0.328/0.378/0.754
+G4    fgta_wq flow and storage    353   0.3% ( 0.0- 0.9)   1.1% ( 0.3- 2.3)          0.8%  0.218/0.396/0.740
+G5    WRTDS bootstrap             354  35.9% (30.2-41.5)  43.8% (37.6-49.7)         43.2%  0.020/0.020/0.140
+G5    fgta_wq flow-adjusted       354   3.7% ( 2.0- 5.6)   9.0% ( 6.2-12.1)          9.3%  0.064/0.117/0.483
+G5    fgta_wq flow and storage    354   5.4% ( 3.1- 7.6)  10.2% ( 7.1-13.6)         10.2%  0.045/0.098/0.489
+Calibrated under every generator: WRTDS bootstrap: no, fgta_wq flow-adjusted: no, fgta_wq flow and storage: no
+Alpha giving 5% false positives under G4: WRTDS bootstrap 0.033, fgta_wq flow-adjusted 0.328, fgta_wq flow and storage 0.218
+
+=== Arena B: known changes added to 118 real records (target ±ln 1.4 = ±0.336 in water-year means, 1993 to 2012)
+Size recovery (estimate on changed record minus estimate on original), natural-log units:
+  shape   method                         bias  median abs err    RMSE
+  linear  WRTDS                        -0.011           0.000   0.224
+  linear  fgta_wq flow-adjusted        +0.001           0.000   0.085
+  linear  fgta_wq flow and storage     +0.000           0.000   0.100
+  step    WRTDS                        -0.030           0.091   0.256
+  step    fgta_wq flow-adjusted        -0.022           0.060   0.159
+  step    fgta_wq flow and storage     -0.021           0.081   0.175
+  late    WRTDS                        -0.015           0.049   0.132
+  late    fgta_wq flow-adjusted        -0.021           0.034   0.140
+  late    fgta_wq flow and storage     -0.019           0.044   0.147
+Detection: significant in the injected direction, averaged over both signs (95% interval resampling templates)
+  shape   method                          stated alpha 0.05     equal false positives (G4)
+  linear  WRTDS bootstrap              71.7% (65.4-77.8)           67.8% (60.9-74.6)
+  linear  fgta_wq flow-adjusted        41.2% (33.6-49.2)           64.8% (57.9-71.4)
+  linear  fgta_wq flow and storage     42.1% (34.1-49.8)           64.8% (58.1-71.8)
+  step    WRTDS bootstrap              76.3% (70.8-81.8)           70.3% (64.0-76.7)
+  step    fgta_wq flow-adjusted        20.3% (15.7-25.4)           60.2% (54.2-66.1)
+  step    fgta_wq flow and storage     29.7% (24.2-35.2)           59.7% (53.8-65.7)
+  late    WRTDS bootstrap              69.5% (63.6-75.0)           64.0% (57.6-70.3)
+  late    fgta_wq flow-adjusted        15.3% (11.0-19.9)           57.2% (52.1-62.3)
+  late    fgta_wq flow and storage     16.1% (11.4-20.8)           41.5% (36.0-47.5)
+  linear ramps, fgta_wq flow-adjusted minus WRTDS at equal false positives: -3.0 points (-8.8 to +2.1)
+  linear ramps, median absolute size error, fgta_wq flow-adjusted / WRTDS: 0.09
+  linear ramps, fgta_wq flow and storage minus WRTDS at equal false positives: -3.0 points (-8.5 to +2.1)
+  linear ramps, median absolute size error, fgta_wq flow and storage / WRTDS: 0.09
