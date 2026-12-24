@@ -218,4 +218,12 @@ The bootstrap keeps the USGS's 100 replicates; fewer would not be the USGS's tes
 
 ## Changes after approval
 
-None yet.
+- **24 December 2026, before any dataset was made or tested: template eligibility.** The first draw let through
+  records sampled in only part of the window. This came to light when a WRTDS fit of a real record started in
+  2002. Templates must now also be records that the USGS accepted for its 1992–2012 trend period in the national
+  study, i.e. records that passed its coverage screening (quarterly samples in the first and last 2 years and in
+  70% of years). They also need more than 100 sample days, because EGRET's cross-validation needs more samples
+  than its minimum of 100. The draw was repeated with the same seed; the first draw's WRTDS fits were deleted
+  unread.
+  Under this rule, unfiltered orthophosphate has no eligible record, so the templates cover 18 of the 19
+  constituents (1,444 eligible records at 351 gauges).
