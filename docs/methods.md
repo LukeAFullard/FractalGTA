@@ -76,7 +76,7 @@ what makes a fully re-estimated bootstrap affordable for every series.
 | same-day flow | log Q on the sample day, standardised over the sample days, and (log Q)² |
 | C–Q drift | log Q × centred time in years: lets the concentration–flow slope change linearly over the record; the trend coefficient is then the trend at mean log Q |
 | rich flow terms | also (log Q)³ and log Q × (cos, sin) of the annual cycle: a curved, season-dependent concentration–flow relation |
-| storage ("sponge") | causal exponential memories of daily log Q, S_τ(t) = a S_τ(t−1) + (1 − a) log Q(t) with a = e^(−1/τ), for τ = 90 days and 1,095 days; standardised over the sample days |
+| storage ("sponge") | causal exponential memories of daily log Q, S_τ(t) = a S_τ(t−1) + (1 − a) log Q(t) with a = e^(−1/τ), for τ = 90 days and 1,095 days; standardised over the sample days; antecedent-flow terms of an established kind (§14) |
 
 The storage filters represent catchment wetness: S90 the seasonal wetting-up of soils and shallow groundwater,
 S1095 the multi-year state of deeper stores. A 30-day and a 90-day filter are almost the same covariate at trend
@@ -389,6 +389,32 @@ the confidence that most sites change in the modal direction) is not reported: i
 formula, with or without the correction of Douglas et al. (2000), nor a version computed from the joint
 bootstrap draws of `regional_test` was calibrated when sites share noise (validation §8).
 
+**Antecedent flow (the storage terms).** Using past flow to explain concentration is not new. Vecchia (2003, 2005)
+introduced flow anomalies: trailing means of log flow over a year and over 45 days, relative to the long-term mean.
+They are the flow terms of the USGS models QWTREND (Vecchia and Nustad 2020) and SEAWAVE-Q (Vecchia, Martin and
+Gilliom 2008; Vecchia 2018).
+- **Discounted flow:** Wang, Kuhnert and Henderson (2011) use an exponentially discounted flow in load regression.
+- **In WRTDS:** Murphy, Hirsch and Sprague (2014) showed that the previous year's flow explains WRTDS residuals for
+  nitrate. Zhang and Ball (2017) added 12 antecedent-flow variables to WRTDS and found the long-term flow anomaly
+  and an average discounted flow most useful. The USGS package WRTDSplus (DeCicco et al. 2024) adds such a variable
+  as a fourth dimension of WRTDS.
+- **Ours:** `fgta_wq`'s storage terms (exponential memories of log flow over 90 days and 3 years, §2) are variables
+  of this kind.
+- **Short-memory errors:** QWTREND and SEAWAVE-QEX also model serial correlation, with periodic ARMA errors and an
+  exponential correlation function respectively. Both are short-memory models.
+
+**Estimating β from irregular samples.** Zhang, Harman and Kirchner (2018) compared estimators of the spectral
+exponent for irregularly sampled water-quality series.
+- **What they found:** interpolation followed by standard estimators is biased, and Lomb–Scargle underestimates β.
+  The wavelet method of Kirchner and Neal (2013), which uses Foster's (1996) weighted wavelet transform with an
+  aliasing filter (Kirchner 2005), was best. But no method fully accounted for irregular sampling.
+- **Other estimators:** continuous-time long-memory models (CARFIMA; Tsai and Chan 2005) give maximum likelihood
+  estimates from irregular samples.
+- **How `fgta_wq` differs:** it estimates β by REML from the covariance of a daily process sampled on the sample days,
+  jointly with a nugget and the mean model, rather than from a spectrum.
+- **Comparison:** a comparison with these estimators, and with the antecedent-flow models above, is set out in a
+  protocol written before any result ([COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)).
+
 **Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry
 persistence at decade scales. WRTDS-K (Zhang and Hirsch 2019) adds an AR(1) residual model. GAM-based trend models
@@ -409,6 +435,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
+- DeCicco, L. A., Diebel, M. W., Podzorski, H. L., Murphy, J. C. and Hirsch, R. M. (2024). *WRTDSplus: extensions
+  to the WRTDS method* (version 1.0.0). U.S. Geological Survey software release, https://doi.org/10.5066/P14PE5AN.
 - Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
   bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281.
 - De Cicco, L. A., Sprague, L. A., Murphy, J. C., Riskin, M. L., Falcone, J. A., Stets, E. G., Oelsner, G. P. and
@@ -417,6 +445,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   1.1). U.S. Geological Survey data release, https://doi.org/10.5066/F7KW5D4H.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
+- Foster, G. (1996). Wavelets for period analysis of unevenly sampled time series. *The Astronomical Journal* 112,
+  1709–1729.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
   111–120.
 - Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.
@@ -433,6 +463,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   (WRTDS). *Journal of the American Water Resources Association* 46, 857–880.
 - Kirchner, J. W. (2003). A double paradox in catchment hydrology and geochemistry. *Hydrological Processes* 17,
   871–874.
+- Kirchner, J. W. (2005). Aliasing in 1/f^α noise spectra: origins, consequences, and remedies. *Physical Review E*
+  71, 066110.
 - Kirchner, J. W. and Neal, C. (2013). Universal fractal scaling in stream chemistry and its implications for
   solute transport and water quality trend detection. *PNAS* 110, 12213–12218.
 - Kirchner, J. W., Feng, X. and Neal, C. (2000). Fractal stream chemistry and its implications for contaminant
@@ -443,6 +475,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   Consistent Treatment of Uncertainties*. Intergovernmental Panel on Climate Change.
 - Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating
   water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
+- Murphy, J. C., Hirsch, R. M. and Sprague, L. A. (2014). Antecedent flow conditions and nitrate concentrations in
+  the Mississippi River basin. *Hydrology and Earth System Sciences* 18, 967–979.
 - Oelsner, G. P., Sprague, L. A., Murphy, J. C., Zuellig, R. E., Johnson, H. M., Ryberg, K. R., Falcone, J. A., Stets,
   E. G., Vecchia, A. V., Riskin, M. L., De Cicco, L. A., Mills, T. J. and Farmer, W. H. (2017). *Water-quality trends
   in the Nation's rivers and streams, 1972–2012: data preparation, statistical methods, and trend results*. U.S.
@@ -459,5 +493,30 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   *Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen* 53, 386–392, 521–525, 1397–1412.
 - Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
   stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
+- Tsai, H. and Chan, K. S. (2005). Maximum likelihood estimation of linear continuous time long memory processes
+  with discrete time data. *Journal of the Royal Statistical Society B* 67, 703–716.
+- Vecchia, A. V. (2003). *Water-quality trend analysis and sampling design for streams in North Dakota*. U.S.
+  Geological Survey Water-Resources Investigations Report 2003–4094, https://doi.org/10.3133/wri034094.
+- Vecchia, A. V. (2005). *Water-quality trend analysis and sampling design for streams in the Red River of the North
+  Basin, Minnesota, North Dakota, and South Dakota, 1970–2001*. U.S. Geological Survey Scientific Investigations
+  Report 2005–5224, https://doi.org/10.3133/sir20055224.
+- Vecchia, A. V. (2018). *Model methodology for estimating pesticide concentration extremes based on sparse
+  monitoring data*. U.S. Geological Survey Scientific Investigations Report 2017–5159,
+  https://doi.org/10.3133/sir20175159.
+- Vecchia, A. V., Martin, J. D. and Gilliom, R. J. (2008). Modeling variability and trends in pesticide
+  concentrations in streams. *Journal of the American Water Resources Association* 44, 1308–1324.
+- Vecchia, A. V. and Nustad, R. A. (2020). *Time-series model, statistical methods, and software documentation for
+  R–QWTREND, an R package for analyzing trends in stream-water quality* (ver. 1.2, March 2023). U.S. Geological
+  Survey Open-File Report 2020–1014, https://doi.org/10.3133/ofr20201014.
+- Wang, Y.-G., Kuhnert, P. and Henderson, B. (2011). Load estimation with uncertainties from opportunistic sampling
+  data – a semiparametric approach. *Journal of Hydrology* 396, 148–157.
+- Zhang, Q. and Ball, W. P. (2017). Improving riverine constituent concentration and flux estimation by accounting
+  for antecedent discharge conditions. *Journal of Hydrology* 547, 387–402.
+- Zhang, Q., Harman, C. J. and Kirchner, J. W. (2018). Evaluation of statistical methods for quantifying fractal
+  scaling in water-quality time series with irregular sampling. *Hydrology and Earth System Sciences* 22,
+  1175–1192.
 - Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by
   accounting for serial correlation through an autoregressive model. *Water Resources Research* 55, 9705–9723.
+- Zhang, Q., Hirsch, R. M., DeCicco, L. A. and Murphy, J. C. (2026). Fifteen years of WRTDS for advancing
+  water-quality science: a review of methodological developments and global applications. *Environmental Science &
+  Technology* 60, 11170–11182.

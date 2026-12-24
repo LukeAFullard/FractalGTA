@@ -251,6 +251,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 | [User guide](docs/user_guide.md) | Preparing data, `site_report` options, and each tool on its own: change tests, planning an upgrade (`fixcheck`), regional pooling, loads, censoring, memory |
 | [Methods](docs/methods.md) | The statistical model and how each test, band and estimate is computed |
 | [Validation](docs/validation.md) | The evidence: simulation studies, real-river calibration, comparisons with WRTDS and standard tests |
+| [Related methods](docs/literature_review.md) | What else exists (WRTDS extensions, antecedent-flow models, estimators of persistence), and which have been compared with `fgta_wq` |
 | [API reference](docs/api.md) | Every public function and result object |
 
 ## Repository layout
