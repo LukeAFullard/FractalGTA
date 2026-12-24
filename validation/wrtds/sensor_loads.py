@@ -1,7 +1,9 @@
 """Arena C of the head-to-head (HEAD_TO_HEAD_PROTOCOL.md): annual nitrate loads against US sensor records.
 
 Truth: USGS daily mean nitrate + nitrite (99133, mg/L as N, approved) x daily mean discharge (00060, approved),
-summed by October-September water year over complete water years (every day has both values).
+summed by October-September water year over the days with both values, in water years with at least 300 such days
+(the rule of validation section 19). Estimates are summed over the same days. Discharge gaps of up to 30 days are
+filled by log-linear interpolation, because WRTDS and fgta_wq need daily flow on every day.
 Grab samples are taken from the sensor record: weekly (Tuesday and Thursday, 2 replicates; sites with at least 3
 complete water years) and monthly (days 5, 12, 19, 26 of the month, 4 replicates; sites with at least 9 years
 between the first and last complete water year). A grab is that day's mean sensor concentration.
@@ -133,19 +135,31 @@ def select(W: Path, exclude: Path):
     print(f"sites kept: {len(K)}; with the monthly design (>= 9 years): {int((K.span_years >= 9).sum())}")
 
 
+MIN_DAYS = 300            # days with both values for a water year to be scored (validation section 19)
+MAX_FILL = 30             # longest discharge gap filled (log-linear interpolation), days
+
+
+def filled_q(q: pd.Series) -> pd.Series:
+    """Daily discharge with gaps of up to MAX_FILL days filled by log-linear interpolation (longer gaps stay)."""
+    lq = np.log(q.where(q > 0))
+    gap = lq.isna()
+    run = (gap != gap.shift()).cumsum()
+    size = gap.groupby(run).transform("sum")
+    f = lq.interpolate(limit_area="inside")
+    return np.exp(f.where(~gap | (size <= MAX_FILL)))
+
+
 def span(d: pd.DataFrame) -> dict | None:
-    """Complete water years (every day has nitrate > 0 and discharge > 0), and the longest stretch of complete
-    daily discharge that holds at least 3 of them."""
+    """Scored water years (at least MIN_DAYS days with nitrate > 0 and discharge > 0), and the longest stretch of
+    daily discharge (gaps of up to MAX_FILL days filled) that holds at least 3 of them."""
     full = pd.date_range(d.index.min(), d.index.max(), freq="D")
     d = d.reindex(full)
-    okq = d.q_cfs > 0
-    okc = okq & (d.no3 > 0)
+    okc = (d.q_cfs > 0) & (d.no3 > 0)
     wy = water_year(d.index)
-    days_in = pd.Series(1, index=d.index).groupby(wy).size()
-    comp = [y for y, g in okc.groupby(wy) if g.all() and days_in[y] >= 365]
+    comp = [int(y) for y, n in okc.groupby(wy).sum().items() if n >= MIN_DAYS]
     if len(comp) < 3:
         return None
-    # stretches of complete discharge
+    okq = filled_q(d.q_cfs).notna()
     run_id = (~okq).cumsum()
     best = None
     for rid, g in okq[okq].groupby(run_id[okq]):
@@ -166,7 +180,7 @@ def load_site(W: Path, s: dict):
     d = pd.read_csv(W / "raw" / f"{s['site']}.csv.gz", parse_dates=["date"]).set_index("date")
     a, b = pd.Timestamp(s["start"]), pd.Timestamp(s["end"])
     f0 = max(pd.Timestamp(s["flow_start"]), a - pd.DateOffset(years=10))
-    q = d.q_cfs.reindex(pd.date_range(f0, b, freq="D"))
+    q = filled_q(d.q_cfs.reindex(pd.date_range(f0, b, freq="D")))
     return d, a, b, q
 
 
@@ -195,6 +209,7 @@ def run_one(args):
         win = pd.date_range(a, b, freq="D")
         dw = d.reindex(win)
         truth = (dw.no3 * dw.q_cfs * CFS_TO_CMS * 86.4)                   # kg/day
+        obs = ((dw.no3 > 0) & (dw.q_cfs > 0)).to_numpy()                  # days with both measured values
         wy = water_year(win)
         # ---- WRTDS and WRTDS-K
         rd = W / "tmp" / name
@@ -229,10 +244,10 @@ def run_one(args):
         L = L.reindex(win)
         units = []
         for yv in comp:
-            m = wy == yv
+            m = (wy == yv) & obs
             dr = L[m].sum(axis=0).to_numpy()
             lo, med, hi = np.quantile(dr, [0.05, 0.5, 0.95])
-            units.append(dict(wy=yv, truth=float(truth[m].sum()), wrtds=float(fx.flux_wrtds[m].sum()),
+            units.append(dict(wy=yv, days=int(m.sum()), truth=float(truth[m].sum()), wrtds=float(fx.flux_wrtds[m].sum()),
                               wrtdsk=float(fx.flux_k[m].sum()), fgta=float(med), lo=float(lo), hi=float(hi)))
         res["units"] = units
         res["beta"] = float(r.fit.beta)
@@ -275,6 +290,18 @@ def score(W: Path):
           + (": " + "; ".join(sorted({e['error'][:60] for e in errs})[:4]) if errs else ""))
     for m in ("wrtds", "wrtdsk", "fgta"):
         X[f"e_{m}"] = 100 * (X[m] / X.truth - 1)
+    used = W / "used_before.txt"
+    sets = [("all sites (primary)", X)]
+    if used.exists():
+        ub = set(used.read_text().split())
+        sets.append((f"without the {len(ub & set(X.site))} sites used in earlier trend tests (sensitivity)",
+                     X[~X.site.isin(ub)]))
+    for lab_set, XX in sets:
+        print(f"\n##### {lab_set}")
+        _score_set(XX)
+
+
+def _score_set(X: pd.DataFrame):
     rng = np.random.default_rng(1)
     for scheme in SCHEMES:
         x = X[X.scheme == scheme]

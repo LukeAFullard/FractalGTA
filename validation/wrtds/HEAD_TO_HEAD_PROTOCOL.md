@@ -227,3 +227,16 @@ The bootstrap keeps the USGS's 100 replicates; fewer would not be the USGS's tes
   unread.
   Under this rule, unfiltered orthophosphate has no eligible record, so the templates cover 18 of the 19
   constituents (1,444 eligible records at 351 gauges).
+- **24 December 2026, before any load was estimated: scored water years in arena C.** No sensor site has a water
+  year with every day measured, because approved nitrate and discharge both have gaps. So the "complete water years"
+  rule selected no site. Replaced by the rule of §19: a water year is scored if at least 300 days have both values,
+  and the truth and all three estimates are summed over those same days.
+  - WRTDS and `fgta_wq` need discharge on every day, so discharge gaps of up to 30 days are filled by log-linear
+    interpolation. The USGS also filled discharge gaps in its national study.
+  - The modelling span is the longest stretch with no longer gap.
+- **24 December 2026, before any load was estimated: sensor sites used in earlier trend tests.** I first also
+  left out 22 sensor sites used in earlier trend tests (validation §19, long sensor records). They were never used
+  for loads, and the protocol does not exclude them. Without them, only 11 sites qualified (1 for the monthly
+  design).
+  - The primary result follows the protocol as written: all 32 qualifying sites, 13 of them with the monthly design.
+  - The result without the 22 sites is reported alongside.
