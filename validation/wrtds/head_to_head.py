@@ -207,6 +207,8 @@ def g4_noise(dates: pd.Series, resid: np.ndarray, rng) -> np.ndarray:
     for k in range(4):
         j = int(rng.integers(0, 4))
         m_out, m_src = blk == k, blk == j
+        if not m_out.any():
+            continue
         if not m_src.any():
             j, m_src = k, blk == k
         shifted = (dates[m_out] + pd.DateOffset(years=5 * (j - k)))
@@ -356,7 +358,13 @@ def wrtds_one(args):
     code = _r(([RSCRIPT, str(HERE / "head_to_head.R"), "test", str(rd / "daily.csv"), str(W / "ds" / f"{name}.csv"),
                 str(wq), str(seed % 100000), str(fo)], str(W / "logs" / f"{name}.log")))
     if code != 0 and not fo.exists():
-        fo.write_text(json.dumps(dict(name=name, error=f"R exit {code}; see logs/{name}.log")))
+        # a failure is recorded as a result only on the third attempt, so that an environment failure (a restarted
+        # container) does not count as a WRTDS failure
+        fe = W / "logs" / f"{name}.fails"
+        k = int(fe.read_text()) + 1 if fe.exists() else 1
+        fe.write_text(str(k))
+        if k >= 3:
+            fo.write_text(json.dumps(dict(name=name, error=f"R exit {code} three times; see logs/{name}.log")))
 
 
 def _order(D: pd.DataFrame) -> pd.DataFrame:

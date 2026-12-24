@@ -25,6 +25,7 @@ import json  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
+import urllib.error  # noqa: E402
 import urllib.parse  # noqa: E402
 import urllib.request  # noqa: E402
 import warnings  # noqa: E402
@@ -50,6 +51,11 @@ def get(url: str, tries: int = 6) -> str:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r:
                 return r.read().decode()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:                                      # NWIS: no data for this query
+                return ""
+            if k == tries - 1:
+                raise
         except Exception:                                          # noqa: BLE001
             if k == tries - 1:
                 raise
@@ -113,6 +119,8 @@ def select(W: Path, exclude: Path):
             if raw.empty:
                 continue
             n, qq = series(raw, "99133"), series(raw, "00060")
+            if n.empty or qq.empty:
+                continue
             pd.DataFrame({"date": n.index.strftime("%Y-%m-%d"), "no3": n.to_numpy()}).merge(
                 pd.DataFrame({"date": qq.index.strftime("%Y-%m-%d"), "q_cfs": qq.to_numpy()}), on="date",
                 how="outer").sort_values("date").to_csv(f, index=False)
