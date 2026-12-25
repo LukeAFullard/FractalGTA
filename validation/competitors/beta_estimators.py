@@ -302,6 +302,112 @@ def real_run(out: Path, jobs: int):
     print("done", flush=True)
 
 
+# ============================================================================ scoring of S1, S2 and R
+# C1a (Lomb-Scargle, all frequencies) bias at beta = 1, read from Zhang, Harman and Kirchner (2018) Figs. 6d and 8d
+C1A_PUBLISHED = {(1, 0.01): 0.0, (1, 0.1): -0.15, (1, 1.0): -0.55, (1, 10.0): -0.70,
+                 (14, 0.01): 0.05, (14, 0.1): -0.25, (14, 1.0): -0.90, (14, 10.0): -1.00}
+LABEL = {"E1": "E1 fgta_wq REML", "E2": "E2 Pyleoclim WWZ", "E3": "E3 CARFIMA(1,H,0)", "E4": "E4 Lomb-Scargle"}
+
+
+def _cells(rows, keys, ests):
+    """Bias, SD and RMSE of beta per cell (rows: dicts with the cell keys, 'beta' and one value per estimator)."""
+    X = pd.DataFrame(rows)
+    out = []
+    for cell, g in X.groupby(keys):
+        for e in ests:
+            if e not in g:
+                continue
+            v = g[e].astype(float) - g.beta
+            ok = v.notna()
+            if ok.sum() == 0:
+                continue
+            out.append(dict(zip(keys, cell if isinstance(cell, tuple) else (cell,)), est=e, n=int(ok.sum()),
+                            failed=int((~ok).sum()), bias=float(v[ok].mean()), sd=float(v[ok].std(ddof=1)),
+                            rmse=float(np.sqrt((v[ok] ** 2).mean()))))
+    return pd.DataFrame(out)
+
+
+def score_s1(out: Path):
+    rows = []
+    for f in sorted(out.glob("s1_*.json")):
+        j = json.loads(f.read_text())
+        _, mu, lam, beta, rep = j["key"].split("_")
+        rows.append(dict(mu=int(mu), lam=float(lam), beta=float(beta), rep=int(rep),
+                         **{e: j.get(e) for e in ("E1", "E2", "E4")}))
+    C = _cells(rows, ["mu", "lam", "beta"], ["E1", "E2", "E4"])
+    print(f"S1 (the design of Zhang, Harman and Kirchner 2018): {len(rows)} series. E1 at mu = 14 only, 10 replicates.")
+    print("\nSimulator check: E4 (= their C1a) bias at beta = 1 against their Figs. 6d and 8d")
+    for (mu, lam), pub in C1A_PUBLISHED.items():
+        r = C[(C.mu == mu) & (C.lam == lam) & (C.beta == 1.0) & (C.est == "E4")]
+        print(f"  mu {mu:2d} lambda {lam:5}: published {pub:+.2f}, here {r.bias.iloc[0]:+.2f}")
+    print("\nBias / RMSE per cell (rows: gap scenario and beta)")
+    W = C.pivot_table(index=["mu", "lam", "beta"], columns="est", values=["bias", "rmse"])
+    with pd.option_context("display.width", 200, "display.max_rows", 200):
+        print(W.round(2).to_string())
+    return C
+
+
+def score_s2(out: Path, e3_csv: Path | None = None):
+    rows = []
+    for f in sorted(out.glob("s2_*.json")):
+        j = json.loads(f.read_text())
+        _, tid, beta, nug = j["key"].split("_")
+        rows.append(dict(key=j["key"], tid=tid, beta=float(beta), nug=float(nug), n=j["n"],
+                         **{e: j.get(e) for e in ("E1", "E2", "E4")}))
+    X = pd.DataFrame(rows)
+    if e3_csv is not None and e3_csv.exists():
+        e3 = pd.read_csv(e3_csv).drop_duplicates("key").set_index("key").beta
+        X["E3"] = X.key.map(e3)
+        X.loc[X.beta >= 1.0, "E3"] = np.nan                       # E3 runs and is scored on beta < 1 only
+    ests = [e for e in ("E1", "E2", "E3", "E4") if e in X]
+    C = _cells(X.to_dict("records"), ["nug", "beta"], ests)
+    print(f"S2 (the 120 templates' sample dates): {len(X)} series, median {X.n.median():.0f} samples")
+    for e in ests:
+        nf = int(X[e].isna().sum()) - (int((X.beta >= 1).sum()) if e == "E3" else 0)
+        print(f"  {LABEL[e]}: failed fits {nf}")
+    W = C.pivot_table(index=["nug", "beta"], columns="est", values=["bias", "sd", "rmse"])
+    with pd.option_context("display.width", 200):
+        print(W.round(3).to_string())
+    print("\nVerdict cells: nugget 25% or 50%, beta 0.5 to 1.5. Each competitor is compared on the cells it is scored on.")
+    V = C[(C.nug > 0) & (C.beta >= 0.5) & (C.beta <= 1.5)]
+    holds = True
+    for e in ests:
+        if e == "E1":
+            continue
+        cells = V[V.est == e][["nug", "beta"]]
+        m_e = V[V.est == e].rmse.median()
+        m_1 = V[(V.est == "E1")].merge(cells, on=["nug", "beta"]).rmse.median()
+        ok = m_1 <= 1.10 * m_e
+        holds &= ok
+        print(f"  median RMSE over {len(cells)} cells: E1 {m_1:.3f}, {LABEL[e]} {m_e:.3f} -> E1 / competitor "
+              f"{m_1 / m_e:.2f} ({'within' if ok else 'more than'} 10% above)")
+    print(f"E1 holds up: {'yes' if holds else 'no'}")
+    return C
+
+
+def score_real(out: Path):
+    ref = pd.read_csv(out / "reference.csv", dtype={"site": str}).set_index("site").beta_ref
+    rows = []
+    for f in sorted(out.glob("r_*.json")):
+        j = json.loads(f.read_text())
+        _, site, scheme, rep = j["key"].split("_")
+        rows.append(dict(key=j["key"], site=site, scheme=scheme, rep=rep, n=j["n"], beta=ref[site],
+                         **{e: j.get(e) for e in ("E1", "E2", "E4")}))
+    X = pd.DataFrame(rows)
+    e3f = out / "e3.csv"
+    if e3f.exists():
+        X["E3"] = X.key.map(pd.read_csv(e3f).drop_duplicates("key").set_index("key").beta)
+    ests = [e for e in ("E1", "E2", "E3", "E4") if e in X]
+    print(f"R (real sensor records): {X.site.nunique()} sites, {len(X)} subsamples; reference beta median "
+          f"{ref.median():.2f} (range {ref.min():.2f} to {ref.max():.2f})")
+    C = _cells(X.to_dict("records"), ["scheme"], ests)
+    print(C.round(3).to_string(index=False))
+    print("\nAgreement between replicates: median over sites of the SD of beta across replicates of one design")
+    for sc, g in X.groupby("scheme"):
+        print(f"  {sc:9s} " + "  ".join(f"{e} {g.groupby('site')[e].std().median():.3f}" for e in ests))
+    return C
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] in ("gate", "s1"):
@@ -313,6 +419,12 @@ if __name__ == "__main__":
         real_prep(Path(a[1]), Path(a[2]))
     elif a[0] == "real":
         real_run(Path(a[1]), int(a[2]) if len(a) > 2 else 2)
+    elif a[0] == "score_s1":
+        score_s1(Path(a[1]))
+    elif a[0] == "score_s2":
+        score_s2(Path(a[1]), Path(a[2]) if len(a) > 2 else None)
+    elif a[0] == "score_real":
+        score_real(Path(a[1]))
     elif a[0] == "score_gate":
         score_gate(Path(a[1]))
     else:

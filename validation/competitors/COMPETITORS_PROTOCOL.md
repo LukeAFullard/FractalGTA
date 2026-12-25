@@ -260,3 +260,19 @@ results deleted unread) sets the scale.
     comparison would not be paired. The 5 T020 arena A tests in the reduced set are run and reported, but scored
     for no method.
   - Every other dataset is identical across machines.
+
+**25 December 2026, before any study 1 result was read: scoring details.**
+- **The verdict's "best competitor":** each competitor is compared with E1 on the verdict cells it is scored on.
+  E3 covers only β = 0.5 and 0.75 of the verdict range.
+  - E1 holds up if, for every competitor, E1's median RMSE over that competitor's cells is no more than 10% above
+    the competitor's.
+- **The simulator check reads C1a's published bias at β = 1 off Figs. 6d and 8d:**
+
+  | μ | λ = 0.01 | λ = 0.1 | λ = 1 | λ = 10 |
+  | :--- | :--- | :--- | :--- | :--- |
+  | 1 | 0.00 | −0.15 | −0.55 | −0.70 |
+  | 14 | +0.05 | −0.25 | −0.90 | −1.00 |
+
+  These are read by eye, to about ±0.05.
+- **R:** bias, SD and RMSE of the subsample β against the reference, per design. Replicate agreement is the median,
+  over sites, of the SD of β across replicates of one design.
