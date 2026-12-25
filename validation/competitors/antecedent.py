@@ -377,6 +377,9 @@ def score_trend(W: Path, kind: str = "ltfa"):
                        c_C=max(j.get("likeCUp", np.nan), j.get("likeCDown", np.nan)) if "likeCUp" in j else np.nan,
                        c_seconds=j.get("seconds", np.nan)))
     X = pd.concat([X.reset_index(drop=True), pd.DataFrame(c1)], axis=1)
+    t020 = (X.tid == "T020") & (X.arena == "A")          # not reproducible across machines (protocol amendment)
+    print(f"T020 arena A datasets excluded for every method: {int(t020.sum())}")
+    X = X[~t020]
     bad = X[(X.fgta_error != "") | (X.wrtds_error != "") | (X.c_error != "") | X.flow_p.isna() | X.w_p.isna()
             | X.c_p.isna()]
     print(f"Arenas A and B, reduced scale: {len(X)} datasets; failed in any method (dropped for all): {len(bad)}"
