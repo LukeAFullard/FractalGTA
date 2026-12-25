@@ -1,0 +1,181 @@
+key,n,E1,E2,E4,E2_error
+r_02292900_irregular_0,215,1.2422171069855998,0.710288651928839,0.35626275637234484,
+r_02292900_irregular_1,235,1.3874041104979642,,0.4081507788809225,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02292900_irregular_2,212,1.3368575558998002,0.7904060744817151,0.6076605838969303,
+r_02292900_irregular_3,216,1.397791915233762,0.786375505609966,0.38182838398532337,
+r_02292900_monthly_12,99,1.0972698444011395,,0.577251203775432,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02292900_monthly_19,104,1.1004007960573947,,0.6682983318888354,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02292900_monthly_26,104,1.034526019089206,,0.6774043742461018,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02292900_monthly_5,102,1.0890963982844968,,0.8016829605771403,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02292900_weekly_1,435,1.3557714277230695,0.9446492174725628,0.8007492422794985,
+r_02292900_weekly_3,441,1.363114448209508,0.9530017109307115,1.050528695247615,
+r_02326526_irregular_0,150,1.2278765244303889,0.9273308094403474,0.7333697296584522,
+r_02326526_irregular_1,139,1.2825853829578036,0.9885183324929361,0.6569598149387764,
+r_02326526_irregular_2,150,1.2298026874750423,0.8234168475075956,0.39247949809228466,
+r_02326526_irregular_3,138,1.2826211676102266,0.8107348241789262,0.25651649270870064,
+r_02326526_monthly_12,72,1.2833577929628497,,0.5954118469330234,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02326526_monthly_19,76,1.4231044136633022,,0.5832583537922121,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02326526_monthly_26,77,1.3810515077840484,,0.7806131797000155,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02326526_monthly_5,73,1.3517430471148961,,0.6509819557163208,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_02326526_weekly_1,320,1.3998639305118283,1.0916518136963966,0.8079867960835382,
+r_02326526_weekly_3,326,1.3112371464020423,1.0906253103053833,1.0378787850684124,
+r_03346500_irregular_0,193,1.1751492248076918,,0.3225660243549886,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_irregular_1,205,1.1771086770578176,,0.3693165099763243,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_irregular_2,164,1.035643326205553,,0.34380199466815153,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_irregular_3,173,1.0894947078762394,0.8144026817044967,0.17497086238337867,
+r_03346500_monthly_12,89,0.6987716804225559,,0.3165794078753651,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_monthly_19,90,0.869596016563786,,0.22155822354390575,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_monthly_26,93,0.21929282562516916,,0.10538788607005115,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_monthly_5,91,0.6060396109490501,,0.10554888790606722,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03346500_weekly_1,392,1.0305711276037095,0.8682440349676719,0.528236298798127,
+r_03346500_weekly_3,398,1.0670570056037665,0.8493279497467523,0.5963364569781057,
+r_03353200_irregular_0,251,1.122471575739692,,0.3776302450435407,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03353200_irregular_1,273,1.047820824522971,0.21077823510908678,0.27667174247694,
+r_03353200_irregular_2,220,0.8571768083340314,-0.3208579670969507,0.07450634234690565,
+r_03353200_irregular_3,259,1.013859233732217,,0.23205824120143162,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03353200_monthly_12,120,0.7078484789341652,,0.01957671514741433,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03353200_monthly_19,129,0.8547157487188023,,0.39877486428098907,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03353200_monthly_26,122,0.39109682900677434,,0.15723683375179606,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03353200_monthly_5,127,0.7200846068133506,,0.17599905838777977,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03353200_weekly_1,546,1.0626329844629994,0.6990334347919739,0.5900516227942941,
+r_03353200_weekly_3,549,1.0547317495929307,0.7708621974640902,0.6092752829975863,
+r_03374100_irregular_0,249,1.087314843878697,-0.3518651324331693,0.02399753434755352,
+r_03374100_irregular_1,271,1.0186662979976984,,0.16552973491476766,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03374100_irregular_2,266,1.182727891357952,,0.23894151445548029,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03374100_irregular_3,265,1.1874368900035142,-0.40305475501665206,0.17453254053033548,
+r_03374100_monthly_12,127,0.6481346145605998,,0.3324367572791398,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03374100_monthly_19,126,1.0939716267209396,,0.6976889595638804,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03374100_monthly_26,124,0.6209555973139814,,0.31775664489690575,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03374100_monthly_5,128,0.484361970032252,,0.22679699177132265,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_03374100_weekly_1,540,1.1888843285876822,0.6999285266441928,0.5718754231559583,
+r_03374100_weekly_3,535,1.1602710015086175,0.6975854527388986,0.5534775789470492,
+r_05482000_irregular_0,194,1.3710828117605356,,0.20998035032227427,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482000_irregular_1,163,1.0724727947365371,0.8199027677090175,0.24339538642863948,
+r_05482000_irregular_2,181,1.1339605886498623,0.8176532238194322,0.358658293897496,
+r_05482000_irregular_3,188,1.2495712114781004,-0.34060396798440207,0.4914795064560697,
+r_05482000_monthly_12,88,1.2267039833325237,,0.5270369795125992,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482000_monthly_19,89,0.8535086865344093,,0.27678606333100914,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482000_monthly_26,89,0.8758071427146763,,0.329199494169836,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482000_monthly_5,87,1.109880480256996,,0.627048586407007,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482000_weekly_1,379,1.247787193838379,0.9601011725016928,0.8280949216674048,
+r_05482000_weekly_3,385,1.4204918083459894,1.0455400756105446,0.9552321117554499,
+r_05482300_irregular_0,333,1.4638296026317894,0.8191711801676298,0.458045394506943,
+r_05482300_irregular_1,321,1.415499280545347,0.880959976228185,0.5540092444450174,
+r_05482300_irregular_2,374,1.460458164877739,0.8688297572376675,0.6267964950387094,
+r_05482300_irregular_3,333,1.431881866766782,,0.6904969993958181,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482300_monthly_12,162,0.9427829351131016,,0.2687098369892766,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482300_monthly_19,157,0.9901157813370596,,0.4996676136846537,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482300_monthly_26,160,0.9981443186758828,,0.5846989592156774,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482300_monthly_5,161,1.06482873107071,,0.4671484429369054,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482300_weekly_1,700,1.5917893027894647,1.0826644581357998,1.1191025788315672,
+r_05482300_weekly_3,704,1.5539251251378379,1.064192082624954,1.139924398891043,
+r_05482500_irregular_0,222,1.4086731961845596,,0.47830134863647505,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_irregular_1,220,1.5075146223111795,,0.7195667631664284,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_irregular_2,232,1.50528669847313,0.8558448036000919,0.48812886785767823,
+r_05482500_irregular_3,206,1.7303375212855268,,0.516441276555206,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_monthly_12,111,1.2765194194067724,,0.6541334125071827,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_monthly_19,115,1.023113962477281,,0.41288724547192585,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_monthly_26,114,1.2048256875682313,,0.6109550769203872,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_monthly_5,115,1.2266069339312218,,0.5190587481042354,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05482500_weekly_1,496,1.5387917971392744,1.0581683702965525,1.1551310796862024,
+r_05482500_weekly_3,501,1.4633047796330396,1.0312534218797524,1.0644420324586095,
+r_05484000_irregular_0,216,1.3610056008450637,0.7673975166325646,0.434462660505468,
+r_05484000_irregular_1,202,1.232625738947606,,0.3617780659002274,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484000_irregular_2,225,1.3215434796902723,0.8727406271536385,0.501046796860019,
+r_05484000_irregular_3,211,1.3060862790153362,,0.6311436236671802,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484000_monthly_12,105,1.1896094748827615,,0.6697937770790171,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484000_monthly_19,104,1.1407220416126076,,0.6194563183618403,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484000_monthly_26,102,1.1551000060741103,,0.6822147948309257,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484000_monthly_5,104,1.1110599911985555,,0.5891303250639013,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484000_weekly_1,448,1.3222920403044534,0.9845773402438894,0.9205825888652833,
+r_05484000_weekly_3,448,1.2543137225686758,0.9963877352711915,0.8855186642849758,
+r_05484500_irregular_0,248,1.4806853609208832,0.7459696004297816,0.4473320026360754,
+r_05484500_irregular_1,252,1.4721707413392735,,0.33754724005604037,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484500_irregular_2,245,1.436637756501683,,0.6498987379118885,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484500_irregular_3,252,1.575393577088112,0.8582857967964781,0.6922634338363844,
+r_05484500_monthly_12,129,1.2038167506969353,,0.5162162488789176,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484500_monthly_19,121,1.115950929884615,,0.3692847476831996,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484500_monthly_26,127,1.1907988193818864,,0.7574425262481262,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484500_monthly_5,130,1.1557746992931164,,0.7694021762508577,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05484500_weekly_1,542,1.45757557936698,0.9963398997486204,0.9701428777653519,
+r_05484500_weekly_3,550,1.4431304381665626,1.0092811435461195,1.0179881509832658,
+r_05515500_irregular_0,224,0.9842399206585813,0.7865716173501046,0.631833334781398,
+r_05515500_irregular_1,279,0.944912028998687,,0.45151965904426916,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_irregular_2,289,0.912478006097419,,0.2861472232735413,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_irregular_3,252,0.9630660273955808,,0.29278481188765526,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_monthly_12,125,0.5823388135688468,,0.292727509169847,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_monthly_19,124,0.8697193233737903,,0.4800294941126475,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_monthly_26,126,0.6035390211795011,,0.4238324440363463,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_monthly_5,126,1.0209578645925501,,0.36363424733047917,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05515500_weekly_1,541,0.937881943605685,0.7731675369887172,0.603446251402361,
+r_05515500_weekly_3,545,1.0162041198442162,0.7636348585355086,0.6006723158803623,
+r_05517500_irregular_0,162,0.71774695675997,,0.09045089103008942,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_irregular_1,188,1.007630084532356,,0.1448610507575219,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_irregular_2,198,0.938598472484171,-0.3150917493252716,0.23873260226931464,
+r_05517500_irregular_3,198,0.9439205674255355,,0.4260861562801944,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_monthly_12,83,0.9775708820590959,,0.46465427869001663,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_monthly_19,84,0.7279964320417706,,0.02716104542785519,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_monthly_26,81,0.9208646419806004,,0.35981988517846486,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_monthly_5,83,1.0017944436599655,,0.43124058844915925,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05517500_weekly_1,361,0.9529254522071063,0.749738641944272,0.43563645764198156,
+r_05517500_weekly_3,360,0.9066789494482604,0.597154712473651,0.4035834009631134,
+r_05518000_irregular_0,187,1.0135402186387241,0.7713433015715139,0.3807623803828292,
+r_05518000_irregular_1,183,1.1247656761343343,0.615001193769476,0.4580621293284148,
+r_05518000_irregular_2,188,0.8385263363204428,0.7800189707643391,0.6002840749596237,
+r_05518000_irregular_3,202,0.8555620052806107,,0.33447440085262314,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05518000_monthly_12,95,0.8580833228440536,,0.6895056694074814,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05518000_monthly_19,90,0.9923909034989005,,0.5105642601085939,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05518000_monthly_26,93,0.7072724884789514,,0.4546731275547911,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05518000_monthly_5,93,0.8909220589167808,,0.4900550375119974,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05518000_weekly_1,401,0.8834385963025839,0.8692361623492368,0.3891698717352876,
+r_05518000_weekly_3,403,0.768441724232367,0.7809690661746571,0.2607232741694176,
+r_05524500_irregular_0,199,1.2535531407087657,,0.5332055585708839,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05524500_irregular_1,206,1.2043103564569309,0.8782391870158731,0.43090982785165877,
+r_05524500_irregular_2,189,1.1500331376863515,0.7436651144259002,0.5275462043816722,
+r_05524500_irregular_3,211,0.9363444129634528,0.7358832908697635,0.387588683307995,
+r_05524500_monthly_12,102,0.8632350833179808,,0.2504631923570464,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05524500_monthly_19,101,1.1664141163874122,,0.34430106087081414,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05524500_monthly_26,103,0.8732041544009448,,0.4042647435669481,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05524500_monthly_5,104,1.0942093164182773,,0.6200295512505889,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05524500_weekly_1,444,1.1920107006589518,0.9115369817738512,0.6817900735867612,
+r_05524500_weekly_3,449,1.1099814357942785,0.8736564635194064,0.6596250185205226,
+r_05537980_irregular_0,187,0.9299060177222334,0.8132151895081706,0.46684552195132445,
+r_05537980_irregular_1,188,0.9814359817687657,,0.11964707030846106,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05537980_irregular_2,208,0.793385280340319,0.7247183222598946,0.21134781993275026,
+r_05537980_irregular_3,207,0.840586290664636,0.7387874151646363,0.3254260325021753,
+r_05537980_monthly_12,93,0.9094144203336079,,0.2754663520419223,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05537980_monthly_19,92,1.2860145068175841,,0.3793933827230489,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05537980_monthly_26,93,0.9038550313318613,,0.23310020857638156,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05537980_monthly_5,91,1.0248309434729295,,0.35793171633301357,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05537980_weekly_1,403,0.8813748006609192,0.6718631484294367,0.24701007442106213,
+r_05537980_weekly_3,401,1.4018308684685823,0.8191581409200328,0.3154212619860862,
+r_05595000_irregular_0,231,0.892987926277303,0.5882138770359494,0.2519249074560017,
+r_05595000_irregular_1,216,1.0168928017091874,0.7142195066165605,0.20342636546202422,
+r_05595000_irregular_2,227,1.0282736840897129,-0.36405931210510434,-0.008470595800232515,
+r_05595000_irregular_3,233,1.0960680857025968,0.6189937384856968,0.37594027039544015,
+r_05595000_monthly_12,114,0.5981266902666328,,0.024837617471590284,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05595000_monthly_19,111,0.37853705262538206,,0.21264210526931993,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05595000_monthly_26,115,0.6271112248727106,,0.286076457943185,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05595000_monthly_5,115,0.27771640342273185,,-0.10870259382798057,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05595000_weekly_1,487,1.0406664600076023,0.8145142233681015,0.6086545898709486,
+r_05595000_weekly_3,496,0.9591966764155907,0.7845786108176638,0.5275813491346433,
+r_05599490_irregular_0,227,1.3361734285425448,0.7736162814126362,0.6785200473837587,
+r_05599490_irregular_1,212,1.1345412731180435,0.8453277642002833,0.3786184788403153,
+r_05599490_irregular_2,189,1.065357740734693,,0.3538607980925671,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05599490_irregular_3,212,1.1809278813845732,0.8601813549932404,0.336440674765077,
+r_05599490_monthly_12,100,1.153629810899482,,0.4319825053612808,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05599490_monthly_19,101,1.3377343463274822,,0.419885298451054,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05599490_monthly_26,107,1.1768725288439426,,0.6049230620427831,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05599490_monthly_5,107,0.914411503197986,,0.4207333537544858,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_05599490_weekly_1,448,1.156816167204692,0.8992428962095058,0.8022019036056267,
+r_05599490_weekly_3,447,1.0422803041303215,0.8353365164795646,0.6727656405844503,
+r_07374000_irregular_0,266,1.6000658459852908,,0.39114137977701086,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_07374000_irregular_1,292,1.6718718295208626,0.8598007616945191,0.4466865906444521,
+r_07374000_irregular_2,279,1.8019228697260348,0.8049628971055318,0.5688386371957684,
+r_07374000_irregular_3,291,1.6726067539913536,0.828269763297782,0.3773006144789664,
+r_07374000_monthly_12,138,1.2432070636881754,,0.6694462804292934,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_07374000_monthly_19,142,1.2859323166407979,,0.9181617495402997,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_07374000_monthly_26,140,1.2024333601793562,,0.9019414478623758,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_07374000_monthly_5,141,1.1662020911529931,,0.718342215059257,ValueError('zero-size array to reduction operation maximum which has no identity')
+r_07374000_weekly_1,609,1.7038680959239592,1.149774533363146,1.2027847397473694,
+r_07374000_weekly_3,616,1.7095256547337094,1.175750450822775,1.2265286977297203,
