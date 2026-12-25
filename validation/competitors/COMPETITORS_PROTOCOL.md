@@ -276,3 +276,11 @@ results deleted unread) sets the scale.
   These are read by eye, to about ±0.05.
 - **R:** bias, SD and RMSE of the subsample β against the reference, per design. Replicate agreement is the median,
   over sites, of the SD of β across replicates of one design.
+
+**25 December 2026, before any arena C result was read: runs where LTFA cannot be defined.**
+- **What happened:** C1 failed on the weekly runs at three sites (03216070, 03275500 and 03353420): 6 of 108 runs.
+- **Why:** LTFA (and MTFA, which is computed against the same one-year mean) uses a one-year moving window of daily
+  flow. These gauges' flow records start less than a year before the design window, so the antecedent variable is
+  missing for the first months. WRTDSplus stops when Z is missing.
+- **Rule applied:** the protocol's paired-failure rule. These runs are dropped for every method and listed. Nothing
+  is changed to make them run, because the variable is undefined there.
