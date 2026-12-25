@@ -11,6 +11,7 @@ Usage (W = the head-to-head work directory, FLOWCACHE = its NWIS discharge cache
   python -I antecedent.py cv     WD W KIND [jobs [shard nshard]]    arena D (prediction_fresh.py work directory)
   python -I antecedent.py cv_summary WD                             arena D per-template RMSE (for transfer)
   python -I antecedent.py runlist W_SENSOR / fetch_sensor W_SENSOR  arena C run list / sensor downloads
+  python -I antecedent.py fgta_ltfa W FLOWCACHE [jobs]              secondary: fgta_wq with ltfa for storage (A, B)
   python -I antecedent.py score_trend W [KIND] / score_loads W_SENSOR / score_cv WD
   python -I antecedent.py score  W KIND                             arena A/B against the head-to-head's fgta_wq
 """
@@ -285,13 +286,36 @@ def cv_one(args):
     sd = WD / tid
     if (sd / f"cv_{kind}.csv").exists():
         return
-    _r([RSCRIPT, R, "cv", str(sd), str(W / "z" / f"{tid}.csv"), kind], sd / f"cv_{kind}.log")
+    code = _r([RSCRIPT, R, "cv", str(sd), str(W / "z" / f"{tid}.csv"), kind], sd / f"cv_{kind}.log")
+    if code != 0 and not (sd / f"cv_{kind}.csv").exists():
+        fe = sd / f"cv_{kind}.fails"
+        k = int(fe.read_text()) + 1 if fe.exists() else 1
+        fe.write_text(str(k))
 
 
 def cv(WD: Path, W: Path, kind: str, jobs: int = 4, shard: int = 0, nshard: int = 1):
+    """KIND may list several competitors separated by commas; they share one pool."""
     tids = sorted(p.name for p in WD.iterdir() if p.is_dir() and int(p.name[1:]) % nshard == shard)
-    todo = [(WD, W, t, kind) for t in tids if not (WD / t / f"cv_{kind}.csv").exists()]
-    print(f"arena D {kind}: {len(todo)} templates to do", flush=True)
+    def too_few(t):
+        """WRTDSplus (like EGRET) stops when a fold leaves at most 100 training samples or at most 50 uncensored
+        ones (minNumObs, minNumUncen); such a template fails for certain, so it is not run (and is dropped)."""
+        sm = pd.read_csv(WD / t / "sample.csv")
+        sm = sm[sm.value > 0]
+        unc = sm.remark.fillna("") != "<"
+        return any(((sm[sc] != k).sum() <= 100) or (((sm[sc] != k) & unc).sum() <= 50)
+                   for sc in ("fold_random", "fold_year") for k in sm[sc].unique())
+    skip = [t for t in tids if too_few(t)]
+    for t in skip:
+        (WD / t / "cv_skipped.txt").write_text("a fold leaves too few training samples for WRTDSplus\n")
+    tids = [t for t in tids if t not in skip]
+    print(f"arena D: {len(skip)} templates skipped (too few training samples in a fold): {' '.join(skip)}")
+
+    def fails(t, k):
+        f = WD / t / f"cv_{k}.fails"
+        return int(f.read_text()) if f.exists() else 0
+    todo = [(WD, W, t, k) for k in kind.split(",") for t in tids
+            if not (WD / t / f"cv_{k}.csv").exists() and fails(t, k) < 2]     # a fit that fails twice is given up
+    print(f"arena D {kind}: {len(todo)} template fits to do", flush=True)
     with ProcessPoolExecutor(jobs) as ex:
         list(ex.map(cv_one, todo, chunksize=1))
     print("run complete", flush=True)
@@ -428,6 +452,67 @@ def cv_summary(WD: Path, kinds=("ltfa", "mtfa", "adf")):
     R_.to_csv(sys.stdout, index=False, float_format="%.6f")
 
 
+# ============================================================================ secondary: fgta_wq with LTFA for storage
+def fgta_ltfa_one(args):
+    """The flow- and storage-adjusted test of site_report with its two storage columns replaced by the long-term flow
+    anomaly (the head-to-head's data, limits, B and seed); arenas A and B, reduced datasets."""
+    name, tid, gauge, seed, W, cache = args
+    fo = W / "out_fgta_ltfa" / f"{name}.json"
+    if fo.exists():
+        return
+    import warnings
+    import zlib
+    warnings.simplefilter("ignore")
+    import fgta_wq as fw
+    from fgta_wq.censor import censored_signal_test, impute_censored
+    from fgta_wq.design import flow_features, harmonics, trend_column
+    from fgta_wq.trend import signal_test
+    import head_to_head as hh
+    res = dict(name=name)
+    try:
+        d = pd.read_csv(W / "ds" / f"{name}.csv")
+        t = hh.day(pd.to_datetime(d.date)).to_numpy()
+        y = np.log10(d.value.to_numpy(float))
+        c = d.censored.to_numpy(bool)
+        _, _, y0, c0 = hh.record(W, tid)
+        dl = fw.default_limits(t, y0, c0)
+        q = daily_flow(cache, gauge)
+        q = q[(q.date >= hh.LEAD0) & (q.date <= WIN1)]
+        z = pd.read_csv(W / "z" / f"{tid}.csv").set_index("date").ltfa
+        zl = z.reindex(pd.to_datetime(d.date).dt.strftime("%Y-%m-%d")).to_numpy(float)
+        if np.isnan(zl).any():
+            raise ValueError("ltfa missing on some sample days")
+        tt = t.astype(float)
+        n = tt.size
+        one, H, tr = np.ones((n, 1)), harmonics(tt, 2), trend_column(tt)
+        ft = flow_features(hh.day(q.date).to_numpy(), q.q.to_numpy(float), t.astype(int), taus=(90.0, 1095.0),
+                           cq_drift=True)
+        X0 = np.column_stack([one, H, ft["flow"], zl])
+        seed0 = int(np.random.default_rng(seed).integers(2 ** 63))
+        rng = np.random.default_rng([seed0, zlib.crc32(b"trend ltfa")])
+        if c.any():
+            tst = censored_signal_test(tt, y, c, dl, X0, tr, B=hh.B_FGTA, rng=rng)
+        else:
+            tst = signal_test(tt, y, X0, tr, B=hh.B_FGTA, rng=rng)
+        res["ltfa"] = dict(est=float(tst.estimate), p=float(tst.p_boot), p_increase=float(tst.p_increase),
+                           C=float(tst.p_direction))
+    except Exception as e:                                       # noqa: BLE001
+        res["error"] = repr(e)[:300]
+    fo.write_text(json.dumps(res))
+
+
+def run_fgta_ltfa(W: Path, cache: Path, jobs: int = 4):
+    T = pd.read_csv(W / "templates.csv", dtype=str).set_index("tid")
+    D = reduced(_order(pd.read_csv(W / "datasets.csv", dtype={"tid": str})))
+    (W / "out_fgta_ltfa").mkdir(exist_ok=True)
+    jl = [(n, t, T.gauge[t], int(s), W, cache) for n, t, s in zip(D.name, D.tid, D.seed)
+          if not (W / "out_fgta_ltfa" / f"{n}.json").exists()]
+    print(f"fgta_wq with ltfa: {len(jl)} datasets to do", flush=True)
+    with ProcessPoolExecutor(jobs, max_tasks_per_child=20) as ex:
+        list(ex.map(fgta_ltfa_one, jl, chunksize=1))
+    print("run complete", flush=True)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "zprep":
@@ -436,6 +521,8 @@ if __name__ == "__main__":
         pilot(Path(a[1]))
     elif a[0] == "run":
         run(Path(a[1]), a[2], *(int(x) for x in a[3:6]))
+    elif a[0] == "fgta_ltfa":
+        run_fgta_ltfa(Path(a[1]), Path(a[2]), int(a[3]) if len(a) > 3 else 4)
     elif a[0] == "runlist":
         runlist(Path(a[1]))
     elif a[0] == "fetch_sensor":

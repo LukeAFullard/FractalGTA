@@ -111,8 +111,9 @@ if (mode == "z") {
     el
   }
   out <- list()
+  nmax <- if (length(args) >= 5) as.integer(args[5]) else Inf     # a smoke test may fit only the first folds
   for (scheme in grep("^fold_", names(samp), value = TRUE)) {
-    for (k in sort(unique(samp[[scheme]]))) {
+    for (k in head(sort(unique(samp[[scheme]])), nmax)) {
       tr <- samp[samp[[scheme]] != k, ]; te <- samp[samp[[scheme]] == k, ]
       el <- mk(daily, tr)
       if (anyNA(el$Daily$Z)) stop("Z missing on some days")

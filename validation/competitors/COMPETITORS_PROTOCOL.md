@@ -223,3 +223,30 @@ results deleted unread) sets the scale.
   the sites in `arena_c_sites.csv`. It runs the 108 runs in `arena_c_runs.csv` (the head-to-head runs that every
   method completed). Each run records its number of grab samples and their sum. A run whose fingerprint differs from
   `arena_c_runs.csv` (a revised USGS record) is listed, and scored against the head-to-head's truth all the same.
+
+**25 December 2026, before any study 2 result: the secondary model, failures, and where each arena runs.**
+- **The secondary model,** `fgta_wq` with the long-term flow anomaly in place of its storage terms, is run on arenas A
+  and B (the reduced datasets).
+  - It is site_report's flow- and storage-adjusted test with the two storage columns replaced by LTFA. Everything
+    else is the same: the data, the limits, B = 499 and the seed.
+  - Check: with the storage columns put back, the code reproduces the head-to-head's storage-adjusted result.
+  - The secondary model is not run in arenas C and D.
+- **Reproducibility across machines.**
+  - On an uncensored dataset the check matched to the 16th digit.
+  - On a dataset with non-detects (5 of 122), rerunning the head-to-head's own code today gives p = 0.518, against the
+    stored 0.506. The censored-data bootstrap amplifies floating-point differences between machines.
+  - The gap is within the bootstrap's Monte Carlo error (±0.022 at B = 499). It is reported, and the stored
+    head-to-head results are used unchanged.
+- **Failed fits.** As in the head-to-head, a template on which a method fails is dropped for every method, and the
+  failures are listed.
+  - In arena D a template's cross-validation fails if any fold fails. Each competitor's fit is tried twice.
+  - WRTDSplus, like EGRET, stops when a fold leaves at most 100 training samples or at most 50 uncensored ones. So
+    a template where any fold does that is not run: it would fail for certain. This rule picks 33 templates, all
+    among the 36 that WRTDS failed on in the head-to-head.
+  - In arenas A and B a test is tried three times.
+- **Where each arena runs:**
+  - arenas A and B: 10 helper machines;
+  - arena D: 8 helper machines;
+  - arena C and the secondary model: the coordinating machine;
+  - study 1: the coordinating machine.
+  - At most 8 helpers run at once (a session limit), so the work runs in two waves.
