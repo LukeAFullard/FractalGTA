@@ -250,3 +250,11 @@ results deleted unread) sets the scale.
   - arena C and the secondary model: the coordinating machine;
   - study 1: the coordinating machine.
   - At most 8 helpers run at once (a session limit), so the work runs in two waves.
+- **T020 is dropped from arenas A and B for every method.**
+  - The helpers' dataset checksums differed from the head-to-head's. Per-template hashes and numeric fingerprints
+    traced every difference to one template, T020.
+  - T020's raw inputs and its WRTDS truth fit match on every machine, but its generated datasets differ slightly
+    between machines (sum of values 168,290–168,315 against 168,308). So the generation is not reproducible there.
+  - C1's tests on T020 would therefore run on different data from the head-to-head's `fgta_wq` and WRTDS tests, and
+    the comparison would not be paired. The 8 T020 tests are run and reported, but scored for no method.
+  - Every other template's datasets are identical across machines.
