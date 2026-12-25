@@ -129,3 +129,97 @@ results deleted unread) sets the scale.
 - **The reference β in study 1's real records is an estimate.**
 - **Machine-learning predictors are not tested.** They give no trend test, and the 2026 WRTDS review finds their
   advantage mostly where many covariates are available.
+
+## Amendments
+
+**24 December 2026, after approval, before any code or result: definitions for C2.**
+- **The full text of Zhang and Ball (2017) was still not obtained.** The link supplied
+  (doi:10.1029/2019WR025338) is Zhang and Hirsch (2019), the WRTDS-K paper.
+- **Source of the definitions:**
+  - the R package `adc` 1.0.0 (Schramm; CRAN), whose description says its algorithms are "described and reviewed in
+    Zhang and Ball (2017)";
+  - notes from the user that agree with it.
+- **Variables used:**
+  - LTFA = mean of log10 Q over the trailing year − mean of log10 Q over the whole flow record;
+  - MTFA = trailing 30 days − trailing year;
+  - STFA = today − trailing 30 days;
+  - ADF: exponential smoothing of daily flow, ADF(t) = 0.95 ADF(t−1) + 0.05 Q(t), started at the first day's flow
+    (`adc::sdf`, δ = 0.95, from Kuhnert et al. 2012). Its natural log is used.
+- **The model:** Zhang and Ball's modified WRTDS adds the variable as a sixth regression term, and keeps WRTDS's
+  weights in time, flow and season. It is run in WRTDSplus's four-dimensional code with the window in Z set so wide
+  (10^6) that every weight in Z is 1. That makes it the six-term regression with WRTDS's three weights.
+- **What is still unknown:** δ = 0.95 and the log transform are taken from `adc` and the user's notes, not the
+  paper. C2 is labelled "Zhang–Ball ADF (definition from `adc`)" in every result.
+- **The flow anomalies for C1 and C1b** come from WRTDSplus's own route, `waterData::compAnom(which = 1)`. If
+  `waterData` cannot be installed, they come from `adc::fa` with the definitions above, and this is stated.
+
+**24 December 2026, before any result of study 1 or 2 (only timings seen).**
+- **E2 comes from published code, not code written here.** Pyleoclim 1.3.1 (Khider et al., open source) contains a
+  translation of Kirchner's C code for the weighted wavelet spectrum of Kirchner and Neal (2013), and the Kirchner
+  (2005) aliasing filter. E2 is `pyleoclim.utils.spectral.wwz_psd(anti_alias=True, avgs=2)` with the package's
+  defaults for spectral scaling (decay constant c = 0.001, log-spaced frequencies), then `beta_estimation` over all
+  frequencies. The reproduction gate still applies.
+- **The gate's targets,** read from Figs. 6 and 8 of Zhang, Harman and Kirchner (2018): C2's bias at β = 1.
+  - μ = 1, at λ = 0.01, 0.1, 1 and 10: +0.37, +0.18, −0.07, −0.09;
+  - μ = 14, at the same λ: +0.59, +0.41, −0.38, −0.37;
+  - reading precision about ±0.02.
+- **E3 is CARFIMA(1, H, 0).** The `carfima` package requires at least one autoregressive term (p = 1 or 2), so the
+  CARFIMA(0, H, 0) of the protocol cannot be fitted. CARFIMA(1, H, 0) is the simplest model it fits, and β = 2H − 1
+  is its low-frequency slope.
+- **E3's scope:**
+  - It does not estimate a nugget.
+  - One fit takes about 2 minutes at 300 samples, and the time grows faster than the number of samples. So E3 runs
+    on S2 (about 175 samples) in the cells with β < 1, and on R. It does not run on S1 (600–4,600 samples), where
+    100 replicates per cell would take hundreds of CPU-hours.
+- **QWTREND (C3) is not run.** Wine 9.0 (Ubuntu) aborts in its loader before running any Windows code in this
+  container, even for `wine cmd /c echo`, with both 32-bit and 64-bit Wine. QWTREND's maximum likelihood program is
+  a 32-bit Windows executable, so the gate could not be attempted. C3 stays untested until it can be run on Windows.
+
+**25 December 2026, before the sensor records were read for study 1: details of design R.**
+- **Sites:** the 18 arena C sites whose first and last complete water years span at least 8 years (`span_years`
+  ≥ 8). The window runs from their first to their last complete water year.
+- **Residuals:** log10 of daily mean nitrate, after an ordinary least squares fit over the window of intercept,
+  annual and semi-annual harmonics, ln Q and (ln Q)².
+- **Reference β:** gaps in the daily residuals of up to 30 days are filled by linear interpolation; longer gaps are
+  cut, and the longest piece is kept. On that piece, Whittle's likelihood for a power law c f^−β is fitted to the
+  periodogram at periods of 60 days and longer.
+- **Subsamples:** the residuals on the days of each design, without interpolation:
+  - weekly: Tuesdays and Thursdays, 2 replicates;
+  - monthly: days 5, 12, 19 and 26, 4 replicates;
+  - irregular: gaps 1 + NB(μ = 14, λ = 1), 4 replicates.
+- **Estimators:** E1 (intercept-only mean), E2, E4 and E3.
+
+**25 December 2026, after the E2 gate and before any other result of study 1 was looked at.**
+- **The gate failed in the unexpected direction.** Pyleoclim's estimator was nearly unbiased at β = 1 in all 8 gap
+  scenarios (bias −0.20 to −0.01). The published C2 had biases from −0.38 to +0.59. So Pyleoclim's version does not
+  reproduce the published method, but on this evidence it is less biased, not a weakened copy
+  (`gate_output.txt`). Some fits failed: 6, 9 and 3 of 100 in three of the mean-gap-15 scenarios.
+- **E2 stays in, and counts in the verdict.** The protocol's rule would drop a competitor that fails its gate. That
+  rule exists to stop a weakened copy being compared, and dropping a version that looks stronger would favour
+  `fgta_wq`. So E2 is kept, labelled "Pyleoclim WWZ (did not reproduce the published C2)", and counted as a
+  competitor in the study 1 verdict. That makes the verdict harder for `fgta_wq`, not easier.
+- **A check of the S1 simulator:** E4 is the same method as the published C1a, so E4's bias in S1 is compared with
+  their Figs. 6d and 8d. If E4 matches, the simulator is faithful and the E2 difference lies in the estimator's
+  settings.
+- **E1 on S1 is reduced because of its cost.**
+  - One E1 fit takes over 15 minutes at about 4,600 samples (μ = 1) and about 2.5 minutes at about 640 samples
+    (μ = 14).
+  - So E1 runs on S1 only at μ = 14, with 10 replicates per cell (360 series). It does not run at μ = 1.
+  - E2 and E4 run on all of S1 at 100 replicates. S1 still has no verdict.
+
+**25 December 2026, before any study 2 result: scale.**
+- **The pilot was stopped after one dataset.** A_G1_T000_0 took 5,073 s for C1, against 501 s for WRTDS on the same
+  dataset: 10 times as long, over the 4× threshold. Each further pilot dataset would have taken about 1.5 hours,
+  and the decision was already clear. The pilot's result was deleted unread.
+- **Why it is slow:** every bootstrap replicate of `runPairsBoot4D` re-estimates two surfaces at 15 levels of Z. One
+  four-dimensional model fit takes about 11 minutes.
+- **The reduced scale applies:**
+  - arena A: draw 0 of every template and generator (600 datasets);
+  - arena B: linear changes of both signs (240), plus each record unchanged (120), which the size error needs.
+  - That is 960 trend tests.
+- **The user chose to run this whole reduced scale.** About 2,100 processor-hours across arenas A–D, split across
+  helper machines.
+- **Arena C on the helper machines:** the helper re-downloads the sensor records with the head-to-head's query, for
+  the sites in `arena_c_sites.csv`. It runs the 108 runs in `arena_c_runs.csv` (the head-to-head runs that every
+  method completed). Each run records its number of grab samples and their sum. A run whose fingerprint differs from
+  `arena_c_runs.csv` (a revised USGS record) is listed, and scored against the head-to-head's truth all the same.

@@ -1,0 +1,11 @@
+Reproduction gate for E2 (C2 of Zhang, Harman and Kirchner 2018), beta = 1, 100 replicates per scenario
+ mu  lambda     n  published  reproduced  difference  within 0.05
+  1    0.01  4522      +0.37       -0.02       -0.39  no   (failures: 0)
+  1     0.1  4564      +0.18       -0.05       -0.23  no   (failures: 0)
+  1     1.0  4560      -0.07       -0.02       +0.05  no   (failures: 0)
+  1    10.0  4565      -0.09       -0.01       +0.08  no   (failures: 0)
+ 14    0.01   662      +0.59       -0.13       -0.72  no   (failures: 6)
+ 14     0.1   610      +0.41       -0.20       -0.61  no   (failures: 0)
+ 14     1.0   605      -0.38       -0.13       +0.25  no   (failures: 9)
+ 14    10.0   609      -0.37       -0.05       +0.32  no   (failures: 3)
+scenarios within 0.05: 0 of 8 -> gate FAILED (needs 6)
