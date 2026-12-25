@@ -284,3 +284,8 @@ results deleted unread) sets the scale.
   missing for the first months. WRTDSplus stops when Z is missing.
 - **Rule applied:** the protocol's paired-failure rule. These runs are dropped for every method and listed. Nothing
   is changed to make them run, because the variable is undefined there.
+
+**25 December 2026, before any arena A or B result for C1 was read: scoring of the secondary model.** In arenas A and
+B the secondary model gets the same rows as the other tests: rejection under G1–G5, its equal-false-positive α under
+G4, and detection and size error on the linear changes. It is reported without a verdict. A dataset where it fails is
+dropped for every method, as for any other method.

@@ -377,18 +377,27 @@ def score_trend(W: Path, kind: str = "ltfa"):
                        c_C=max(j.get("likeCUp", np.nan), j.get("likeCDown", np.nan)) if "likeCUp" in j else np.nan,
                        c_seconds=j.get("seconds", np.nan)))
     X = pd.concat([X.reset_index(drop=True), pd.DataFrame(c1)], axis=1)
+    sec = []                                             # secondary: fgta_wq with LTFA in place of the storage terms
+    for n in X.name:
+        f = W / "out_fgta_ltfa" / f"{n}.json"
+        j = json.loads(f.read_text()) if f.exists() else {"error": "missing"}
+        r = j.get("ltfa", {})
+        sec.append(dict(l_error=j.get("error", ""), l_p=r.get("p", np.nan), l_est=r.get("est", np.nan),
+                        l_C=r.get("C", np.nan)))
+    X = pd.concat([X, pd.DataFrame(sec)], axis=1)
     t020 = (X.tid == "T020") & (X.arena == "A")          # not reproducible across machines (protocol amendment)
     print(f"T020 arena A datasets excluded for every method: {int(t020.sum())}")
     X = X[~t020]
     bad = X[(X.fgta_error != "") | (X.wrtds_error != "") | (X.c_error != "") | X.flow_p.isna() | X.w_p.isna()
-            | X.c_p.isna()]
+            | X.c_p.isna() | (X.l_error != "") | X.l_p.isna()]
     print(f"Arenas A and B, reduced scale: {len(X)} datasets; failed in any method (dropped for all): {len(bad)}"
           + (f": {sorted(bad.name)[:12]}" if len(bad) else ""))
     print(f"Median seconds per test: WRTDSplus {X.c_seconds.median():.0f}, WRTDS {X.w_seconds.median():.0f}")
     X = X.drop(bad.index)
     tests = [("WRTDSplus ltfa (C1)", "c_p", "c_C", "c_logchange"), ("WRTDS bootstrap", "w_p", "w_C", "w_logchange"),
              ("fgta_wq flow-adjusted", "flow_p", "flow_C", "flow_est"),
-             ("fgta_wq flow and storage", "sponge_p", "sponge_C", "sponge_est")]
+             ("fgta_wq flow and storage", "sponge_p", "sponge_C", "sponge_est"),
+             ("fgta_wq flow and LTFA (2nd)", "l_p", "l_C", "l_est")]
     A = X[X.arena == "A"]
     print("\n=== Arena A: no trend, one draw per template. Rejection at 0.05 (95% interval resampling templates)")
     for g in hh.GENS:
@@ -408,7 +417,7 @@ def score_trend(W: Path, kind: str = "ltfa"):
     C = B[(B.kind == "linear") & B.tid.isin(O.index)].copy()
     C["c_hat"] = C.c_logchange.to_numpy() - O.c_logchange.reindex(C.tid).to_numpy()
     C["w_hat"] = C.w_logchange.to_numpy() - O.w_logchange.reindex(C.tid).to_numpy()
-    for m in ("flow", "sponge"):
+    for m in ("flow", "sponge", "l"):
         C[f"{m}_hat"] = (C[f"{m}_est"].to_numpy() - O[f"{m}_est"].reindex(C.tid).to_numpy()) * 19 * hh.LN10
     print(f"\n=== Arena B: linear changes on {C.tid.nunique()} real records (target ±{hh.TARGET:.3f})")
     det = {}
@@ -417,7 +426,7 @@ def score_trend(W: Path, kind: str = "ltfa"):
         p = C[pc].to_numpy()
         d1, d2 = right & (p < 0.05), right & (p < aeq[pc])
         det[pc] = d2
-        err = C[{"c_p": "c_hat", "w_p": "w_hat", "flow_p": "flow_hat", "sponge_p": "sponge_hat"}[pc]] - C.target
+        err = C[{"c_p": "c_hat", "w_p": "w_hat", "flow_p": "flow_hat", "sponge_p": "sponge_hat", "l_p": "l_hat"}[pc]] - C.target
         print(f"  {lab:26s} detection {100 * d1.mean():5.1f}% at 0.05, {100 * d2.mean():5.1f}% at equal false "
               f"positives; size bias {err.mean():+.3f}, median abs err {err.abs().median():.3f}, RMSE "
               f"{np.sqrt((err ** 2).mean()):.3f}")
