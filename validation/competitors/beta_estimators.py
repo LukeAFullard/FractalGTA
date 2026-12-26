@@ -309,6 +309,17 @@ C1A_PUBLISHED = {(1, 0.01): 0.0, (1, 0.1): -0.15, (1, 1.0): -0.55, (1, 10.0): -0
 LABEL = {"E1": "E1 fgta_wq REML", "E2": "E2 Pyleoclim WWZ", "E3": "E3 CARFIMA(1,H,0)", "E4": "E4 Lomb-Scargle"}
 
 
+def _paired(X, ests):
+    """The protocol's paired rule: a series on which any scored estimator failed (an error, not a design gap such as
+    E3 at beta >= 1 or E1 outside its S1 cells) is dropped for every estimator."""
+    bad = np.zeros(len(X), bool)
+    for e in ests:
+        if f"{e}_error" in X:
+            bad |= X[f"{e}_error"].fillna("").astype(str).ne("").to_numpy()
+    print(f"  paired rule: {int(bad.sum())} of {len(X)} series dropped for every estimator (a scored estimator failed)")
+    return X[~bad]
+
+
 def _cells(rows, keys, ests):
     """Bias, SD and RMSE of beta per cell (rows: dicts with the cell keys, 'beta' and one value per estimator)."""
     X = pd.DataFrame(rows)
@@ -333,8 +344,12 @@ def score_s1(out: Path):
         j = json.loads(f.read_text())
         _, mu, lam, beta, rep = j["key"].split("_")
         rows.append(dict(mu=int(mu), lam=float(lam), beta=float(beta), rep=int(rep),
-                         **{e: j.get(e) for e in ("E1", "E2", "E4")}))
-    C = _cells(rows, ["mu", "lam", "beta"], ["E1", "E2", "E4"])
+                         **{e: j.get(e) for e in ("E1", "E2", "E4")},
+                         **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
+    X = pd.DataFrame(rows)
+    for e in ("E1", "E2", "E4"):
+        print(f"  {LABEL[e]}: failed fits {int(X[f'{e}_error'].astype(str).ne('').sum())}")
+    C = _cells(_paired(X, ["E1", "E2", "E4"]).to_dict("records"), ["mu", "lam", "beta"], ["E1", "E2", "E4"])
     print(f"S1 (the design of Zhang, Harman and Kirchner 2018): {len(rows)} series. E1 at mu = 14 only, 10 replicates.")
     print("\nSimulator check: E4 (= their C1a) bias at beta = 1 against their Figs. 6d and 8d")
     for (mu, lam), pub in C1A_PUBLISHED.items():
@@ -347,24 +362,30 @@ def score_s1(out: Path):
     return C
 
 
-def score_s2(out: Path, e3_csv: Path | None = None):
+def score_s2(out: Path, e3_csv: Path | None = None, unpaired: bool = False):
     rows = []
     for f in sorted(out.glob("s2_*.json")):
         j = json.loads(f.read_text())
         _, tid, beta, nug = j["key"].split("_")
         rows.append(dict(key=j["key"], tid=tid, beta=float(beta), nug=float(nug), n=j["n"],
-                         **{e: j.get(e) for e in ("E1", "E2", "E4")}))
+                         **{e: j.get(e) for e in ("E1", "E2", "E4")},
+                         **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
     X = pd.DataFrame(rows)
     if e3_csv is not None and e3_csv.exists():
-        e3 = pd.read_csv(e3_csv).drop_duplicates("key").set_index("key").beta
-        X["E3"] = X.key.map(e3)
-        X.loc[X.beta >= 1.0, "E3"] = np.nan                       # E3 runs and is scored on beta < 1 only
+        e3 = pd.read_csv(e3_csv).drop_duplicates("key").set_index("key")
+        X["E3"] = X.key.map(e3.beta)
+        X["E3_error"] = X.key.map(e3.error.fillna("").astype(str)).fillna("")
+        X.loc[X.beta >= 1.0, ["E3", "E3_error"]] = [np.nan, ""]   # E3 runs and is scored on beta < 1 only
     ests = [e for e in ("E1", "E2", "E3", "E4") if e in X]
+    nfail = {e: int(X[f"{e}_error"].astype(str).ne("").sum()) for e in ests}
+    ntpl = {e: int(X[X[f"{e}_error"].astype(str).ne("")].tid.nunique()) for e in ests}
+    if not unpaired:
+        X = _paired(X, ests)
     C = _cells(X.to_dict("records"), ["nug", "beta"], ests)
-    print(f"S2 (the 120 templates' sample dates): {len(X)} series, median {X.n.median():.0f} samples")
+    print(f"S2 (the 120 templates' sample dates): {len(X)} series scored ({'unpaired' if unpaired else 'paired'}), "
+          f"median {X.n.median():.0f} samples")
     for e in ests:
-        nf = int(X[e].isna().sum()) - (int((X.beta >= 1).sum()) if e == "E3" else 0)
-        print(f"  {LABEL[e]}: failed fits {nf}")
+        print(f"  {LABEL[e]}: failed fits {nfail[e]} (on {ntpl[e]} templates)")
     W = C.pivot_table(index=["nug", "beta"], columns="est", values=["bias", "sd", "rmse"])
     with pd.option_context("display.width", 200):
         print(W.round(3).to_string())
@@ -392,12 +413,18 @@ def score_real(out: Path):
         j = json.loads(f.read_text())
         _, site, scheme, rep = j["key"].split("_")
         rows.append(dict(key=j["key"], site=site, scheme=scheme, rep=rep, n=j["n"], beta=ref[site],
-                         **{e: j.get(e) for e in ("E1", "E2", "E4")}))
+                         **{e: j.get(e) for e in ("E1", "E2", "E4")},
+                         **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
     X = pd.DataFrame(rows)
     e3f = out / "e3.csv"
     if e3f.exists():
-        X["E3"] = X.key.map(pd.read_csv(e3f).drop_duplicates("key").set_index("key").beta)
+        e3 = pd.read_csv(e3f).drop_duplicates("key").set_index("key")
+        X["E3"] = X.key.map(e3.beta)
+        X["E3_error"] = X.key.map(e3.error.fillna("").astype(str)).fillna("")
     ests = [e for e in ("E1", "E2", "E3", "E4") if e in X]
+    for e in ests:
+        print(f"  {LABEL[e]}: failed fits {int(X[f'{e}_error'].astype(str).ne('').sum())}")
+    X = _paired(X, ests)
     print(f"R (real sensor records): {X.site.nunique()} sites, {len(X)} subsamples; reference beta median "
           f"{ref.median():.2f} (range {ref.min():.2f} to {ref.max():.2f})")
     C = _cells(X.to_dict("records"), ["scheme"], ests)
@@ -422,7 +449,7 @@ if __name__ == "__main__":
     elif a[0] == "score_s1":
         score_s1(Path(a[1]))
     elif a[0] == "score_s2":
-        score_s2(Path(a[1]), Path(a[2]) if len(a) > 2 else None)
+        score_s2(Path(a[1]), Path(a[2]) if len(a) > 2 else None, unpaired=len(a) > 3 and a[3] == "unpaired")
     elif a[0] == "score_real":
         score_real(Path(a[1]))
     elif a[0] == "score_gate":

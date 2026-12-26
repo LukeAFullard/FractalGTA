@@ -300,3 +300,16 @@ dropped for every method, as for any other method.
   E3 is used as the package ships it; its optimizer noise is part of what a user would get.
 - **Reported:** this note, and the verdict recomputed with the second fit for the 8 repeated series, as a check that
   the choice of row does not change the verdict.
+
+**26 December 2026, after the first S2 scoring was read: the paired rule in study 1.**
+- **What happened:** the study 1 scoring code scored each estimator on its own successful fits. The protocol's
+  general rule ("a dataset where any method fails is dropped for all methods") was not applied. This was noticed
+  after the first S2 output had been read. E2 failed on 756 of 2,160 S2 series, all on 42 of the 120 templates.
+- **Correction:** the scoring now applies the protocol's rule. Both versions are reported in `study1_scores.txt`.
+  The verdict is the same in both, with medians that differ by at most 0.02.
+- **Why E2 fails:** Pyleoclim's anti-aliasing step (Kirchner 2005, part of the published method) returns NaN at
+  nearly every frequency for records with dense, mixed gaps (on template T002, 1 of 53 frequencies is left), so
+  `beta_estimation` has nothing to fit. Monthly records are unaffected. This is a property of the method as
+  implemented, not of our wrapper: with `anti_alias=False` all frequencies are returned.
+- **In R** the paired rule removes every monthly subsample, because E2 fails on all of them. The unpaired table is
+  reported alongside it.
