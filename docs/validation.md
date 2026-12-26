@@ -170,6 +170,74 @@ numbers next to the GLS result (methods, "The Sen slope").
 - The posterior median is the most accurate point estimate; the maximum a posteriori estimate has RMSE 0.30–0.33.
 - Pooling sites (`regional_test`) reduces per-site β RMSE from about 0.21 to 0.14–0.16 (§8).
 
+### Against other estimators of β from irregular samples
+
+A pre-registered comparison ([`validation/competitors/COMPETITORS_PROTOCOL.md`](../validation/competitors/COMPETITORS_PROTOCOL.md),
+study 1; scores in `validation/competitors/study1_scores.txt`) set `fgta_wq`'s REML estimate (E1, intercept-only
+mean) against three published estimators for unevenly spaced records:
+
+| | Estimator | Software |
+| :--- | :--- | :--- |
+| E2 | Weighted wavelet spectrum with Kirchner's aliasing filter (Kirchner and Neal 2013) | Pyleoclim 1.3.1 |
+| E3 | CARFIMA(1, H, 0) maximum likelihood, β = 2H − 1; valid for β < 1 only | R `carfima` |
+| E4 | Lomb–Scargle periodogram slope (C1a of Zhang, Harman and Kirchner 2018) | `astropy` |
+
+**The verdict test: water-quality sampling.** The test used the real sample dates of the 120 head-to-head templates
+(median 175 samples over 20 years) and daily 1/f^β noise plus a nugget of 0%, 25% or 50%: 2,160 series. The rule,
+fixed beforehand, was that E1 holds up if its median RMSE over the cells with a 25–50% nugget and β from 0.5 to 1.5
+is no more than 10% above each competitor's.
+
+| Against | E1 median RMSE | Competitor median RMSE | Ratio |
+| :--- | :---: | :---: | :---: |
+| E2 Pyleoclim wavelet | 0.235 | 0.530 | 0.44 |
+| E3 CARFIMA (β = 0.5 and 0.75 only) | 0.272 | 0.420 | 0.65 |
+| E4 Lomb–Scargle | 0.235 | 0.633 | 0.37 |
+
+- **E1 holds up.** Its error is under two-thirds of each competitor's.
+- **The competitors underestimate β.** E2 is low by 0.12–0.55, E4 by up to 0.98 (β = 1.5, 50% nugget). E1's bias
+  stays within about ±0.2.
+- **E2 gives no estimate for 35% of real sampling patterns.** It fails on all series from 42 of the 120 templates:
+  its aliasing filter leaves almost no usable frequencies when gaps are dense and mixed. Those series are dropped
+  for every estimator (the protocol's paired rule), leaving 1,404. Scored without the paired rule, the ratios are
+  0.44, 0.62 and 0.37.
+
+**Real sensor records: E1 is among the worst on weekly and irregular samples, and the best on monthly.** Weekly, monthly and
+irregular (negative-binomial gaps, mean 15 days) subsamples were drawn from the daily nitrate residuals of 18 USGS
+sensor sites. Each estimate was scored against a reference β fitted to the complete daily record at periods of 60
+days and longer. Each estimator was scored on its own successful fits:
+
+| Design | E1 RMSE (bias) | E2 RMSE (bias) | E3 RMSE (bias) | E4 RMSE (bias) |
+| :--- | :---: | :---: | :---: | :---: |
+| weekly (36) | 0.49 (+0.42) | 0.22 (+0.10) | 0.31 (−0.22) | 0.29 (−0.06) |
+| irregular (72; E2 44) | 0.47 (+0.39) | 0.41 (−0.17) | 0.36 (−0.27) | 0.46 (−0.41) |
+| monthly (72; E2 none) | 0.26 (+0.16) | fails | 0.49 (−0.44) | 0.41 (−0.35) |
+
+- **E1 reads β about 0.4 too high when samples are a week or two apart.** The likely cause, not tested here: such
+  samples see the storm-scale part of the spectrum, which in these records is f^−2 to f^−3 at periods shorter than
+  7–30 days (§19, two slopes), while the reference excludes periods under 60 days. E1 fits one slope to all
+  frequencies, so the steep part pulls it up.
+- **This matters for records sampled weekly or more often,** not for monthly grab records, the package's main use.
+  For dense records, the package already advises testing calendar-month means (§19).
+- **E2 fails on every monthly subsample,** so the paired table in `study1_scores.txt` holds weekly and irregular
+  designs only.
+- **The reference is itself an estimate** from 18 sites, so the protocol gives this test no verdict.
+
+**Simulated records with daily gaps (the design of Zhang, Harman and Kirchner).** 9,125 daily values, sampled with gaps
+averaging 2 or 15 days and four degrees of clustering. E1 ran on the 15-day scenarios only, because of its cost.
+- **E1 is the most accurate there for persistent noise:** RMSE 0.02–0.15, against 0.08–0.62 for E2 and 0.08–1.59
+  for E4. At every β from 0.25 up it is at least as accurate as both (tied with E2 in one cell). At β = 0 (white
+  noise), E4 is more accurate in 2 of the 4 scenarios.
+- **Our simulator does not reproduce the published results.** E4 is the same method as their C1a, but its bias at
+  β = 1 matches their published value (within 0.05) in 1 of 8 scenarios. Pyleoclim also failed to reproduce their
+  wavelet method, in the other direction: it was less biased. So this design is reported as a comparison on our
+  simulator, not a replication.
+
+**Disclosed:**
+- The scoring code first left out the paired rule. This was found after the unpaired S2 output had been read, and
+  corrected. Both versions give the same verdict.
+- CARFIMA's optimiser is randomised. Repeat fits of 8 series differed by up to 0.09 in β, and using the second fit
+  leaves the verdict unchanged.
+
 ## 4. Detectable trend and equivalence
 
 `detectable_trend.py` (300 trend-free records per row, B = 199). The exact true power of the test is known from
