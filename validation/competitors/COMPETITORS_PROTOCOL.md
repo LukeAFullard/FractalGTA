@@ -313,3 +313,7 @@ dropped for every method, as for any other method.
   implemented, not of our wrapper: with `anti_alias=False` all frequencies are returned.
 - **In R** the paired rule removes every monthly subsample, because E2 fails on all of them. The unpaired table is
   reported alongside it.
+
+**26 December 2026, logistics:** with study 1 finished, trend shard 9 of 10 runs on the coordinating machine instead of
+a helper (same code, datasets and seeds; this machine built the head-to-head datasets). Its helper session was never
+started and is closed.
