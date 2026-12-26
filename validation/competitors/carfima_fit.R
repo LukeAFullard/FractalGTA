@@ -2,7 +2,8 @@
 # (Tsai and Chan 2005). beta = 2H - 1, the low-frequency slope. Time in days.
 #
 # Usage: Rscript carfima_fit.R IN_CSV OUT_CSV [ORDER]    IN_CSV: key, t, y (long format, one row per sample)
-#   ORDER "rev" works through the keys in reverse, "shuffle" in a fixed random order. Before each fit the output is re-read and keys already there are
+#   ORDER "rev" works through the keys in reverse, "shuffle" (or "shuffle2", "shuffle3", ...) in a fixed
+#   random order with seed 1 (2, 3, ...). Before each fit the output is re-read and keys already there are
 #   skipped, so several copies can share one input and one output (scoring keeps the first row of a key).
 suppressPackageStartupMessages(library(carfima))
 args <- commandArgs(trailingOnly = TRUE)
@@ -10,7 +11,9 @@ d <- read.csv(args[1])
 done <- if (file.exists(args[2])) read.csv(args[2])$key else character(0)
 keys <- setdiff(unique(d$key), done)
 if (length(args) > 2 && args[3] == "rev") keys <- rev(keys)
-if (length(args) > 2 && args[3] == "shuffle") { set.seed(1); keys <- sample(keys) }
+if (length(args) > 2 && startsWith(args[3], "shuffle")) {
+  set.seed(if (args[3] == "shuffle") 1 else as.integer(sub("shuffle", "", args[3]))); keys <- sample(keys)
+}
 for (k in keys) {
   if (file.exists(args[2]) && k %in% read.csv(args[2])$key) next
   s <- d[d$key == k, ]
