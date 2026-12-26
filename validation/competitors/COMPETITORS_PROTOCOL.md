@@ -289,3 +289,14 @@ results deleted unread) sets the scale.
 B the secondary model gets the same rows as the other tests: rejection under G1–G5, its equal-false-positive α under
 G4, and detection and size error on the linear changes. It is reported without a verdict. A dataset where it fails is
 dropped for every method, as for any other method.
+
+**26 December 2026, before any study 1 result was read: E3 is not reproducible run to run.**
+- **What happened:** the S2 CARFIMA fits ran as several copies sharing one output (to use all cores). Where two copies
+  reached the same series at once, it was fitted twice: 8 series. On those 8, the two β estimates differ by up to
+  0.09.
+- **Why:** `carfima`'s maximum-likelihood method searches with `DEoptim`, a randomized global optimizer, limited to
+  15 iterations by the package's default, and our script sets no seed. Each fit is one draw of that search.
+- **Rule applied:** the one the script stated before any value was seen: the first row of a series is scored.
+  E3 is used as the package ships it; its optimizer noise is part of what a user would get.
+- **Reported:** this note, and the verdict recomputed with the second fit for the 8 repeated series, as a check that
+  the choice of row does not change the verdict.
