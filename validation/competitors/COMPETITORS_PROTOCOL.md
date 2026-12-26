@@ -317,3 +317,14 @@ dropped for every method, as for any other method.
 **26 December 2026, logistics:** with study 1 finished, trend shard 9 of 10 runs on the coordinating machine instead of
 a helper (same code, datasets and seeds; this machine built the head-to-head datasets). Its helper session was never
 started and is closed.
+
+**26 December 2026, during study 2, from failure names only (no result read): the expected failures.**
+- **Failures in arenas A and B so far are the head-to-head's known ones** ([HEAD_TO_HEAD_PROTOCOL.md](../wrtds/HEAD_TO_HEAD_PROTOCOL.md),
+  Amendments), and are dropped for both methods as there:
+  - T005: every arena A and B dataset (8 here), because the record has no sample in water year 2012 and
+    `runPairsSetup` stops with "year2 is outside the Sample range". The same is expected for T028.
+  - A_G4_T073_0, B_linear_m_T073 and B_linear_m_T070: fewer uncensored samples than the minimum of 50. The same is
+    expected for B_linear_m_T059.
+- **Any other failure** will be listed here by name before scoring.
+- **Logistics:** the coordinating machine's worker process restarted once (14:06 UTC), stopping shard 9's four
+  running tests. Nothing had been written for them; the shard resumed with the same code and seeds and re-ran them.
