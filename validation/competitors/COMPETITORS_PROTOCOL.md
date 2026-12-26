@@ -328,3 +328,10 @@ started and is closed.
 - **Any other failure** will be listed here by name before scoring.
 - **Logistics:** the coordinating machine's worker process restarted once (14:06 UTC), stopping shard 9's four
   running tests. Nothing had been written for them; the shard resumed with the same code and seeds and re-ran them.
+- **Transfer of arena D results (logistics, decided before any arena D result was read).** The full held-out
+  prediction files from the helper machines are too large to relay. Each helper instead sends the per-template table
+  that `antecedent.py cv_summary` makes: held-out uncensored sample count and RMSE in log10, per template, fold scheme
+  and competitor. `antecedent.py score_cv_summary` then scores arena D exactly as `score_cv` does: fgta_wq's RMSE is
+  computed here on the uncensored held-out samples, and a template is scored only if each competitor's sample count
+  equals fgta_wq's in both fold schemes; otherwise it is listed and dropped. On made-up prediction files (not study
+  data) the two scoring routes printed identical output.

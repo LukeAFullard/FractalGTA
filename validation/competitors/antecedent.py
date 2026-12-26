@@ -10,6 +10,7 @@ Usage (W = the head-to-head work directory, FLOWCACHE = its NWIS discharge cache
   python -I antecedent.py loads  W_SENSOR KIND [jobs]               arena C (sensor_loads.py work directory)
   python -I antecedent.py cv     WD W KIND [jobs [shard nshard]]    arena D (prediction_fresh.py work directory)
   python -I antecedent.py cv_summary WD                             arena D per-template RMSE (for transfer)
+  python -I antecedent.py score_cv_summary WD SUMDIR               arena D scored from helpers' cv_summary tables
   python -I antecedent.py runlist W_SENSOR / fetch_sensor W_SENSOR  arena C run list / sensor downloads
   python -I antecedent.py fgta_ltfa W FLOWCACHE [jobs]              secondary: fgta_wq with ltfa for storage (A, B)
   python -I antecedent.py score_trend W [KIND] / score_loads W_SENSOR / score_cv WD
@@ -345,7 +346,51 @@ def score_cv(WD: Path, kinds=("ltfa", "mtfa", "adf")):
             for k in kinds:
                 r[k] = float(np.sqrt(np.mean((y - m[f"y_{k}"] / LN10).to_numpy()[s] ** 2)))
             rows.append(r)
-    R_ = pd.DataFrame(rows)
+    return _cv_verdict(pd.DataFrame(rows), failed, kinds)
+
+
+def score_cv_summary(WD: Path, SUM: Path, kinds=("ltfa", "mtfa", "adf")):
+    """score_cv when the competitors ran on helper machines and only their cv_summary tables (SUM/*.csv) came back.
+    fgta_wq's RMSE is computed here exactly as in score_cv, on the uncensored held-out samples. A template is scored
+    only if, in both fold schemes, every competitor's count of held-out uncensored samples equals fgta_wq's, so both
+    sides are scored on the same samples; otherwise it is listed and dropped."""
+    C = pd.concat([pd.read_csv(f, dtype={"tid": str, "scheme": str}) for f in sorted(SUM.glob("*.csv"))])
+    C = C[C.sha256 != "missing"]
+    dup = C[C.duplicated(["tid", "kind", "scheme"], keep=False)]
+    if len(dup):
+        raise SystemExit(f"a template appears in more than one summary: {sorted(set(dup.tid))}")
+    rows, failed, mismatch = [], [], []
+    for sd in sorted(p for p in WD.iterdir() if p.is_dir()):
+        fa = sd / "fgta_cv.csv"
+        c = C[C.tid == sd.name]
+        if not fa.exists() or set(c.kind) != set(kinds):
+            failed.append(sd.name)
+            continue
+        m = pd.read_csv(sd / "sample.csv")[["date", "value", "remark"]].merge(pd.read_csv(fa), on="date")
+        m = m[m.remark.fillna("") != "<"]
+        y = np.log10(m.value)
+        new, ok = [], True
+        for scheme in ("fold_random", "fold_year"):
+            s = (m.scheme == scheme).to_numpy()
+            r = dict(tid=sd.name, scheme=scheme, n=int(s.sum()),
+                     fgta=float(np.sqrt(np.mean((y - m.sponge_krig).to_numpy()[s] ** 2))))
+            for k in kinds:
+                ck = c[(c.kind == k) & (c.scheme == scheme)]
+                if len(ck) != 1 or int(ck.n.iloc[0]) != r["n"]:
+                    ok = False
+                    break
+                r[k] = float(ck.rmse.iloc[0])
+            new.append(r)
+        if ok:
+            rows += new
+        else:
+            mismatch.append(sd.name)
+    if mismatch:
+        print(f"Dropped because the held-out sample counts differ: {len(mismatch)} {mismatch}")
+    return _cv_verdict(pd.DataFrame(rows), failed + mismatch, kinds)
+
+
+def _cv_verdict(R_: pd.DataFrame, failed: list, kinds):
     print(f"Arena D (held-out prediction). Templates scored: {R_.tid.nunique()}; dropped (a method failed): "
           f"{len(failed)} {failed[:10]}")
     rng = np.random.default_rng(1)
@@ -554,5 +599,7 @@ if __name__ == "__main__":
         score_loads(Path(a[1]))
     elif a[0] == "score_cv":
         score_cv(Path(a[1]))
+    elif a[0] == "score_cv_summary":
+        score_cv_summary(Path(a[1]), Path(a[2]))
     else:
         raise SystemExit(__doc__)
