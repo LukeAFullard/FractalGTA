@@ -52,18 +52,32 @@ jobs:
           ~/.local/bin/uv venv -p 3.13 /opt/venv
           ~/.local/bin/uv pip install --python /opt/venv/bin/python numpy==2.5.5 pandas==3.0.5 scipy==1.18.1 \
             matplotlib==3.9.2 statsmodels==0.15.0 -e .
-      - name: Rebuild the head-to-head datasets (fetch, rebuild, truth, make; arena D prep)
+      - name: Rebuild the head-to-head datasets and write QWTREND's inputs (each stage reports as an annotation)
+        shell: bash
         run: |
-          P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h
-          $P -I validation/wrtds/head_to_head.py fetch validation/wrtds/head_to_head_templates.csv $D/data $D/flow
-          $P -I validation/wrtds/head_to_head.py rebuild validation/wrtds/head_to_head_templates.csv $D/data $D/flow $D/W
-          $P -I validation/wrtds/head_to_head.py truth $D/W 4
-          $P -I validation/wrtds/head_to_head.py make $D/W $D/flow
-          $P -I validation/wrtds/prediction_fresh.py prep $D/W $D/flow $D/WD
-      - name: QWTREND inputs, compared with the datasets machine's manifest
-        run: |
-          P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h
-          $P -I validation/competitors/qwtrend_inputs.py $D/W $D/flow $D/WD $RUNNER_TEMP/in
+          P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h; L=$RUNNER_TEMP/logs; mkdir -p $L
+          enc() { tail -n "$2" "$1" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
+          stage() {
+            local name=$1; shift; local t0=$(date +%s)
+            if "$@" > "$L/$name.txt" 2>&1; then
+              echo "::notice title=$name::ok in $(( $(date +%s) - t0 )) s. $(enc "$L/$name.txt" 2)"
+            else
+              echo "::error title=$name failed after $(( $(date +%s) - t0 )) s::$(enc "$L/$name.txt" 40)"
+              exit 1
+            fi
+          }
+          stage fetch $P -I validation/wrtds/head_to_head.py fetch validation/wrtds/head_to_head_templates.csv $D/data $D/flow
+          stage rebuild $P -I validation/wrtds/head_to_head.py rebuild validation/wrtds/head_to_head_templates.csv $D/data $D/flow $D/W
+          stage truth $P -I validation/wrtds/head_to_head.py truth $D/W 4
+          if ! grep -q "failed: 0" "$L/truth.txt"; then
+            f=$(for g in $D/W/truth/*.log; do [ -f "${g%.log}.json" ] || { echo "$g"; break; }; done)
+            echo "::error title=truth fits failed::$(enc "$L/truth.txt" 2) first log $f: $(enc "$f" 30)"
+            exit 1
+          fi
+          stage make $P -I validation/wrtds/head_to_head.py make $D/W $D/flow
+          stage checksum $P -I validation/wrtds/head_to_head.py checksum $D/W
+          stage predprep $P -I validation/wrtds/prediction_fresh.py prep $D/W $D/flow $D/WD
+          stage inputs $P -I validation/competitors/qwtrend_inputs.py $D/W $D/flow $D/WD $RUNNER_TEMP/in
           $P -I validation/competitors/qwtrend_inputs.py compare validation/competitors/qwtrend_inputs_manifest.csv $RUNNER_TEMP/in/manifest.csv
       - uses: actions/upload-artifact@v4
         with:
