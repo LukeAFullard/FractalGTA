@@ -5,6 +5,7 @@ Estimators:
   E2  Kirchner and Neal (2013) weighted wavelet spectrum with the Kirchner (2005) aliasing filter (Pyleoclim)
   E3  CARFIMA(1, H, 0) maximum likelihood (R package carfima), beta = 2H - 1        [carfima_fit.R]
   E4  Lomb-Scargle periodogram, slope over all frequencies (C1a of Zhang, Harman and Kirchner 2018)
+  E5  Haar structure function (Lovejoy and Schertzer 2012), irregular sampling; beta = 1 + 2H  [added later; protocol]
 
 Designs:
   gate  E2 alone: S1 at beta = 1, all 8 gap scenarios, 100 replicates (the reproduction gate)
@@ -20,6 +21,11 @@ Usage:
   python -I beta_estimators.py real_prep W_SENSOR OUTDIR       residuals, reference beta, subsamples (design R)
   python beta_estimators.py real  OUTDIR [jobs]
   python beta_estimators.py score OUTDIR
+E5 (protocol amendment of 27 Dec 2026; results in their own folder, the same series regenerated from the same seeds):
+  python beta_estimators.py haar_gate HDIR [jobs]                regular daily noise, beta 0.5-2 (the gate)
+  python beta_estimators.py haar s1|s2|real HDIR [W_H2H|REALDIR] [jobs]
+  python beta_estimators.py score_haar_gate HDIR
+  python beta_estimators.py score_s1|score_s2|score_real OUTDIR [...] --e5 HDIR     tables with E5 added
 """
 from __future__ import annotations
 
@@ -93,7 +99,36 @@ def e4(t, y) -> float:
     return float(-np.polyfit(np.log(f[ok]), np.log(p[ok]), 1)[0])
 
 
-EST = {"E1": e1, "E2": e2, "E4": e4}
+def e5(t, y) -> float:
+    """Haar structure function for irregular samples (protocol amendment of 27 Dec 2026): Haar fluctuations over
+    windows [t_i, t_i + D) starting at every sample, mean of the second half minus mean of the first; RMS per scale;
+    20 log-spaced scales from twice the mean sampling interval to a third of the span; beta = 1 + 2 * slope."""
+    t = np.asarray(t, float)
+    y = np.asarray(y, float)
+    o = np.argsort(t, kind="stable")
+    t, y = t[o], y[o]
+    span = t[-1] - t[0]
+    cs = np.concatenate([[0.0], np.cumsum(y)])
+    S, L = [], []
+    for D in np.exp(np.linspace(np.log(2 * span / (len(t) - 1)), np.log(span / 3), 20)):
+        st = t[t + D <= t[-1]]
+        i0 = np.searchsorted(t, st, "left")
+        im = np.searchsorted(t, st + D / 2, "left")
+        i1 = np.searchsorted(t, st + D, "left")
+        n1, n2 = im - i0, i1 - im
+        ok = (n1 > 0) & (n2 > 0)
+        if ok.sum() < 10:
+            continue
+        m1 = (cs[im] - cs[i0])[ok] / n1[ok]
+        m2 = (cs[i1] - cs[im])[ok] / n2[ok]
+        S.append(np.sqrt(np.mean((m2 - m1) ** 2)))
+        L.append(D)
+    if len(S) < 5:
+        raise ValueError("fewer than 5 scales with at least 10 Haar fluctuations")
+    return float(1 + 2 * np.polyfit(np.log(L), np.log(S), 1)[0])
+
+
+EST = {"E1": e1, "E2": e2, "E4": e4, "E5": e5}
 
 S2_BETAS = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5)
 S2_NUGGETS = (0.0, 0.25, 0.5)
@@ -114,22 +149,52 @@ def s2_series(key, rng):
     return d.astype(float), y
 
 
-def _one(job):
-    out, key, est_names, design = job
-    fo = out / f"{key}.json"
-    if fo.exists():
-        return
+def _series(design: str, key: str):
+    """The series of one key, regenerated from its seed (identical on every call)."""
     rng = np.random.default_rng(seed(design, key))
+    if design == "haar_gate":
+        _, beta, rep = key.split("_")
+        return np.arange(N_DAYS, dtype=float), fourier_noise(float(beta), N_DAYS, rng)
     if design in ("gate", "s1"):
         _, mu, lam, beta, rep = key.split("_")
         mu, lam, beta = int(mu), float(lam), float(beta)
         y = fourier_noise(beta, N_DAYS, rng)
         d = nb_days(N_DAYS, mu, lam, rng)
-        t, yy = d.astype(float), y[d]
-    elif design == "s2":
-        t, yy = s2_series(key, rng)
-    else:
-        raise ValueError(design)
+        return d.astype(float), y[d]
+    if design == "s2":
+        return s2_series(key, rng)
+    raise ValueError(design)
+
+
+def _keys(design: str) -> list[str]:
+    if design == "haar_gate":
+        return [f"hg_{b}_{r}" for b in (0.5, 1.0, 1.5, 2.0) for r in range(100)]
+    if design == "gate":
+        return [f"g_{mu}_{lam}_1.0_{r}" for mu, lam in GAPS for r in range(100)]
+    if design == "s1":
+        return [f"s1_{mu}_{lam}_{b}_{r}" for mu, lam in GAPS for b in np.round(np.arange(0, 2.001, 0.25), 2)
+                for r in range(100)]
+    if design == "s2":
+        return [f"s2_{tid}_{b}_{nu}" for tid in sorted(S2_DAYS) for b in S2_BETAS for nu in S2_NUGGETS]
+    raise ValueError(design)
+
+
+def dump_series(design: str, fo: Path):
+    """All series of a design as one csv (key, t, y), for estimators run outside Python (E5-RS)."""
+    rows = []
+    for k in _keys(design):
+        t, y = _series(design, k)
+        rows.append(pd.DataFrame(dict(key=k, t=t, y=y)))
+    pd.concat(rows).to_csv(fo, index=False, float_format="%.10g")
+    print(f"{design}: {len(rows)} series written to {fo}")
+
+
+def _one(job):
+    out, key, est_names, design = job
+    fo = out / f"{key}.json"
+    if fo.exists():
+        return
+    t, yy = _series(design, key)
     res = dict(key=key, n=int(len(t)))
     for e in est_names:
         try:
@@ -153,9 +218,13 @@ def template_days(W: Path):
         S2_DAYS[tid] = np.unique(d)
 
 
-def run_design(design: str, out: Path, jobs: int):
+def run_design(design: str, out: Path, jobs: int, only: list[str] | None = None):
+    """only: run just these estimators on every series of the design (E5: same keys and seeds, its own folder)."""
     out.mkdir(parents=True, exist_ok=True)
-    if design == "gate":
+    if design == "haar_gate":
+        keys = [f"hg_{b}_{r}" for b in (0.5, 1.0, 1.5, 2.0) for r in range(100)]
+        ests = ["E5"]
+    elif design == "gate":
         keys = [f"g_{mu}_{lam}_1.0_{r}" for mu, lam in GAPS for r in range(100)]
         ests = ["E2"]
     elif design == "s1":
@@ -165,6 +234,7 @@ def run_design(design: str, out: Path, jobs: int):
     elif design == "s2":
         keys = [f"s2_{tid}_{b}_{nu}" for tid in sorted(S2_DAYS) for b in S2_BETAS for nu in S2_NUGGETS]
         ests = ["E1", "E2", "E4"]
+    if design == "s2" and only is None:
         # E3 input: the same series (same seeds) for beta < 1, for carfima_fit.R
         rows = []
         for k in keys:
@@ -173,6 +243,8 @@ def run_design(design: str, out: Path, jobs: int):
                 rows.append(pd.DataFrame(dict(key=k, t=t, y=y)))
         pd.concat(rows).to_csv(out / "e3_input.csv", index=False)
     def ests_for(k):
+        if only is not None:
+            return only
         if ests is not None:
             return ests
         _, mu, _, _, rep = k.split("_")
@@ -278,12 +350,12 @@ def real_prep(WS: Path, out: Path):
 
 
 def _one_real(job):
-    out, key, t, y = job
+    out, key, t, y, ests = job
     fo = out / f"{key}.json"
     if fo.exists():
         return
     res = dict(key=key, n=int(len(t)))
-    for e in ("E1", "E2", "E4"):
+    for e in ests:
         try:
             res[e] = EST[e](t, y)
         except Exception as ex:                       # noqa: BLE001
@@ -292,9 +364,10 @@ def _one_real(job):
     fo.write_text(json.dumps(res))
 
 
-def real_run(out: Path, jobs: int):
-    D = pd.read_csv(out / "series.csv")
-    jl = [(out, k, g.t.to_numpy(float), g.y.to_numpy(float)) for k, g in D.groupby("key")
+def real_run(out: Path, jobs: int, src: Path | None = None, ests=("E1", "E2", "E4")):
+    out.mkdir(parents=True, exist_ok=True)
+    D = pd.read_csv((src or out) / "series.csv")
+    jl = [(out, k, g.t.to_numpy(float), g.y.to_numpy(float), list(ests)) for k, g in D.groupby("key")
           if not (out / f"{k}.json").exists()]
     print(f"real: {len(jl)} subsamples to do", flush=True)
     with ProcessPoolExecutor(jobs, max_tasks_per_child=10) as ex:
@@ -306,7 +379,56 @@ def real_run(out: Path, jobs: int):
 # C1a (Lomb-Scargle, all frequencies) bias at beta = 1, read from Zhang, Harman and Kirchner (2018) Figs. 6d and 8d
 C1A_PUBLISHED = {(1, 0.01): 0.0, (1, 0.1): -0.15, (1, 1.0): -0.55, (1, 10.0): -0.70,
                  (14, 0.01): 0.05, (14, 0.1): -0.25, (14, 1.0): -0.90, (14, 10.0): -1.00}
-LABEL = {"E1": "E1 fgta_wq REML", "E2": "E2 Pyleoclim WWZ", "E3": "E3 CARFIMA(1,H,0)", "E4": "E4 Lomb-Scargle"}
+LABEL = {"E1": "E1 fgta_wq REML", "E2": "E2 Pyleoclim WWZ", "E3": "E3 CARFIMA(1,H,0)", "E4": "E4 Lomb-Scargle",
+         "E5": "E5 Haar", "E5RS": "E5-RS Haar (RScaling)"}
+E5RS_CSV: Path | None = None         # haar_rscaling.R output for the design being scored (--e5rs)
+
+
+def _add_e5rs(X: pd.DataFrame) -> pd.DataFrame:
+    """E5-RS (the authors' RScaling code, run by haar_rscaling.R on the same series) joined by key."""
+    if E5RS_CSV is None:
+        return X
+    R = pd.read_csv(E5RS_CSV, keep_default_na=False, na_values=["NA"]).set_index("key")
+    missing = int((~X.key.isin(R.index)).sum())
+    if missing:
+        raise SystemExit(f"E5-RS results missing for {missing} series")
+    X = X.copy()
+    X["E5RS"] = X.key.map(R.E5RS.astype(float))
+    err = R.error.astype(str).where(R.E5RS.notna() | (R.error.astype(str) != ""), "no estimate")
+    X["E5RS_error"] = X.key.map(err).fillna("")
+    return X
+
+
+def _add_e5(X: pd.DataFrame, e5dir: Path | None) -> pd.DataFrame:
+    """E5's results (their own folder, same keys) joined to the other estimators' rows."""
+    if e5dir is None:
+        return X
+    v, err = {}, {}
+    for f in e5dir.glob("*.json"):
+        j = json.loads(f.read_text())
+        v[j["key"]], err[j["key"]] = j.get("E5"), j.get("E5_error", "")
+    missing = int((~X.key.isin(list(v))).sum())
+    if missing:
+        raise SystemExit(f"E5 results missing for {missing} series")
+    X = X.copy()
+    X["E5"] = X.key.map(v)
+    X["E5_error"] = X.key.map(err).fillna("")
+    return X
+
+
+def score_haar_gate(out: Path) -> bool:
+    rows = [json.loads(f.read_text()) for f in sorted(out.glob("hg_*.json"))]
+    X = pd.DataFrame(rows)
+    X["beta"] = X.key.str.split("_").str[1].astype(float)
+    print("Gate for E5 (Haar): regular daily noise, 9,125 days, 100 replicates; mean bias within 0.15 at every beta")
+    ok = True
+    for b, g in X.groupby("beta"):
+        v = g.E5.astype(float)
+        bias = v.mean() - b
+        ok &= bool(abs(bias) <= 0.15) and v.notna().all()
+        print(f"  beta {b:.1f}: n {v.notna().sum():3d} (failed {v.isna().sum()}), mean bias {bias:+.3f}, SD {v.std():.3f}")
+    print(f"gate {'PASSED' if ok else 'FAILED'}")
+    return ok
 
 
 def _paired(X, ests):
@@ -338,18 +460,19 @@ def _cells(rows, keys, ests):
     return pd.DataFrame(out)
 
 
-def score_s1(out: Path):
+def score_s1(out: Path, e5dir: Path | None = None):
+    E = ["E1", "E2", "E4"] + (["E5"] if e5dir else []) + (["E5RS"] if E5RS_CSV else [])
     rows = []
     for f in sorted(out.glob("s1_*.json")):
         j = json.loads(f.read_text())
         _, mu, lam, beta, rep = j["key"].split("_")
-        rows.append(dict(mu=int(mu), lam=float(lam), beta=float(beta), rep=int(rep),
+        rows.append(dict(key=j["key"], mu=int(mu), lam=float(lam), beta=float(beta), rep=int(rep),
                          **{e: j.get(e) for e in ("E1", "E2", "E4")},
                          **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
-    X = pd.DataFrame(rows)
-    for e in ("E1", "E2", "E4"):
+    X = _add_e5rs(_add_e5(pd.DataFrame(rows), e5dir))
+    for e in E:
         print(f"  {LABEL[e]}: failed fits {int(X[f'{e}_error'].astype(str).ne('').sum())}")
-    C = _cells(_paired(X, ["E1", "E2", "E4"]).to_dict("records"), ["mu", "lam", "beta"], ["E1", "E2", "E4"])
+    C = _cells(_paired(X, E).to_dict("records"), ["mu", "lam", "beta"], E)
     print(f"S1 (the design of Zhang, Harman and Kirchner 2018): {len(rows)} series. E1 at mu = 14 only, 10 replicates.")
     print("\nSimulator check: E4 (= their C1a) bias at beta = 1 against their Figs. 6d and 8d")
     for (mu, lam), pub in C1A_PUBLISHED.items():
@@ -362,7 +485,7 @@ def score_s1(out: Path):
     return C
 
 
-def score_s2(out: Path, e3_csv: Path | None = None, unpaired: bool = False):
+def score_s2(out: Path, e3_csv: Path | None = None, unpaired: bool = False, e5dir: Path | None = None):
     rows = []
     for f in sorted(out.glob("s2_*.json")):
         j = json.loads(f.read_text())
@@ -370,13 +493,13 @@ def score_s2(out: Path, e3_csv: Path | None = None, unpaired: bool = False):
         rows.append(dict(key=j["key"], tid=tid, beta=float(beta), nug=float(nug), n=j["n"],
                          **{e: j.get(e) for e in ("E1", "E2", "E4")},
                          **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
-    X = pd.DataFrame(rows)
+    X = _add_e5rs(_add_e5(pd.DataFrame(rows), e5dir))
     if e3_csv is not None and e3_csv.exists():
         e3 = pd.read_csv(e3_csv).drop_duplicates("key").set_index("key")
         X["E3"] = X.key.map(e3.beta)
         X["E3_error"] = X.key.map(e3.error.fillna("").astype(str)).fillna("")
         X.loc[X.beta >= 1.0, ["E3", "E3_error"]] = [np.nan, ""]   # E3 runs and is scored on beta < 1 only
-    ests = [e for e in ("E1", "E2", "E3", "E4") if e in X]
+    ests = [e for e in ("E1", "E2", "E3", "E4", "E5", "E5RS") if e in X]
     nfail = {e: int(X[f"{e}_error"].astype(str).ne("").sum()) for e in ests}
     ntpl = {e: int(X[X[f"{e}_error"].astype(str).ne("")].tid.nunique()) for e in ests}
     if not unpaired:
@@ -406,7 +529,7 @@ def score_s2(out: Path, e3_csv: Path | None = None, unpaired: bool = False):
     return C
 
 
-def score_real(out: Path):
+def score_real(out: Path, e5dir: Path | None = None):
     ref = pd.read_csv(out / "reference.csv", dtype={"site": str}).set_index("site").beta_ref
     rows = []
     for f in sorted(out.glob("r_*.json")):
@@ -415,13 +538,13 @@ def score_real(out: Path):
         rows.append(dict(key=j["key"], site=site, scheme=scheme, rep=rep, n=j["n"], beta=ref[site],
                          **{e: j.get(e) for e in ("E1", "E2", "E4")},
                          **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
-    X = pd.DataFrame(rows)
+    X = _add_e5rs(_add_e5(pd.DataFrame(rows), e5dir))
     e3f = out / "e3.csv"
     if e3f.exists():
         e3 = pd.read_csv(e3f).drop_duplicates("key").set_index("key")
         X["E3"] = X.key.map(e3.beta)
         X["E3_error"] = X.key.map(e3.error.fillna("").astype(str)).fillna("")
-    ests = [e for e in ("E1", "E2", "E3", "E4") if e in X]
+    ests = [e for e in ("E1", "E2", "E3", "E4", "E5", "E5RS") if e in X]
     for e in ests:
         print(f"  {LABEL[e]}: failed fits {int(X[f'{e}_error'].astype(str).ne('').sum())}")
     X = _paired(X, ests)
@@ -437,7 +560,43 @@ def score_real(out: Path):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[0] in ("gate", "s1"):
+    e5d = None
+    if "--e5rs" in a:
+        i = a.index("--e5rs")
+        E5RS_CSV = Path(a[i + 1])
+        a = a[:i] + a[i + 2:]
+    if "--e5" in a:
+        i = a.index("--e5")
+        e5d = Path(a[i + 1])
+        a = a[:i] + a[i + 2:]
+    if a[0] == "haar_gate":
+        run_design("haar_gate", Path(a[1]), int(a[2]) if len(a) > 2 else 2)
+    elif a[0] == "score_haar_gate":
+        score_haar_gate(Path(a[1]))
+    elif a[0] == "score_haar_gate_rs":           # score_haar_gate_rs OUT.csv  (E5-RS gate)
+        R = pd.read_csv(a[1], keep_default_na=False, na_values=["NA"])
+        R["beta"] = R.key.str.split("_").str[1].astype(float)
+        print("Gate for E5-RS (RScaling): regular daily noise, 9,125 days, 100 replicates; mean bias within 0.15 at every beta")
+        ok = True
+        for b, g in R.groupby("beta"):
+            v = g.E5RS.astype(float)
+            ok &= bool(abs(v.mean() - b) <= 0.15) and v.notna().all()
+            print(f"  beta {b:.1f}: n {v.notna().sum():3d} (failed {v.isna().sum()}), mean bias {v.mean() - b:+.3f}, SD {v.std():.3f}")
+        print(f"gate {'PASSED' if ok else 'FAILED'}")
+    elif a[0] == "dump":                    # dump DESIGN OUT.csv [W_H2H]   (E5-RS input)
+        if a[1] == "s2":
+            template_days(Path(a[3]))
+        dump_series(a[1], Path(a[2]))
+    elif a[0] == "haar":
+        d, hd = a[1], Path(a[2])
+        if d == "s1":
+            run_design("s1", hd, int(a[3]) if len(a) > 3 else 2, only=["E5"])
+        elif d == "s2":
+            template_days(Path(a[3]))
+            run_design("s2", hd, int(a[4]) if len(a) > 4 else 2, only=["E5"])
+        elif d == "real":
+            real_run(hd, int(a[4]) if len(a) > 4 else 2, src=Path(a[3]), ests=("E5",))
+    elif a[0] in ("gate", "s1"):
         run_design(a[0], Path(a[1]), int(a[2]) if len(a) > 2 else 2)
     elif a[0] == "s2":
         template_days(Path(a[2]))
@@ -447,11 +606,11 @@ if __name__ == "__main__":
     elif a[0] == "real":
         real_run(Path(a[1]), int(a[2]) if len(a) > 2 else 2)
     elif a[0] == "score_s1":
-        score_s1(Path(a[1]))
+        score_s1(Path(a[1]), e5d)
     elif a[0] == "score_s2":
-        score_s2(Path(a[1]), Path(a[2]) if len(a) > 2 else None, unpaired=len(a) > 3 and a[3] == "unpaired")
+        score_s2(Path(a[1]), Path(a[2]) if len(a) > 2 else None, unpaired=len(a) > 3 and a[3] == "unpaired", e5dir=e5d)
     elif a[0] == "score_real":
-        score_real(Path(a[1]))
+        score_real(Path(a[1]), e5d)
     elif a[0] == "score_gate":
         score_gate(Path(a[1]))
     else:

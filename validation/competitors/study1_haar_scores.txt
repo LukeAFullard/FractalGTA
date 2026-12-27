@@ -1,0 +1,179 @@
+# Study 1, E5 (Haar structure function), added by the protocol amendment of 27 December 2026
+# beta_estimators.py score_haar_gate / score_s2 / score_s1 / score_real with --e5
+
+## Gate
+Gate for E5 (Haar): regular daily noise, 9,125 days, 100 replicates; mean bias within 0.15 at every beta
+  beta 0.5: n 100 (failed 0), mean bias -0.016, SD 0.052
+  beta 1.0: n 100 (failed 0), mean bias -0.031, SD 0.058
+  beta 1.5: n 100 (failed 0), mean bias -0.050, SD 0.071
+  beta 2.0: n 100 (failed 0), mean bias -0.058, SD 0.074
+gate PASSED
+
+## S2, paired (protocol rule; E5 failed on no series, so the set is unchanged)
+  paired rule: 756 of 2160 series dropped for every estimator (a scored estimator failed)
+S2 (the 120 templates' sample dates): 1404 series scored (paired), median 176 samples
+  E1 fgta_wq REML: failed fits 0 (on 0 templates)
+  E2 Pyleoclim WWZ: failed fits 756 (on 42 templates)
+  E3 CARFIMA(1,H,0): failed fits 0 (on 0 templates)
+  E4 Lomb-Scargle: failed fits 0 (on 0 templates)
+  E5 Haar: failed fits 0 (on 0 templates)
+            bias                               rmse                                 sd                            
+est           E1     E2     E3     E4     E5     E1     E2     E3     E4     E5     E1     E2     E3     E4     E5
+nug  beta                                                                                                         
+0.00 0.25  0.025 -0.264 -0.162 -0.222 -0.162  0.158  0.551  0.186  0.273  0.249  0.157  0.487  0.093  0.160  0.189
+     0.50 -0.050 -0.293 -0.322 -0.369 -0.322  0.205  0.541  0.355  0.406  0.373  0.200  0.457  0.150  0.171  0.189
+     0.75  0.067 -0.232 -0.324 -0.461 -0.395  0.260  0.491  0.387  0.491  0.448  0.253  0.436  0.213  0.170  0.213
+     1.00  0.131 -0.190    NaN -0.493 -0.377  0.229  0.403    NaN  0.520  0.436  0.190  0.358    NaN  0.166  0.221
+     1.25  0.155 -0.124    NaN -0.476 -0.249  0.187  0.221    NaN  0.516  0.339  0.105  0.184    NaN  0.201  0.231
+     1.50  0.084 -0.212    NaN -0.597 -0.234  0.122  0.262    NaN  0.625  0.305  0.090  0.154    NaN  0.186  0.196
+0.25 0.25 -0.021 -0.324 -0.185 -0.247 -0.179  0.149  0.535  0.195  0.295  0.258  0.148  0.428  0.065  0.163  0.187
+     0.50 -0.122 -0.346 -0.336 -0.414 -0.339  0.241  0.607  0.371  0.438  0.379  0.209  0.502  0.159  0.143  0.171
+     0.75 -0.077 -0.290 -0.384 -0.500 -0.457  0.280  0.532  0.442  0.532  0.502  0.271  0.449  0.220  0.183  0.209
+     1.00  0.050 -0.249    NaN -0.604 -0.462  0.221  0.386    NaN  0.624  0.503  0.217  0.296    NaN  0.155  0.201
+     1.25  0.080 -0.256    NaN -0.624 -0.416  0.189  0.288    NaN  0.642  0.452  0.172  0.133    NaN  0.153  0.179
+     1.50  0.001 -0.444    NaN -0.800 -0.550  0.157  0.489    NaN  0.810  0.572  0.158  0.207    NaN  0.129  0.160
+0.50 0.25  0.017 -0.236 -0.152 -0.237 -0.166  0.160  0.506  0.182  0.292  0.233  0.161  0.451  0.100  0.171  0.164
+     0.50 -0.155 -0.392 -0.375 -0.444 -0.402  0.264  0.619  0.399  0.473  0.446  0.215  0.482  0.138  0.163  0.194
+     0.75 -0.199 -0.402 -0.491 -0.577 -0.519  0.294  0.605  0.520  0.597  0.552  0.218  0.455  0.174  0.153  0.188
+     1.00 -0.091 -0.382    NaN -0.644 -0.599  0.264  0.528    NaN  0.662  0.628  0.250  0.367    NaN  0.154  0.190
+     1.25 -0.026 -0.399    NaN -0.793 -0.646  0.228  0.469    NaN  0.810  0.670  0.228  0.249    NaN  0.163  0.180
+     1.50 -0.039 -0.553    NaN -0.976 -0.732  0.219  0.617    NaN  0.990  0.751  0.217  0.274    NaN  0.166  0.167
+
+Verdict cells: nugget 25% or 50%, beta 0.5 to 1.5. Each competitor is compared on the cells it is scored on.
+  median RMSE over 10 cells: E1 0.235, E2 Pyleoclim WWZ 0.530 -> E1 / competitor 0.44 (within 10% above)
+  median RMSE over 4 cells: E1 0.272, E3 CARFIMA(1,H,0) 0.420 -> E1 / competitor 0.65 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E4 Lomb-Scargle 0.633 -> E1 / competitor 0.37 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E5 Haar 0.527 -> E1 / competitor 0.45 (within 10% above)
+E1 holds up: yes
+
+## S2, unpaired
+Verdict cells: nugget 25% or 50%, beta 0.5 to 1.5. Each competitor is compared on the cells it is scored on.
+  median RMSE over 10 cells: E1 0.233, E2 Pyleoclim WWZ 0.530 -> E1 / competitor 0.44 (within 10% above)
+  median RMSE over 4 cells: E1 0.256, E3 CARFIMA(1,H,0) 0.415 -> E1 / competitor 0.62 (within 10% above)
+  median RMSE over 10 cells: E1 0.233, E4 Lomb-Scargle 0.632 -> E1 / competitor 0.37 (within 10% above)
+  median RMSE over 10 cells: E1 0.233, E5 Haar 0.513 -> E1 / competitor 0.45 (within 10% above)
+E1 holds up: yes
+
+## S1 (paired; E5 failed on 3 series, so 136 series are dropped instead of 133)
+  E1 fgta_wq REML: failed fits 0
+  E2 Pyleoclim WWZ: failed fits 133
+  E4 Lomb-Scargle: failed fits 0
+  E5 Haar: failed fits 3
+  paired rule: 136 of 7200 series dropped for every estimator (a scored estimator failed)
+S1 (the design of Zhang, Harman and Kirchner 2018): 7200 series. E1 at mu = 14 only, 10 replicates.
+
+Simulator check: E4 (= their C1a) bias at beta = 1 against their Figs. 6d and 8d
+  mu  1 lambda  0.01: published +0.00, here -0.00
+  mu  1 lambda   0.1: published -0.15, here -0.24
+  mu  1 lambda   1.0: published -0.55, here -0.43
+  mu  1 lambda  10.0: published -0.70, here -0.44
+  mu 14 lambda  0.01: published +0.05, here -0.38
+  mu 14 lambda   0.1: published -0.25, here -0.63
+  mu 14 lambda   1.0: published -0.90, here -0.57
+  mu 14 lambda  10.0: published -1.00, here -0.46
+
+Bias / RMSE per cell (rows: gap scenario and beta)
+               bias                    rmse                  
+est              E1    E2    E4    E5    E1    E2    E4    E5
+mu lam   beta                                                
+1  0.01  0.00   NaN -0.11 -0.01  0.12   NaN  0.21  0.03  0.13
+         0.25   NaN  0.19 -0.02  0.07   NaN  0.25  0.04  0.09
+         0.50   NaN  0.17 -0.02  0.03   NaN  0.18  0.04  0.07
+         0.75   NaN  0.07 -0.01  0.01   NaN  0.08  0.04  0.06
+         1.00   NaN -0.01 -0.00 -0.01   NaN  0.05  0.04  0.07
+         1.25   NaN -0.09 -0.01 -0.03   NaN  0.11  0.04  0.08
+         1.50   NaN -0.13 -0.10 -0.04   NaN  0.15  0.11  0.10
+         1.75   NaN -0.16 -0.31 -0.04   NaN  0.18  0.31  0.08
+         2.00   NaN -0.23 -0.55 -0.06   NaN  0.24  0.55  0.11
+   0.10  0.00   NaN -0.08 -0.00  0.03   NaN  0.21  0.03  0.06
+         0.25   NaN  0.14 -0.07 -0.05   NaN  0.24  0.08  0.07
+         0.50   NaN  0.15 -0.11 -0.06   NaN  0.16  0.12  0.09
+         0.75   NaN  0.05 -0.15 -0.06   NaN  0.07  0.15  0.09
+         1.00   NaN -0.05 -0.24 -0.07   NaN  0.07  0.24  0.10
+         1.25   NaN -0.13 -0.39 -0.07   NaN  0.15  0.39  0.11
+         1.50   NaN -0.21 -0.63 -0.08   NaN  0.22  0.64  0.12
+         1.75   NaN -0.28 -0.92 -0.09   NaN  0.29  0.92  0.12
+         2.00   NaN -0.37 -1.21 -0.09   NaN  0.38  1.21  0.13
+   1.00  0.00   NaN -0.08 -0.01  0.00   NaN  0.23  0.03  0.05
+         0.25   NaN  0.11 -0.10 -0.08   NaN  0.26  0.11  0.10
+         0.50   NaN  0.16 -0.18 -0.09   NaN  0.17  0.18  0.10
+         0.75   NaN  0.06 -0.28 -0.09   NaN  0.08  0.28  0.12
+         1.00   NaN -0.02 -0.43 -0.08   NaN  0.06  0.44  0.10
+         1.25   NaN -0.11 -0.71 -0.09   NaN  0.13  0.71  0.11
+         1.50   NaN -0.18 -1.04 -0.09   NaN  0.19  1.05  0.12
+         1.75   NaN -0.26 -1.40 -0.09   NaN  0.27  1.40  0.12
+         2.00   NaN -0.36 -1.73 -0.11   NaN  0.37  1.73  0.14
+   10.00 0.00   NaN -0.12 -0.00 -0.01   NaN  0.23  0.03  0.05
+         0.25   NaN  0.12 -0.12 -0.08   NaN  0.27  0.12  0.10
+         0.50   NaN  0.17 -0.19 -0.09   NaN  0.18  0.19  0.11
+         0.75   NaN  0.09 -0.28 -0.09   NaN  0.10  0.28  0.11
+         1.00   NaN  0.00 -0.44 -0.09   NaN  0.06  0.44  0.11
+         1.25   NaN -0.08 -0.70 -0.09   NaN  0.11  0.71  0.12
+         1.50   NaN -0.13 -1.07 -0.09   NaN  0.15  1.07  0.12
+         1.75   NaN -0.20 -1.46 -0.10   NaN  0.22  1.46  0.13
+         2.00   NaN -0.29 -1.79 -0.12   NaN  0.30  1.80  0.15
+14 0.01  0.00 -0.01 -0.09  0.01  0.58  0.08  0.25  0.16  0.60
+         0.25  0.12  0.03 -0.11  0.41  0.13  0.31  0.19  0.47
+         0.50  0.09  0.05 -0.21  0.30  0.15  0.23  0.28  0.35
+         0.75  0.05 -0.02 -0.25  0.16  0.07  0.08  0.31  0.25
+         1.00  0.06 -0.14 -0.38  0.10  0.09  0.16  0.43  0.22
+         1.25  0.03 -0.21 -0.48  0.05  0.08  0.23  0.54  0.27
+         1.50  0.00 -0.29 -0.64 -0.02  0.04  0.31  0.69  0.26
+         1.75  0.01 -0.33 -0.83 -0.01  0.03  0.35  0.86  0.23
+         2.00 -0.04 -0.37 -1.03 -0.00  0.04  0.39  1.06  0.27
+   0.10  0.00 -0.01 -0.10 -0.01  0.16  0.11  0.22  0.08  0.19
+         0.25  0.08 -0.08 -0.20  0.02  0.10  0.32  0.23  0.11
+         0.50  0.12 -0.03 -0.36 -0.09  0.13  0.20  0.37  0.15
+         0.75  0.08 -0.09 -0.50 -0.14  0.09  0.10  0.51  0.18
+         1.00  0.06 -0.20 -0.63 -0.13  0.08  0.20  0.63  0.18
+         1.25  0.04 -0.33 -0.83 -0.15  0.06  0.33  0.84  0.20
+         1.50  0.04 -0.42 -1.06 -0.15  0.05  0.43  1.06  0.21
+         1.75 -0.00 -0.52 -1.31 -0.17  0.03  0.53  1.32  0.22
+         2.00 -0.01 -0.62 -1.56 -0.17  0.02  0.62  1.56  0.22
+   1.00  0.00  0.02 -0.14 -0.01 -0.00  0.06  0.27  0.08  0.08
+         0.25 -0.07 -0.27 -0.22 -0.19  0.14  0.40  0.23  0.22
+         0.50  0.07 -0.16 -0.36 -0.29  0.13  0.38  0.37  0.31
+         0.75  0.08 -0.08 -0.48 -0.31  0.10  0.19  0.48  0.33
+         1.00  0.05 -0.12 -0.57 -0.26  0.09  0.15  0.57  0.30
+         1.25  0.00 -0.22 -0.77 -0.22  0.03  0.24  0.77  0.26
+         1.50  0.03 -0.33 -1.02 -0.18  0.06  0.34  1.03  0.21
+         1.75  0.01 -0.46 -1.28 -0.20  0.07  0.47  1.28  0.23
+         2.00 -0.02 -0.60 -1.58 -0.20  0.03  0.61  1.59  0.24
+   10.00 0.00  0.08 -0.15 -0.01 -0.01  0.12  0.30  0.08  0.09
+         0.25 -0.12 -0.26 -0.22 -0.21  0.15  0.42  0.23  0.23
+         0.50 -0.02 -0.15 -0.37 -0.31  0.10  0.40  0.38  0.33
+         0.75  0.08 -0.02 -0.42 -0.31  0.12  0.19  0.43  0.33
+         1.00  0.09 -0.05 -0.46 -0.25  0.11  0.11  0.46  0.28
+         1.25  0.09 -0.10 -0.55 -0.20  0.10  0.14  0.56  0.25
+         1.50  0.04 -0.17 -0.76 -0.18  0.07  0.20  0.76  0.22
+         1.75  0.03 -0.23 -1.04 -0.17  0.06  0.26  1.05  0.22
+         2.00 -0.02 -0.34 -1.40 -0.19  0.02  0.36  1.41  0.24
+
+## R, paired (weekly and irregular; E2 fails on every monthly subsample)
+  E1 fgta_wq REML: failed fits 0
+  E2 Pyleoclim WWZ: failed fits 100
+  E3 CARFIMA(1,H,0): failed fits 0
+  E4 Lomb-Scargle: failed fits 0
+  E5 Haar: failed fits 0
+  paired rule: 100 of 180 series dropped for every estimator (a scored estimator failed)
+R (real sensor records): 18 sites, 80 subsamples; reference beta median 0.81 (range 0.28 to 1.24)
+   scheme est  n  failed   bias    sd  rmse
+irregular  E1 44       0  0.406 0.263 0.482
+irregular  E2 44       0 -0.170 0.373 0.406
+irregular  E3 44       0 -0.216 0.217 0.304
+irregular  E4 44       0 -0.395 0.212 0.447
+irregular  E5 44       0 -0.278 0.179 0.330
+   weekly  E1 36       0  0.416 0.266 0.492
+   weekly  E2 36       0  0.095 0.199 0.218
+   weekly  E3 36       0 -0.217 0.225 0.310
+   weekly  E4 36       0 -0.059 0.287 0.289
+   weekly  E5 36       0 -0.144 0.195 0.240
+
+Agreement between replicates: median over sites of the SD of beta across replicates of one design
+  irregular E1 0.077  E2 0.077  E3 0.113  E4 0.126  E5 0.087
+  weekly    E1 0.051  E2 0.019  E3 0.088  E4 0.041  E5 0.048
+
+## R, each estimator on its own fits (as in validation section 3), E1 and E5
+irregular E1 n 72 RMSE 0.47 bias +0.39 | E5 n 72 RMSE 0.34 bias -0.29
+monthly   E1 n 72 RMSE 0.26 bias +0.16 | E5 n 72 RMSE 0.50 bias -0.42
+weekly    E1 n 36 RMSE 0.49 bias +0.42 | E5 n 36 RMSE 0.24 bias -0.14

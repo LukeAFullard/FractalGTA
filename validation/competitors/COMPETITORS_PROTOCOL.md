@@ -458,3 +458,53 @@ completeness and a second restart.**
     neither, so C3 is QWTREND as it can be applied without judgement: one monotonic trend, no editing.
   - QWTREND keeps at most one sample in each five-day period (its design). The other methods see every sample.
 - **Verdicts:** the rules above, unchanged. Where QWTREND wins, the README says so.
+
+**27 December 2026, after study 1 was scored and reported, before any code for it: E5, the Haar structure function,
+added to study 1.**
+- **Why, disclosed:** the literature search missed Haar fluctuation analysis (Lovejoy and Schertzer 2012), a
+  standard estimator of scaling from irregular series, including palaeoclimate records (Lovejoy 2015; Hébert,
+  Rehfeld and Laepple 2021). The project owner asked for it after study 1 had been reported. Adding a competitor can
+  only make E1's verdict harder.
+- **E5, written here from the published definition:**
+  - For a scale Δ (days), every sample time tᵢ with tᵢ + Δ inside the record starts a window. The Haar fluctuation
+    is the mean of the samples in [tᵢ + Δ/2, tᵢ + Δ) minus the mean of those in [tᵢ, tᵢ + Δ/2). A window with no
+    sample in either half is skipped.
+  - S(Δ) is the root mean square of the fluctuations at that scale.
+  - 20 scales, evenly spaced in log Δ, from twice the mean sampling interval to a third of the record's span. Scales
+    with fewer than 10 fluctuations are dropped; fewer than 5 scales left is a failure.
+  - H is the least-squares slope of log S(Δ) on log Δ, and β = 1 + 2H (second-order structure function, no
+    intermittency correction). Haar fluctuations are defined for −1 < H < 1, so β from −1 to 3, which covers every
+    cell of study 1.
+- **Gate, run before E5 sees any other series:** on regularly sampled daily noise from the study's own generator
+  (9,125 days, no gaps), with β = 0.5, 1, 1.5 and 2 and 100 replicates each, E5's mean bias must be within ±0.15 at
+  every β. On regular series Haar fluctuations are known to recover the exponent (Lovejoy and Schertzer 2012), so
+  this checks the implementation. If it fails, E5 is "not reproduced" and not compared.
+- **Runs:** S1, S2 and R, on exactly the same series as E1–E4 (the same seeds and sample days, regenerated). E5's
+  results go in separate files; the earlier ones are not touched.
+- **Scoring:** as for study 1. The paired rule is extended to E5: if E5 fails on any series, that series is dropped for
+  every estimator, the tables are reprinted on the reduced set, and both versions are reported. In S2, E5 is one more
+  competitor in the verdict: E1 holds up against it if E1's median RMSE over the verdict cells is no more than 10%
+  above E5's. If E1 does not hold up, the README and methods say so. S1 and R are reported per cell, without a verdict.
+
+**27 December 2026, E5 results (recorded as soon as they were read; `study1_haar_scores.txt`, `study1_e5_rows.csv`).**
+- **Gate passed:** mean bias −0.02 to −0.06 at β = 0.5–2 on regular daily noise.
+- **S2 verdict: E1 holds up against E5.** Median RMSE over the verdict cells: E1 0.235, E5 0.527 (ratio 0.45;
+  unpaired 0.233 against 0.513). E5 failed on no S2 or R series, so the earlier tables are unchanged.
+- **S1:** E5 failed on 3 of 7,200 series (fewer than 5 usable scales), so the paired set drops 136 series instead of
+  133; both versions are kept. Where E1 ran (mean gap 15 days), E1 is at least as accurate as E5 in every cell
+  but one: white noise (β = 0) with λ = 10, where E5's RMSE is 0.09 against E1's 0.12.
+- **R:** on weekly and irregular subsamples E5 is more accurate than E1 (RMSE 0.24 against 0.49, and 0.34 against
+  0.47); on monthly subsamples E1 is (0.26 against 0.50). This is the same pattern as for E2–E4.
+
+**27 December 2026, after the E5 results, before running the authors' code: E5-RS, Hébert's own implementation.**
+- **Why, disclosed:** while checking references for the write-up I found that Hébert, Rehfeld and Laepple (2021)
+  publish their code (RScaling v1.0.0, Zenodo, doi:10.5281/zenodo.5037581). The study's rule prefers authors' code
+  where it exists. E5 was written from the published definition and differs from theirs in three choices:
+  overlapping windows (theirs do not overlap), q = 2 (theirs q = 1, a calibrated mean absolute fluctuation) and an
+  OLS fit (theirs a Gamma GLM with log link). The scale range is the same.
+- **E5-RS:** RScaling's `Haar(z, scales = c(0.5, 1))` and `Fit(…, fit = "glm", scales = c(2 × mean sampling interval,
+  span / 3))`, as in the paper's `demo/ComputeHResults.R`; β = 1 + 2H. The package code is not changed; it is sourced
+  in R from the downloaded archive (md5 9167857a6e5fcc1d5fb1ec9b8472f4b2).
+- **Runs and scoring:** the same gate (it must pass to be compared), then S2, R and S1 on the same series, scored as
+  E5. Both E5 and E5-RS are reported. E1 holds up in S2 only if it holds up against each of them. If E5-RS fails on
+  a series, that series is dropped for every estimator in its table.
