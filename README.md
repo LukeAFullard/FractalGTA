@@ -165,6 +165,21 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
     32 sites can resolve (median error 1.7% against 1.6% from weekly samples, 7.6% against 7.8% from monthly). It
     is far more accurate than WRTDS without kriging, and its 90% bands cover 86–91% of years.
     WRTDS-K gives no interval for a year's load.
+- **Against WRTDS with antecedent flow, on the same records and rules**
+  ([validation §15](docs/validation.md#against-wrtdsplus-with-antecedent-flow)). The competitors are the USGS
+  package WRTDSplus with flow anomalies, and Zhang and Ball's discounted flow:
+  - *Trust in the stated confidence.* Adding past flow does not fix WRTDS's bootstrap test. Under persistent noise
+    it still calls 28–30% of trend-free records significant. `fgta_wq` stays at or below 6%.
+  - *Where WRTDSplus wins.* At equal false positives it finds 5 points more linear changes than `fgta_wq`'s default
+    flow-and-storage model, just beyond the protocol's 5-point margin. The flow-adjusted model is within the margin.
+    `fgta_wq`'s estimates of the size of the change have less than half WRTDSplus's error.
+  - *Loads and prediction.* From weekly grabs, `fgta_wq`'s annual loads have about a quarter of the error of every
+    WRTDSplus variant. From monthly grabs the difference is not resolved. `fgta_wq` predicts held-out samples
+    better in five of six comparisons. It ties Zhang and Ball's variable for whole missing years.
+  - QWTREND, the closest USGS relative, needs Windows and has not been tested.
+- **Persistence (β) from irregular samples.** Against three published estimators (wavelet, CARFIMA and Lomb–Scargle),
+  on simulated water-quality sampling, `fgta_wq`'s estimate has under two-thirds of their error
+  ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
 - **What it changes in practice.** On the same monthly values as LAWA's published New Zealand river trends (4,597
   trends at 481 sites), it calls only 28% of LAWA's "very likely" trends "very likely": 49% become "likely" and 22%
   indeterminate, and fewer than 1% reverse direction. The drop is largest for the most persistent
@@ -228,6 +243,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   Treat the bands as too narrow; do not rescale them. A flow-dependent noise variance, tested on 8 fresh US sensor
   records under a protocol, was not adopted. With monthly grabs those records' default bands covered 87% of years;
   with weekly grabs, 68% under both models ([validation §19](docs/validation.md#19-real-loads-against-high-frequency-sensor-records)).
+- **β from weekly or denser samples reads high.** On real sensor records subsampled weekly or about every two
+  weeks, `fgta_wq`'s β was about 0.4 too high, and the other estimators were more accurate. On monthly subsamples it was the most
+  accurate of the four ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
 - **Continuous sensor records: test monthly means.** On daily values, storms and recessions make one power law
   overstate persistence. `monthly_signal_test` tests calendar-month means with the averaging modelled exactly. It is
   calibrated for records of 5 years or more (validation §19, on simulation and 17 USGS sensor records). How

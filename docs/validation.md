@@ -1007,6 +1007,125 @@ were dropped for every method.
   - **4 datasets:** too few uncensored samples for EGRET's minimum of 50.
   - **36 records in arena D:** EGRET's minimum of 100 samples per training set.
 
+### Against WRTDSplus with antecedent flow
+
+WRTDS's own extension that uses past flow. A second pre-registered comparison
+([protocol](../validation/competitors/COMPETITORS_PROTOCOL.md), study 2), on the head-to-head's records, datasets
+and rules. Scripts and outputs are in `validation/competitors/`: `antecedent.py` and `antecedent.R`, with
+`study2_scores.txt`, `study2_trend_rows.csv`, `study2_cv_rows.csv` and `arena_c_competitor_rows.csv`.
+
+| | Competitor | Software and settings |
+| :--- | :--- | :--- |
+| C1 | WRTDSplus, four-dimensional, Z = long-term flow anomaly (trailing year against the whole record; Vecchia) | WRTDSplus 1.0.0 (USGS) on EGRET 3.0.12; window in Z = 3 SD, 15 levels, as in its vignette; trend test `runPairsBoot4D` (100 replicates, 200-day blocks) |
+| C1b | the same, Z = mid-term flow anomaly (trailing 30 days against the trailing year) | loads and prediction only |
+| C2 | Zhang and Ball (2017): log average discounted flow as a sixth WRTDS term | in WRTDSplus's code, with every weight in Z set to 1. The paper's full text could not be obtained, so the definition (δ = 0.95) is taken from the R package `adc` |
+| C3 | QWTREND (Vecchia and Nustad 2020) | **not run.** Its fitting program is a 32-bit Windows executable, and Wine would not start in this environment |
+
+- **The comparison model** is `fgta_wq`'s default: `site_report`, flow- and storage-adjusted. The flow-adjusted
+  model is also shown.
+- **Secondary model:** `fgta_wq` with the long-term flow anomaly in place of its two storage terms. It shows whether
+  the two kinds of antecedent-flow variable behave differently. It gets no verdict.
+- **Reduced scale.** One C1 test took 10 times as long as WRTDS's (median 75 minutes against 7), so the protocol's
+  reduced scale applied: in arena A one draw per record and generator, in arena B linear changes and the unchanged
+  records. That is 960 tests.
+- **Drops:** 20 datasets failed in some method and were dropped for all. All 20 failures were predicted before
+  scoring: 2 records with no sample in water year 2012, and 4 datasets with fewer than 50 uncensored samples. T020's
+  arena A datasets are excluded, as in the protocol, because their generation differed between machines.
+
+**Arena A: records with no trend** (117 records per generator; 116 under G4).
+
+| Noise | WRTDSplus C1 | WRTDS bootstrap | `fgta_wq` flow-adjusted | `fgta_wq` flow and storage | `fgta_wq` flow and LTFA (secondary) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| G1 independent | **2.6%** (0.0–6.0) | **1.7%** (0.0–4.3) | **2.6%** (0.0–6.0) | **3.4%** (0.9–6.8) | **3.4%** (0.9–6.8) |
+| G2 daily AR(1), ρ = 0.9 | **7.7%** (3.4–12.8) | 6.0% (1.7–10.3) | **3.4%** (0.9–6.8) | **1.7%** (0.0–4.3) | **1.7%** (0.0–4.3) |
+| G3 1/f^β + nugget | **28.2%** (19.7–36.8) | **34.2%** (25.6–42.7) | 4.3% (0.9–8.5) | 5.1% (1.7–9.4) | 6.0% (2.6–10.3) |
+| G4 the record's WRTDS residuals, 5-year blocks | 6.0% (1.7–11.2) | **7.8%** (3.4–12.9) | **0.9%** (0.0–2.6) | **0.9%** (0.0–2.6) | **0.9%** (0.0–2.6) |
+| G5 G3, plus a rotating concentration–flow slope | **29.9%** (21.4–38.5) | **32.5%** (23.9–41.0) | 3.4% (0.9–6.8) | 4.3% (0.9–8.5) | 5.1% (1.7–9.4) |
+
+Rejection at α = 0.05, with 95% intervals that resample records. Bold: outside the protocol's calibrated range,
+3.5–6.5%. With one draw per record these rates are rougher than the head-to-head's (±3.5 points at 5%).
+
+- **The antecedent-flow variable does not fix the bootstrap.** Under persistent noise (G3, G5) WRTDSplus calls
+  28–30% of trend-free records significant, about as often as WRTDS (33–34%). A better mean model cannot help when
+  the 200-day blocks cannot carry correlation that lasts for years.
+- **No method is calibrated under every generator.** `fgta_wq`'s misses are on the safe side (0.9–3.4%), as in the
+  head-to-head. WRTDSplus's are on both sides.
+
+**Arena B: linear changes of ±40% over 1993–2012, on 118 real records.**
+
+| | Detection at α 0.05 | At equal false positives | Size error, RMSE (natural log; target ±0.336) |
+| :--- | :---: | :---: | :---: |
+| WRTDSplus C1 | 68.2% | 67.0% | 0.221 |
+| WRTDS bootstrap | 71.7% | 69.5% | 0.224 |
+| `fgta_wq` flow-adjusted | 41.2% | 64.4% | 0.085 |
+| `fgta_wq` flow and storage | 42.1% | 61.8% | 0.100 |
+| `fgta_wq` flow and LTFA (secondary) | 45.5% | 63.5% | 0.083 |
+
+- **Equal false positives:** each method's α that gives 5% false positives under G4 (C1 0.044; `fgta_wq` 0.32
+  flow-adjusted, 0.18 with storage).
+- **Verdict, flow-adjusted:** 2.6 points below WRTDSplus (95% interval −8.2 to +2.6), within the protocol's 5-point
+  margin: at least as powerful.
+- **Verdict, flow and storage (the default): less powerful.** It finds 5.2 points fewer changes (−10.7 to 0.0), just
+  beyond the margin.
+  - Disclosed, after the result: each equal-false-positive α is estimated from 116 datasets here, against 354 in the
+    head-to-head, where the storage model's α was 0.22 rather than 0.18. The verdict stands as fixed.
+- **At the stated α,** WRTDSplus finds many more changes (68% against 42%). Under persistent noise that α also gives
+  28–30% false positives (arena A).
+- **Size:** at least half the records are recovered exactly by every method, because each estimate is linear in the
+  log concentrations. The errors come from censored records. There `fgta_wq`'s RMSE is less than half WRTDSplus's.
+
+**Arena C: annual nitrate loads against sensor-measured loads.**
+
+| Grabs | `fgta_wq` | WRTDS-K | WRTDSplus C1 | C1b | C2 | `fgta_wq` / C1 | `fgta_wq` / C1b | `fgta_wq` / C2 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| weekly (29 sites, 410 site-years × replicates) | 1.7% | 1.5% | 5.7% | 6.4% | 6.4% | **0.29** (0.18–0.44) | **0.26** (0.15–0.37) | **0.26** (0.15–0.36) |
+| monthly (12 sites, 422) | 7.6% | 7.8% | 9.7% | 10.4% | 11.4% | 0.79 (0.51–1.10) | 0.74 (0.48–0.98) | 0.67 (0.41–0.98) |
+
+Median absolute error of water-year loads. The ratios are of median absolute errors, with 95% intervals that
+resample sites; bold means wholly below 0.9, the protocol's "more accurate".
+- **Weekly grabs:** `fgta_wq` is more accurate than all three, with errors about a quarter of theirs.
+- **Monthly grabs:** not resolved. Every ratio favours `fgta_wq`, but every interval reaches above 0.9.
+- **WRTDS-K** is more accurate than every WRTDSplus variant here. Its kriged residuals carry more than an
+  antecedent-flow term does.
+- **Drops:** 6 weekly runs at 3 sites. These gauges' flow records start less than a year before the window, so the
+  flow anomalies are undefined there. The runs are dropped for every method.
+
+**Arena D: held-out prediction on 84 records.** `fgta_wq` with storage and kriged 1/f residual, against each
+competitor. Skill = 1 − RMSE²(`fgta_wq`) / RMSE²(competitor), in log10 on uncensored held-out samples. The median
+is taken over records, with a 95% interval that resamples records.
+
+| Folds | Against C1 (LTFA) | Against C1b (MTFA) | Against C2 (ADF) |
+| :--- | :---: | :---: | :---: |
+| random | **+0.089** (+0.067 to +0.133); better in 82% of records | **+0.099** (+0.041 to +0.159); 77% | **+0.061** (+0.028 to +0.097); 68% |
+| whole years | **+0.075** (+0.044 to +0.093); 70% | **+0.060** (+0.024 to +0.093); 63% | −0.014 (−0.047 to +0.035); 48% |
+
+- **`fgta_wq` predicts better than every competitor in five of the six comparisons.** For whole missing years
+  against Zhang and Ball's discounted flow, the difference is not resolved.
+- **Drops:** 36 records, the same number as in the head-to-head. In 33 of them a fold leaves WRTDSplus fewer than
+  100 training samples, so they were not run. On the other 3 (T014, T072, T085) every WRTDSplus fit failed twice.
+
+**What this comparison shows, against the verdicts fixed in advance.**
+
+- **Trust in the stated confidence:** adding antecedent flow to WRTDS does not make its trend test trustworthy
+  under persistent noise. It still calls 28–30% of trend-free records significant. `fgta_wq` stays at or below
+  6.0%.
+- **Detection, where a competitor wins:** at equal false positives WRTDSplus finds 5.2 points more linear changes
+  than `fgta_wq`'s default flow-and-storage model (95% interval up to 10.7 points), just beyond the 5-point margin.
+  Against the flow-adjusted model the difference is within the margin.
+- **Size of change:** `fgta_wq`'s error is less than half WRTDSplus's.
+- **Annual loads:** `fgta_wq` is more accurate than every WRTDSplus variant from weekly grabs, and not resolved
+  from monthly grabs.
+- **Prediction:** `fgta_wq` is better in five of six comparisons, and not resolved in the sixth.
+- **The two kinds of antecedent variable do much the same job inside `fgta_wq`.** With LTFA in place of the storage
+  terms, false positives and detection barely change (63.5% against 61.8% at equal false positives).
+- **Not tested:** QWTREND, the closest USGS relative (parametric, maximum likelihood, antecedent flow). It needs
+  Windows.
+- **Disclosed:**
+  - The computing environment restarted twice during the runs. The tests that were stopped had written nothing, and
+    were re-run with the same code and seeds.
+  - Several helper-machine transfers arrived with copying errors. Only those that matched the helper's sha256 were
+    used.
+
 ## 16. Real rivers: results for 78 records
 
 `site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.
@@ -1701,5 +1820,7 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
 - **Trend tests on sensor data beyond 18 short records.** On daily series from 18 New Zealand sensor records of 3–11
   years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
   sub-daily data have not been tested.
+- **QWTREND** (Vecchia and Nustad 2020), the closest USGS relative: parametric, maximum likelihood, with antecedent
+  flow. Its fitting program is a 32-bit Windows executable and could not be run (§15).
 - **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
   record itself nor the real-river placebo test can show whether a river has it.

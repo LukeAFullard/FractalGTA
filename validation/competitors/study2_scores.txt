@@ -1,0 +1,80 @@
+# Study 2 scores (antecedent.py score_trend / score_loads / score_cv_summary)
+
+## Arenas A and B
+T020 arena A datasets excluded for every method: 5
+Arenas A and B, reduced scale: 955 datasets; failed in any method (dropped for all): 20: ['A_G1_T005_0', 'A_G1_T028_0', 'A_G2_T005_0', 'A_G2_T028_0', 'A_G3_T005_0', 'A_G3_T028_0', 'A_G4_T005_0', 'A_G4_T028_0', 'A_G4_T073_0', 'A_G5_T005_0', 'A_G5_T028_0', 'B_linear_m_T005']
+Median seconds per test: WRTDSplus 4498, WRTDS 396
+
+=== Arena A: no trend, one draw per template. Rejection at 0.05 (95% interval resampling templates)
+G1   WRTDSplus ltfa (C1)        n  117    2.6% ( 0.0- 6.0)  highly likely   3.4%
+G1   WRTDS bootstrap            n  117    1.7% ( 0.0- 4.3)  highly likely   5.1%
+G1   fgta_wq flow-adjusted      n  117    2.6% ( 0.0- 6.0)  highly likely   7.7%
+G1   fgta_wq flow and storage   n  117    3.4% ( 0.9- 6.8)  highly likely   6.0%
+G1   fgta_wq flow and LTFA (2nd) n  117    3.4% ( 0.9- 6.8)  highly likely  10.3%
+G2   WRTDSplus ltfa (C1)        n  117    7.7% ( 3.4-12.8)  highly likely  12.0%
+G2   WRTDS bootstrap            n  117    6.0% ( 1.7-10.3)  highly likely  12.8%
+G2   fgta_wq flow-adjusted      n  117    3.4% ( 0.9- 6.8)  highly likely   6.0%
+G2   fgta_wq flow and storage   n  117    1.7% ( 0.0- 4.3)  highly likely   4.3%
+G2   fgta_wq flow and LTFA (2nd) n  117    1.7% ( 0.0- 4.3)  highly likely   6.8%
+G3   WRTDSplus ltfa (C1)        n  117   28.2% (19.7-36.8)  highly likely  37.6%
+G3   WRTDS bootstrap            n  117   34.2% (25.6-42.7)  highly likely  39.3%
+G3   fgta_wq flow-adjusted      n  117    4.3% ( 0.9- 8.5)  highly likely   8.5%
+G3   fgta_wq flow and storage   n  117    5.1% ( 1.7- 9.4)  highly likely   6.8%
+G3   fgta_wq flow and LTFA (2nd) n  117    6.0% ( 2.6-10.3)  highly likely   9.4%
+G4   WRTDSplus ltfa (C1)        n  116    6.0% ( 1.7-11.2)  highly likely  12.1%
+G4   WRTDS bootstrap            n  116    7.8% ( 3.4-12.9)  highly likely  14.7%
+G4   fgta_wq flow-adjusted      n  116    0.9% ( 0.0- 2.6)  highly likely   1.7%
+G4   fgta_wq flow and storage   n  116    0.9% ( 0.0- 2.6)  highly likely   1.7%
+G4   fgta_wq flow and LTFA (2nd) n  116    0.9% ( 0.0- 2.6)  highly likely   3.4%
+G5   WRTDSplus ltfa (C1)        n  117   29.9% (21.4-38.5)  highly likely  35.9%
+G5   WRTDS bootstrap            n  117   32.5% (23.9-41.0)  highly likely  39.3%
+G5   fgta_wq flow-adjusted      n  117    3.4% ( 0.9- 6.8)  highly likely   7.7%
+G5   fgta_wq flow and storage   n  117    4.3% ( 0.9- 8.5)  highly likely   9.4%
+G5   fgta_wq flow and LTFA (2nd) n  117    5.1% ( 1.7- 9.4)  highly likely   6.8%
+Calibrated (3.5-6.5%) under every generator: WRTDSplus ltfa (C1): no, WRTDS bootstrap: no, fgta_wq flow-adjusted: no, fgta_wq flow and storage: no, fgta_wq flow and LTFA (2nd): no
+Alpha giving 5% false positives under G4: WRTDSplus ltfa (C1) 0.044, WRTDS bootstrap 0.036, fgta_wq flow-adjusted 0.318, fgta_wq flow and storage 0.175, fgta_wq flow and LTFA (2nd) 0.208
+
+=== Arena B: linear changes on 118 real records (target ±0.336)
+  WRTDSplus ltfa (C1)        detection  68.2% at 0.05,  67.0% at equal false positives; size bias -0.011, median abs err 0.000, RMSE 0.221
+  WRTDS bootstrap            detection  71.7% at 0.05,  69.5% at equal false positives; size bias -0.011, median abs err 0.000, RMSE 0.224
+  fgta_wq flow-adjusted      detection  41.2% at 0.05,  64.4% at equal false positives; size bias +0.001, median abs err 0.000, RMSE 0.085
+  fgta_wq flow and storage   detection  42.1% at 0.05,  61.8% at equal false positives; size bias +0.000, median abs err 0.000, RMSE 0.100
+  fgta_wq flow and LTFA (2nd) detection  45.5% at 0.05,  63.5% at equal false positives; size bias +0.002, median abs err 0.000, RMSE 0.083
+  fgta_wq flow-adjusted minus WRTDSplus at equal false positives: -2.6 points (-8.2 to +2.6) -> at least as powerful (criterion: no more than 5 points below)
+  fgta_wq flow and storage minus WRTDSplus at equal false positives: -5.2 points (-10.7 to +0.0) -> less powerful (criterion: no more than 5 points below)
+
+## Arena C
+Arena C (annual nitrate loads against sensor truth). Runs dropped because a method failed: 6: [('03216070_weekly_1', 'ltfa', "RuntimeError('R exit 1: Error in add_z(make_elist(args[2], args[3]), args[5], ki"), ('03216070_weekly_1', 'mtfa', "RuntimeError('R exit 1: Error in add_z(make_elist(args[2], args[3]), args[5], ki"), ('03216070_weekly_3', 'ltfa', "RuntimeError('R exit 1: Error in add_z(make_elist(args[2], args[3]), args[5], ki"), ('03216070_weekly_3', 'mtfa', "RuntimeError('R exit 1: Error in add_z(make_elist(args[2], args[3]), args[5], ki"), ('03275500_weekly_1', 'ltfa', "RuntimeError('R exit 1: Error in add_z(make_elist(args[2], args[3]), args[5], ki"), ('03275500_weekly_1', 'mtfa', "RuntimeError('R exit 1: Error in add_z(make_elist(args[2], args[3]), args[5], ki")]
+
+=== weekly grabs: 29 sites, 410 site-years x replicates
+  fgta_wq                                    median error   +0.1%  median |error|   1.7%
+  WRTDS-K                                    median error   +0.1%  median |error|   1.5%
+  WRTDSplus ltfa (C1)                        median error   -0.2%  median |error|   5.7%
+  WRTDSplus mtfa (C1b)                       median error   -0.2%  median |error|   6.4%
+  Zhang-Ball ADF (C2, definition from adc)   median error   -0.0%  median |error|   6.4%
+  ratio fgta_wq / WRTDSplus ltfa (C1): 0.29 (0.18-0.44): fgta_wq more accurate
+  ratio fgta_wq / WRTDSplus mtfa (C1b): 0.26 (0.15-0.37): fgta_wq more accurate
+  ratio fgta_wq / Zhang-Ball ADF (C2, definition from adc): 0.26 (0.15-0.36): fgta_wq more accurate
+
+=== monthly grabs: 12 sites, 422 site-years x replicates
+  fgta_wq                                    median error   +3.4%  median |error|   7.6%
+  WRTDS-K                                    median error   +4.0%  median |error|   7.8%
+  WRTDSplus ltfa (C1)                        median error   +4.7%  median |error|   9.7%
+  WRTDSplus mtfa (C1b)                       median error   +3.6%  median |error|  10.4%
+  Zhang-Ball ADF (C2, definition from adc)   median error   +3.7%  median |error|  11.4%
+  ratio fgta_wq / WRTDSplus ltfa (C1): 0.79 (0.51-1.10): fgta_wq not resolved
+  ratio fgta_wq / WRTDSplus mtfa (C1b): 0.74 (0.48-0.98): fgta_wq not resolved
+  ratio fgta_wq / Zhang-Ball ADF (C2, definition from adc): 0.67 (0.41-0.98): fgta_wq not resolved
+
+## Arena D
+Arena D (held-out prediction). Templates scored: 84; dropped (a method failed): 36 ['T000', 'T007', 'T010', 'T012', 'T014', 'T015', 'T020', 'T021', 'T023', 'T024']
+
+## fold_random
+  fgta_wq vs ltfa: median skill +0.089 (95% +0.067 to +0.133); fgta_wq more accurate in 82% of templates -> better
+  fgta_wq vs mtfa: median skill +0.099 (95% +0.041 to +0.159); fgta_wq more accurate in 77% of templates -> better
+  fgta_wq vs adf: median skill +0.061 (95% +0.028 to +0.097); fgta_wq more accurate in 68% of templates -> better
+
+## fold_year
+  fgta_wq vs ltfa: median skill +0.075 (95% +0.044 to +0.093); fgta_wq more accurate in 70% of templates -> better
+  fgta_wq vs mtfa: median skill +0.060 (95% +0.024 to +0.093); fgta_wq more accurate in 63% of templates -> better
+  fgta_wq vs adf: median skill -0.014 (95% -0.047 to +0.035); fgta_wq more accurate in 48% of templates -> not resolved

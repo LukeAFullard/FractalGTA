@@ -412,8 +412,10 @@ exponent for irregularly sampled water-quality series.
   estimates from irregular samples.
 - **How `fgta_wq` differs:** it estimates β by REML from the covariance of a daily process sampled on the sample days,
   jointly with a nugget and the mean model, rather than from a spectrum.
-- **Comparison:** a comparison with these estimators, and with the antecedent-flow models above, is set out in a
-  protocol written before any result ([COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)).
+- **Comparison:** these estimators and the antecedent-flow models above were compared with `fgta_wq` under a
+  protocol written before any result ([COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)):
+  the β estimators in validation §3, WRTDSplus and Zhang and Ball's variable in validation §15. QWTREND was not
+  run.
 
 **Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry

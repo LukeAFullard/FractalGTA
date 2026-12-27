@@ -11,6 +11,7 @@ usgs/             78 real USGS records: placebo calibration, trend designs, stan
 holdout/          the out-of-sample test on 25 further USGS sites: protocol, inventory, results
 nz/               New Zealand: loads against high-frequency sensor records; council records described and placebo-tested
 wrtds/            the same records against WRTDS and WRTDS-K (EGRET, the USGS reference method)
+competitors/      other estimators of β, and WRTDS with antecedent flow (WRTDSplus), under COMPETITORS_PROTOCOL.md
 figures/          example figures used in the documentation
 ```
 
@@ -338,6 +339,35 @@ work can be split across machines. Each machine checks its datasets with `checks
 
 Arena C (`sensor_loads.py select`, `run`, `score`) and arena D (`prediction_fresh.py prep`, `run`, `score`) follow
 the usage lines at the top of each script.
+
+## Other competitors (`competitors/`)
+
+The protocol, fixed before any result, is [COMPETITORS_PROTOCOL.md](competitors/COMPETITORS_PROTOCOL.md); its
+amendments record every change and failure.
+
+**Study 1, estimators of β** (`beta_estimators.py`; scores in `study1_scores.txt`, rows in `study1_*.csv`). It needs
+Pyleoclim 1.3.1, `astropy` and the R package `carfima` (`carfima_fit.R`). The designs are `gate`, `s1`, `s2` (on the
+head-to-head templates) and `real` (on the arena C sensor records), each scored with its `score_*` command. The usage
+lines are at the end of the script.
+
+**Study 2, WRTDS with antecedent flow** (`antecedent.py` and `antecedent.R`; scores in `study2_scores.txt`, rows in
+`study2_trend_rows.csv`, `study2_cv_rows.csv` and `arena_c_competitor_rows.csv`). It needs WRTDSplus 1.0.0 and EGRET
+3.0.12 in R, and reuses the head-to-head's work directories:
+
+```bash
+python -I validation/competitors/antecedent.py zprep W FLOWCACHE
+python -I validation/competitors/antecedent.py run W ltfa 4
+python -I validation/competitors/antecedent.py fgta_ltfa W FLOWCACHE 4
+python -I validation/competitors/antecedent.py loads W_SENSOR ltfa 4     # and mtfa, adf
+python -I validation/competitors/antecedent.py cv WD W ltfa,mtfa,adf 4
+python -I validation/competitors/antecedent.py score_trend W ltfa
+python -I validation/competitors/antecedent.py score_loads W_SENSOR
+python -I validation/competitors/antecedent.py score_cv WD
+```
+
+The trend tests take about 1,200 processor-hours. `run` and `cv` take a shard number and a shard count, as the
+head-to-head does. Arena D results from other machines are combined with `cv_summary` and `score_cv_summary`, which
+score exactly as `score_cv` does.
 
 ## Reproducibility
 
