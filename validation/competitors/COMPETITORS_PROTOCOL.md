@@ -360,3 +360,29 @@ completeness and a second restart.**
   B_linear_m_T059 (fewer than 50 uncensored samples). There is no other failure. B_linear_m_T059 was given its second
   and third attempts in a separate run of the same command after shard 9 finished, as the run script does for every
   shard. Arena C (sensor loads) has every run present.
+
+**27 December 2026, after study 2 was reported and before QWTREND was run anywhere: the C3 gate on Windows.**
+- **Where it runs:** a GitHub Actions Windows runner (`windows-latest`, 64-bit R from CRAN), started by
+  `.github/workflows/qwtrend.yml`. The QWTREND package is downloaded there from the USGS (OFR 2020-1014,
+  `QWTREND2018V4.zip`, sha256 `4ed1ddd70905cfb4e1db9ad76031bad5cf1526d4667279cde5c043bb5af19488`) and not committed.
+  The script is `qwtrend_gate.R`.
+- **What is run:** Example 1 of the report, as `StartQWTrendV4.R` gives it: `prepQWdata` on the Fargo practice data
+  for 1970–2017, then `runQWmodel` for npnN with no trend, with `monxx="1975x2015"` and with
+  `monxx=c("1985x2000","2000x2015")`, all with `fullout=F`. The package's own note says that reproducing the printed
+  values needs `prepQWdataV4old.txt` (the 2023 file changes some values slightly), so the gate uses it.
+- **Targets** (report figure 11B):
+
+  | Model | −2lnLik | Trend | CV(log) | SE(log) | Pvalue |
+  | :--- | :---: | :--- | :---: | :---: | :---: |
+  | no trend | −478.35 | | | | |
+  | one trend | −480.5 | m1975x2015 | 0.1300 | 0.0845 | 0.15228 |
+  | two trends | −483.33 | m1985x2000 | 0.1814 | 0.0782 | 0.03867 |
+  | | | m2000x2015 | −0.0938 | 0.0855 | 0.29454 |
+
+- **Pass:** all 15 values agree after rounding to the printed digits, with at most one unit of difference in the last
+  printed digit (the same compiled program on another processor and R version can differ in the last bit). Both
+  converge (ecode 1 or 2). Anything else fails, and C3 stays "not run", with the reason stated.
+- **Also reported, without a criterion:** the same three models with the 2023 file `prepQWdataV4.txt`, which is the
+  file the package says to use for new data and which any later QWTREND run here would use.
+- **If the gate passes,** running C3 in arenas A, B and D needs its own amendment (data transfer to the runner,
+  the PARMA model rule, run time) before any of those runs.

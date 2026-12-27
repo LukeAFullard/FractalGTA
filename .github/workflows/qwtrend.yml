@@ -1,0 +1,42 @@
+name: qwtrend-gate
+
+# The C3 gate of validation/competitors/COMPETITORS_PROTOCOL.md: QWTREND's practice example on Windows.
+on:
+  push:
+    branches: [claude/brave-fermat-62wj32]
+    paths:
+      - .github/workflows/qwtrend.yml
+      - validation/competitors/qwtrend_gate.R
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+      - name: Install truncnorm
+        run: Rscript -e "install.packages('truncnorm', repos = 'https://cloud.r-project.org')"
+      - name: Download QWTREND (USGS OFR 2020-1014)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://pubs.usgs.gov/of/2020/1014/downloads/QWTREND2018V4.zip -OutFile qwt.zip
+          $h = (Get-FileHash qwt.zip -Algorithm SHA256).Hash.ToLower()
+          echo "::notice title=QWTREND zip sha256::$h"
+          if ($h -ne "4ed1ddd70905cfb4e1db9ad76031bad5cf1526d4667279cde5c043bb5af19488") { throw "sha256 mismatch" }
+          Expand-Archive qwt.zip -DestinationPath qwzip
+          $d = (Get-ChildItem -Recurse qwzip -Filter qwtrend2018v4.exe | Select-Object -First 1).DirectoryName
+          New-Item -ItemType Directory gate_old, gate_new | Out-Null
+          Copy-Item "$d\*" gate_old; Copy-Item "$d\*" gate_new
+          Get-ChildItem gate_old | Format-Table Name, Length
+      - name: Gate (prepQWdataV4old.txt)
+        run: Rscript validation/competitors/qwtrend_gate.R gate_old prepQWdataV4old.txt
+      - name: Reported only (prepQWdataV4.txt)
+        if: always()
+        run: Rscript validation/competitors/qwtrend_gate.R gate_new prepQWdataV4.txt
