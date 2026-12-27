@@ -121,8 +121,9 @@ a <- commandArgs(trailingOnly = TRUE)
 if (a[1] == "check") {
   setup_worker(normalizePath(a[2]), file.path(tempdir(), "check"))
   load("QWTrendV4_practice.RData")
+  # total phosphorus: the practice series with no censored values (protocol amendment, 27 Dec 2026)
   qwp <- prepQWdata(RRFargo_Prac_QWdata, RRFargo_Prac_DDdata, 1970, 2017)
-  names(qwp)[names(qwp) == "P_npnN"] <- "P_c"; names(qwp)[names(qwp) == "R_npnN"] <- "R_c"
+  names(qwp)[names(qwp) == "P_PTot"] <- "P_c"; names(qwp)[names(qwp) == "R_PTot"] <- "R_c"
   qwp <- qwp[, c("yr", "mo", "da", names(qwp)[4], "P_c", "R_c")]
   f <- fit1(qwp, NULL, 3)
   obs <- !is.na(qwp$P_c) & substring(qwp$R_c, nchar(qwp$R_c)) == "="

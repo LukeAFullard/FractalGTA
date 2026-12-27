@@ -516,3 +516,22 @@ added to study 1.**
   every S2 cell.
 - **R:** E5-RS RMSE 0.24 weekly, 0.32 irregular and 0.47 monthly (E5: 0.24, 0.34, 0.50).
 - The authors' code and the implementation written here agree, so the E5 results above stand.
+
+**27 December 2026, after the first C3 arenas run, before any QWTREND fit on study data: two failures, and what is done
+about them.**
+- **The run:** the Linux rebuild completed (dataset checksum total fac776e0…, against 705e52ee… on the datasets
+  machine). The comparison of QWTREND inputs failed: 146 of 1,201 files differ, in 74 templates. By the rule above,
+  more than 12 differing templates means nothing is scored and the transfer is revisited. The Windows shards all
+  stopped at the prediction-formula check, so no QWTREND fit was run on study data.
+- **The prediction-formula check failed, and the fault is in the check:** −2lnLik −571.90 reproduced, but on the
+  uncensored samples mean(observed − fitted) was +0.194 (rule: within ±0.05). The nitrite-plus-nitrate practice
+  series has 149 of 482 samples below detection limits, about a fifth of the typical detected value. QWTREND fits
+  censored values by maximum likelihood, so its fitted mean lies below the detected samples. The check, as specified,
+  could not pass on censored data. The formula itself (frv0 + seas + tnd) is the one QWTREND's own plotting code uses
+  for fitted log concentration (`plotQWtrendV4.txt`: `logchat <- tnd1+tnd2+seas`, with tnd1 = frv0).
+  - **Revised check:** the same rule on the practice file's other series, total phosphorus, which has no censored
+    values (501 samples): prepQWdata(…, 1970, 2017), model 3 with no trend, |mean(observed − fitted)| ≤ 0.05.
+- **The input mismatch is diagnosed before anything else is decided.** Per file, the sha256 of the values rounded
+  to 12, 9 and 6 significant digits and the sum of each numeric column are compared between the runner's inputs
+  (kept from that run) and the datasets machine's (`qwtrend_inputs_fingerprint.csv`). Whether and how the transfer
+  rule changes is decided by the project owner after seeing that comparison, and is recorded here.

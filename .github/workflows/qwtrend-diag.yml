@@ -1,0 +1,59 @@
+name: qwtrend-diag
+
+# Diagnostics after the first C3 arenas run (COMPETITORS_PROTOCOL.md, amendment of 27 Dec 2026):
+# 1. fingerprints of the runner's QWTREND inputs (the artifact of run 52173802081) against the datasets machine's;
+# 2. the revised prediction-formula check (total phosphorus practice series) on Windows.
+on:
+  push:
+    branches: [claude/brave-fermat-62wj32]
+    paths:
+      - .github/workflows/qwtrend-diag.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fingerprints:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: qwtrend-inputs
+          path: in
+          run-id: 52173802081
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fingerprints, runner against datasets machine
+        run: |
+          pip install -q numpy pandas scipy matplotlib statsmodels -e .
+          python -I validation/competitors/qwtrend_inputs.py fingerprint in runner_fp.csv
+          python -I validation/competitors/qwtrend_inputs.py fpcompare validation/competitors/qwtrend_inputs_fingerprint.csv runner_fp.csv
+
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+      - name: Install truncnorm
+        run: Rscript -e "install.packages('truncnorm', repos = 'https://cloud.r-project.org')"
+      - name: Download QWTREND (USGS OFR 2020-1014)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://pubs.usgs.gov/of/2020/1014/downloads/QWTREND2018V4.zip -OutFile qwt.zip
+          $h = (Get-FileHash qwt.zip -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne "4ed1ddd70905cfb4e1db9ad76031bad5cf1526d4667279cde5c043bb5af19488") { throw "sha256 mismatch" }
+          Expand-Archive qwt.zip -DestinationPath qwzip
+          $d = (Get-ChildItem -Recurse qwzip -Filter qwtrend2018v4.exe | Select-Object -First 1).DirectoryName
+          New-Item -ItemType Directory qw | Out-Null
+          Copy-Item "$d\*" qw
+      - name: Prediction-formula check (total phosphorus)
+        run: Rscript validation/competitors/qwtrend_run.R check qw

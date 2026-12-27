@@ -20,6 +20,7 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
@@ -88,8 +89,62 @@ def compare(expected: Path, runner: Path):
     print(f"::notice title=QWTREND inputs against the datasets machine::{msg}")
 
 
+def fingerprint(indir: Path, out: Path):
+    """Per input file: the sha256 of its numeric values rounded to 12, 9 and 6 significant digits (text columns
+    included as they are), and the sum of each numeric column. Two machines' fingerprints show how far apart files
+    with different exact hashes are, without moving the data."""
+    import hashlib
+    rows = []
+    for f in sorted(p for p in indir.rglob("*.csv") if p.parent != indir):
+        D = pd.read_csv(f, dtype=str, keep_default_na=False)
+        num = {c: pd.to_numeric(D[c], errors="coerce") for c in D.columns}
+        num = {c: v for c, v in num.items() if v.notna().all() and len(v)}
+        r = dict(file=str(f.relative_to(indir)), rows=len(D))
+        for d in (12, 9, 6):
+            h = hashlib.sha256()
+            for c in D.columns:
+                v = (",".join(format(x, f".{d}g") for x in num[c].to_numpy(float))
+                     if c in num else "|".join(D[c]))
+                h.update(c.encode() + v.encode())
+            r[f"sha_sig{d}"] = h.hexdigest()
+        r["sums"] = ";".join(f"{c}={num[c].sum():.17g}" for c in num)
+        rows.append(r)
+    pd.DataFrame(rows).to_csv(out, index=False)
+    print(f"fingerprints: {len(rows)} files")
+
+
+def fpcompare(a: Path, b: Path):
+    A = pd.read_csv(a).set_index("file")
+    B = pd.read_csv(b).set_index("file")
+    common = A.index.intersection(B.index)
+    msg = [f"files {len(common)} in common (only here {len(A.index.difference(B.index))}, "
+           f"only there {len(B.index.difference(A.index))}); rows differ {int((A.rows[common] != B.rows[common]).sum())}"]
+    for d in (12, 9, 6):
+        bad = common[A.loc[common, f"sha_sig{d}"] != B.loc[common, f"sha_sig{d}"]]
+        tids = sorted({m.group(0) for m in (re.search(r"T\d{3}", f) for f in bad) if m})
+        kinds = pd.Series([f.split("/")[0] for f in bad]).value_counts().to_dict()
+        msg.append(f"differ at {d} significant digits: {len(bad)} files, {len(tids)} templates, by folder {kinds}")
+    rel = []
+    for f in common:
+        sa = dict(kv.split("=") for kv in str(A.sums[f]).split(";") if "=" in kv)
+        sb = dict(kv.split("=") for kv in str(B.sums[f]).split(";") if "=" in kv)
+        for c in set(sa) & set(sb):
+            x, y = float(sa[c]), float(sb[c])
+            rel.append((abs(x - y) / max(abs(x), abs(y), 1e-300), f, c))
+    rel.sort(reverse=True)
+    msg.append("largest relative differences of column sums: " +
+               ", ".join(f"{f}:{c} {r:.2e}" for r, f, c in rel[:5]))
+    text = "; ".join(msg)
+    print(text)
+    print(f"::notice title=Input fingerprints, runner against datasets machine::{text}")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "compare":
+    if len(sys.argv) == 4 and sys.argv[1] == "fingerprint":
+        fingerprint(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "fpcompare":
+        fpcompare(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "compare":
         compare(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 5:
         main(*(Path(a) for a in sys.argv[1:]))
