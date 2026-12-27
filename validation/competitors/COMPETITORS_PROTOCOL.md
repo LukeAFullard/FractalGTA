@@ -386,3 +386,27 @@ completeness and a second restart.**
   file the package says to use for new data and which any later QWTREND run here would use.
 - **If the gate passes,** running C3 in arenas A, B and D needs its own amendment (data transfer to the runner,
   the PARMA model rule, run time) before any of those runs.
+
+**27 December 2026, result of the C3 gate (recorded as soon as it was read).**
+- **QWTREND runs on the Windows runner.** Its fitting program finished normally for all six fits. Two faults in
+  `qwtrend_gate.R` were fixed before any value was read: it now records the program's output, and it reads −2lnLik
+  and ecode from the package's output file, because the package deletes its temporary files after each fit.
+- **With `prepQWdataV4old.txt` the gate fails by its rule, narrowly.** 13 of the 15 values agree within one unit of
+  the last printed digit; 12 of them exactly. The three −2lnLik values, all three ecodes and every coefficient
+  agree exactly. The differences are in the two-trend model:
+
+  | Value | Printed | Windows runner | Units of the last digit |
+  | :--- | :---: | :---: | :---: |
+  | m1985x2000 SE(log) | 0.0782 | 0.0781 | 1 (allowed) |
+  | m1985x2000 Pvalue | 0.03867 | 0.03865 | 2 |
+  | m2000x2015 Pvalue | 0.29454 | 0.29444 | 10 |
+
+  A p-value magnifies tiny differences in the SE: 0.29444 against 0.29454 corresponds to a difference in SE of
+  about 0.00002, below the printed digits. So the two-trend fit's curvature differs in about the fifth significant
+  digit, while its likelihood and coefficients agree to every printed digit. This explanation was worked out after
+  the result. It does not change the verdict: by the rule fixed beforehand, the gate fails.
+- **Reported only, with `prepQWdataV4.txt`:** −2lnLik −571.90, −577.75 and −581.94; m1975x2015 0.1947 (p 0.028);
+  m1985x2000 0.2379 (p 0.006); m2000x2015 −0.0819 (p 0.334). As the package's note says, the 2023 file changes the
+  data and the results.
+- **C3's status is not changed here.** Whether a failure of this size should stop C3 is a judgement made after
+  seeing the result, so it is left to the project owner and disclosed whichever way it goes.
