@@ -535,3 +535,13 @@ about them.**
   to 12, 9 and 6 significant digits and the sum of each numeric column are compared between the runner's inputs
   (kept from that run) and the datasets machine's (`qwtrend_inputs_fingerprint.csv`). Whether and how the transfer
   rule changes is decided by the project owner after seeing that comparison, and is recorded here.
+
+**27 December 2026, diagnostic results (workflow `qwtrend-diag`, recorded as read; no QWTREND fit on study data yet).**
+- **Revised prediction-formula check passed:** total phosphorus, −2lnLik −1102.49, ecode 2, 483 samples,
+  mean(observed − fitted) +0.0034 (SD 0.20).
+- **Where the inputs differ:** only arena A, generators G3 and G5 (74 of 120 templates each), plus T020 in G1, G2
+  and G4. Every arena B file (240 linear, 120 orig), every arena D file and every flow file is identical.
+- **By how much:** apart from T020, every file agrees to 9 significant digits; 16 files in 12 templates differ at
+  the 12th. T020's arena A files differ at the 6th (column sums up to 2 × 10⁻⁴ apart); T020 arena A is already
+  excluded for every method. G3 and G5 both depend on fitted models, so the cause is very likely floating-point
+  differences between the two machines' processors.
