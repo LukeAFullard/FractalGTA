@@ -335,3 +335,23 @@ started and is closed.
   computed here on the uncensored held-out samples, and a template is scored only if each competitor's sample count
   equals fgta_wq's in both fold schemes; otherwise it is listed and dropped. On made-up prediction files (not study
   data) the two scoring routes printed identical output.
+
+**27 December 2026, during study 2, from counts, failure names and checksums only (no result read): arena D
+completeness and a second restart.**
+- **Logistics:** the coordinating machine's worker process restarted again (about 04:20 UTC), stopping trend shard 9
+  at 66 of 96 datasets with four tests running. Nothing had been written for them; the shard resumed at 04:26 with the
+  same code and seeds and re-ran them. Two helper machines restarted at about the same time (trend shard 8 and
+  prediction shard 1) and resumed the same way from what they had written.
+- **Arena D is complete.** Of the 120 templates:
+  - 33 were never run, because the script's existing rule (written before the runs) finds that a fold leaves
+    WRTDSplus at most 100 training samples or at most 50 uncensored ones, so it would stop for certain: T000, T007,
+    T010, T012, T015, T020, T021, T023, T024, T029, T030, T033, T037, T039, T046, T048, T062, T063, T067, T076, T079,
+    T086, T088, T089, T093, T097, T102, T106, T109, T111, T112, T116, T117. Recomputing the rule here from the
+    templates gives exactly this list.
+  - 3 were given up for all three competitors after each fit failed twice (the script's rule): T014, T072, T085.
+  - 84 have all three competitor fits and go to scoring. Both groups above are dropped for both methods. Any
+    template that `score_cv_summary` drops because a competitor's held-out count differs from fgta_wq's will be
+    listed by name with the results.
+- **Transfer checks:** several helper summaries arrived with copying errors. Only versions whose whole-file sha256
+  matched the one the helper computed were used. The shard 1 summary matched after one stray character was removed
+  from one base64 line (the only single-character deletion that decodes and matches).
