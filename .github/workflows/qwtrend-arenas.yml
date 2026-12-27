@@ -40,21 +40,10 @@ jobs:
           dpkg -l r-base-core | tail -1
           Rscript -e 'si <- sessionInfo(); cat(si$BLAS, "\n")'
       - uses: actions/checkout@v4
-      - name: R packages (CRAN, as on the datasets machine)
-        run: |
-          Rscript -e 'install.packages(c("EGRET", "EGRETci", "jsonlite"), repos = "https://cloud.r-project.org", Ncpus = 4)'
-          Rscript -e 'if (packageVersion("EGRET") != "3.0.12") install.packages("https://cloud.r-project.org/src/contrib/Archive/EGRET/EGRET_3.0.12.tar.gz", repos = NULL, type = "source")'
-          Rscript -e 'for (p in c("EGRET", "EGRETci", "survival", "dataRetrieval")) cat(p, as.character(packageVersion(p)), "\n")'
-          Rscript -e 'v <- sapply(c("EGRET","EGRETci","survival"), function(p) as.character(packageVersion(p))); cat(sprintf("::notice title=R packages::%s; %s\n", R.version.string, paste(names(v), v, collapse = ", ")))'
-      - name: Python (the datasets machine's versions)
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          ~/.local/bin/uv venv -p 3.13 /opt/venv
-          ~/.local/bin/uv pip install --python /opt/venv/bin/python numpy==2.5.5 pandas==3.0.5 scipy==1.18.1 \
-            matplotlib==3.9.2 statsmodels==0.15.0 -e .
-      - name: Rebuild the head-to-head datasets and write QWTREND's inputs (each stage reports as an annotation)
+      - name: Stage helper (each stage posts its runtime and output as an annotation)
         shell: bash
         run: |
+          cat > $RUNNER_TEMP/stage.sh <<'SH'
           P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h; L=$RUNNER_TEMP/logs; mkdir -p $L
           enc() { tail -n "$2" "$1" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
           stage() {
@@ -66,7 +55,29 @@ jobs:
               exit 1
             fi
           }
+          SH
+      - name: Python (the datasets machine's versions)
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          ~/.local/bin/uv venv -p 3.13 /opt/venv
+          ~/.local/bin/uv pip install --python /opt/venv/bin/python numpy==2.5.5 pandas==3.0.5 scipy==1.18.1 \
+            matplotlib==3.9.2 statsmodels==0.15.0 -e .
+      - name: Fetch the public inputs (ScienceBase release, NWIS daily flow)
+        shell: bash
+        run: |
+          source $RUNNER_TEMP/stage.sh
+          echo "::notice title=ScienceBase probe::$(curl -s -o /dev/null -m 120 -A fgta-wq-research/0.1 -w 'http %{http_code}, connect %{time_connect} s, first byte %{time_starttransfer} s, total %{time_total} s' 'https://www.sciencebase.gov/catalog/item/582c7406e4b04d580bd377e2?format=json' || echo failed)"
           stage fetch $P -I validation/wrtds/head_to_head.py fetch validation/wrtds/head_to_head_templates.csv $D/data $D/flow
+      - name: R packages (CRAN, as on the datasets machine)
+        run: |
+          Rscript -e 'install.packages(c("EGRET", "EGRETci", "jsonlite"), repos = "https://cloud.r-project.org", Ncpus = 4)'
+          Rscript -e 'if (packageVersion("EGRET") != "3.0.12") install.packages("https://cloud.r-project.org/src/contrib/Archive/EGRET/EGRET_3.0.12.tar.gz", repos = NULL, type = "source")'
+          Rscript -e 'for (p in c("EGRET", "EGRETci", "survival", "dataRetrieval")) cat(p, as.character(packageVersion(p)), "\n")'
+          Rscript -e 'v <- sapply(c("EGRET","EGRETci","survival"), function(p) as.character(packageVersion(p))); cat(sprintf("::notice title=R packages::%s; %s\n", R.version.string, paste(names(v), v, collapse = ", ")))'
+      - name: Rebuild the head-to-head datasets and write QWTREND's inputs
+        shell: bash
+        run: |
+          source $RUNNER_TEMP/stage.sh
           stage rebuild $P -I validation/wrtds/head_to_head.py rebuild validation/wrtds/head_to_head_templates.csv $D/data $D/flow $D/W
           stage truth $P -I validation/wrtds/head_to_head.py truth $D/W 4
           if ! grep -q "failed: 0" "$L/truth.txt"; then

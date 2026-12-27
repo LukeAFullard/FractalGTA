@@ -167,13 +167,21 @@ def fetch(templates_csv: Path, datadir: Path, cache: Path):
     datadir.mkdir(parents=True, exist_ok=True)
     z = datadir / "Sample.zip"
     if not z.exists() or z.stat().st_size != SAMPLE_ZIP_BYTES:
-        req = urllib.request.Request(SB_INPUT, headers={"User-Agent": "fgta-wq-research/0.1"})
-        item = json.loads(urllib.request.urlopen(req, timeout=120).read())
+        item = json.loads(ud._get(SB_INPUT))                  # retries with backoff
         url = [f["url"] for f in item["files"] if f["name"] == "Sample.zip"][0]
-        req = urllib.request.Request(url, headers={"User-Agent": "fgta-wq-research/0.1"})
-        with urllib.request.urlopen(req, timeout=600) as r, open(z, "wb") as fo:
-            while chunk := r.read(1 << 20):
-                fo.write(chunk)
+        for k in range(4):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "fgta-wq-research/0.1"})
+                with urllib.request.urlopen(req, timeout=600) as r, open(z, "wb") as fo:
+                    while chunk := r.read(1 << 20):
+                        fo.write(chunk)
+                break
+            except OSError as e:
+                print(f"Sample.zip download attempt {k + 1} failed: {e!r}", flush=True)
+                if k == 3:
+                    raise
+                import time
+                time.sleep(30 * 2 ** k)
     assert z.stat().st_size == SAMPLE_ZIP_BYTES, "Sample.zip is not the release file"
     want = {f"Sample/{t.param}_{t.site}_Sample.csv" for t in T.itertuples()}
     with zipfile.ZipFile(z) as zf:
