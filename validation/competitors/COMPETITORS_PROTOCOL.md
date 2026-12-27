@@ -355,3 +355,8 @@ completeness and a second restart.**
 - **Transfer checks:** several helper summaries arrived with copying errors. Only versions whose whole-file sha256
   matched the one the helper computed were used. The shard 1 summary matched after one stray character was removed
   from one base64 line (the only single-character deletion that decodes and matches).
+- **Arenas A and B are complete** (960 of 960 datasets). The 20 failures are exactly those expected above:
+  T005 and T028 (8 each, no sample in water year 2012) and A_G4_T073_0, B_linear_m_T073, B_linear_m_T070 and
+  B_linear_m_T059 (fewer than 50 uncensored samples). There is no other failure. B_linear_m_T059 was given its second
+  and third attempts in a separate run of the same command after shard 9 finished, as the run script does for every
+  shard. Arena C (sensor loads) has every run present.
