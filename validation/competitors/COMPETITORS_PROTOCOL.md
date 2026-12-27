@@ -508,3 +508,11 @@ added to study 1.**
 - **Runs and scoring:** the same gate (it must pass to be compared), then S2, R and S1 on the same series, scored as
   E5. Both E5 and E5-RS are reported. E1 holds up in S2 only if it holds up against each of them. If E5-RS fails on
   a series, that series is dropped for every estimator in its table.
+
+**27 December 2026, E5-RS results for the gate, S2 and R (recorded as read; S1 still running).**
+- **Gate passed:** mean bias +0.002 to −0.024 at β = 0.5–2.
+- **S2 verdict: E1 holds up against E5-RS.** Median RMSE over the verdict cells: E1 0.235, E5-RS 0.543 (ratio
+  0.43; unpaired 0.233 against 0.526). E5-RS failed on no S2 or R series. Its biases are within 0.04 of E5's in
+  every S2 cell.
+- **R:** E5-RS RMSE 0.24 weekly, 0.32 irregular and 0.47 monthly (E5: 0.24, 0.34, 0.50).
+- The authors' code and the implementation written here agree, so the E5 results above stand.

@@ -409,7 +409,8 @@ exponent for irregularly sampled water-quality series.
   The wavelet method of Kirchner and Neal (2013), which uses Foster's (1996) weighted wavelet transform with an
   aliasing filter (Kirchner 2005), was best. But no method fully accounted for irregular sampling.
 - **Other estimators:** continuous-time long-memory models (CARFIMA; Tsai and Chan 2005) give maximum likelihood
-  estimates from irregular samples.
+  estimates from irregular samples. Haar fluctuation analysis (Lovejoy and Schertzer 2012) reads the exponent from
+  how the difference of means over adjacent intervals grows with the interval, and works on irregular series.
 - **How `fgta_wq` differs:** it estimates β by REML from the covariance of a daily process sampled on the sample days,
   jointly with a nugget and the mean model, rather than from a spectrum.
 - **Comparison:** these estimators and the antecedent-flow models above were compared with `fgta_wq` under a
@@ -456,6 +457,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   hypothesis. *Journal of Hydrology* 349, 350–363.
 - Hamed, K. H. and Rao, A. R. (1998). A modified Mann–Kendall trend test for autocorrelated data. *Journal of
   Hydrology* 204, 182–196.
+- Hébert, R., Rehfeld, K. and Laepple, T. (2021). Comparing estimation techniques for temporal scaling in
+  palaeoclimate time series. *Nonlinear Processes in Geophysics* 28, 311–328.
 - Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*, 2nd edn. Wiley, Hoboken.
 - Hirsch, R. M., Slack, J. R. and Smith, R. A. (1982). Techniques of trend analysis for monthly water quality
   data. *Water Resources Research* 18, 107–121.
@@ -473,6 +476,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   transport in catchments. *Nature* 403, 524–527.
 - Koutsoyiannis, D. (2003). Climate change, the Hurst phenomenon, and hydrological statistics. *Hydrological
   Sciences Journal* 48, 3–24.
+- Lovejoy, S. and Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: convenient choices for
+  geophysics. *Nonlinear Processes in Geophysics* 19, 513–527.
 - Mastrandrea, M. D. et al. (2010). *Guidance Note for Lead Authors of the IPCC Fifth Assessment Report on
   Consistent Treatment of Uncertainties*. Intergovernmental Panel on Climate Change.
 - Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating

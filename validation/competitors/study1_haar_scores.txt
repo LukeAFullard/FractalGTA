@@ -177,3 +177,93 @@ Agreement between replicates: median over sites of the SD of beta across replica
 irregular E1 n 72 RMSE 0.47 bias +0.39 | E5 n 72 RMSE 0.34 bias -0.29
 monthly   E1 n 72 RMSE 0.26 bias +0.16 | E5 n 72 RMSE 0.50 bias -0.42
 weekly    E1 n 36 RMSE 0.49 bias +0.42 | E5 n 36 RMSE 0.24 bias -0.14
+
+# E5-RS (the authors' RScaling code; protocol amendment of 27 December 2026), with E5 alongside
+
+## E5-RS gate
+Gate for E5-RS (RScaling): regular daily noise, 9,125 days, 100 replicates; mean bias within 0.15 at every beta
+  beta 0.5: n 100 (failed 0), mean bias +0.002, SD 0.051
+  beta 1.0: n 100 (failed 0), mean bias -0.013, SD 0.057
+  beta 1.5: n 100 (failed 0), mean bias -0.024, SD 0.069
+  beta 2.0: n 100 (failed 0), mean bias -0.019, SD 0.066
+gate PASSED
+
+## S2 with E5 and E5-RS, paired
+  paired rule: 756 of 2160 series dropped for every estimator (a scored estimator failed)
+S2 (the 120 templates' sample dates): 1404 series scored (paired), median 176 samples
+  E1 fgta_wq REML: failed fits 0 (on 0 templates)
+  E2 Pyleoclim WWZ: failed fits 756 (on 42 templates)
+  E3 CARFIMA(1,H,0): failed fits 0 (on 0 templates)
+  E4 Lomb-Scargle: failed fits 0 (on 0 templates)
+  E5 Haar: failed fits 0 (on 0 templates)
+  E5-RS Haar (RScaling): failed fits 0 (on 0 templates)
+            bias                                      rmse                                        sd                                   
+est           E1     E2     E3     E4     E5   E5RS     E1     E2     E3     E4     E5   E5RS     E1     E2     E3     E4     E5   E5RS
+nug  beta                                                                                                                              
+0.00 0.25  0.025 -0.264 -0.162 -0.222 -0.162 -0.166  0.158  0.551  0.186  0.273  0.249  0.263  0.157  0.487  0.093  0.160  0.189  0.206
+     0.50 -0.050 -0.293 -0.322 -0.369 -0.322 -0.335  0.205  0.541  0.355  0.406  0.373  0.387  0.200  0.457  0.150  0.171  0.189  0.195
+     0.75  0.067 -0.232 -0.324 -0.461 -0.395 -0.383  0.260  0.491  0.387  0.491  0.448  0.436  0.253  0.436  0.213  0.170  0.213  0.210
+     1.00  0.131 -0.190    NaN -0.493 -0.377 -0.342  0.229  0.403    NaN  0.520  0.436  0.416  0.190  0.358    NaN  0.166  0.221  0.239
+     1.25  0.155 -0.124    NaN -0.476 -0.249 -0.219  0.187  0.221    NaN  0.516  0.339  0.294  0.105  0.184    NaN  0.201  0.231  0.198
+     1.50  0.084 -0.212    NaN -0.597 -0.234 -0.185  0.122  0.262    NaN  0.625  0.305  0.260  0.090  0.154    NaN  0.186  0.196  0.184
+0.25 0.25 -0.021 -0.324 -0.185 -0.247 -0.179 -0.176  0.149  0.535  0.195  0.295  0.258  0.273  0.148  0.428  0.065  0.163  0.187  0.211
+     0.50 -0.122 -0.346 -0.336 -0.414 -0.339 -0.350  0.241  0.607  0.371  0.438  0.379  0.397  0.209  0.502  0.159  0.143  0.171  0.190
+     0.75 -0.077 -0.290 -0.384 -0.500 -0.457 -0.478  0.280  0.532  0.442  0.532  0.502  0.528  0.271  0.449  0.220  0.183  0.209  0.226
+     1.00  0.050 -0.249    NaN -0.604 -0.462 -0.446  0.221  0.386    NaN  0.624  0.503  0.490  0.217  0.296    NaN  0.155  0.201  0.204
+     1.25  0.080 -0.256    NaN -0.624 -0.416 -0.433  0.189  0.288    NaN  0.642  0.452  0.465  0.172  0.133    NaN  0.153  0.179  0.171
+     1.50  0.001 -0.444    NaN -0.800 -0.550 -0.544  0.157  0.489    NaN  0.810  0.572  0.568  0.158  0.207    NaN  0.129  0.160  0.163
+0.50 0.25  0.017 -0.236 -0.152 -0.237 -0.166 -0.161  0.160  0.506  0.182  0.292  0.233  0.255  0.161  0.451  0.100  0.171  0.164  0.199
+     0.50 -0.155 -0.392 -0.375 -0.444 -0.402 -0.412  0.264  0.619  0.399  0.473  0.446  0.473  0.215  0.482  0.138  0.163  0.194  0.232
+     0.75 -0.199 -0.402 -0.491 -0.577 -0.519 -0.520  0.294  0.605  0.520  0.597  0.552  0.557  0.218  0.455  0.174  0.153  0.188  0.200
+     1.00 -0.091 -0.382    NaN -0.644 -0.599 -0.589  0.264  0.528    NaN  0.662  0.628  0.620  0.250  0.367    NaN  0.154  0.190  0.192
+     1.25 -0.026 -0.399    NaN -0.793 -0.646 -0.647  0.228  0.469    NaN  0.810  0.670  0.675  0.228  0.249    NaN  0.163  0.180  0.196
+     1.50 -0.039 -0.553    NaN -0.976 -0.732 -0.755  0.219  0.617    NaN  0.990  0.751  0.774  0.217  0.274    NaN  0.166  0.167  0.173
+
+Verdict cells: nugget 25% or 50%, beta 0.5 to 1.5. Each competitor is compared on the cells it is scored on.
+  median RMSE over 10 cells: E1 0.235, E2 Pyleoclim WWZ 0.530 -> E1 / competitor 0.44 (within 10% above)
+  median RMSE over 4 cells: E1 0.272, E3 CARFIMA(1,H,0) 0.420 -> E1 / competitor 0.65 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E4 Lomb-Scargle 0.633 -> E1 / competitor 0.37 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E5 Haar 0.527 -> E1 / competitor 0.45 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E5-RS Haar (RScaling) 0.543 -> E1 / competitor 0.43 (within 10% above)
+E1 holds up: yes
+
+## S2 with E5 and E5-RS, unpaired
+Verdict cells: nugget 25% or 50%, beta 0.5 to 1.5. Each competitor is compared on the cells it is scored on.
+  median RMSE over 10 cells: E1 0.233, E2 Pyleoclim WWZ 0.530 -> E1 / competitor 0.44 (within 10% above)
+  median RMSE over 4 cells: E1 0.256, E3 CARFIMA(1,H,0) 0.415 -> E1 / competitor 0.62 (within 10% above)
+  median RMSE over 10 cells: E1 0.233, E4 Lomb-Scargle 0.632 -> E1 / competitor 0.37 (within 10% above)
+  median RMSE over 10 cells: E1 0.233, E5 Haar 0.513 -> E1 / competitor 0.45 (within 10% above)
+  median RMSE over 10 cells: E1 0.233, E5-RS Haar (RScaling) 0.526 -> E1 / competitor 0.44 (within 10% above)
+E1 holds up: yes
+
+## R with E5 and E5-RS, paired
+  E1 fgta_wq REML: failed fits 0
+  E2 Pyleoclim WWZ: failed fits 100
+  E3 CARFIMA(1,H,0): failed fits 0
+  E4 Lomb-Scargle: failed fits 0
+  E5 Haar: failed fits 0
+  E5-RS Haar (RScaling): failed fits 0
+  paired rule: 100 of 180 series dropped for every estimator (a scored estimator failed)
+R (real sensor records): 18 sites, 80 subsamples; reference beta median 0.81 (range 0.28 to 1.24)
+   scheme  est  n  failed   bias    sd  rmse
+irregular   E1 44       0  0.406 0.263 0.482
+irregular   E2 44       0 -0.170 0.373 0.406
+irregular   E3 44       0 -0.216 0.217 0.304
+irregular   E4 44       0 -0.395 0.212 0.447
+irregular   E5 44       0 -0.278 0.179 0.330
+irregular E5RS 44       0 -0.246 0.200 0.316
+   weekly   E1 36       0  0.416 0.266 0.492
+   weekly   E2 36       0  0.095 0.199 0.218
+   weekly   E3 36       0 -0.217 0.225 0.310
+   weekly   E4 36       0 -0.059 0.287 0.289
+   weekly   E5 36       0 -0.144 0.195 0.240
+   weekly E5RS 36       0 -0.109 0.218 0.241
+
+Agreement between replicates: median over sites of the SD of beta across replicates of one design
+  irregular E1 0.077  E2 0.077  E3 0.113  E4 0.126  E5 0.087  E5RS 0.097
+  weekly    E1 0.051  E2 0.019  E3 0.088  E4 0.041  E5 0.048  E5RS 0.050
+
+## R, E5-RS on its own fits
+irregular E5RS n 72 RMSE 0.32 bias -0.24
+monthly   E5RS n 72 RMSE 0.47 bias -0.39
+weekly    E5RS n 36 RMSE 0.24 bias -0.11

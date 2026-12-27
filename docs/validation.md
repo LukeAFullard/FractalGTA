@@ -174,13 +174,22 @@ numbers next to the GLS result (methods, "The Sen slope").
 
 A pre-registered comparison ([`validation/competitors/COMPETITORS_PROTOCOL.md`](../validation/competitors/COMPETITORS_PROTOCOL.md),
 study 1; scores in `validation/competitors/study1_scores.txt`) set `fgta_wq`'s REML estimate (E1, intercept-only
-mean) against three published estimators for unevenly spaced records:
+mean) against four published estimators for unevenly spaced records:
 
 | | Estimator | Software |
 | :--- | :--- | :--- |
 | E2 | Weighted wavelet spectrum with Kirchner's aliasing filter (Kirchner and Neal 2013) | Pyleoclim 1.3.1 |
 | E3 | CARFIMA(1, H, 0) maximum likelihood, β = 2H − 1; valid for β < 1 only | R `carfima` |
 | E4 | Lomb–Scargle periodogram slope (C1a of Zhang, Harman and Kirchner 2018) | `astropy` |
+| E5 | Haar structure function, β = 1 + 2H (Lovejoy and Schertzer 2012; for irregular series, Hébert, Rehfeld and Laepple 2021) | written here; added later, see below |
+
+E5 was added after the other four had been scored and reported, because the literature search had missed it. Its
+definition, a check on regular noise and its scoring were fixed in the protocol before its code was written. The check
+passed (bias −0.02 to −0.06 at β = 0.5–2). The authors of the main comparison of Haar with spectral methods for
+irregular series (Hébert, Rehfeld and Laepple 2021) publish their code (RScaling), which makes three choices differently
+(non-overlapping windows, mean absolute fluctuations, a Gamma GLM fit). It was run unchanged on the same series as a
+second version, E5-RS, under the same rules; it passed the same check (bias within ±0.03). The two versions agree
+closely, and the tables below show E5; E5-RS's numbers are in `validation/competitors/study1_haar_scores.txt`.
 
 **The verdict test: water-quality sampling.** The test used the real sample dates of the 120 head-to-head templates
 (median 175 samples over 20 years) and daily 1/f^β noise plus a nugget of 0%, 25% or 50%: 2,160 series. The rule,
@@ -192,25 +201,29 @@ is no more than 10% above each competitor's.
 | E2 Pyleoclim wavelet | 0.235 | 0.530 | 0.44 |
 | E3 CARFIMA (β = 0.5 and 0.75 only) | 0.272 | 0.420 | 0.65 |
 | E4 Lomb–Scargle | 0.235 | 0.633 | 0.37 |
+| E5 Haar | 0.235 | 0.527 | 0.45 |
+| E5-RS Haar, authors' code | 0.235 | 0.543 | 0.43 |
 
-- **E1 holds up.** Its error is under two-thirds of each competitor's.
-- **The competitors underestimate β.** E2 is low by 0.12–0.55, E4 by up to 0.98 (β = 1.5, 50% nugget). E1's bias
-  stays within about ±0.2.
+- **E1 holds up.** Its error is under two-thirds of each competitor's, and under half of Haar's in either version.
+- **The competitors underestimate β.** E2 is low by 0.12–0.55, E4 by up to 0.98 and E5 by up to 0.73 (β = 1.5, 50%
+  nugget). E1's bias stays within about ±0.2.
 - **E2 gives no estimate for 35% of real sampling patterns.** It fails on all series from 42 of the 120 templates:
   its aliasing filter leaves almost no usable frequencies when gaps are dense and mixed. Those series are dropped
   for every estimator (the protocol's paired rule), leaving 1,404. Scored without the paired rule, the ratios are
-  0.44, 0.62 and 0.37.
+  0.44, 0.62, 0.37, 0.45 and 0.44 (E5-RS). Neither Haar version failed on any series.
 
 **Real sensor records: E1 is among the worst on weekly and irregular samples, and the best on monthly.** Weekly, monthly and
 irregular (negative-binomial gaps, mean 15 days) subsamples were drawn from the daily nitrate residuals of 18 USGS
 sensor sites. Each estimate was scored against a reference β fitted to the complete daily record at periods of 60
 days and longer. Each estimator was scored on its own successful fits:
 
-| Design | E1 RMSE (bias) | E2 RMSE (bias) | E3 RMSE (bias) | E4 RMSE (bias) |
-| :--- | :---: | :---: | :---: | :---: |
-| weekly (36) | 0.49 (+0.42) | 0.22 (+0.10) | 0.31 (−0.22) | 0.29 (−0.06) |
-| irregular (72; E2 44) | 0.47 (+0.39) | 0.41 (−0.17) | 0.36 (−0.27) | 0.46 (−0.41) |
-| monthly (72; E2 none) | 0.26 (+0.16) | fails | 0.49 (−0.44) | 0.41 (−0.35) |
+| Design | E1 RMSE (bias) | E2 RMSE (bias) | E3 RMSE (bias) | E4 RMSE (bias) | E5 RMSE (bias) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| weekly (36) | 0.49 (+0.42) | 0.22 (+0.10) | 0.31 (−0.22) | 0.29 (−0.06) | 0.24 (−0.14) |
+| irregular (72; E2 44) | 0.47 (+0.39) | 0.41 (−0.17) | 0.36 (−0.27) | 0.46 (−0.41) | 0.34 (−0.29) |
+| monthly (72; E2 none) | 0.26 (+0.16) | fails | 0.49 (−0.44) | 0.41 (−0.35) | 0.50 (−0.42) |
+
+The authors' Haar code (E5-RS) gives 0.24 (−0.11) weekly, 0.32 (−0.24) irregular and 0.47 (−0.39) monthly.
 
 - **E1 reads β about 0.4 too high when samples are a week or two apart.** The likely cause, not tested here: such
   samples see the storm-scale part of the spectrum, which in these records is f^−2 to f^−3 at periods shorter than
@@ -227,6 +240,10 @@ averaging 2 or 15 days and four degrees of clustering. E1 ran on the 15-day scen
 - **E1 is the most accurate there for persistent noise:** RMSE 0.02–0.15, against 0.08–0.62 for E2 and 0.08–1.59
   for E4. At every β from 0.25 up it is at least as accurate as both (tied with E2 in one cell). At β = 0 (white
   noise), E4 is more accurate in 2 of the 4 scenarios.
+- **Haar (E5)** has RMSE 0.08–0.60 in those scenarios; E1 is at least as accurate in every cell but one (white noise
+  with the least clustered gaps: 0.09 against 0.12). With gaps averaging 2 days, where E1 was not run, Haar is the
+  most accurate of E2, E4 and E5 for β of 1.5 and more (RMSE 0.08–0.15). It failed on 3 of the 7,200 series, which
+  are dropped for every estimator in its table. The authors' code (E5-RS) is being run on this design; its results will be added here.
 - **Our simulator does not reproduce the published results.** E4 is the same method as their C1a, but its bias at
   β = 1 matches their published value (within 0.05) in 1 of 8 scenarios. Pyleoclim also failed to reproduce their
   wavelet method, in the other direction: it was less biased. So this design is reported as a comparison on our

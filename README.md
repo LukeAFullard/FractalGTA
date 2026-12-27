@@ -177,8 +177,8 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
     WRTDSplus variant. From monthly grabs the difference is not resolved. `fgta_wq` predicts held-out samples
     better in five of six comparisons. It ties Zhang and Ball's variable for whole missing years.
   - QWTREND, the closest USGS relative, needs Windows and has not been tested.
-- **Persistence (β) from irregular samples.** Against three published estimators (wavelet, CARFIMA and Lomb–Scargle),
-  on simulated water-quality sampling, `fgta_wq`'s estimate has under two-thirds of their error
+- **Persistence (β) from irregular samples.** Against four published estimators (wavelet, CARFIMA, Lomb–Scargle and
+  Haar fluctuations), on simulated water-quality sampling, `fgta_wq`'s estimate has under two-thirds of their error
   ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
 - **What it changes in practice.** On the same monthly values as LAWA's published New Zealand river trends (4,597
   trends at 481 sites), it calls only 28% of LAWA's "very likely" trends "very likely": 49% become "likely" and 22%
@@ -244,8 +244,8 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   records under a protocol, was not adopted. With monthly grabs those records' default bands covered 87% of years;
   with weekly grabs, 68% under both models ([validation §19](docs/validation.md#19-real-loads-against-high-frequency-sensor-records)).
 - **β from weekly or denser samples reads high.** On real sensor records subsampled weekly or about every two
-  weeks, `fgta_wq`'s β was about 0.4 too high, and the other estimators were more accurate. On monthly subsamples it was the most
-  accurate of the four ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
+  weeks, `fgta_wq`'s β was about 0.4 too high, and all four other estimators were more accurate. On monthly
+  subsamples it was the most accurate of the five ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
 - **Continuous sensor records: test monthly means.** On daily values, storms and recessions make one power law
   overstate persistence. `monthly_signal_test` tests calendar-month means with the averaging modelled exactly. It is
   calibrated for records of 5 years or more (validation §19, on simulation and 17 USGS sensor records). How

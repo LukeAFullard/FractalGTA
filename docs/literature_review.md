@@ -61,6 +61,7 @@ it should be added here.
 | Interpolation, then a standard estimator (Whittle, DFA) | no; Zhang, Harman and Kirchner (2018) found it biased |
 | Kirchner and Neal (2013) wavelet with aliasing filter (Foster 1996; Kirchner 2005) | yes, validation §3, in Pyleoclim's implementation. That did not reproduce the published results; it was less biased |
 | CARFIMA maximum likelihood (Tsai and Chan 2005; R package `carfima`) | yes, validation §3, for β < 1 only |
+| Haar structure function (Lovejoy and Schertzer 2012; for irregular series compared with spectral methods by Hébert, Rehfeld and Laepple 2021, who recommend it) | yes, validation §3, added after the other estimators (the first search missed it) |
 | `fgta_wq` REML, 1/f^β + nugget | validation §1 and §3, against the truth in simulation |
 
 ## Loads and prediction
