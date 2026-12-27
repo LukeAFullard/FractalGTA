@@ -8,6 +8,14 @@ setwd(a[1])
 prep <- a[2]
 options(warn = 1)
 note <- function(title, msg) cat(sprintf("::notice title=%s::%s\n", title, gsub("\n", " | ", msg)))
+# Records what the fitting program prints and returns (runQWmodel calls system() on it).
+system <- function(command, ...) {
+  r <- suppressWarnings(base::system(command, intern = TRUE, ...))
+  st <- attr(r, "status"); if (is.null(st)) st <- 0
+  note(paste("QWTREND exe", prep), paste0("cmd=", command, " status=", st, " files=",
+       paste(list.files(), collapse = ","), " output=", paste(tail(r, 15), collapse = "\n")))
+  invisible(st)
+}
 main <- function() {
 suppressPackageStartupMessages({ library(truncnorm); library(survival); library(splines) })
 QWModPath <<- "./"
