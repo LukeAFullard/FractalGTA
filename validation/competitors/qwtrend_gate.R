@@ -23,15 +23,14 @@ source(prep); source("runQWmodelV4.txt"); source("plotQWtrendV4.txt")
 load("QWTrendV4_practice.RData")
 unlink("RRFargoQWPnpnN.txt")
 RRFargoQWP <- prepQWdata(RRFargo_Prac_QWdata, RRFargo_Prac_DDdata, 1970, 2017)
-grab <- function() {
-  m <- scan("datxyzmle.txt", nlines = 1, quiet = TRUE)
-  m[1:3]
-}
-res <- list()
-runQWmodel(RRFargoQWP, "npnN", fullout = FALSE); res$null <- grab()
-runQWmodel(RRFargoQWP, "npnN", monxx = "1975x2015", fullout = FALSE); res$one <- grab()
-runQWmodel(RRFargoQWP, "npnN", monxx = c("1985x2000", "2000x2015"), fullout = FALSE); res$two <- grab()
+runQWmodel(RRFargoQWP, "npnN", fullout = FALSE)
+runQWmodel(RRFargoQWP, "npnN", monxx = "1975x2015", fullout = FALSE)
+runQWmodel(RRFargoQWP, "npnN", monxx = c("1985x2000", "2000x2015"), fullout = FALSE)
+# the package writes -2lnLik and ecode for each model to its output file, in run order
 out <- readLines("RRFargoQWPnpnN.txt")
+field <- function(key) as.numeric(sub(".*=\\s*", "", grep(key, out, value = TRUE, fixed = TRUE)))
+ll <- field("-2lnLik ="); ec <- field("ecode =")
+res <- list(null = c(ll[1], NA, ec[1]), one = c(ll[2], NA, ec[2]), two = c(ll[3], NA, ec[3]))
 note(paste("QWTREND raw", prep), paste(trimws(grep("lnLik|ecode|^\\s*m[0-9]", out, value = TRUE)), collapse = "\n"))
 cat("=== output file ===\n"); writeLines(out)
 # trend rows from the output tables: variable CV(log) SE(log) Pvalue CV(pct)
