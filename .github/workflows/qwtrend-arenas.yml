@@ -1,0 +1,150 @@
+name: qwtrend-arenas
+
+# C3 (QWTREND) in arenas A, B and D of validation/competitors/COMPETITORS_PROTOCOL.md (27 Dec 2026 amendments).
+# 1. prep (Linux): rebuild the head-to-head datasets from public sources and write QWTREND's inputs; compare them
+#    with the manifest of the machine that made the datasets.
+# 2. run (Windows, shards): the prediction-formula check on QWTREND's practice data, then the fits.
+# 3. gather: combine the shards and commit the result tables to this branch.
+on:
+  push:
+    branches: [claude/brave-fermat-62wj32]
+    paths:
+      - .github/workflows/qwtrend-arenas.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qwtrend-arenas
+  cancel-in-progress: false
+
+env:
+  NSHARD: "12"
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+
+jobs:
+  prep:
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 180
+    steps:
+      - name: System packages (the datasets machine's Ubuntu 24.04 R, reference BLAS)
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl git \
+            build-essential gfortran r-base-core r-base-dev r-recommended r-cran-sf libcurl4-openssl-dev libssl-dev \
+            libxml2-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype-dev libpng-dev libjpeg-dev \
+            libtiff-dev
+          dpkg -l r-base-core | tail -1
+          Rscript -e 'si <- sessionInfo(); cat(si$BLAS, "\n")'
+      - uses: actions/checkout@v4
+      - name: R packages (CRAN, as on the datasets machine)
+        run: |
+          Rscript -e 'install.packages(c("EGRET", "EGRETci", "jsonlite"), repos = "https://cloud.r-project.org", Ncpus = 4)'
+          Rscript -e 'if (packageVersion("EGRET") != "3.0.12") install.packages("https://cloud.r-project.org/src/contrib/Archive/EGRET/EGRET_3.0.12.tar.gz", repos = NULL, type = "source")'
+          Rscript -e 'for (p in c("EGRET", "EGRETci", "survival", "dataRetrieval")) cat(p, as.character(packageVersion(p)), "\n")'
+          Rscript -e 'v <- sapply(c("EGRET","EGRETci","survival"), function(p) as.character(packageVersion(p))); cat(sprintf("::notice title=R packages::%s; %s\n", R.version.string, paste(names(v), v, collapse = ", ")))'
+      - name: Python (the datasets machine's versions)
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          ~/.local/bin/uv venv -p 3.13 /opt/venv
+          ~/.local/bin/uv pip install --python /opt/venv/bin/python numpy==2.5.5 pandas==3.0.5 scipy==1.18.1 \
+            matplotlib==3.9.2 statsmodels==0.15.0 -e .
+      - name: Rebuild the head-to-head datasets (fetch, rebuild, truth, make; arena D prep)
+        run: |
+          P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h
+          $P -I validation/wrtds/head_to_head.py fetch validation/wrtds/head_to_head_templates.csv $D/data $D/flow
+          $P -I validation/wrtds/head_to_head.py rebuild validation/wrtds/head_to_head_templates.csv $D/data $D/flow $D/W
+          $P -I validation/wrtds/head_to_head.py truth $D/W 4
+          $P -I validation/wrtds/head_to_head.py make $D/W $D/flow
+          $P -I validation/wrtds/prediction_fresh.py prep $D/W $D/flow $D/WD
+      - name: QWTREND inputs, compared with the datasets machine's manifest
+        run: |
+          P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h
+          $P -I validation/competitors/qwtrend_inputs.py $D/W $D/flow $D/WD $RUNNER_TEMP/in
+          $P -I validation/competitors/qwtrend_inputs.py compare validation/competitors/qwtrend_inputs_manifest.csv $RUNNER_TEMP/in/manifest.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qwtrend-inputs
+          path: ${{ runner.temp }}/in
+          retention-days: 7
+
+  run:
+    needs: prep
+    runs-on: windows-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+      - name: Install truncnorm
+        run: Rscript -e "install.packages('truncnorm', repos = 'https://cloud.r-project.org')"
+      - name: Download QWTREND (USGS OFR 2020-1014)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://pubs.usgs.gov/of/2020/1014/downloads/QWTREND2018V4.zip -OutFile qwt.zip
+          $h = (Get-FileHash qwt.zip -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne "4ed1ddd70905cfb4e1db9ad76031bad5cf1526d4667279cde5c043bb5af19488") { throw "sha256 mismatch" }
+          Expand-Archive qwt.zip -DestinationPath qwzip
+          $d = (Get-ChildItem -Recurse qwzip -Filter qwtrend2018v4.exe | Select-Object -First 1).DirectoryName
+          New-Item -ItemType Directory qw | Out-Null
+          Copy-Item "$d\*" qw
+      - name: Prediction-formula check on the practice data
+        run: Rscript validation/competitors/qwtrend_run.R check qw
+      - uses: actions/download-artifact@v4
+        with:
+          name: qwtrend-inputs
+          path: in
+      - name: Jobs of this shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: Rscript -e "J <- read.csv('in/jobs.csv', colClasses = 'character'); k <- as.integer(Sys.getenv('SHARD')); n <- as.integer(Sys.getenv('NSHARD')); write.csv(J[(seq_len(nrow(J)) - 1) %% n == k, ], 'jobs_shard.csv', row.names = FALSE)"
+      - name: QWTREND fits
+        run: Rscript validation/competitors/qwtrend_run.R run qw in jobs_shard.csv out/shard_${{ matrix.shard }} 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qwtrend-results-${{ matrix.shard }}
+          path: out
+          retention-days: 7
+
+  gather:
+    needs: [prep, run]
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qwtrend-results-*
+          path: res
+      - uses: actions/download-artifact@v4
+        with:
+          name: qwtrend-inputs
+          path: in
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Combine and commit the result tables
+        run: |
+          pip install -q numpy pandas
+          python validation/competitors/qwtrend_gather.py res in validation/competitors | tee gather.txt
+          echo "::notice title=QWTREND gather::$(cat gather.txt)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add validation/competitors/qwtrend_trend_rows.csv validation/competitors/qwtrend_cv_summary.csv \
+            validation/competitors/qwtrend_runner_manifest.csv
+          git commit -m "C3 (QWTREND) results from the Windows runners (qwtrend-arenas workflow, run ${{ github.run_id }})"
+          for i in 1 2 3; do git push origin HEAD:${{ github.ref_name }} && break; git pull --rebase origin ${{ github.ref_name }}; done

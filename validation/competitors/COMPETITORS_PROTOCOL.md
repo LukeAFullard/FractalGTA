@@ -410,3 +410,51 @@ completeness and a second restart.**
   data and the results.
 - **C3's status is not changed here.** Whether a failure of this size should stop C3 is a judgement made after
   seeing the result, so it is left to the project owner and disclosed whichever way it goes.
+
+**27 December 2026, after the gate result and before any QWTREND run on study data: C3 accepted, and how it runs.**
+- **Decision, disclosed:** the project owner accepted the gate result as a reproduction within numerical noise, after
+  seeing it. By the rule fixed beforehand the gate failed, and every report of C3 says so.
+- **Software:** R–QWTREND 2018 V4 (`runQWmodelV4.txt`, and `prepQWdataV4.txt`, the 2023 file the package says to use
+  for new data) with its Fortran program, on GitHub's `windows-latest` runners, R release and `truncnorm` from CRAN.
+- **Inputs, rebuilt and checked before anything runs.** A GitHub `ubuntu-24.04` runner, in an `ubuntu:24.04`
+  container with the same R (4.3.3, reference BLAS), EGRET 3.0.12 and Python packages (numpy 2.5.5, pandas 3.0.5,
+  scipy 1.18.1) as the machine that made the datasets, rebuilds them from the public sources with
+  `head_to_head.py fetch`, `rebuild`, `truth` and `make`, and `prediction_fresh.py prep`. `qwtrend_inputs.py` then
+  writes QWTREND's input files. Each file's sha256 is compared with the manifest computed here before the run
+  (`qwtrend_inputs_manifest.csv`; combined sha256 without T020's arena A datasets
+  `85e63cc193e077c1febd58b34bcddc2fbf5b7befcc966b45881c6eb70572081d`). A template any of whose files differ is run
+  but scored for no method in the C3 comparison, and is listed. If more than 12 templates differ, nothing is scored
+  and the transfer is revisited.
+- **Arenas A and B** (the reduced set of study 2: 960 datasets):
+  - QWdata: the dataset's samples, remark `S<` if censored, else `S=`. DDdata: the head-to-head's NWIS daily
+    discharge for calendar years 1991–2012. It ends on 30 September 2012; the package fills the last three months by
+    its own rule, and no sample falls there. `prepQWdata(QWdata, DDdata, 1991, 2012)`; 1991 is the lead-in year for
+    the flow anomalies that the package asks for.
+  - Two fits with `fullout=F`: no trend, and one monotonic trend over the record's water years,
+    `monxx="1992.75x2012.75"`.
+  - PARMA model, the package's rule: `modnum` 3; if either fit returns ecode 3 or 4, both are refitted with 2, then 1.
+    If none converges, or the package stops (for example, its minimum data requirements), the dataset fails.
+  - **Test:** the package's generalised likelihood ratio test, p = 1 − F(χ²₁) of the difference in −2lnLik
+    (report eq. 17). A negative difference gives p = 1 and is counted. The package's Wald p-value is recorded but not
+    used.
+  - **Size** (linear changes): the change between the mid-points of water years 1993 and 2012 implied by the fitted
+    trend, (c_changed − c_unchanged) × ln 10 × [m(2012.25) − m(1993.25)], where c is the trend's CV(log) and m the
+    package's monotonic trend function (the bracket is 0.99631). This matches what WRTDS's and `fgta_wq`'s size
+    estimates measure.
+  - Scoring: the head-to-head rules, on the datasets where QWTREND, WRTDS and both `fgta_wq` models ran. A QWTREND
+    failure drops the dataset for every method in this comparison only.
+- **Arena D** (all 120 templates, both fold schemes, 5 folds): each fold's training samples go through `prepQWdata`
+  and the trend fit, with the same rule for `modnum`. The prediction for a held-out sample is the fitted mean of its
+  five-day period, frv0 + seas + tnd from the program's output (log10). That is the mean model without the PARMA
+  filter, as WRTDSplus was scored with its mean model. A template counts only if all 10 fits succeed. Skill against
+  `fgta_wq` (storage and kriged residual) as in `score_cv`.
+- **Check of the prediction formula before study data:** on the practice data (Fargo, npnN, no trend), observed minus
+  fitted, over the observed samples, must average within ±0.05 log10. Otherwise the run stops for investigation.
+- **Logistics:** `.github/workflows/qwtrend-arenas.yml`. The Windows jobs run in shards; a fit that crashes is retried
+  once. The results (one row per test, and per held-out sample) are committed to this branch by the workflow as
+  `qwtrend_trend_rows.csv` and `qwtrend_cv_rows.csv`, and scored here.
+- **Limits, stated now:**
+  - The report's analyst removes outliers by hand and chooses piecewise trends from plots. An automatic run can do
+    neither, so C3 is QWTREND as it can be applied without judgement: one monotonic trend, no editing.
+  - QWTREND keeps at most one sample in each five-day period (its design). The other methods see every sample.
+- **Verdicts:** the rules above, unchanged. Where QWTREND wins, the README says so.
