@@ -1985,6 +1985,12 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
 
 ## 21. What has not been tested
 
+- **Methods found by the third literature search.** That search (28 December 2026) found methods not yet compared:
+  the Hirsch–Slack correction of the Seasonal Kendall test, other Mann–Kendall corrections (effective sample size,
+  pre-whitening, block and sieve bootstraps), regression with ARMA errors, Bayesian fractional-Gaussian-noise trend
+  models in R-INLA, β estimators from astronomy, censored autoregression and fixed-b tests. The list and the test
+  plan are in [literature_review.md](literature_review.md#found-by-the-third-search).
+
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records
   now run (user guide §14), but none has been tested.
 - **Trend tests outside the US and New Zealand.** The trend evidence covers 32 US rivers (§13–§18) and about 110 New

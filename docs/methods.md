@@ -197,6 +197,11 @@ Each null replicate therefore also says whether the test would have rejected had
 The detectable trend is a property of the record's sampling and persistence. It is right on average but uncertain
 for any one record (roughly ×0.6 to ×1.7), because it inherits the uncertainty of β.
 
+These are established ideas applied under 1/f noise. Weatherhead et al. (1998) give the number of years needed to
+detect a trend under AR(1) noise, and Lettenmaier (1976) the effective sample size of dependent samples. Equivalence
+tests were argued for in New Zealand water-quality and environmental management by McBride (1999, 2005) and Cole
+and McBride (2004).
+
 ### Planning a step: `fixcheck`
 
 `fixcheck` asks which step a planned record would detect, before the change is made.
@@ -235,6 +240,9 @@ hundreds. Instead:
   limit of the nearest non-detect in time, lowered to the value where a reported value lies below it.
 
 ## 7. Known-date changes
+
+A planned test of a change at a known date is intervention analysis (Box and Tiao 1975; Hipel and McLeod 1994), here
+with 1/f noise in place of ARMA noise.
 
 `change_tests` runs several planned single-column tests through the same calibrated machinery, reusing one engine:
 
@@ -362,7 +370,11 @@ test for grab-sample records that takes it into account.
 
 **Existing corrections.** Hamed and Rao (1998) correct the Mann–Kendall variance for short-range autocorrelation;
 Hamed (2008) corrects it for long-term persistence (fractional Gaussian noise with a Hurst exponent estimated from
-the series). Cohn and Lins (2005) test trends by a likelihood ratio under long-memory noise. These methods assume an
+the series). Cohn and Lins (2005) test trends by a likelihood ratio under long-memory noise. Earlier, Lettenmaier (1976) used an effective sample size, and Hirsch and Slack (1984) corrected the Seasonal
+Kendall test for dependence between months; its authors found that correction unreliable under strong long-term
+persistence. Pre-whitening (Yue, Pilon, Phinney and Cavadias 2002; Serinaldi and Kilsby 2016), effective sample
+sizes (Yue and Wang 2004) and block and sieve bootstraps (Önöz and Bayazit 2012; Noguchi, Gel and Duguay 2011) are
+the other common corrections; all model short-range dependence only. These methods assume an
 evenly spaced, complete series, no white measurement error separate from the persistent part, no covariates (or
 only a trend), and they rely on asymptotic distributions. Monthly water-quality records break each assumption:
 samples are irregular and gappy, laboratory and grab scatter is large, and flow and season must be in the model.
@@ -375,6 +387,13 @@ samples are irregular and gappy, laboratory and grab scatter is large, and flow 
 - The test is calibrated by a parametric bootstrap that re-estimates β, the nugget and the scale in every replicate
   (§4), rather than by asymptotics. The plug-in version of the same test, which corresponds to the asymptotic
   approach, over-rejects in short records (validation §2).
+
+**Long memory in other fields.** Climate science tests trends under long memory by likelihood (Løvsletten and
+Rypdal 2016), wavelets (Craigmile, Guttorp and Percival 2004), detrended fluctuation analysis with Monte Carlo
+(Rybski and Bunde 2009; Tamazian, Ludescher and Bunde 2015) and Bayesian models of fractional Gaussian noise
+(Myrvoll-Nilsen et al. 2019, in R-INLA). Regression with ARMA errors has been used for water-quality trends
+(Abaurrea et al. 2011). None of these has been compared with `fgta_wq` yet; the plan is in
+[literature_review.md](literature_review.md#test-plan-for-the-third-search).
 
 The ingredients are standard: generalised least squares with a power-law covariance, REML (Patterson and Thompson
 1971) and the parametric bootstrap. The contribution is their combination for irregular grab-sample records with
@@ -430,19 +449,34 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 
 ## 15. References
 
+- Abaurrea, J., Asín, J., Cebrián, A. C. and García-Vera, M. A. (2011). Trend analysis of water quality series based
+  on regression models with correlated errors. *Journal of Hydrology* 400, 341–352.
 - Akritas, M. G., Murphy, S. A. and LaValley, M. P. (1995). The Theil–Sen estimator with doubly censored data and
   applications to astronomy. *Journal of the American Statistical Association* 90, 170–177.
+- Bayazit, M. and Önöz, B. (2007). To prewhiten or not to prewhiten in trend analysis? *Hydrological Sciences Journal*
+  52(4).
+- Beaulieu, C. and Killick, R. (2018). Distinguishing trends and shifts from memory in climate data. *Journal of
+  Climate* 31, 9519–9543.
 - Beran, R. (1987). Prepivoting to reduce level error of confidence sets. *Biometrika* 74, 457–468.
+- Blewitt, G., Kreemer, C., Hammond, W. C. and Gazeaux, J. (2016). MIDAS robust trend estimator for accurate GPS
+  station velocities without step detection. *Journal of Geophysical Research: Solid Earth* 121, 2054–2068.
+- Bloomfield, P. and Nychka, D. (1992). Climate spectra and detecting climate change. *Climatic Change* 21, 275–287.
 - Bos, M. S. Hector, version 3.2.3 (`hector-ts`): a collection of programs to analyse geodetic time series.
   Software, https://gitlab.com/machielsimonbos/hector-ts (accessed 28 December 2026).
 - Bos, M. S., Fernandes, R. M. S., Williams, S. D. P. and Bastos, L. (2013). Fast error analysis of continuous GNSS
   observations with missing data. *Journal of Geodesy* 87, 351–360.
 - Bowes, M. J., Smith, J. T., Jarvie, H. P. and Neal, C. (2008). Modelling of phosphorus inputs to rivers from
   diffuse and point sources. *Science of the Total Environment* 395, 125–138.
+- Box, G. E. P. and Tiao, G. C. (1975). Intervention analysis with applications to economic and environmental
+  problems. *Journal of the American Statistical Association* 70, 70–79.
 - Choquette, A. F., Hirsch, R. M., Murphy, J. C., Johnson, L. T. and Confesor, R. B. (2019). Tracking changes in
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
+- Cole, R. G. and McBride, G. (2004). Assessing impacts of dredge spoil disposal using equivalence tests: implications
+  of a precautionary (proof of safety) approach. *Marine Ecology Progress Series* 279, 63–72.
+- Craigmile, P. F., Guttorp, P. and Percival, D. B. (2004). Trend assessment in a long memory dependence model using
+  the discrete wavelet transform. *Environmetrics* 15, 313–335.
 - Cucci, D. A., Voirol, L., Kermarrec, G., Montillet, J.-P. and Guerrier, S. (2023). The generalized method of
   wavelet moments with exogenous inputs: a fast approach for the analysis of GNSS position time series. *Journal of
   Geodesy* 97, 14.
@@ -456,28 +490,52 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   to the WRTDS method* (version 1.0.0). U.S. Geological Survey software release, https://doi.org/10.5066/P14PE5AN.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
+- Esterby, S. R. (1996). Review of methods for the detection and estimation of trends with emphasis on water quality
+  applications. *Hydrological Processes* 10, 127–149.
+- Fatichi, S., Barbosa, S. M., Caporali, E. and Silva, M. E. (2009). Deterministic versus stochastic trends: detection
+  and challenges. *Journal of Geophysical Research: Atmospheres* 114, D18.
+- Foreman-Mackey, D., Agol, E., Ambikasaran, S. and Angus, R. (2017). Fast and scalable Gaussian process modeling with
+  applications to astronomical time series. *The Astronomical Journal* 154, 220.
 - Foster, G. (1996). Wavelets for period analysis of unevenly sampled time series. *The Astronomical Journal* 112,
   1709–1729.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
   111–120.
 - Graves, T., Gramacy, R. B., Franzke, C. L. E. and Watkins, N. W. (2015). Efficient Bayesian inference for natural
   time series using ARFIMA processes. *Nonlinear Processes in Geophysics* 22, 679–700.
+- Guo, D. et al. (2020). A data-based predictive model for spatiotemporal variability in stream water quality.
+  *Hydrology and Earth System Sciences* 24, 827–847.
 - Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.
 - Hamed, K. H. (2008). Trend detection in hydrologic data: the Mann–Kendall trend test under the scaling
   hypothesis. *Journal of Hydrology* 349, 350–363.
 - Hamed, K. H. and Rao, A. R. (1998). A modified Mann–Kendall trend test for autocorrelated data. *Journal of
   Hydrology* 204, 182–196.
+- Harvey, D. I., Leybourne, S. J. and Taylor, A. M. R. (2007). A simple, robust and powerful test of the trend
+  hypothesis. *Journal of Econometrics* 141, 1302–1330.
 - Hébert, R., Rehfeld, K. and Laepple, T. (2021). Comparing estimation techniques for temporal scaling in
   palaeoclimate time series. *Nonlinear Processes in Geophysics* 28, 311–328.
 - Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*, 2nd edn. Wiley, Hoboken.
+- Helsel, D. R., Hirsch, R. M., Ryberg, K. R., Archfield, S. A. and Gilroy, E. J. (2020). *Statistical Methods in
+  Water Resources*. U.S. Geological Survey Techniques and Methods 4-A3.
+- Hipel, K. W. and McLeod, A. I. (1994). *Time Series Modelling of Water Resources and Environmental Systems*.
+  Elsevier, Amsterdam.
+- Hirsch, R. M. and Slack, J. R. (1984). A nonparametric trend test for seasonal data with serial dependence. *Water
+  Resources Research* 20, 727–732.
 - Hirsch, R. M., Archfield, S. A. and De Cicco, L. A. (2015). A bootstrap method for estimating uncertainty of
   water quality trends. *Environmental Modelling & Software* 73, 148–166.
 - Hirsch, R. M., Moyer, D. L. and Archfield, S. A. (2010). Weighted regressions on time, discharge, and season
   (WRTDS). *Journal of the American Water Resources Association* 46, 857–880.
 - Hirsch, R. M., Slack, J. R. and Smith, R. A. (1982). Techniques of trend analysis for monthly water quality
   data. *Water Resources Research* 18, 107–121.
+- Hussain, M. M. and Mahmud, I. (2019). pyMannKendall: a python package for non parametric Mann Kendall family of
+  trend tests. *Journal of Open Source Software* 4, 1556.
 - Kallache, M., Rust, H. W. and Kropp, J. (2005). Trend assessment: applications for hydrology and climate research.
   *Nonlinear Processes in Geophysics* 12, 201–210.
+- Kelly, B. C., Becker, A. C., Sobolewska, M., Siemiginowska, A. and Uttley, P. (2014). Flexible and scalable methods
+  for quantifying stochastic variability in the era of massive time-domain astronomical data sets. *The Astrophysical
+  Journal* 788, 33.
+- Khaliq, M. N., Ouarda, T. B. M. J., Gachon, P., Sushama, L. and St-Hilaire, A. (2009). Identification of
+  hydrological trends in the presence of serial and cross correlations: a review of selected methods and their
+  application to annual flow regimes of Canadian rivers. *Journal of Hydrology* 368, 117–130.
 - Kirchner, J. W. (2003). A double paradox in catchment hydrology and geochemistry. *Hydrological Processes* 17,
   871–874.
 - Kirchner, J. W. (2005). Aliasing in 1/f^α noise spectra: origins, consequences, and remedies. *Physical Review E*
@@ -488,38 +546,79 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   transport in catchments. *Nature* 403, 524–527.
 - Koutsoyiannis, D. (2003). Climate change, the Hurst phenomenon, and hydrological statistics. *Hydrological
   Sciences Journal* 48, 3–24.
+- Koutsoyiannis, D. and Montanari, A. (2007). Statistical analysis of hydroclimatic time series: uncertainty and
+  insights. *Water Resources Research* 43, W05429.
+- Kundzewicz, Z. W. and Robson, A. J. (2004). Change detection in hydrological records – a review of the methodology.
+  *Hydrological Sciences Journal* 49, 7–19.
 - Laaha, G. and Laimighofer, J. (2026). Trend or persistence: what are we really detecting in annual low-flow time
   series? EGU General Assembly 2026, abstract EGU26-13518.
 - Langbein, J. (2017). Improved efficiency of maximum likelihood analysis of time series with temporally correlated
   errors. *Journal of Geodesy* 91, 985–994.
+- Lefkir, M., Vaughan, S., Huppenkothen, D., Uttley, P. and Anilkumar, V. (2025). Modelling variability power spectra
+  of active galaxies from irregular time series. *Monthly Notices of the Royal Astronomical Society*,
+  doi:10.1093/mnras/staf532. Software: Pioran.jl, https://github.com/mlefkir/Pioran.jl.
+- Lettenmaier, D. P. (1976). Detection of trends in water quality data from records with dependent observations.
+  *Water Resources Research* 12, 1037–1046.
 - Lovejoy, S. and Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: convenient choices for
   geophysics. *Nonlinear Processes in Geophysics* 19, 513–527.
+- Ludescher, J., Bunde, A. and Schellnhuber, H. J. (2017). Statistical significance of seasonal warming/cooling
+  trends. *Proceedings of the National Academy of Sciences* 114, E2998–E3003.
+- Løvsletten, O. and Rypdal, M. (2016). Statistics of regional surface temperatures after 1900: long-range versus
+  short-range dependence and significance of warming trends. *Journal of Climate* 29, 4057–4068.
 - Mastrandrea, M. D. et al. (2010). *Guidance Note for Lead Authors of the IPCC Fifth Assessment Report on
   Consistent Treatment of Uncertainties*. Intergovernmental Panel on Climate Change.
+- McBride, G. B. (1999). Equivalence tests can enhance environmental science and management. *Australian and New
+  Zealand Journal of Statistics* 41, 19–29.
+- McBride, G. B. (2005). *Using Statistical Methods for Water Quality Management: Issues, Problems and Solutions*.
+  Wiley, Hoboken.
+- Mudelsee, M. (2000). Ramp function regression: a tool for quantifying climate transitions. *Computers & Geosciences*
+  26, 293–307.
 - Mudelsee, M. (2019). Trend analysis of climate time series: a review of methods. *Earth-Science Reviews* 190,
   310–322.
 - Murphy, J. C., Hirsch, R. M. and Sprague, L. A. (2014). Antecedent flow conditions and nitrate concentrations in
   the Mississippi River basin. *Hydrology and Earth System Sciences* 18, 967–979.
 - Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating
   water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
+- Myrvoll-Nilsen, E., Fredriksen, H.-B., Sørbye, S. H. and Rypdal, M. (2019). Warming trends and long-range dependent
+  climate variability since year 1900: a Bayesian approach. *Frontiers in Earth Science* 7, 214.
+- Noguchi, K., Gel, Y. R. and Duguay, C. R. (2011). Bootstrap-based tests for trends in hydrological time series, with
+  application to ice phenology data. *Journal of Hydrology* 410, 150–161.
 - Oelsner, G. P., Sprague, L. A., Murphy, J. C., Zuellig, R. E., Johnson, H. M., Ryberg, K. R., Falcone, J. A., Stets,
   E. G., Vecchia, A. V., Riskin, M. L., De Cicco, L. A., Mills, T. J. and Farmer, W. H. (2017). *Water-quality trends
   in the Nation's rivers and streams, 1972–2012: data preparation, statistical methods, and trend results*. U.S.
   Geological Survey Scientific Investigations Report 2017–5006, https://doi.org/10.3133/sir20175006.
+- Önöz, B. and Bayazit, M. (2012). Block bootstrap for Mann–Kendall trend test of serially dependent data.
+  *Hydrological Processes* 26, 3552–3560.
 - Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.
   *Biometrika* 58, 545–554.
+- Rybski, D. and Bunde, A. (2009). On the detection of trends in long-term correlated records. *Physica A* 388,
+  1687–1695.
+- Sayginsoy, Ö. and Vogelsang, T. J. (2011). Testing for a shift in trend at an unknown date: a fixed-b analysis of
+  heteroskedasticity autocorrelation robust OLS-based tests. *Econometric Theory* 27, 992–1025.
+- Schulz, M. and Mudelsee, M. (2002). REDFIT: estimating red-noise spectra directly from unevenly spaced paleoclimatic
+  time series. *Computers & Geosciences* 28, 421–426.
 - Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau. *Journal of the American
   Statistical Association* 63, 1379–1389.
+- Serinaldi, F. and Kilsby, C. G. (2016). The importance of prewhitening in change point analysis under persistence.
+  *Stochastic Environmental Research and Risk Assessment* 30(2).
 - Snelder, T., Fraser, C., Larned, S. and Whitehead, A. (2021). *Guidance for the analysis of temporal trends in
   environmental data*. NIWA Client Report 2021017WN, prepared for Horizons Regional Council and MBIE Envirolink.
 - Snelder, T. H., Fraser, C. and Whitehead, A. L. (2022). Continuous measures of confidence in direction of
   environmental trends at site and other spatial scales. *Environmental Challenges* 9, 100601.
+- Sørbye, S. H., Myrvoll-Nilsen, E. and Rue, H. (2019). An approximate fractional Gaussian noise model with O(n)
+  computational cost. *Statistics and Computing* 29, 821–833.
+- Sørbye, S. H., Myrvoll-Nilsen, E. and Rue, H. (2026). Bayesian identification of early warning signals for
+  long-range dependent climatic time series. arXiv:2602.09731.
+- Tamazian, A., Ludescher, J. and Bunde, A. (2015). Significance of trends in long-term correlated records. *Physical
+  Review E* 91, 032806.
 - Theil, H. (1950). A rank-invariant method of linear and polynomial regression analysis, I, II and III.
   *Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen* 53, 386–392, 521–525, 1397–1412.
 - Tsai, H. and Chan, K. S. (2005). Maximum likelihood estimation of linear continuous time long memory processes
   with discrete time data. *Journal of the Royal Statistical Society B* 67, 703–716.
 - Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
   stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
+- Uttley, P., McHardy, I. M. and Papadakis, I. E. (2002). Measuring the broad-band power spectra of active galactic
+  nuclei with RXTE. *Monthly Notices of the Royal Astronomical Society* 332, 231–250.
 - Vecchia, A. V. (2003). *Water-quality trend analysis and sampling design for streams in North Dakota*. U.S.
   Geological Survey Water-Resources Investigations Report 2003–4094, https://doi.org/10.3133/wri034094.
 - Vecchia, A. V. (2005). *Water-quality trend analysis and sampling design for streams in the Red River of the North
@@ -533,11 +632,21 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   Survey Open-File Report 2020–1014, https://doi.org/10.3133/ofr20201014.
 - Vecchia, A. V., Martin, J. D. and Gilliom, R. J. (2008). Modeling variability and trends in pesticide
   concentrations in streams. *Journal of the American Water Resources Association* 44, 1308–1324.
+- Vogelsang, T. J. (1998). Trend function hypothesis testing in the presence of serial correlation. *Econometrica* 66,
+  123–148.
+- Wang, C. and Chan, K.-S. (2018). Quasi-likelihood estimation of a censored autoregressive model with exogenous
+  variables. *Journal of the American Statistical Association* 113, 1135–1145.
 - Wang, Y.-G., Kuhnert, P. and Henderson, B. (2011). Load estimation with uncertainties from opportunistic sampling
   data – a semiparametric approach. *Journal of Hydrology* 396, 148–157.
+- Weatherhead, E. C. et al. (1998). Factors affecting the detection of trends: statistical considerations and
+  applications to environmental data. *Journal of Geophysical Research* 103(D14), 17149–17161.
 - Williams, S. D. P. (2003). The effect of coloured noise on the uncertainties of rates estimated from geodetic time
   series. *Journal of Geodesy* 76, 483–494.
 - Williams, S. D. P. (2008). CATS: GPS coordinate time series analysis software. *GPS Solutions* 12, 147–153.
+- Yue, S. and Wang, C. Y. (2004). The Mann–Kendall test modified by effective sample size to detect trend in serially
+  correlated hydrological series. *Water Resources Management* 18, 201–218.
+- Yue, S., Pilon, P., Phinney, B. and Cavadias, G. (2002). The influence of autocorrelation on the ability to detect
+  trend in hydrological series. *Hydrological Processes* 16, 1807–1829.
 - Zhang, Q. and Ball, W. P. (2017). Improving riverine constituent concentration and flux estimation by accounting
   for antecedent discharge conditions. *Journal of Hydrology* 547, 387–402.
 - Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by
@@ -548,3 +657,5 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Zhang, Q., Hirsch, R. M., DeCicco, L. A. and Murphy, J. C. (2026). Fifteen years of WRTDS for advancing
   water-quality science: a review of methodological developments and global applications. *Environmental Science &
   Technology* 60, 11170–11182.
+- Zhao, K. et al. (2019). Detecting change-point, trend, and seasonality in satellite time series data to track abrupt
+  changes and nonlinear dynamics: a Bayesian ensemble algorithm. *Remote Sensing of Environment* 232, 111181.

@@ -29,6 +29,23 @@ Searched on 24 December 2026:
 
 This found the geodesy literature below, which the first search had missed.
 
+**Searched a third time on 28 December 2026,** because each earlier search had found methods the one before missed.
+This time it covered every method we could find that tests or estimates a trend under serial dependence, in any
+field, and the software that implements them:
+- the classic water-quality corrections (Lettenmaier 1976; Hirsch and Slack 1984) and the reviews (Esterby 1996;
+  Kundzewicz and Robson 2004; Khaliq et al. 2009; Helsel et al. 2020);
+- pre-whitening, effective sample size and bootstrap versions of Mann–Kendall;
+- trend tests in econometrics that are robust to dependence without modelling it (fixed-b and related tests);
+- trend significance under long memory in climate science (likelihood, Bayesian and detrended-fluctuation methods);
+- red-noise spectra from uneven samples in palaeoclimate and astronomy;
+- censored regression with autoregressive errors; intervention analysis; changepoint model selection;
+- monitoring design (years needed to detect a trend) and equivalence tests in water quality;
+- software: the R packages `trend`, `modifiedmk`, `rkt`, `funtimes`, `EnvCpt`, `carx`, `NADA2` and `INLA`;
+  the Python packages `pyMannKendall`, `celerite` and Pioran.
+
+What it found is in [the third search](#found-by-the-third-search) below. None of it has yet been compared with
+`fgta_wq`.
+
 **Not reached:** the full text of Zhang and Ball (2017). It is paywalled, and only its abstract and the review's
 summary were read.
 
@@ -97,6 +114,91 @@ allowed. Sea-level and climate records are analysed the same way.
 | Haar structure function (Lovejoy and Schertzer 2012; for irregular series compared with spectral methods by Hébert, Rehfeld and Laepple 2021, who recommend it) | yes, validation §3, added after the other estimators (the first search missed it) |
 | `fgta_wq` REML, 1/f^β + nugget | validation §1 and §3, against the truth in simulation |
 
+## Found by the third search
+
+None of these methods has been compared with `fgta_wq` yet. The last column says whether a comparison is needed,
+and why; [the test plan](#test-plan-for-the-third-search) below orders the ones that are.
+
+### Trend tests that correct for serial dependence
+
+| Method | How it handles dependence | Data it needs | Comparison needed? |
+| :--- | :--- | :--- | :--- |
+| Lettenmaier (1976) | effective sample size for lag-1 Markov dependence | evenly spaced | covered by Yue and Wang below |
+| Seasonal Kendall with serial dependence (Hirsch and Slack 1984; in `rkt`, `EnvStats`) | covariance of the monthly Kendall scores between seasons, estimated from the data | monthly, gaps allowed | **yes, first.** It is the USGS correction for monthly water quality. Its authors found it robust except under strong long-term persistence (ARMA(1,1) with φ > 0.6) or about 5-year records, which is the case `fgta_wq` is built for |
+| Yue and Wang (2004) | Mann–Kendall variance from an effective sample size | evenly spaced | yes, with the next two (they are one package call each) |
+| Trend-free pre-whitening (Yue, Pilon, Phinney and Cavadias 2002); corrected version TFPWcu (Serinaldi and Kilsby 2016) | removes lag-1 autocorrelation after removing the trend | evenly spaced | yes. Bayazit and Önöz (2007) and Serinaldi and Kilsby (2016) disagree on when pre-whitening helps |
+| Block-bootstrap Mann–Kendall (Önöz and Bayazit 2012; `modifiedmk::bbsmk`) | resamples blocks; block length set from the lag-1 autocorrelation | evenly spaced | yes |
+| Sieve-bootstrap t and Mann–Kendall tests (Noguchi, Gel and Duguay 2011; `funtimes::notrend_test`) | fits an autoregression of order chosen by AIC and bootstraps its residuals | evenly spaced | yes. It is the closest bootstrap relative: a fitted dependence model, but short-memory |
+| Regression with ARMA errors for water quality (Abaurrea, Asín, Cebrián and García-Vera 2011) | Gaussian ARMA errors, with flow, temperature and rainfall as covariates; irregular sampling handled | monthly | yes. It is the model of `fgta_wq`'s AR(1) comparison (validation §2) with ARMA(p, q) in place of AR(1), and the authors found it better than pre-whitening |
+| Fixed-b and related robust tests (Vogelsang 1998; Harvey, Leybourne and Taylor 2007; for a break in trend, Sayginsoy and Vogelsang 2011) | no dependence model: the statistic is scaled so its null distribution holds for stationary and unit-root errors alike | evenly spaced | yes, later. Built for economic series; on monthly water quality it would need a monthly grid with gaps filled. It is the strongest answer to "why model the noise at all?" |
+
+### Trend significance under long memory (climate science)
+
+| Method | Noise model and inference | Comparison needed? |
+| :--- | :--- | :--- |
+| Bloomfield and Nychka (1992) | long-memory spectra; the trend's standard error inflated by persistence | no; the early statement of the problem, for evenly spaced annual temperatures |
+| Craigmile, Guttorp and Percival (2004) | fractionally differenced noise; trend separated by the discrete wavelet transform, with intervals and a test | no; it needs even spacing. Cite as the wavelet route to the same question |
+| Rybski and Bunde (2009); Tamazian, Ludescher and Bunde (2015); Ludescher, Bunde and Schellnhuber (2017) | long-term correlations measured by detrended fluctuation analysis; significance by Monte Carlo from the fitted Hurst exponent | no; evenly spaced. Ludescher et al. also correct for testing four seasons at once, a point that applies to any season-by-season trend table |
+| Fatichi, Barbosa, Caporali and Silva (2009); Koutsoyiannis and Montanari (2007) | whether a trend or the persistence explains a record | no; it supports `fgta_wq`'s premise. Cite |
+| Løvsletten and Rypdal (2016) | fractional Gaussian noise or AR(1), by maximum likelihood; a likelihood-ratio choice between them | no; the same model-based reasoning as Hector, which was compared (validation §15) |
+| Bayesian trend with fractional Gaussian noise in R-INLA (Sørbye, Myrvoll-Nilsen and Rue 2019; Myrvoll-Nilsen et al. 2019; R package `INLA.climate`); time-varying Hurst exponent (Sørbye, Myrvoll-Nilsen and Rue, arXiv 2602.09731, 2026) | trend and fractional Gaussian noise fitted jointly; irregular times placed on a finer regular grid | **yes.** The closest Bayesian relative: the same noise idea, uneven sampling, and posterior intervals. No water-quality use was found, and no check of its intervals' coverage on real records |
+
+### Spectral slope from uneven samples (palaeoclimate and astronomy)
+
+| Method | Compared? |
+| :--- | :--- |
+| REDFIT (Schulz and Mudelsee 2002; in `dplR`) | no; it fits AR(1) red noise, not a power law |
+| PSRESP (Uttley, McHardy and Papadakis 2002) | not yet: power-law slope from uneven samples by simulating the sampling, like `fgta_wq` |
+| CARMA models (Kelly et al. 2014; `carma_pack`); celerite (Foreman-Mackey, Agol, Ambikasaran and Angus 2017) | partly: CARFIMA was compared (validation §3). Sums of CARMA terms can mimic 1/f over a band of frequencies |
+| Gaussian-process fit of a bending power-law spectrum (Lefkir, Vaughan, Huppenkothen, Uttley and Anilkumar 2025; Pioran, in Julia and Python) | **not yet, and it should be:** a power-law spectrum fitted to irregular samples by likelihood, the same job as `fgta_wq`'s β estimate |
+
+### Censored values, changes and steps
+
+| Method | Relation to `fgta_wq` | Comparison needed? |
+| :--- | :--- | :--- |
+| Censored autoregression with covariates (Wang and Chan 2018; R package `carx`) | quasi-likelihood for left-censored data with AR errors; applied to phosphorus in river water | yes, for records with non-detects (validation §5). Short-memory |
+| NADA2 `cenken`, `censeaken` (Helsel) | censored Kendall and Akritas–Theil–Sen | already matched by `fgta_wq`'s `ats` slopes (methods §4); no dependence correction |
+| Intervention analysis (Box and Tiao 1975; Hipel and McLeod 1994) | known-date steps and ramps with ARMA noise | the same as `change_tests` (methods §7) with ARMA in place of 1/f. Cite |
+| EnvCpt (Beaulieu and Killick 2018) | chooses among mean, trend, changepoints and AR(1)/AR(2) noise by information criteria | maybe, for the step scan (methods §8); evenly spaced |
+| Ramp regression, RAMPFIT (Mudelsee 2000) | ramp between two levels on uneven times; bootstrap intervals | no; covered by the ramp column (methods §7) |
+| BEAST (Zhao et al. 2019) | Bayesian changepoints, trend and season; irregular data binned to a regular grid | no; independent errors |
+| MIDAS (Blewitt, Kreemer, Hammond and Gazeaux 2016) | Theil–Sen on pairs one year apart, for GPS; uncertainty scaled for the pairs' dependence | maybe, beside the Sen slope option (methods §4); it needs dense records |
+
+### Monitoring design and equivalence
+
+| Work | Relation to `fgta_wq` |
+| :--- | :--- |
+| Weatherhead et al. (1998) | number of years needed to detect a trend under AR(1) noise. `plan` and `mdt` do the same under 1/f noise; Weatherhead's formula should be shown beside them as the short-memory answer |
+| McBride (1999, 2005); Cole and McBride (2004) | equivalence tests in New Zealand water-quality and environmental management. `equivalence` and `statement(margin=m)` (methods §5) are this approach applied to trends. Cite |
+
+### Reviews and software (cited; nothing new to compare)
+
+- Reviews: Esterby (1996); Kundzewicz and Robson (2004); Khaliq, Ouarda, Gachon, Sushama and St-Hilaire (2009);
+  Helsel et al. (2020), chapter 12.
+- Packages: `trend`, `modifiedmk`, `pyMannKendall` (Hussain and Mahmud 2019) and `rkt` (Seasonal and Regional Kendall,
+  with a partial test for a covariate such as flow) implement the Mann–Kendall corrections above. None models long
+  memory except Hamed's (2008) correction, which was compared (validation §2).
+- Spatial models: Guo et al. (2020) built a Bayesian hierarchical model of monthly water quality across 102
+  catchments in Victoria, Australia. It explains variation; it is not a trend test.
+
+### Test plan for the third search
+
+Ordered by how likely a water-quality reviewer is to ask. Each would get a protocol, written before any code is
+run, in the arenas of [COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md): simulated
+records with known β and known trend, and real placebo records.
+
+1. **The Mann–Kendall family:** Seasonal Kendall with the Hirsch–Slack correction, Yue–Wang, trend-free
+   pre-whitening (original and TFPWcu), block-bootstrap Mann–Kendall and the sieve bootstrap. All exist in R
+   packages and need monthly values, so they run on the records already used. Scored on false-positive rate and
+   power.
+2. **Regression with ARMA errors** (Abaurrea et al. 2011), with the same flow terms as `fgta_wq`, so that the only
+   difference is the noise model.
+3. **Bayesian trend with fractional Gaussian noise in R-INLA:** false-positive rate and interval coverage.
+4. **β estimators from astronomy:** Pioran's bending power law and PSRESP, added to validation §3.
+5. **Censored autoregression (`carx`)** on the records with non-detects (validation §5).
+6. **A fixed-b test** on monthly-binned records.
+7. **Weatherhead's formula** beside `plan` and `mdt`: no new runs, only a table.
+
 ## Loads and prediction
 
 | Method | Compared? |
@@ -119,7 +221,9 @@ allowed. Sea-level and climate records are analysed the same way.
   - estimating β from irregular samples.
 - **What we claim:** the combination, and the evidence that it is calibrated on real records.
 - **What to look out for:** none of the water-quality trend methods found models long memory in irregular
-  grab-sample records with flow terms. Whether this is the first use of the geodesy model in water quality is not
+  grab-sample records with flow terms. The nearest are regression with ARMA errors (Abaurrea et al. 2011), which is
+  short-memory, and the Bayesian fractional-Gaussian-noise trend models of climate science (R-INLA), which have
+  not been used for water quality or checked on real placebo records. Whether this is the first use of the geodesy model in water quality is not
   claimed: the search cannot show that. The 2026 WRTDS review does not mention fractal scaling or long memory.
 - **The comparisons in the protocol are done** (validation §3 and §15;
   [COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)). QWTREND was run last, on
