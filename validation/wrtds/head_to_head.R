@@ -13,6 +13,8 @@
 #       full WRTDS fit of the real record: surface yHat at decimal year 2002 + season fraction for every sample,
 #       residuals ln(observed) - yHat (EGRET random residuals for censored samples), and the slope of the surface
 #       on log flow in 1993 and 2012 (at the median log flow, averaged over the year)
+#   Rscript head_to_head.R loads  DAILY SAMPLE WINDOWQ OUT_CSV [SEED]
+#       daily flux from WRTDS and WRTDS-K (arena C); SEED seeds WRTDS-K's Monte Carlo iterations
 #   Rscript head_to_head.R test   DAILY SAMPLE WINDOWQ SEED OUT_JSON [NBOOT]
 #       runPairs + runPairsBoot; writes the change in flow-normalised concentration and the bootstrap result
 suppressPackageStartupMessages({library(EGRET); library(EGRETci); library(jsonlite)})
@@ -66,7 +68,9 @@ if (mode == "truth") {
   wq <- as.numeric(args[4])
   eList <- make_elist(args[2], args[3])
   eList <- modelEstimation(eList, windowY = 7, windowQ = wq, windowS = 0.5, verbose = FALSE)
-  k <- WRTDSKalman(eList, verbose = FALSE)
+  # WRTDSKalman's own default is seed = NA (an unseeded Monte Carlo run); a seed makes the run reproducible
+  kseed <- if (length(args) > 5) as.integer(args[6]) else NA
+  k <- WRTDSKalman(eList, verbose = FALSE, seed = kseed)
   D <- k$Daily
   write.csv(data.frame(date = format(D$Date), flux_wrtds = D$FluxDay, flux_k = D$GenFlux), args[5], row.names = FALSE)
 } else if (mode == "test") {

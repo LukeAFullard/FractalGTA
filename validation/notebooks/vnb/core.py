@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 COLUMNS = ["study", "method", "record_id", "scenario", "trend_true", "p", "estimate", "se",
-           "lo90", "hi90", "lo95", "hi95", "extra", "seconds", "error"]
+           "lo90", "hi90", "lo95", "hi95", "extra", "seconds", "error", "truth"]
 DRIVE_ROOT = Path("/content/drive/MyDrive/FractalGTA_validation")
 REPO = Path(__file__).resolve().parents[3]
 
@@ -39,6 +39,18 @@ def root():
     if in_colab():
         return DRIVE_ROOT
     return Path.cwd() / "vnb_root"
+
+
+def work_dir(study, name, smoke=False, fresh=True):
+    """A scratch directory on the runtime's local disk (not the shared folder), where a study's original scripts
+    read and write their own files. VNB_WORK if set, else /content/vnb_work in Colab, else ./vnb_work."""
+    import shutil
+    base = Path(os.environ.get("VNB_WORK") or ("/content/vnb_work" if in_colab() else Path.cwd() / "vnb_work"))
+    d = base / ("smoke" if smoke else "full") / study / name
+    if fresh and d.exists():
+        shutil.rmtree(d)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 def smoke_mode(flag=None):
@@ -88,6 +100,7 @@ def environment(extra_packages=()):
         "cpu_count": os.cpu_count(),
         "colab": in_colab(),
         "threads": {k: os.environ.get(k) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")},
+        "r": json.loads(os.environ["VNB_R_INFO"]) if os.environ.get("VNB_R_INFO") else None,
     }
 
 
@@ -155,7 +168,7 @@ def expected_checksums(study):
     return json.loads(f.read_text()) if f.exists() else None
 
 
-def read_input(study, name, smoke=False):
+def read_input(study, name, smoke=False, dtype=None):
     """Read one frozen input after checking its checksum against the shared folder's CHECKSUMS.json (a mismatch
     stops: the inputs changed after the data notebook ran). A difference from the checksums committed to the
     repository is reported, not fatal: it means a rerun on other inputs, e.g. a reviewer's own download."""
@@ -171,7 +184,98 @@ def read_input(study, name, smoke=False):
     if committed is not None and committed.get(f.name) != got:
         print(f"WARNING: {f.name} differs from validation/notebooks/checksums/{study}.json: these are not the "
               "published inputs")
+    if dtype is not None:
+        return pd.read_csv(f, dtype=dtype, keep_default_na=False)
     return pd.read_csv(f, float_precision="round_trip")
+
+
+def pack_files(base, files):
+    """Files under base as a table (path relative to base, text): a frozen input that rewrites them byte for byte.
+    Used where the original scripts read and write their own files, so that they run unchanged."""
+    base = Path(base)
+    rows = []
+    for f in sorted(Path(x) for x in files):
+        raw = f.read_bytes()
+        if f.suffix == ".gz":
+            raw = gzip.decompress(raw)
+        rows.append(dict(path=f.relative_to(base).as_posix(), text=raw.decode()))
+    return pd.DataFrame(rows, columns=["path", "text"])
+
+
+def unpack_files(df, base):
+    """Write the files of a pack_files table under base (files ending .gz are compressed again)."""
+    base = Path(base)
+    for r in df.itertuples():
+        f = base / r.path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        b = r.text.encode()
+        if f.suffix == ".gz":
+            buf = io.BytesIO()
+            with gzip.GzipFile(fileobj=buf, mode="wb", mtime=0, filename="") as fh:
+                fh.write(b)
+            b = buf.getvalue()
+        f.write_bytes(b)
+    return base
+
+
+# ---------------------------------------------------------------- R
+
+R_SNAPSHOT = "2026-12-20"       # Posit Package Manager CRAN snapshot: EGRET 3.0.12 and EGRETci 2.0.5, as first run
+
+
+def r_lib():
+    return Path(os.environ.get("VNB_R_LIB", "/content/Rlib" if in_colab() else str(Path.cwd() / "vnb_rlib")))
+
+
+def ensure_r(packages, snapshot=R_SNAPSHOT):
+    """Install R packages from a dated CRAN snapshot (Linux binaries from Posit Package Manager, so every package
+    and dependency has the version of that day) into r_lib(), and make Rscript subprocesses use that library.
+    Returns the installed versions, for the manifest."""
+    import shutil
+    if shutil.which("Rscript") is None and in_colab():
+        subprocess.run(["apt-get", "install", "-y", "-qq", "r-base"], check=True)
+    lib = r_lib()
+    lib.mkdir(parents=True, exist_ok=True)
+    os.environ["R_LIBS_USER"] = str(lib)
+    os.environ["R_LIBS"] = str(lib)
+    codename = "jammy"
+    try:
+        for line in open("/etc/os-release"):
+            if line.startswith("VERSION_CODENAME="):
+                codename = line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    repo = f"https://packagemanager.posit.co/cran/__linux__/{codename}/{snapshot}"
+    pk = ", ".join(f'"{p}"' for p in packages)
+    code = (f'.libPaths(c("{lib}", .libPaths())); '
+            f'options(repos = c(CRAN = "{repo}"), Ncpus = {os.cpu_count() or 1}, HTTPUserAgent = sprintf('
+            '"R/%s R (%s)", getRversion(), paste(getRversion(), R.version["platform"], R.version["arch"], '
+            'R.version["os"]))); '
+            f'need <- setdiff(c({pk}), rownames(installed.packages(lib.loc = "{lib}"))); '
+            'if (length(need)) install.packages(need, lib = "' + str(lib) + '"); '
+            f'for (p in c({pk})) cat(p, as.character(packageVersion(p, lib.loc = "{lib}")), "\n")')
+    t0 = time.time()
+    res = subprocess.run(["Rscript", "-e", code], capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError("R package installation failed:\n" + res.stdout[-3000:] + res.stderr[-3000:])
+    versions = dict(line.split() for line in res.stdout.strip().splitlines() if len(line.split()) == 2)
+    load = (f'.libPaths(c("{lib}", .libPaths())); '
+            f'for (p in c({pk})) suppressPackageStartupMessages(library(p, character.only = TRUE))')
+    chk = subprocess.run(["Rscript", "-e", load], capture_output=True, text=True)
+    if chk.returncode != 0 and in_colab():
+        # Linux binaries need the system libraries of spatial packages (sf, a dependency of dataRetrieval)
+        print("loading failed; installing system libraries:", chk.stderr[-300:])
+        subprocess.run(["apt-get", "install", "-y", "-qq", "libgdal-dev", "libgeos-dev", "libproj-dev",
+                        "libudunits2-dev"], check=True)
+        chk = subprocess.run(["Rscript", "-e", load], capture_output=True, text=True)
+    if chk.returncode != 0:
+        raise RuntimeError("the R packages do not load:\n" + chk.stderr[-3000:])
+    rv = subprocess.run(["Rscript", "-e", 'cat(R.version.string)'], capture_output=True, text=True).stdout
+    info = {"R": rv.strip(), "snapshot": repo, "packages": versions}
+    os.environ["VNB_R_INFO"] = json.dumps(info)
+    print(f"{rv.strip()}; packages from {repo} ({time.time() - t0:.0f} s):",
+          ", ".join(f"{k} {v}" for k, v in versions.items()))
+    return info
 
 
 def input_checksums(study, smoke=False):
@@ -188,15 +292,33 @@ def _run_chunk(fn, study, method, items):
         row = {"study": study, "method": method, "record_id": rid, **meta}
         try:
             res = fn(payload)
-            extra = res.pop("extra", None)
-            row.update(res)
-            row["extra"] = json.dumps(extra, sort_keys=True) if extra else ""
-            row["error"] = ""
+            subs = res.pop("rows", None)
+            if subs is None:          # one row per record
+                extra = res.pop("extra", None)
+                row.update(res)
+                row["extra"] = json.dumps(extra, sort_keys=True) if extra else ""
+                row["error"] = ""
+                rows = [row]
+            else:                     # several rows per record (variants of a method, or one row per year)
+                rows = []
+                for sub in subs:
+                    r = dict(row)
+                    sub = dict(sub)
+                    if "record_suffix" in sub:
+                        r["record_id"] = f"{rid}{sub.pop('record_suffix')}"
+                    extra = sub.pop("extra", None)
+                    r.update(sub)
+                    r["extra"] = json.dumps(extra, sort_keys=True) if extra else ""
+                    r["error"] = sub.get("error", "")
+                    rows.append(r)
         except Exception as e:
             row["error"] = f"{type(e).__name__}: {e}"[:500]
             row["extra"] = json.dumps({"traceback": traceback.format_exc()[-2000:]})
-        row["seconds"] = round(time.time() - t0, 3)
-        out.append(row)
+            rows = [row]
+        sec = round(time.time() - t0, 3)
+        for r in rows:
+            r["seconds"] = sec
+        out.extend(rows)
     return out
 
 
@@ -204,12 +326,17 @@ def results_dir(study, method, smoke=False):
     return tree(smoke) / "results" / study / method
 
 
-def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, extra_packages=()):
+def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, extra_packages=(), shard=0,
+                nshard=1):
     """Run fn on every item and write the rows in chunks.
 
     items: list of (record_id, meta dict, payload); meta holds scenario and trend_true. fn(payload) returns a dict
     of results-format columns (p, estimate, se, lo90, hi90, lo95, hi95, extra). fn must be a module-level function.
     Finished chunks are skipped; the record list must match the one of earlier sessions (plan.json).
+    fn may instead return {"rows": [...]}: several rows for the record, each a dict of results-format columns, with
+    an optional "record_suffix" added to the record id and an optional "method" (a variant of the method).
+    shard, nshard: this session runs the chunks whose number is shard modulo nshard, so that several sessions (for
+    example several Colab runtimes) can share one long run; each writes its own chunks and manifest.
     """
     d = results_dir(study, method, smoke)
     rows_dir = d / "rows"
@@ -226,12 +353,15 @@ def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, e
     else:
         pf.write_text(json.dumps(plan, indent=1) + "\n")
     chunks = [items[i:i + chunk] for i in range(0, len(items), chunk)]
-    todo = [(k, c) for k, c in enumerate(chunks) if not (rows_dir / f"chunk_{k:05d}.csv").exists()]
+    todo = [(k, c) for k, c in enumerate(chunks) if k % nshard == shard and
+            not (rows_dir / f"chunk_{k:05d}.csv").exists()]
     started = _stamp()
     t0 = time.time()
     workers = workers or os.cpu_count() or 1
-    print(f"{study} / {method}: {len(items)} records in {len(chunks)} chunks; {len(chunks) - len(todo)} done "
-          f"before; running {len(todo)} on {workers} workers", flush=True)
+    mine = sum(1 for k in range(len(chunks)) if k % nshard == shard)
+    print(f"{study} / {method}: {len(items)} records in {len(chunks)} chunks"
+          + (f"; shard {shard} of {nshard} has {mine}" if nshard > 1 else "")
+          + f"; {mine - len(todo)} done before; running {len(todo)} on {workers} workers", flush=True)
     done = 0
     if todo:
         with ProcessPoolExecutor(workers) as ex:
@@ -248,7 +378,7 @@ def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, e
                     print(f"  {done}/{len(todo)} chunks, {el / 60:.1f} min, about "
                           f"{el / done * (len(todo) - done) / 60:.0f} min to go", flush=True)
     man = {"study": study, "method": method, "kind": "results", "started": started, "ended": _stamp(),
-           "chunks_run": done, "chunks_total": len(chunks), "workers": workers,
+           "chunks_run": done, "chunks_total": len(chunks), "workers": workers, "shard": shard, "nshard": nshard,
            "wall_seconds": round(time.time() - t0, 1), "inputs": input_checksums(study, smoke),
            **environment(extra_packages)}
     (d / f"manifest_{man['started']}.json").write_text(json.dumps(man, indent=1) + "\n")

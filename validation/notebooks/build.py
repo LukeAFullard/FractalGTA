@@ -17,7 +17,8 @@ GITHUB = "https://github.com/LukeAFullard/FractalGTA"
 PARAMS = f'''# Parameters
 REF = "{REF}"          # the git reference of the code under test (protocol rule 1)
 SMOKE = False          # True: a few records per scenario, written under smoke/ and never reported
-WORKERS = None         # processes; None uses every CPU of the runtime'''
+WORKERS = None         # processes; None uses every CPU of the runtime
+SHARD, NSHARD = 0, 1   # long runs: open the notebook in NSHARD runtimes at once, each with its own SHARD (0, 1, ...)'''
 
 SETUP = f'''# Setup: the code at REF, the shared folder, one thread per process
 import os, subprocess, sys
@@ -99,14 +100,22 @@ def method_notebook(path, study, method, title, about):
         ("md", "## Run"),
         ("code", f'STUDY, KIND = "{study}", "{method}"\n'
                  'S = vnb.study(STUDY)\n'
-                 'rows = S.run(KIND, smoke=SMOKE, workers=WORKERS)\n'
+                 'shards = dict(shard=SHARD, nshard=NSHARD) if NSHARD > 1 else {}\n'
+                 'rows = S.run(KIND, smoke=SMOKE, workers=WORKERS, **shards)\n'
                  'print(len(rows), "rows;", int((rows.error.fillna("") != "").sum()), "failed")'),
-        ("md", "## A first look\n\nShare of records with p ≤ 0.05, by scenario. The comparison notebook gives the "
-               "scored results; this is only a check that the run looks sane."),
-        ("code", 'ok = rows[rows.error.fillna("") == ""]\n'
-                 'print(ok.assign(reject=ok.p <= 0.05).groupby("scenario", sort=False)'
+        ("md", "## A first look\n\nBy scenario: the share of records with p ≤ 0.05, or the method's error. The "
+               "comparison notebook gives the scored results; this is only a check that the run looks sane."),
+        ("code", 'if hasattr(S, "first_look"):\n'
+                 '    print(S.first_look(rows).round(3).to_string())\n'
+                 'else:\n'
+                 '    ok = rows[rows.error.fillna("") == ""]\n'
+                 '    print(ok.assign(reject=ok.p <= 0.05).groupby("scenario", sort=False)'
                  '.agg(records=("p", "size"), reject_at_5pct=("reject", "mean"), '
-                 'median_seconds=("seconds", "median")).round(3).to_string())'),
+                 'median_seconds=("seconds", "median")).round(3).to_string())\n'
+                 'errors = rows[rows.error.fillna("") != ""]\n'
+                 'if len(errors):\n'
+                 '    print("\\nfailed records (kept, with their error):")\n'
+                 '    print(errors[["record_id", "error"]].head(20).to_string(index=False))'),
         ("code", SAVE),
     ])
 
@@ -134,6 +143,80 @@ def compare_notebook(path, study, title, about):
                  'print("largest |rerun - documented|:", j.reject_minus_doc.abs().max().round(3))'),
         ("code", SAVE),
     ])
+
+
+def report_notebook(path, study, title, about, sections):
+    """A comparison notebook that rebuilds the original scripts' result files from every method's rows and scores
+    them with the original scoring code (study module's report)."""
+    cells = [("md", "## Every method's results, scored with the original scoring code\n\n" + sections),
+             ("code", f'STUDY, KIND = "{study}", "compare"\n'
+                      'S = vnb.study(STUDY)\n'
+                      'S.report(smoke=SMOKE)'),
+             ("code", SAVE)]
+    return notebook(path, title, about, cells)
+
+
+R_NOTE = ("**R.** This notebook installs R packages from the Posit Package Manager CRAN snapshot of 20 December "
+          "2026 (EGRET 3.0.12 and EGRETci 2.0.5, the versions of the first run, with every dependency as of that "
+          "day). The versions are printed and recorded in the manifest.")
+
+W04_ABOUT = ("Study W04 (docs/validation.md §15; protocol `validation/wrtds/HEAD_TO_HEAD_PROTOCOL.md`): `fgta_wq` "
+             "against WRTDS, the WRTDS bootstrap test and WRTDS-K on 120 fresh USGS records chosen by the USGS for "
+             "WRTDS (De Cicco et al. 2017 release). Arena A: 1,800 records with no trend (5 noise generators x 3 "
+             "draws; the truth is each record's own WRTDS surface). Arena B: the 120 real records with known "
+             "changes added (linear, step, late ramp; both signs). Arena D: held-out prediction (5 random folds, "
+             "5 folds of whole years). Arena C, annual loads, is study W04C.")
+
+W04C_ABOUT = ("Study W04C, arena C of the WRTDS head-to-head (docs/validation.md §15; protocol "
+              "`validation/wrtds/HEAD_TO_HEAD_PROTOCOL.md`): annual nitrate loads at 32 USGS sensor sites. Grab "
+              "samples are taken from the sensor record (weekly, 2 replicates; monthly, 4 replicates) and each "
+              "method's water-year loads are scored against the sensor's measured load.")
+
+W04_DATA = ("**What this notebook does.** Downloads the release's sample files and NWIS daily discharge for the 120 "
+            "templates, fits WRTDS to each real record (the arena A truth), writes the arena A and B datasets and "
+            "the arena D folds with the original functions (`head_to_head.py fetch`, `rebuild`, `truth`, `make`; "
+            "`prediction_fresh.py prep`), and checks them against the original machine's files "
+            "(`validation/competitors/qwtrend_inputs_manifest.csv`, `qwtrend_inputs_fingerprint.csv`). About "
+            "20 minutes on 4 CPUs.\n\n" + "R_NOTE")
+
+W04_METHODS = [
+    ("30_usgs/W04_wrtds_bootstrap_test.ipynb", "wrtds_bootstrap_test", "WRTDS with the WRTDS bootstrap test (arenas A, B)",
+     "EGRET `runPairs` (flow-normalised concentration, water years 1993 to 2012, stationary flow normalisation) and "
+     "EGRETci `runPairsBoot` (100 replicates, 200-day blocks), with the USGS national settings (windowY 7, "
+     "windowQ from the release, windowS 0.5): `head_to_head.R test`. 2,640 records; about 8 minutes each on one "
+     "CPU, so about 350 CPU-hours. Use several runtimes at once (`SHARD`, `NSHARD`).", True),
+    ("10_fgta_wq/W04_fgta_wq_site_report.ipynb", "fgta_wq_site_report", "fgta_wq site_report (arenas A, B)",
+     "`fgta_wq.site_report` (B = 499) on each record with its daily discharge: the flow-adjusted and the "
+     "flow-and-storage trend tests (`head_to_head.py fgta_one`). Two rows per record, one per test.", False),
+    ("30_usgs/W04_wrtds_prediction.ipynb", "wrtds_prediction", "WRTDS predictions of held-out samples (arena D)",
+     "EGRET `modelEstimation` (default windows) fitted on each training set; the surface estimate `yHat` and its "
+     "`SE` at the held-out samples (`wrtds.R`, as called by `prediction_fresh.py`). wrtds.R also runs WRTDS-K; "
+     "only the WRTDS columns are this method's.", True),
+    ("30_usgs/W04_wrtds_k_prediction.ipynb", "wrtds_k_prediction", "WRTDS-K predictions of held-out samples (arena D)",
+     "EGRET `WRTDSKalman` (rho 0.9, 100 iterations), in a copy that also keeps the mean log concentration, on the "
+     "WRTDS fit of each training set (`wrtds.R`). The same call as the WRTDS notebook; the comparison notebook "
+     "checks that the two runs' WRTDS columns are identical.", True),
+    ("10_fgta_wq/W04_fgta_wq_prediction.ipynb", "fgta_wq_prediction", "fgta_wq predictions of held-out samples (arena D)",
+     "`fgta_wq.predict`: the mean model (flow terms, trend), with the kriged 1/f residual, and with storage terms "
+     "(`prediction_fresh.py fgta_one`). One row per variant and fold scheme.", False),
+]
+
+W04C_DATA = ("**What this notebook does.** Downloads approved daily nitrate and discharge (NWIS, to 30 September "
+             "2025) for the 32 sites of the documented run with the original query (`sensor_loads.download`), finds "
+             "each site's scored water years with the original rule (`span`), and reports any site whose scored "
+             "years differ from the documented run. A few minutes.")
+
+W04C_METHODS = [
+    ("30_usgs/W04C_wrtds_loads.ipynb", "wrtds_loads", "WRTDS annual loads (arena C)",
+     "EGRET `modelEstimation` (windowY 7, windowQ 2, windowS 0.5) on the grab samples; daily flux from the "
+     "surfaces, summed by water year over the days with measured load (`head_to_head.R loads`).", True),
+    ("30_usgs/W04C_wrtds_k_loads.ipynb", "wrtds_k_loads", "WRTDS-K annual loads (arena C)",
+     "EGRET `WRTDSKalman` (defaults) on the same WRTDS fit (`head_to_head.R loads`); daily flux summed by water "
+     "year. EGRET gives no interval for a year's load.", True),
+    ("10_fgta_wq/W04C_fgta_wq_loads.ipynb", "fgta_wq_loads", "fgta_wq annual loads (arena C)",
+     "`fgta_wq.decompose_bands` (B = 200, flow and storage terms, log10 concentration); the median of the "
+     "water-year load draws and their 90% band (`sensor_loads.fgta_part`).", False),
+]
 
 
 S02_ABOUT = ("Study S02 (docs/validation.md §2): the trend test on simulated records, 7 trend-free scenarios and "
@@ -171,6 +254,25 @@ def build():
     written.append(compare_notebook("90_compare/S02_compare.ipynb", "S02", "S02 · comparison of every method",
                                     S02_ABOUT + " Reads every method's results and scores them against the "
                                     "documented numbers."))
+    written.append(data_notebook("01_data/W04_head_to_head_records.ipynb", "W04",
+                                 "W04 inputs: the 120 head-to-head records, WRTDS truth fits and datasets",
+                                 W04_ABOUT + "\n\n" + W04_DATA.replace("R_NOTE", R_NOTE)))
+    for path, method, title, about, r in W04_METHODS:
+        written.append(method_notebook(path, "W04", method, f"W04 · {title}",
+                                       f"{W04_ABOUT}\n\n**Method.** {about}" + (f"\n\n{R_NOTE}" if r else "")))
+    written.append(report_notebook("90_compare/W04_compare.ipynb", "W04", "W04 · comparison: arenas A, B and D",
+                                   W04_ABOUT, "Arenas A and B with `head_to_head.py score`, arena D with "
+                                   "`prediction_fresh.py score`. Each output is shown with its differences from the "
+                                   "committed output file, and each rerun row is compared with the committed rows. "
+                                   "Run it again as results come in; it scores whatever is complete."))
+    written.append(data_notebook("01_data/W04C_sensor_records.ipynb", "W04C",
+                                 "W04C inputs: the 32 sensor sites", W04C_ABOUT + "\n\n" + W04C_DATA))
+    for path, method, title, about, r in W04C_METHODS:
+        written.append(method_notebook(path, "W04C", method, f"W04C · {title}",
+                                       f"{W04C_ABOUT}\n\n**Method.** {about}" + (f"\n\n{R_NOTE}" if r else "")))
+    written.append(report_notebook("90_compare/W04C_compare.ipynb", "W04C", "W04C · comparison: annual loads",
+                                   W04C_ABOUT, "`sensor_loads.py score` on the three methods' water-year loads, with "
+                                   "its differences from the committed output and rows."))
     for w in written:
         print(w.relative_to(HERE))
 

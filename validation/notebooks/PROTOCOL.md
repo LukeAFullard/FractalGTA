@@ -95,8 +95,33 @@ One row per record and method:
 | `extra` | other outputs, as JSON (for example β, the plug-in p-value) |
 | `seconds` | run time for the record |
 | `error` | the error message if the method failed on the record, else empty |
+| `truth` | the true value of what `estimate` estimates, where it is known and is not a trend (for example a measured annual load) |
 
 A method that fails on a record keeps the row with its `error`. Failures are reported, not dropped.
+
+Where one run of a method gives several results, it writes several rows: one per variant (the method column then
+reads `method/variant`, for example `fgta_wq_site_report/flow_storage`), or one per year (the record id then ends
+in `_wy<year>`). For prediction, `estimate` is the RMSE of a fold scheme. Where a study's original scoring needs
+the method's full output (for example its per-sample predictions), that output is kept in `extra`.
+
+## Studies whose scripts read and write their own files
+
+Some studies (the WRTDS head-to-head, for example) run R programs and Python steps that pass files to each other.
+For these the notebooks call the original functions unchanged, in a scratch directory on the runtime's own disk:
+
+- the data notebook runs the original steps and freezes the files they write, byte for byte, as tables of
+  (path, text) with checksums;
+- each method notebook unpacks those files where the original functions expect them, runs one method, and converts
+  its output files into rows (keeping the full output in `extra`);
+- the comparison notebook rebuilds the original output files from the rows of every method and runs the original
+  scoring function, then shows the differences from the committed output and rows.
+
+**Long runs** take `SHARD` and `NSHARD`: the notebook can be open in several runtimes at once, each running the
+chunks whose number is `SHARD` modulo `NSHARD`. Every session writes its own manifest.
+
+**R** is installed in Colab from a dated CRAN snapshot (Posit Package Manager, 20 December 2026: EGRET 3.0.12 and
+EGRETci 2.0.5, the versions of the first run, with every dependency as of that day). The R version and the package
+versions are recorded in each manifest.
 
 ## Stages
 
@@ -108,8 +133,9 @@ A method that fails on a record keeps the row with its `error`. Failures are rep
 | 3. New methods | the methods of `NEW_METHODS_PROTOCOL.md` | after that protocol is committed |
 | 4. Compare | every comparison notebook; docs/validation.md updated from them | last |
 
-Study identifiers follow the sections of docs/validation.md: S02 is §2, S13 is §13. A section with several studies
-adds a name, for example `S15-hector`.
+Study identifiers are those of [INVENTORY.md](INVENTORY.md) (S for simulation, R for real USGS records, W for the
+WRTDS comparisons, C for the other competitors, N for New Zealand records), which also lists each study's section
+of docs/validation.md.
 
 ## Exceptions
 

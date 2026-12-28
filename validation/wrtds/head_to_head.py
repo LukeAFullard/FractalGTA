@@ -431,8 +431,9 @@ def wrtds_one(args):
     if fo.exists():
         return
     rd = W / "rec" / tid
+    nboot = [os.environ["H2H_NBOOT"]] if os.environ.get("H2H_NBOOT") else []      # smoke tests only; default 100
     code = _r(([RSCRIPT, str(HERE / "head_to_head.R"), "test", str(rd / "daily.csv"), str(W / "ds" / f"{name}.csv"),
-                str(wq), str(seed % 100000), str(fo)], str(W / "logs" / f"{name}.log")))
+                str(wq), str(seed % 100000), str(fo)] + nboot, str(W / "logs" / f"{name}.log")))
     if code != 0 and not fo.exists():
         # a failure is recorded as a result only on the third attempt, so that an environment failure (a restarted
         # container) does not count as a WRTDS failure

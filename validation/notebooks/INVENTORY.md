@@ -57,15 +57,15 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 
 | Method | Software | Status | Studies |
 | :--- | :--- | :--- | :--- |
-| WRTDS, flow-normalised change (`runPairs`) | EGRET 3.0.12 | to build (R) | W01, W02, W04 |
-| WRTDS bootstrap test (WBT; `runPairsBoot`) | EGRETci | to build (R) | W04 (arena A, B) |
-| WRTDS-K (`WRTDSKalman`) | EGRET | to build (R) | W01, W04 (arena C, D) |
+| WRTDS, flow-normalised change (`runPairs`) | EGRET 3.0.12 | built for W04, W04C (R) | W01, W02, W04, W04C |
+| WRTDS bootstrap test (WBT; `runPairsBoot`) | EGRETci | built for W04 (R) | W04 (arena A, B) |
+| WRTDS-K (`WRTDSKalman`) | EGRET | built for W04, W04C (R) | W01, W04 (arena D), W04C |
 | Generalised flow normalisation (GFN) | EGRET | to build (R) | W02 |
 | WRTDSplus with long-term and mid-term flow anomalies (C1, C1b), with average discounted flow (C2) | WRTDSplus 1.0.0 | to build (R) | C02 |
 | QWTREND (C3) | R–QWTREND 1.2 | to build (Win) | C03 |
 | ESTREND: Seasonal Kendall and Tobit regression (Schertz, Alexander and Ohe 1991) | `restrend` | new (R) | S05, R01 |
 | SEAWAVE-Q, SEAWAVE-QEX | `seawaveQ` | new (R); built for pesticides, so checked for applicability first | R01 |
-| LOADEST (`rloadest`), loadflex composite method | `rloadest`, `loadflex` | new (R) | W04 (arena C), N01 |
+| LOADEST (`rloadest`), loadflex composite method | `rloadest`, `loadflex` | new (R) | W04C, N01 |
 | OLS with moving-block bootstrap ("WBT-like" stand-in used before the real WBT) | `baselines.py` | built for S02 | S02, R01 |
 
 ### Regression and smoothing (`40_regression/`)
@@ -164,9 +164,10 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | ID | Study | Script(s) | docs/validation.md | Methods | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | W01 | Prediction of held-out samples, development records | `wrtds/compare_prediction.py`, `wrtds.R` | §15 | WRTDS, WRTDS-K, fgta_wq | to build |
-| W02 | Loads and flow-normalised change; GFN | `wrtds/loads_and_flow_normalisation.py`, `egret_flux.R`, `egret_gfn.R` | §15 | WRTDS, WRTDS GFN, fgta_wq | to build |
+| W02 | Loads and flow-normalised change; GFN | `wrtds/loads_and_flow_normalisation.py`, `egret_flux.R`, `egret_gfn.R` | §15 | WRTDS, WRTDS GFN, fgta_wq | to build (`egret_flux.R` calls WRTDSKalman unseeded, EGRET's default: seed it, as in W04C) |
 | W03 | Richer flow terms for prediction | `wrtds/prediction_flow_terms.py` | §15 | fgta_wq | to build |
-| W04 | Head-to-head on 120 fresh records: arenas A (5 noise generators), B (injected changes), C (sensor loads), D (fresh prediction) | `wrtds/head_to_head.py`, `head_to_head.R`, `sensor_loads.py`, `prediction_fresh.py` | §15 | WRTDS + WBT, WRTDS-K, fgta_wq; new for C: LOADEST, loadflex | to build |
+| W04 | Head-to-head on 120 fresh records: arenas A (5 noise generators), B (injected changes), D (fresh prediction) | `wrtds/head_to_head.py`, `head_to_head.R`, `prediction_fresh.py`, `wrtds.R` | §15 | WRTDS + WBT, WRTDS-K, fgta_wq | built |
+| W04C | Head-to-head arena C: annual loads at 32 sensor sites | `wrtds/sensor_loads.py`, `head_to_head.R` | §15 | WRTDS, WRTDS-K, fgta_wq; new: LOADEST, loadflex | built (new methods to add) |
 | C01 | Estimators of β (study 1) | `competitors/beta_estimators.py`, `carfima_fit.R`, `haar_rscaling.R` | §3 | E1–E6; new: Pioran, PSRESP | to build |
 | C02 | WRTDS with antecedent flow (study 2) | `competitors/antecedent.py`, `antecedent.R` | §15 | WRTDSplus C1, C1b, C2; fgta_wq | to build |
 | C03 | QWTREND | `competitors/qwtrend_*.R/py`, `.github/workflows/qwtrend*.yml` | §15 | QWTREND (Win), fgta_wq | to build (collect and score) |

@@ -109,23 +109,9 @@ def select(W: Path, exclude: Path):
     (W / "raw").mkdir(exist_ok=True)
     keep = []
     for s in C.site_no:
-        f = W / "raw" / f"{s}.csv.gz"
-        if not f.exists():
-            q = dict(format="rdb", sites=s, parameterCd="99133,00060", statCd="00003", startDT="1970-01-01",
-                     endDT=END, siteStatus="all")
-            try:
-                raw = rdb(get("https://waterservices.usgs.gov/nwis/dv/?" + urllib.parse.urlencode(q)))
-            except Exception as e:                                 # noqa: BLE001
-                print(f"  {s}: download failed {e!r:.80}")
-                continue
-            if raw.empty:
-                continue
-            n, qq = series(raw, "99133"), series(raw, "00060")
-            if n.empty or qq.empty:
-                continue
-            pd.DataFrame({"date": n.index.strftime("%Y-%m-%d"), "no3": n.to_numpy()}).merge(
-                pd.DataFrame({"date": qq.index.strftime("%Y-%m-%d"), "q_cfs": qq.to_numpy()}), on="date",
-                how="outer").sort_values("date").to_csv(f, index=False)
+        f = download(W, s)
+        if f is None:
+            continue
         d = pd.read_csv(f, parse_dates=["date"]).set_index("date")
         info = span(d)
         if info is not None:
@@ -133,6 +119,28 @@ def select(W: Path, exclude: Path):
     K = pd.DataFrame(keep)
     K.to_csv(W / "sites.csv", index=False)
     print(f"sites kept: {len(K)}; with the monthly design (>= 9 years): {int((K.span_years >= 9).sum())}")
+
+
+def download(W: Path, s: str) -> Path | None:
+    """Approved daily nitrate and discharge of one site, to water year 2025, as raw/{site}.csv.gz (kept if there)."""
+    f = W / "raw" / f"{s}.csv.gz"
+    if not f.exists():
+        q = dict(format="rdb", sites=s, parameterCd="99133,00060", statCd="00003", startDT="1970-01-01",
+                 endDT=END, siteStatus="all")
+        try:
+            raw = rdb(get("https://waterservices.usgs.gov/nwis/dv/?" + urllib.parse.urlencode(q)))
+        except Exception as e:                                     # noqa: BLE001
+            print(f"  {s}: download failed {e!r:.80}")
+            return None
+        if raw.empty:
+            return None
+        n, qq = series(raw, "99133"), series(raw, "00060")
+        if n.empty or qq.empty:
+            return None
+        pd.DataFrame({"date": n.index.strftime("%Y-%m-%d"), "no3": n.to_numpy()}).merge(
+            pd.DataFrame({"date": qq.index.strftime("%Y-%m-%d"), "q_cfs": qq.to_numpy()}), on="date",
+            how="outer").sort_values("date").to_csv(f, index=False)
+    return f
 
 
 MIN_DAYS = 300            # days with both values for a water year to be scored (validation section 19)
@@ -192,6 +200,80 @@ def grabs(d: pd.DataFrame, a, b, scheme: str, k: int) -> pd.DataFrame:
     return pd.DataFrame({"date": g.index, "value": g.no3.to_numpy()})
 
 
+def prepare(W: Path, s: dict, scheme: str, k: int) -> dict:
+    """The grabs of one run, the measured daily load and the scored days (shared by every method)."""
+    d, a, b, q = load_site(W, s)
+    g = grabs(d, a, b, scheme, k)
+    comp = [int(y) for y in s["complete_wy"].split()]
+    win = pd.date_range(a, b, freq="D")
+    dw = d.reindex(win)
+    truth = (dw.no3 * dw.q_cfs * CFS_TO_CMS * 86.4)                   # kg/day
+    obs = ((dw.no3 > 0) & (dw.q_cfs > 0)).to_numpy()                  # days with both measured values
+    return dict(name=f"{s['site']}_{scheme}_{k}", q=q, g=g, comp=comp, win=win, truth=truth, obs=obs,
+                wy=water_year(win))
+
+
+def check_grabs(P: dict):
+    if len(P["g"]) <= 100:
+        raise ValueError(f"{len(P['g'])} grabs: WRTDS needs more than 100")
+
+
+def wrtds_part(W: Path, P: dict) -> pd.DataFrame:
+    """Daily flux from WRTDS and WRTDS-K (one EGRET fit, head_to_head.R loads) on the run's days."""
+    name, g, q, win = P["name"], P["g"], P["q"], P["win"]
+    rd = W / "tmp" / name
+    rd.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"date": win.strftime("%Y-%m-%d"), "q_cfs": q.reindex(win).to_numpy()}).to_csv(
+        rd / "daily.csv", index=False)
+    pd.DataFrame({"date": g.date.dt.strftime("%Y-%m-%d"), "value": g.value, "censored": 0}).to_csv(
+        rd / "sample.csv", index=False)
+    with open(rd / "r.log", "w") as fl:
+        # WRTDS-K's Monte Carlo seed: fixed per run (the documented run left it unseeded, EGRET's default)
+        kseed = str(zlib.crc32(f"wrtdsk {name}".encode()) % 100000)
+        code = subprocess.run([RSCRIPT, str(HERE / "head_to_head.R"), "loads", str(rd / "daily.csv"),
+                               str(rd / "sample.csv"), "2", str(rd / "flux.csv"), kseed], stdout=fl,
+                              stderr=subprocess.STDOUT).returncode
+    if code != 0:
+        raise RuntimeError(f"R exit {code}: " + (rd / "r.log").read_text()[-200:])
+    return pd.read_csv(rd / "flux.csv", parse_dates=["date"]).set_index("date").reindex(win)
+
+
+def fgta_part(P: dict):
+    """Daily load draws from fgta_wq decompose_bands on the run's days, and the fitted beta."""
+    import fgta_wq as fw
+    name, g, q, win = P["name"], P["g"], P["q"], P["win"]
+    qq = q.to_numpy(float)
+    full = ((q.index - EPOCH).days).to_numpy()
+    t = ((g.date - EPOCH).dt.days).to_numpy()
+    y = np.log10(g.value.to_numpy(float))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        F = fw.flow_features(full, qq * CFS_TO_CMS, t, taus=(90.0, 1095.0))
+        sel = (F["day"] >= full[0]) & (F["day"] <= full[-1])
+        daily = {"day": F["day"][sel], "flow": F["flow_daily"][sel], "sponge": F["sponge_daily"][sel]}
+        qgrid = np.interp(daily["day"], full, qq * CFS_TO_CMS)
+        r = fw.decompose_bands(t.astype(float), y, {"flow": F["flow"], "sponge": F["sponge"]}, daily, B=200,
+                               rng=zlib.crc32(f"sensor {name}".encode()), q=qgrid, log_base=10.0,
+                               load_factor=86.4, keep_draws=True)
+    L = pd.DataFrame(np.asarray(r.draws["load"], float), index=EPOCH + pd.to_timedelta(daily["day"], unit="D"))
+    return L.reindex(win), float(r.fit.beta)
+
+
+def units(P: dict, fx: pd.DataFrame | None = None, L: pd.DataFrame | None = None) -> list[dict]:
+    """Water-year sums over the days with both measured values: the truth and each method given."""
+    out = []
+    for yv in P["comp"]:
+        m = (P["wy"] == yv) & P["obs"]
+        u = dict(wy=yv, days=int(m.sum()), truth=float(P["truth"][m].sum()))
+        if fx is not None:
+            u.update(wrtds=float(fx.flux_wrtds[m].sum()), wrtdsk=float(fx.flux_k[m].sum()))
+        if L is not None:
+            lo, med, hi = np.quantile(L[m].sum(axis=0).to_numpy(), [0.05, 0.5, 0.95])
+            u.update(fgta=float(med), lo=float(lo), hi=float(hi))
+        out.append(u)
+    return out
+
+
 def run_one(args):
     W, s, scheme, k = args
     name = f"{s['site']}_{scheme}_{k}"
@@ -200,71 +282,33 @@ def run_one(args):
         return
     res = dict(site=s["site"], scheme=scheme, rep=k)
     try:
-        d, a, b, q = load_site(W, s)
-        g = grabs(d, a, b, scheme, k)
-        res["n"] = len(g)
-        if len(g) <= 100:
-            raise ValueError(f"{len(g)} grabs: WRTDS needs more than 100")
-        comp = [int(y) for y in s["complete_wy"].split()]
-        win = pd.date_range(a, b, freq="D")
-        dw = d.reindex(win)
-        truth = (dw.no3 * dw.q_cfs * CFS_TO_CMS * 86.4)                   # kg/day
-        obs = ((dw.no3 > 0) & (dw.q_cfs > 0)).to_numpy()                  # days with both measured values
-        wy = water_year(win)
-        # ---- WRTDS and WRTDS-K
-        rd = W / "tmp" / name
-        rd.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame({"date": win.strftime("%Y-%m-%d"), "q_cfs": q.reindex(win).to_numpy()}).to_csv(
-            rd / "daily.csv", index=False)
-        pd.DataFrame({"date": g.date.dt.strftime("%Y-%m-%d"), "value": g.value, "censored": 0}).to_csv(
-            rd / "sample.csv", index=False)
-        with open(rd / "r.log", "w") as fl:
-            code = subprocess.run([RSCRIPT, str(HERE / "head_to_head.R"), "loads", str(rd / "daily.csv"),
-                                   str(rd / "sample.csv"), "2", str(rd / "flux.csv")], stdout=fl,
-                                  stderr=subprocess.STDOUT).returncode
-        if code != 0:
-            raise RuntimeError(f"R exit {code}: " + (rd / "r.log").read_text()[-200:])
-        fx = pd.read_csv(rd / "flux.csv", parse_dates=["date"]).set_index("date").reindex(win)
-        # ---- fgta_wq
-        import fgta_wq as fw
-        qq = q.to_numpy(float)
-        full = ((q.index - EPOCH).days).to_numpy()
-        t = ((g.date - EPOCH).dt.days).to_numpy()
-        y = np.log10(g.value.to_numpy(float))
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            F = fw.flow_features(full, qq * CFS_TO_CMS, t, taus=(90.0, 1095.0))
-            sel = (F["day"] >= full[0]) & (F["day"] <= full[-1])
-            daily = {"day": F["day"][sel], "flow": F["flow_daily"][sel], "sponge": F["sponge_daily"][sel]}
-            qgrid = np.interp(daily["day"], full, qq * CFS_TO_CMS)
-            r = fw.decompose_bands(t.astype(float), y, {"flow": F["flow"], "sponge": F["sponge"]}, daily, B=200,
-                                   rng=zlib.crc32(f"sensor {name}".encode()), q=qgrid, log_base=10.0,
-                                   load_factor=86.4, keep_draws=True)
-        L = pd.DataFrame(np.asarray(r.draws["load"], float), index=EPOCH + pd.to_timedelta(daily["day"], unit="D"))
-        L = L.reindex(win)
-        units = []
-        for yv in comp:
-            m = (wy == yv) & obs
-            dr = L[m].sum(axis=0).to_numpy()
-            lo, med, hi = np.quantile(dr, [0.05, 0.5, 0.95])
-            units.append(dict(wy=yv, days=int(m.sum()), truth=float(truth[m].sum()), wrtds=float(fx.flux_wrtds[m].sum()),
-                              wrtdsk=float(fx.flux_k[m].sum()), fgta=float(med), lo=float(lo), hi=float(hi)))
-        res["units"] = units
-        res["beta"] = float(r.fit.beta)
+        P = prepare(W, s, scheme, k)
+        res["n"] = len(P["g"])
+        check_grabs(P)
+        fx = wrtds_part(W, P)
+        L, beta = fgta_part(P)
+        res["units"] = units(P, fx, L)
+        res["beta"] = beta
     except Exception as e:                                         # noqa: BLE001
         res["error"] = repr(e)[:300]
     fo.write_text(json.dumps(res))
 
 
-def run(W: Path, jobs: int = 4):
-    S = pd.read_csv(W / "sites.csv", dtype={"site": str})
-    (W / "runs").mkdir(exist_ok=True)
+def jobs(S: pd.DataFrame) -> list:
+    """(site row, scheme, replicate) of every run."""
     job = []
     for s in S.to_dict("records"):
         for scheme, reps in SCHEMES.items():
             if s["span_years"] < MIN_WY[scheme] or (scheme == "weekly" and s["n_complete"] < MIN_WY["weekly"]):
                 continue
-            job += [(W, s, scheme, k) for k in reps]
+            job += [(s, scheme, k) for k in reps]
+    return job
+
+
+def run(W: Path, jobs: int = 4):
+    S = pd.read_csv(W / "sites.csv", dtype={"site": str})
+    (W / "runs").mkdir(exist_ok=True)
+    job = [(W, s, scheme, k) for s, scheme, k in jobs(S)]
     print(f"runs: {len(job)}", flush=True)
     with ProcessPoolExecutor(jobs) as ex:
         list(ex.map(run_one, job, chunksize=1))
