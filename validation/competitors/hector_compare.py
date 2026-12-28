@@ -39,6 +39,8 @@ SIM_NOISES = ("pl10", "pl15", "ts_typical", "ts_flat", "ts_offgrid", "ts_steep",
 POWER_NOISES = ("pl10", "ts_typical", "ts_flat", "ts_steep")
 SIM_LENGTHS, SIM_NULL, SIM_POWER = (5, 10, 20), 400, 200
 CHUNK = 25
+FGTA_ONLY = False      # the 90% rerun: fgta_wq only, same records and seeds, into h1_f90 / h2_f90
+OUT_H1, OUT_H2 = "h1", "h2"
 
 
 def harm(t):
@@ -123,7 +125,8 @@ def fgta_fit(t, y, seed):
     try:
         o = fw.signal_test(t, y, X0, x1, B=B, rng=np.random.default_rng(seed))
         return dict(trend=float(o.estimate), p=float(o.p_boot), p_plugin=float(o.p_plugin),
-                    lo=float(o.ci95[0]), hi=float(o.ci95[1]), beta=float(o.fit_h1.beta))
+                    lo=float(o.ci95[0]), hi=float(o.ci95[1]), lo90=float(o.ci(0.90)[0]),
+                    hi90=float(o.ci(0.90)[1]), beta=float(o.fit_h1.beta))
     except Exception as ex:            # noqa: BLE001
         return dict(error=repr(ex)[:160])
 
@@ -134,6 +137,8 @@ def both(t, y, seed, truth_per_year, daily):
     f = fgta_fit(t, y, seed)
     for k, v in f.items():
         row[f"f_{k}"] = v
+    if FGTA_ONLY:
+        return row
     grids = [("m", "monthly")] + ([("d", "daily")] if daily else [])
     for gk, g in grids:
         for nk in ("PL", "GGM"):
@@ -219,7 +224,7 @@ def daily_on(work: Path) -> bool:
 # ============================================================================ H1 simulation
 def sim_chunk(args):
     work, kind_, noise, years, c0, c1, daily = args
-    fo = work / "h1" / f"{kind_}_{noise}_{years}_{c0}.csv"
+    fo = work / OUT_H1 / f"{kind_}_{noise}_{years}_{c0}.csv"
     if fo.exists():
         return
     warnings.simplefilter("ignore")
@@ -243,6 +248,28 @@ def sim_chunk(args):
         rows.append(row)
     fo.parent.mkdir(exist_ok=True)
     pd.DataFrame(rows).to_csv(fo, index=False)
+
+
+def _f90_init():
+    global FGTA_ONLY, OUT_H1, OUT_H2
+    FGTA_ONLY, OUT_H1, OUT_H2 = True, "h1_f90", "h2_f90"
+
+
+def rerun90(work: Path, workers: int):
+    """fgta_wq's 90% interval (SignalTest.ci(0.90)) on the H1 and H2 records, regenerated with the same seeds.
+    Its p-values must equal the first run's."""
+    _f90_init()
+    jobs = [(work, k, nz, yy, c, c + CHUNK, False) for k, nzs, n in (("zero", SIM_NOISES, SIM_NULL),
+            ("power", POWER_NOISES, SIM_POWER)) for nz in nzs for yy in SIM_LENGTHS for c in range(0, n, CHUNK)]
+    jobs = [j for j in jobs if not (work / OUT_H1 / f"{j[1]}_{j[2]}_{j[3]}_{j[4]}.csv").exists()]
+    ids = sorted(p.stem for p in (work / "real_records").glob("*.csv"))
+    jr = [(work, tid, d, k, False) for k in ("zero", "power") for tid in ids for d in range(3)
+          if not (work / OUT_H2 / f"{k}_{tid}_{d}.csv").exists()]
+    print(f"90% rerun: {len(jobs)} H1 chunks, {len(jr)} H2 records", flush=True)
+    with ProcessPoolExecutor(workers, initializer=_f90_init, max_tasks_per_child=8) as ex:
+        list(ex.map(real_chunk, jr, chunksize=4))
+        list(ex.map(sim_chunk, jobs, chunksize=1))
+    print("done", flush=True)
 
 
 def sim(work: Path, workers: int):
@@ -288,7 +315,7 @@ def real_null(t, y, seed, block_years=5.0):
 
 def real_chunk(args):
     work, tid, draw, kind_, daily = args
-    fo = work / "h2" / f"{kind_}_{tid}_{draw}.csv"
+    fo = work / OUT_H2 / f"{kind_}_{tid}_{draw}.csv"
     if fo.exists():
         return
     warnings.simplefilter("ignore")
@@ -359,11 +386,24 @@ def _paired_drop(X: pd.DataFrame, by: list[str]) -> tuple[pd.DataFrame, int]:
     return X[ok].copy(), int((~ok).sum())
 
 
-def _cover(X, m):
+def _cover(X, m, level=0.90):
+    """Coverage at the protocol's 90% (C4): fgta_wq's SignalTest.ci(0.90), from the rerun with the same seeds;
+    Hector's trend +- 1.645 sigma. level=0.95 is also reported."""
     if m == "F":
-        return (X.f_lo <= X.truth) & (X.truth <= X.f_hi), X.f_hi - X.f_lo
-    lo, hi = X[f"{m}_trend"] - 1.96 * X[f"{m}_sigma"], X[f"{m}_trend"] + 1.96 * X[f"{m}_sigma"]
+        lo, hi = (X.f_lo90, X.f_hi90) if level == 0.90 else (X.f_lo, X.f_hi)
+        return (lo <= X.truth) & (X.truth <= hi), hi - lo
+    z = 1.645 if level == 0.90 else 1.96
+    lo, hi = X[f"{m}_trend"] - z * X[f"{m}_sigma"], X[f"{m}_trend"] + z * X[f"{m}_sigma"]
     return (lo <= X.truth) & (X.truth <= hi), hi - lo
+
+
+def _join90(X, work, d, keys):
+    """Join fgta_wq's 90% interval from the rerun; its p-values must equal the first run's."""
+    R = _load(work / d)[keys + ["f_p", "f_lo90", "f_hi90"]].rename(columns={"f_p": "f_p_rerun"})
+    X = X.merge(R, on=keys, how="left", validate="one_to_one")
+    if X.f_lo90.isna().any() or not np.allclose(X.f_p, X.f_p_rerun):
+        raise SystemExit(f"90% rerun incomplete or not identical in {d}")
+    return X
 
 
 def _eqfp(Z, P, m, rng=None):
@@ -379,6 +419,7 @@ def score(work: Path):
     pr("fgta_wq against Hector (HECTOR_PROTOCOL.md): scores")
     # ---------------------------------------------------------------- H1
     X, nd = _paired_drop(_load(work / "h1"), [])
+    X = _join90(X, work, "h1_f90", ["kind", "noise", "years", "i"])
     pr(f"\nH1 simulation: {len(X) + nd} records, {nd} dropped for a failed fit (any method)")
     for m in METHODS:
         if m != "F":
@@ -412,15 +453,17 @@ def score(work: Path):
         c3.append(hi >= 0)
         pr(f"  {nz:10s} {yy:3d}  " + "  ".join(f"{m} {100 * det[m]:5.1f}" for m in METHODS) +
            f"   hmPL - F {100 * (det['hmPL'] - det['F']):+5.1f} ({100 * lo:+.1f} to {100 * hi:+.1f})")
-    pr("\n=== C4 (H1): coverage of the true trend by the 95% interval, and median width (trend-free and power records)")
-    for m in METHODS:
-        cz, wz = _cover(Z, m)
-        cp, wp = _cover(P, m)
-        pr(f"  {METHODS[m]:52s} coverage {100 * cz.mean():5.1f}% (zero) {100 * cp.mean():5.1f}% (power); "
-           f"median width {wz.median():.4f} / {wp.median():.4f}")
-    pr("  by length, coverage on trend-free records: " + "; ".join(
-        f"{yy}y " + " ".join(f"{m} {100 * _cover(Z[Z.years == yy], m)[0].mean():.1f}" for m in ("F", "hmPL", "hdPL"))
-        for yy in SIM_LENGTHS))
+    for lev in (0.90, 0.95):
+        pr(f"\n=== C4 (H1): coverage of the true trend by the {lev:.0%} interval, and median width (trend-free / power)"
+           + ("  [the protocol's level]" if lev == 0.90 else "  [also reported]"))
+        for m in METHODS:
+            cz, wz = _cover(Z, m, lev)
+            cp, wp = _cover(P, m, lev)
+            pr(f"  {METHODS[m]:52s} coverage {100 * cz.mean():5.1f}% (zero) {100 * cp.mean():5.1f}% (power); "
+               f"median width {wz.median():.4f} / {wp.median():.4f}")
+        pr("  by length, coverage on trend-free records: " + "; ".join(
+            f"{yy}y " + " ".join(f"{m} {100 * _cover(Z[Z.years == yy], m, lev)[0].mean():.1f}"
+                                 for m in ("F", "hmPL", "hdPL")) for yy in SIM_LENGTHS))
     pr("\n=== C5 (H1): beta against the generator's low-frequency beta (trend-free records)")
     import long_record as lr
     Z = Z.copy()
@@ -433,6 +476,7 @@ def score(work: Path):
        f"daily {100 * (Z.hdPL_beta >= 0.997).mean():.1f}%")
     # ---------------------------------------------------------------- H2
     Y, nd2 = _paired_drop(_load(work / "h2"), [])
+    Y = _join90(Y, work, "h2_f90", ["kind", "template", "draw"])
     pr(f"\nH2 real-residual nulls: {len(Y) + nd2} records ({Y.template.nunique()} templates), {nd2} dropped")
     Zr, Pr = Y[Y.kind == "zero"], Y[Y.kind == "power"]
     tids = Zr.template.unique()
@@ -466,12 +510,13 @@ def score(work: Path):
     pr("  " + "  ".join(f"{m} {100 * det[m]:5.1f}" for m in METHODS) +
        f"   hmPL - F {100 * (det['hmPL'] - det['F']):+5.1f} ({100 * lo:+.1f} to {100 * hi:+.1f})")
     pr("  at alpha = 0.05 as stated: " + "  ".join(f"{m} {100 * (Pr[f'p_{m}'] <= 0.05).mean():5.1f}" for m in METHODS))
-    pr("\n=== C4 (H2): coverage and median width of the 95% interval")
-    for m in METHODS:
-        cz, wz = _cover(Zr, m)
-        cp, wp = _cover(Pr, m)
-        pr(f"  {METHODS[m]:52s} coverage {100 * cz.mean():5.1f}% (zero) {100 * cp.mean():5.1f}% (power); "
-           f"median width {wz.median():.4f}")
+    for lev in (0.90, 0.95):
+        pr(f"\n=== C4 (H2): coverage and median width of the {lev:.0%} interval")
+        for m in METHODS:
+            cz, wz = _cover(Zr, m, lev)
+            cp, wp = _cover(Pr, m, lev)
+            pr(f"  {METHODS[m]:52s} coverage {100 * cz.mean():5.1f}% (zero) {100 * cp.mean():5.1f}% (power); "
+               f"median width {wz.median():.4f}")
     pr("  beta (median over records): " + "  ".join(f"{k} {Zr[c].median():.2f}" for k, c in
                                                   (("F", "f_beta"), ("hmPL", "hmPL_beta"), ("hdPL", "hdPL_beta"))))
     # ---------------------------------------------------------------- what follows
@@ -546,6 +591,8 @@ if __name__ == "__main__":
         sim(Path(a[1]), int(a[2]) if len(a) > 2 else 4)
     elif a[0] == "real":
         real(Path(a[1]), Path(a[2]), int(a[3]) if len(a) > 3 else 4)
+    elif a[0] == "rerun90":
+        rerun90(Path(a[1]), int(a[2]) if len(a) > 2 else 4)
     elif a[0] == "score":
         score(Path(a[1]))
     elif a[0] == "beta":

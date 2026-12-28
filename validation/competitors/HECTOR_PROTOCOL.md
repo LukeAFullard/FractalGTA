@@ -123,8 +123,12 @@ as E1–E5 were.
 
 Written on 28 December 2026, after the gates and before any H1, H2 or H3 result.
 
-- **Coverage is scored at 95%, not 90%.** `signal_test` returns only a 95% interval (its test inverted), so C4 uses
-  95% for both methods: Hector's interval is trend ± 1.96 σ_trend.
+- **~~Coverage is scored at 95%, not 90%.~~ Withdrawn on the same day.** This amendment said that `signal_test`
+  returns only a 95% interval. That was wrong: `SignalTest.ci(level)` gives the inverted test at any level, and the
+  harness had stored only `ci95`. `fgta_wq` was therefore rerun on every H1 and H2 record with the same seeds,
+  storing `ci(0.90)` (`hector_compare.py rerun90`; rows `hector_h1_f90_rows.csv`, `hector_h2_f90_rows.csv`).
+  The scorer stops unless every rerun p-value equals the first run's; all 13,920 did. C4 is scored at the
+  protocol's 90% (Hector: trend ± 1.645 σ_trend), and 95% is also reported.
 - **The daily grid is run.** The timing run took 0.3 s.
 - **G-H1 failed as written.**
   - Example 2, run as shipped, gave a trend of 1.270 ± 0.076 mm/yr. That matches the "Expected output" printed in
@@ -182,17 +186,18 @@ calibration.
   in place of 5% at β = 1.5, and 0.06–4% elsewhere (`fgta_wq`: 1.5–13%). At the stated α of 0.05 on H2, Hector detects 26.7% of changes and
   `fgta_wq` 8.1%, on a null where both are cautious.
 
-**C4: coverage of the true trend by the 95% interval (H1).**
+**C4: coverage of the true trend (H1), at the protocol's 90% and at 95%.**
 
-| Method | Coverage, trend-free | Coverage, with trend | Median width |
-| :--- | :---: | :---: | :---: |
-| `fgta_wq` | 95.2% | 93.5% | 0.63 |
-| Hector monthly grid, power law + white | 79.5% | 81.2% | 0.35 |
-| Hector monthly grid, GGM + white | 89.5% | 88.6% | 0.48 |
-| Hector daily grid, power law + white | 73.7% | 78.8% | 0.31 |
-| Hector daily grid, GGM + white | 92.5% | 91.1% | 0.54 |
+| Method | 90%: trend-free / with trend | 90%: median width | 95%: trend-free / with trend | 95%: median width |
+| :--- | :---: | :---: | :---: | :---: |
+| `fgta_wq` | **91.6% / 89.9%** | 0.51 | **95.2% / 93.5%** | 0.63 |
+| Hector monthly grid, power law + white | 72.6% / 74.5% | 0.29 | 79.5% / 81.2% | 0.35 |
+| Hector monthly grid, GGM + white | 85.2% / 84.4% | 0.40 | 89.5% / 88.6% | 0.48 |
+| Hector daily grid, power law + white | 67.0% / 73.3% | 0.26 | 73.7% / 78.8% | 0.31 |
+| Hector daily grid, GGM + white | 88.8% / 87.5% | 0.45 | 92.5% / 91.1% | 0.54 |
 
-Hector's coverage does not improve with record length (79.0%, 80.2% and 79.2% at 5, 10 and 20 years).
+Hector's coverage does not improve with record length (90%: 72.4%, 73.4% and 71.9% at 5, 10 and 20 years; 95%:
+79.0%, 80.2% and 79.2%). On the H2 real-residual null every method's interval over-covers (90%: 97.2–99.4%).
 
 **C5: β.**
 - **H1:** `fgta_wq`'s bias is +0.03 to +0.41; primary Hector's is −0.05 to −0.52, capped at 1.
@@ -213,7 +218,7 @@ Hector's coverage does not improve with record length (79.0%, 80.2% and 79.2% at
 **What follows.**
 - **Hector is outside 3.5–7.5% in 22 of 24 criterion cells of C1.** That is the evidence the protocol named for the
   bootstrap. A model-based trend interval, with the noise parameters treated as known, is too narrow on monthly
-  water-quality records: its 95% interval covers the truth about 80% of the time.
+  water-quality records: its 90% interval covers the truth about 73% of the time, and its 95% interval about 80%.
 - **`fgta_wq` is outside the band in 4 cells** (one liberal, known before; three cautious). Hector is inside the band
   in none of those four.
 - **Where Hector does better:**

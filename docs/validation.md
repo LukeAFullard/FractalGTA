@@ -1239,11 +1239,12 @@ Monthly grabs from the nine noises of the long-record study, 5–20 years, 400 t
 | :--- | :---: | :---: | :---: | :---: |
 | Cells in the 3.5–7.5% band at α = 0.05 (24) | **20** | 2 | 2 | 2 / 10 |
 | False positives at a nominal 5% | 2.5–10.0% | 6.5–42.8% | 4.8–59.5% | 6.2–15.0% / 4.5–13.0% |
-| Coverage of the true trend by the 95% interval | **95.2%** | 79.5% | 73.7% | 89.5% / 92.5% |
-| Median interval width | 0.63 | 0.35 | 0.31 | 0.48 / 0.54 |
+| Coverage of the true trend by the 90% interval (the protocol's level) | **91.6%** | 72.6% | 67.0% | 85.2% / 88.8% |
+| Coverage by the 95% interval | **95.2%** | 79.5% | 73.7% | 89.5% / 92.5% |
+| Median width of the 95% interval | 0.63 | 0.35 | 0.31 | 0.48 / 0.54 |
 
-- **A model-based interval is too narrow on monthly water-quality records.** Hector's 95% interval covers the truth
-  about 80% of the time, at every length from 5 to 20 years. At β = 1.5 it calls 30–43% of trend-free records
+- **A model-based interval is too narrow on monthly water-quality records.** Hector's 90% interval covers the truth
+  about 73% of the time and its 95% interval about 80%, at every length from 5 to 20 years. At β = 1.5 it calls 30–43% of trend-free records
   significant: its power-law index cannot exceed β = 1, and 63% of its fits sit at that bound.
 - **This is the evidence for `fgta_wq`'s bootstrap.** The bootstrap costs about a hundred times more computing, and
   re-estimates β, the nugget and σ² in every replicate. It is what brings the rate to the target.
@@ -1265,7 +1266,10 @@ Monthly grabs from the nine noises of the long-record study, 5–20 years, 400 t
     power-law noise (fractionally integrated) it passed (0.970). The long-record simulator's exact f^−β spectrum
     differs from that definition near the Nyquist frequency.
   - **The project owner chose to run the comparison** with both disclosed.
-  - **Coverage is scored at 95%,** not the protocol's 90%, because `signal_test` returns a 95% interval.
+  - **An amendment to score coverage at 95% was withdrawn.** It rested on a wrong statement that `signal_test` gives
+    only a 95% interval; `ci(level)` gives any level. `fgta_wq` was rerun with the same seeds to store its 90%
+    interval, and every p-value matched the first run. Coverage is scored at the protocol's 90%, with 95% also
+    shown.
 
 ## 16. Real rivers: results for 78 records
 
