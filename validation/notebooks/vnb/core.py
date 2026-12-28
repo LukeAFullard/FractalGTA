@@ -5,6 +5,7 @@
 - a manifest for every notebook session;
 - a resumable runner that writes results in chunks of records, in the results format of the protocol.
 """
+import base64
 import datetime
 import gzip
 import hashlib
@@ -189,6 +190,9 @@ def read_input(study, name, smoke=False, dtype=None):
     return pd.read_csv(f, float_precision="round_trip")
 
 
+BINARY = "\x00base64:"          # marks a binary file in a pack_files table (text files never start with NUL)
+
+
 def pack_files(base, files):
     """Files under base as a table (path relative to base, text): a frozen input that rewrites them byte for byte.
     Used where the original scripts read and write their own files, so that they run unchanged."""
@@ -198,7 +202,11 @@ def pack_files(base, files):
         raw = f.read_bytes()
         if f.suffix == ".gz":
             raw = gzip.decompress(raw)
-        rows.append(dict(path=f.relative_to(base).as_posix(), text=raw.decode()))
+        try:
+            text = raw.decode()
+        except UnicodeDecodeError:                      # a binary file (e.g. a workbook): kept as base64
+            text = BINARY + base64.b64encode(raw).decode()
+        rows.append(dict(path=f.relative_to(base).as_posix(), text=text))
     return pd.DataFrame(rows, columns=["path", "text"])
 
 
@@ -208,7 +216,7 @@ def unpack_files(df, base):
     for r in df.itertuples():
         f = base / r.path
         f.parent.mkdir(parents=True, exist_ok=True)
-        b = r.text.encode()
+        b = base64.b64decode(r.text[len(BINARY):]) if r.text.startswith(BINARY) else r.text.encode()
         if f.suffix == ".gz":
             buf = io.BytesIO()
             with gzip.GzipFile(fileobj=buf, mode="wb", mtime=0, filename="") as fh:

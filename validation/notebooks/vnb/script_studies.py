@@ -440,3 +440,473 @@ DATA = {
                        smoke_args=["{V}", "{data}/cache", "Merrimack"])],
         freeze={"usgs_cache": ["cache/*.csv.gz"]}),
 }
+
+
+# ====================================================================== further data sources
+
+FETCH_NATIONAL = """
+import io, json, sys, urllib.request, zipfile
+from pathlib import Path
+import pandas as pd
+V, d, smoke = sys.argv[1], Path(sys.argv[2]), sys.argv[3] == "1"
+sys.path.insert(0, V + "/usgs")
+import national_trends as nt
+UA = {"User-Agent": "fgta-wq-research/0.1"}
+ITEMS = {"582c7406e4b04d580bd377e2": ("INFO.zip", "Sample.zip"), "582c7affe4b04d580bd37805": ("bootOut.csv",)}
+SIZES = {"Sample.zip": 188294590}
+raw = d / "raw"
+raw.mkdir(parents=True, exist_ok=True)
+for item, names in ITEMS.items():
+    meta = json.loads(urllib.request.urlopen(urllib.request.Request(
+        f"https://www.sciencebase.gov/catalog/item/{item}?format=json", headers=UA), timeout=120).read())
+    for f in meta["files"]:
+        if f["name"] in names and not (raw / f["name"]).exists():
+            with urllib.request.urlopen(urllib.request.Request(f["url"], headers=UA), timeout=1800) as r, \\
+                    open(raw / (f["name"] + ".part"), "wb") as fo:
+                while chunk := r.read(1 << 20):
+                    fo.write(chunk)
+            (raw / (f["name"] + ".part")).rename(raw / f["name"])
+for n, size in SIZES.items():
+    assert (raw / n).stat().st_size == size, f"{n} is not the release file"
+(d / "bootOut.csv").write_bytes((raw / "bootOut.csv").read_bytes())
+R = nt.records(d / "bootOut.csv")
+with zipfile.ZipFile(raw / "INFO.zip") as z:
+    names = [n for n in z.namelist() if n.endswith("_INFO.csv")]
+    z.extractall(d, names)
+cols = ["Site_no", "paramShortName", "Gage_number", "qUnit", "drainSqKm", "bootBreak", "blockLength", "nBoot",
+        "windowY", "windowQ", "windowS", "paStart", "paLong", "state_cd", "dec_lat_va", "dec_long_va"]
+I = pd.concat([pd.read_csv(d / n, dtype=str) for n in sorted(names)], ignore_index=True)[cols]
+I.to_csv(d / "info.csv", index=False)       # the 16 columns of every INFO file (the file national_trends.py reads)
+want = {f"Sample/{p}_{s}_Sample.csv" for s, p in zip(R.Site_no, R.param_nm)}
+with zipfile.ZipFile(raw / "Sample.zip") as z:
+    z.extractall(d, sorted(want & set(z.namelist())))
+I.head(3).to_csv(d / "info_smoke.csv", index=False)
+print(f"{len(R)} accepted trends; {len(want)} sample files; {len(I)} INFO rows")
+"""
+
+FETCH_CAMELS = """
+import io, sys, urllib.request, zipfile
+from pathlib import Path
+d = Path(sys.argv[1]) / "camels_nz"
+d.mkdir(parents=True, exist_ok=True)
+UA = {"User-Agent": "fgta-wq-research/0.1"}
+# CAMELS-NZ (Bushra et al. 2025, figshare article 28827644, CC BY 4.0): catchment information and daily streamflow
+for url in ("https://ndownloader.figshare.com/files/56902355", "https://ndownloader.figshare.com/files/56902373"):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=1800) as r:
+        z = zipfile.ZipFile(io.BytesIO(r.read()))
+    for n in z.namelist():
+        if n.endswith(".csv"):
+            (d / Path(n).name).write_bytes(z.read(n))
+print(len(list(d.glob("*.csv"))), "CAMELS-NZ files")
+"""
+
+PICK_ONE = """
+import shutil, sys
+from pathlib import Path
+src, dest = Path(sys.argv[1]), Path(sys.argv[2])
+fs = sorted(src.rglob("*.xlsx"))
+assert len(fs) == 1, f"expected one workbook in {src}, found {[f.name for f in fs]}"
+dest.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(fs[0], dest)
+print("copied", fs[0].name, "to", dest)
+"""
+
+DATA.update({
+    "national": dict(
+        study="R14", notebook="01_data/R14_national_trends_records.ipynb",
+        title="R14 inputs: the USGS national trend releases and their flows",
+        about=("Downloads the two USGS data releases of De Cicco et al. (2017, ScienceBase 582c7406e4b04d580bd377e2, "
+               "input: INFO.zip and Sample.zip; 582c7affe4b04d580bd37805, output: bootOut.csv), keeps the sample "
+               "files of the accepted trends, writes `info.csv` (the 16 columns of every INFO file, the table "
+               "`national_trends.py` reads), and downloads the NWIS daily discharge of every trend gauge with "
+               "`national_trends.py flows`. W04 draws its templates from the same releases."),
+        commands=[dict(code=FETCH_NATIONAL, args=["{V}", "{data}/national", "0"],
+                       smoke_args=["{V}", "{data}/national", "1"]),
+                  dict(args=[US + "national_trends.py", "flows", "{data}/national/info.csv", "{data}/national/flow"],
+                       smoke_args=[US + "national_trends.py", "flows", "{data}/national/info_smoke.csv",
+                                   "{data}/national/flow"])],
+        freeze={"national": ["national/bootOut.csv", "national/info.csv", "national/INFO/*.csv",
+                             "national/Sample/*.csv", "national/flow/*.csv.gz", "national/flow/*.csv"]}),
+    "nz": dict(
+        study="N04", notebook="01_data/N04_nz_records.ipynb",
+        title="N04 inputs: New Zealand council and LAWA records, CAMELS-NZ flows",
+        about=("CAMELS-NZ daily flow and catchment information (figshare 28827644, CC BY 4.0); the councils' samples "
+               "from their Hilltop servers (`nz/inventory.py`, which also pairs sites with gauges); the LAWA North "
+               "Island monitoring workbooks converted by `nz/lawa_data.py prep`; LAWA's published trend workbook; "
+               "and the South Island samples of the `fixcheck` check (fetched by its first `south` run). "
+               "Studies N04-N11 and R16 use them.\n\n"
+               "**Before running:** put the three \"LAWA River Water Quality Monitoring Data_North Island\" "
+               "workbooks (LAWA download files of 28 October 2026, lawa.org.nz) in "
+               "`<shared folder>/sources/lawa_workbooks/`, and LAWA's river state and trend results workbook "
+               "(published 27 October 2026, sheet \"Trend Results\") in `<shared folder>/sources/lawa_trends/`."),
+        from_drive={"lawa_workbooks": "sources/lawa_workbooks", "lawa_trends": "sources/lawa_trends"},
+        from_drive_help=("put the LAWA workbooks in sources/lawa_workbooks/ and the LAWA trend results workbook in "
+                         "sources/lawa_trends/ of the shared folder (see the notebook's introduction)"),
+        commands=[dict(code=FETCH_CAMELS, args=["{data}/nz"]),
+                  dict(args=["nz/inventory.py", "{data}/nz"], smoke="import"),
+                  dict(args=["nz/lawa_data.py", "prep", "{data}/lawa_workbooks", "{data}/nz"]),
+                  dict(code=PICK_ONE, args=["{data}/lawa_trends", "{data}/nz/lawa_trends.xlsx"]),
+                  dict(args=["nz/fixcheck_check.py", "south", "{data}/nz", "{workers}"], smoke="import")],
+        freeze={"nz": ["nz/camels_nz/*.csv", "nz/nz_sites/*", "nz/nz_mlists/*", "nz/nz_wq/*", "nz/lawa/*",
+                       "nz/lawa_trends.xlsx", "nz/fixcheck/*.csv", "nz/fixcheck/samples/*"]}),
+    "mcdowell": dict(
+        study="N01", notebook="01_data/N01_sensor_records.ipynb",
+        title="N01 inputs: the McDowell et al. (2025) sensor records",
+        about=("The 10-15-minute nitrate, turbidity, total phosphorus and discharge records published with McDowell "
+               "et al. (2025), Communications Earth & Environment, doi:10.1038/s43247-025-02238-9 (data linked from "
+               "its Data availability statement), prepared by `nz/high_frequency_loads.py prep`.\n\n"
+               "**Before running:** put the two workbooks \"Nitrate, flow high freq data.xlsx\" and \"Turbidity flow "
+               "and total P high freq data.xlsx\" in `<shared folder>/sources/mcdowell_2025/`."),
+        from_drive={"mcdowell": "sources/mcdowell_2025"},
+        from_drive_help="put the two McDowell et al. (2025) workbooks in sources/mcdowell_2025/ of the shared folder",
+        commands=[dict(args=["nz/high_frequency_loads.py", "prep", "{data}/mcdowell", "{data}/hf"])],
+        freeze={"hf": ["hf/*.csv.gz", "hf/*.csv"]}),
+})
+
+NZ = "nz/"
+LAWA_X = "{data}/nz/lawa_trends.xlsx"
+LAWA_CSV = "{data}/nz/lawa"
+DMR_NOTE = ("The selection stage reads the EPA's bulk discharge-monitoring files for every state and fiscal year "
+            "2009-2026 (tens of gigabytes) and an outfall layer cut by hand; it is not rerun. The committed "
+            "selections (cases and controls) are the inputs, and every river record, test and score is rerun.")
+
+STUDIES.update({
+    "R10": dict(title="Long sensor records", section="§19", methods={
+        "fgta_wq": _fg("10_fgta_wq/R10_sensor_longrecord.ipynb",
+                       "fgta_wq: monthly-mean trend test on long USGS sensor records (stage 2)",
+                       "`sensor_catalogue_lengths.py` (NWIS catalogue metadata only), then `sensor_longrecord.py` "
+                       "stage 2 of LONG_RECORD_PROTOCOL.md: version L2 with L* = 5 years (stage 1's result), "
+                       "selection from the NWIS catalogue, 12 placebos x 2 designs per record (B = 199).",
+                       [dict(args=[US + "sensor_catalogue_lengths.py", "{out}/catalogue"], smoke="import",
+                             stdout="sensor_catalogue_lengths_output.txt"),
+                        dict(args=[US + "sensor_longrecord.py", "select", "{out}/w", "L2", "5"], smoke="import"),
+                        dict(args=[US + "sensor_longrecord.py", "run", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[US + "sensor_longrecord.py", "score", "{out}/w"], smoke="import",
+                             stdout="sensor_longrecord_output.txt")],
+                       {"sensor_catalogue_lengths_output.txt": US + "sensor_catalogue_lengths_output.txt",
+                        "sensor_longrecord_output.txt": US + "sensor_longrecord_output.txt"})}),
+    "R11": dict(title="Load bands on USGS sensor records", section="§19", methods={
+        "fgta_wq": _fg("10_fgta_wq/R11_load_bands.ipynb", "fgta_wq: load bands against true loads from nitrate sensors",
+                       "`load_bands.py` (LOAD_BANDS_PROTOCOL.md): catalogue, downloads and selection, then the bands "
+                       "against the loads computed from the 15-minute records.",
+                       [dict(args=[US + "load_bands.py", "select", "{out}/w"], smoke="import"),
+                        dict(args=[US + "load_bands.py", "run", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[US + "load_bands.py", "score", "{out}/w"], smoke="import",
+                             stdout="load_bands_output.txt")],
+                       {"load_bands_output.txt": US + "load_bands_output.txt"},
+                       files=[US + "load_bands_rows.csv"])}),
+    "R12": dict(title="Weekly grabs and the nitrate follow-up", section="§3", methods={
+        "fgta_wq": _fg("10_fgta_wq/R12_weekly_grab.ipynb", "fgta_wq and Haar: weekly and fortnightly grab records",
+                       "`weekly_grab.py` (WEEKLY_GRAB_PROTOCOL.md and WEEKLY_NITRATE_PROTOCOL.md): selection of sets "
+                       "N, S and NS from the NWIS catalogue (windows ending 30 September 2025, as amended before any "
+                       "value was looked at), the real-record runs, the simulations S1 and S2, and both scorings.",
+                       [dict(args=[US + "weekly_grab.py", "select", "N", "{out}/w"], smoke="import"),
+                        dict(args=[US + "weekly_grab.py", "select", "S", "{out}/w"], smoke="import"),
+                        dict(args=[US + "weekly_grab.py", "select_ns", "{out}/w"], smoke="import"),
+                        dict(args=[US + "weekly_grab.py", "run", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[US + "weekly_grab.py", "sim", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[US + "weekly_grab.py", "sim2", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[US + "weekly_grab.py", "score", "{out}/w"], smoke="import",
+                             stdout="weekly_grab_scores.txt"),
+                        dict(args=[US + "weekly_grab.py", "score_ns", "{out}/w"], smoke="import",
+                             stdout="weekly_nitrate_scores.txt")],
+                       {"weekly_grab_scores.txt": US + "weekly_grab_scores.txt",
+                        "weekly_nitrate_scores.txt": US + "weekly_nitrate_scores.txt",
+                        "w/selection_N.csv": US + "weekly_grab_selection_N.csv",
+                        "w/selection_S.csv": US + "weekly_grab_selection_S.csv",
+                        "w/selection_NS.csv": US + "weekly_nitrate_selection.csv"})}),
+    "R14": dict(title="USGS published national trends", section="§15", data="national", methods={
+        "fgta_wq": _fg("10_fgta_wq/R14_national_trends.ipynb",
+                       "fgta_wq against the USGS's published WRTDS trends (Oelsner et al. 2017)",
+                       "`national_trends.py` (NATIONAL_TRENDS_PROTOCOL.md): the data alignment check, then fgta_wq on "
+                       "the samples of every accepted flow-normalised concentration trend (B = 199), scored against "
+                       "the published likelihoods.",
+                       [dict(args=[US + "national_trends.py", "check", "{data}/national/bootOut.csv",
+                                   "{data}/national", "{data}/national/info.csv", "{data}/national/flow"],
+                             smoke="import", stdout="national_trends_check.txt"),
+                        dict(args=[US + "national_trends.py", "run", "{data}/national/bootOut.csv", "{data}/national",
+                                   "{data}/national/info.csv", "{data}/national/flow", "{out}/runs", "{workers}"],
+                             smoke="import"),
+                        dict(args=[US + "national_trends.py", "score", "{data}/national/bootOut.csv", "{out}/runs"],
+                             smoke="import", stdout="national_trends_output.txt")],
+                       {"national_trends_output.txt": US + "national_trends_output.txt"})}),
+    "R15": dict(title="Dated wastewater changes", section="§21", notes=DMR_NOTE, methods={
+        "usgs_cases": _fg("10_fgta_wq/R15_dated_changes.ipynb",
+                          "fgta_wq: step tests at dated wastewater upgrades (USGS records)",
+                          "`dated_changes.py` (DATED_CHANGE_PROTOCOL.md with amendment A1): the step test on the "
+                          "river record below each upgrade and at the control, the criteria K1 and K2, and the "
+                          "analysis done after the result (labelled as such). " + DMR_NOTE,
+                          [dict(code="import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)",
+                                args=["{V}/usgs/dated_changes/selection_a1", "{out}/w"]),
+                           dict(args=[US + "dated_changes.py", "run", "{out}/w", "{out}/cache", "{workers}"],
+                                smoke="import"),
+                           dict(args=[US + "dated_changes.py", "score", "{out}/w"], smoke="import",
+                                stdout="score_output.txt"),
+                           dict(args=[US + "dated_changes.py", "posthoc", "{out}/w", "{out}/cache"], smoke="import",
+                                stdout="posthoc_output.txt")],
+                          {"score_output.txt": US + "dated_changes/score_output.txt",
+                           "posthoc_output.txt": US + "dated_changes/posthoc_output.txt"}),
+        "wqp_cases": _fg("10_fgta_wq/R15_dated_changes_wqp.ipynb",
+                         "fgta_wq: step tests at dated wastewater upgrades (state-agency records, Water Quality Portal)",
+                         "`dated_changes_wqp.py` (DATED_CHANGE_WQP_PROTOCOL.md): the same test on state-agency "
+                         "records from the Water Quality Portal. " + DMR_NOTE,
+                         [dict(code="import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)",
+                               args=["{V}/usgs/dated_changes_wqp/selection", "{out}/w"]),
+                          dict(args=[US + "dated_changes_wqp.py", "run", "{out}/w", "{out}/cache", "{workers}"],
+                               smoke="import"),
+                          dict(args=[US + "dated_changes_wqp.py", "score", "{out}/w",
+                                     "{V}/usgs/dated_changes/selection_a1/cases.csv"], smoke="import",
+                               stdout="score_output.txt")],
+                         {"score_output.txt": US + "dated_changes_wqp/score_output.txt"})}),
+    "R16": dict(title="Sen placebo, revision (real records)", section="§2", data=["usgs", "nz"], methods={
+        "sen_revision": _fg("10_fgta_wq/R16_sen_placebo_revision.ipynb",
+                            "Studentised Sen test: real-record placebos (revision)",
+                            "`sen_placebo_revision.py` on the placebo sets of the earlier tests: USGS development, "
+                            "USGS out-of-sample, NZ councils and LAWA North Island (B = 199).",
+                            [dict(args=[US + "sen_placebo_revision.py", "run", s, "{out}/" + s,
+                                        "{data}/cache" if s in ("usgs", "holdout") else "{data}/nz", "{workers}"],
+                                  smoke="import") for s in ("usgs", "holdout", "nz", "lawa")]
+                            + [dict(args=[US + "sen_placebo_revision.py", "score", "usgs={out}/usgs",
+                                          "holdout={out}/holdout", "nz={out}/nz", "lawa={out}/lawa"], smoke="import",
+                                    stdout="sen_placebo_revision_output.txt")],
+                            {"sen_placebo_revision_output.txt": US + "sen_placebo_revision_output.txt"},
+                            pip=["mannks==0.8.0"])}),
+})
+
+COPY = "import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)"
+LW = NZ + "lawa/"
+
+
+def _lawa(study, title, notebook, mtitle, about, commands, compare, files=(), data=("usgs", "nz"), pip=("mannks==0.8.0",),
+          r=(), notes=None):
+    m = _fg(notebook, mtitle, about, commands, compare, files, pip)
+    if r:
+        m["r"] = list(r)
+    return {study: dict(title=title, section="§20", data=list(data), notes=notes, methods={"main": m})}
+
+
+STUDIES.update({
+    "N01": dict(title="Loads against high-frequency sensors", section="§19", data="mcdowell", methods={
+        "fgta_wq": _fg("10_fgta_wq/N01_high_frequency_loads.ipynb",
+                       "fgta_wq: load bands against loads from 10-15-minute sensor records",
+                       "`high_frequency_loads.py run` and `score` on the McDowell et al. (2025) records (grab-like "
+                       "samples drawn from the sensor records, the bands compared with the sensor loads).",
+                       [dict(code=COPY, args=["{data}/hf", "{out}/w"]),
+                        dict(args=[NZ + "high_frequency_loads.py", "run", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[NZ + "high_frequency_loads.py", "score", "{out}/w"], smoke="import",
+                             stdout="high_frequency_loads_output.txt")],
+                       {"high_frequency_loads_output.txt": NZ + "high_frequency_loads_output.txt"},
+                       files=[NZ + "high_frequency_loads_rows.csv"])}),
+    "N02": dict(title="Trend tests on sensor records", section="§19", data="mcdowell", methods={
+        "fgta_wq": _fg("10_fgta_wq/N02_sensor_trends.ipynb", "fgta_wq: trend tests on daily sensor series",
+                       "`sensor_trends.py` (SENSOR_PROTOCOL.md) on the same records as daily series, 2 workers of 2 "
+                       "threads as documented.",
+                       [dict(code=COPY, args=["{data}/hf", "{out}/w"]),
+                        dict(args=[NZ + "sensor_trends.py", "run", "{out}/w", "2"], smoke="import"),
+                        dict(args=[NZ + "sensor_trends.py", "score", "{out}/w"], smoke="import",
+                             stdout="sensor_trends_output.txt")],
+                       {"sensor_trends_output.txt": NZ + "sensor_trends_output.txt"})}),
+    "N03": dict(title="Sensor spectra (two-slope check)", section="§19", data="mcdowell",
+                notes="sensor_spectra.py needs the daily series that sensor_trends.py writes, so N03 runs it first.",
+                methods={
+        "fgta_wq": _fg("10_fgta_wq/N03_sensor_spectra.ipynb", "Exploratory two-slope spectrum check on sensor series",
+                       "`sensor_trends.py run`, then `sensor_spectra.py run` and `score`.",
+                       [dict(code=COPY, args=["{data}/hf", "{out}/w"]),
+                        dict(args=[NZ + "sensor_trends.py", "run", "{out}/w", "2"], smoke="import"),
+                        dict(args=[NZ + "sensor_spectra.py", "run", "{out}/w", "{workers}"], smoke="import"),
+                        dict(args=[NZ + "sensor_spectra.py", "score", "{out}/w"], smoke="import",
+                             stdout="sensor_spectra_output.txt")],
+                       {"sensor_spectra_output.txt": NZ + "sensor_spectra_output.txt"})}),
+    "N04": dict(title="Council records: inventory, site reports, placebo", section="§20", data="nz", methods={
+        "fgta_wq": _fg("10_fgta_wq/N04_council_records.ipynb", "fgta_wq on New Zealand council records",
+                       "`nz/inventory.py`, `nz_reports.py run` (B = 499) and `compare`, and the placebo test of "
+                       "each flow design (`trend_designs.py` with FGTA_SITES=nz, B = 199).",
+                       [dict(args=[NZ + "inventory.py", "{data}/nz"], smoke="import", stdout="inventory_output.txt"),
+                        dict(args=[NZ + "nz_reports.py", "run", "{data}/nz", "{workers}", "499"],
+                             env={"REPORT_OUT": "{out}/reports"}, smoke="import"),
+                        dict(args=[NZ + "nz_reports.py", "compare"], env={"REPORT_OUT": "{out}/reports"},
+                             smoke="import", stdout="compare_output.txt"),
+                        dict(args=[US + "trend_designs.py", "placebo", "{out}/td", "{data}/nz", "199"],
+                             env={"FGTA_SITES": "nz"}, smoke="import"),
+                        dict(args=[US + "trend_designs.py", "score", "{out}/td"], env={"FGTA_SITES": "nz"},
+                             smoke="import", stdout="placebo_output.txt")],
+                       {"inventory_output.txt": NZ + "inventory_output.txt",
+                        "compare_output.txt": NZ + "compare_output.txt",
+                        "placebo_output.txt": NZ + "placebo_output.txt"},
+                       files=[NZ + "inventory.csv", NZ + "results_rows.csv", NZ + "trend_designs_placebo_rows.csv"])}),
+    "N05": dict(title="LAWA North Island: reports, regions, placebo, pooling", section="§20", data="nz", methods={
+        "fgta_wq": _fg("10_fgta_wq/N05_lawa.ipynb", "fgta_wq on the LAWA North Island records",
+                       "LAWA_PROTOCOL.md: `lawa_data.py inventory`, `nz_reports.py run` with FGTA_SITES=lawa "
+                       "(B = 499), `lawa_regions.py describe`, `test`, `constituents` (exploratory) and `pool` "
+                       "(B = 199), and the placebo test of each flow design (B = 199).",
+                       [dict(args=[NZ + "lawa_data.py", "inventory", "{data}/nz"], stdout="inventory_output.txt"),
+                        dict(args=[NZ + "nz_reports.py", "run", "{data}/nz", "{workers}", "499"],
+                             env={"FGTA_SITES": "lawa", "REPORT_OUT": "{out}/reports"}, smoke="import"),
+                        dict(args=[NZ + "lawa_regions.py", "describe", "{data}/nz"], smoke="import",
+                             stdout="describe_output.txt"),
+                        dict(args=[NZ + "lawa_regions.py", "test"], smoke="import", stdout="test_output.txt"),
+                        dict(args=[NZ + "lawa_regions.py", "constituents"], smoke="import",
+                             stdout="constituents_output.txt"),
+                        dict(args=[US + "trend_designs.py", "placebo", "{out}/td", "{data}/nz", "199"],
+                             env={"FGTA_SITES": "lawa"}, smoke="import"),
+                        dict(args=[US + "trend_designs.py", "score", "{out}/td"], env={"FGTA_SITES": "lawa"},
+                             smoke="import", stdout="placebo_output.txt"),
+                        dict(args=[NZ + "lawa_regions.py", "pool", "{data}/nz", "199", "{workers}"], smoke="import",
+                             stdout="regional_output.txt")],
+                       {k: LW + k for k in ("inventory_output.txt", "describe_output.txt", "test_output.txt",
+                                            "constituents_output.txt", "placebo_output.txt", "regional_output.txt")},
+                       files=[LW + "inventory.csv", LW + "results_rows.csv", LW + "trend_designs_placebo_rows.csv",
+                              LW + "regional_rows.csv"])}),
+})
+STUDIES.update(_lawa(
+    "N06", "LAWA's published trends", "10_fgta_wq/N06_lwp_comparison.ipynb",
+    "LWP-TRENDS (LAWA's published Kendall and Sen results) against fgta_wq",
+    "`lawa_trend_comparison.py` (LWP_COMPARISON_PROTOCOL.md): fgta_wq on the monthly values behind each of LAWA's "
+    "published river trends, compared with the published Kendall confidence and Sen slope.",
+    [dict(args=[NZ + "lawa_trend_comparison.py", "run", LAWA_X, LAWA_CSV, "{out}/runs", "{workers}"], smoke="import"),
+     dict(args=[NZ + "lawa_trend_comparison.py", "score", LAWA_X, "{out}/runs"], smoke="import",
+          stdout="lwp_comparison_output.txt")],
+    {"lwp_comparison_output.txt": LW + "lwp_comparison_output.txt"}, files=[LW + "lwp_comparison_rows.csv"],
+    data=("nz",), pip=()))
+STUDIES.update(_lawa(
+    "N07", "Kendall placebo and other competitors", "10_fgta_wq/N07_kendall_placebo.ipynb",
+    "Kendall tests (LWP-TRENDS, MannKS block and cycle bootstrap), GAMs, a structural model and fgta_wq on real placebos",
+    "`kendall_placebo.py` (KENDALL_PLACEBO_PROTOCOL.md with amendment B): the agreement checks with MannKS, the "
+    "placebo runs of the Kendall tests and of fgta_wq, then `competitors.py` (COMPETITORS_PROTOCOL.md): GAM with "
+    "and without AR(1) errors (mgcv, `competitors_gam.R`), the basic structural model, on the same placebo draws. "
+    "The comparison methods share the placebo draws, so they share this notebook.",
+    [dict(args=[NZ + "kendall_placebo.py", "check", LAWA_X, LAWA_CSV], smoke="import", stdout="check_output.txt"),
+     dict(args=[NZ + "kendall_placebo.py", "run", LAWA_X, LAWA_CSV, "{data}/cache", "{out}/runs", "{workers}"],
+          smoke="import"),
+     dict(args=[NZ + "kendall_placebo.py", "checkbb", LAWA_X, LAWA_CSV], smoke="import", stdout="checkbb_output.txt"),
+     dict(args=[NZ + "kendall_placebo.py", "runbb", LAWA_X, LAWA_CSV, "{data}/cache", "{out}/runs", "{out}/runsbb",
+                "{workers}"], smoke="import"),
+     dict(args=[NZ + "kendall_placebo.py", "score", "{out}/runs", "{out}/runsbb"], smoke="import",
+          stdout="kendall_placebo_output.txt"),
+     dict(args=[NZ + "competitors.py", "prepare", LAWA_X, LAWA_CSV, "{data}/cache", "{out}/runs", "{out}/comp"],
+          smoke="import"),
+     dict(args=[NZ + "competitors.py", "gams", "{out}/comp", "{workers}"], smoke="import"),
+     dict(args=[NZ + "competitors.py", "py", "{out}/comp", "{out}/runs", "{workers}"], smoke="import"),
+     dict(args=[NZ + "competitors.py", "score", "{out}/comp", "{out}/runs"], smoke="import",
+          stdout="competitors_output.txt")],
+    {"kendall_placebo_output.txt": LW + "kendall_placebo_output.txt",
+     "competitors_output.txt": LW + "competitors_output.txt"},
+    files=[LW + "kendall_placebo_rows.csv", LW + "competitors_rows.csv"], r=("mgcv", "nlme")))
+STUDIES.update(_lawa(
+    "N08", "Censored placebo", "10_fgta_wq/N08_censored_placebo.ipynb",
+    "LWP-TRENDS censored Kendall and fgta_wq censored on real placebos with non-detects",
+    "`censored_placebo.py` (CENSORED_PLACEBO_PROTOCOL.md): the agreement check with MannKS, then the placebo runs.",
+    [dict(args=[NZ + "censored_placebo.py", "check", LAWA_X, LAWA_CSV], smoke="import", stdout="check_output.txt"),
+     dict(args=[NZ + "censored_placebo.py", "run", LAWA_X, LAWA_CSV, "{data}/cache", "{out}/runs", "{workers}"],
+          smoke="import"),
+     dict(args=[NZ + "censored_placebo.py", "score", "{out}/runs"], smoke="import",
+          stdout="censored_placebo_output.txt")],
+    {"censored_placebo_output.txt": LW + "censored_placebo_output.txt"}, files=[LW + "censored_placebo_rows.csv"]))
+STUDIES.update(_lawa(
+    "N09", "Sen placebo", "10_fgta_wq/N09_sen_placebo.ipynb", "Sen test (stage 1) on real LAWA placebos",
+    "`sen_placebo.py` (checks S3 and S4 of SEN_SLOPE_PROTOCOL.md) on the LAWA records.",
+    [dict(args=[NZ + "sen_placebo.py", "run", "{out}/runs", "{data}/nz", "{workers}"], env={"FGTA_SITES": "lawa"},
+          smoke="import"),
+     dict(args=[NZ + "sen_placebo.py", "score", "{out}/runs"], env={"FGTA_SITES": "lawa"}, smoke="import",
+          stdout="sen_placebo_output.txt")],
+    {"sen_placebo_output.txt": LW + "sen_placebo_output.txt"}, files=[LW + "sen_placebo_rows.csv"], data=("nz",)))
+STUDIES.update(_lawa(
+    "N10", "Trend continuation, stages 1 and 2", "10_fgta_wq/N10_trend_continuation.ipynb",
+    "LWP-TRENDS Kendall and fgta_wq: do trends found in one decade continue into the next?",
+    "`trend_continuation.py` (TREND_CONTINUATION_PROTOCOL.md) on the LAWA and USGS records, then "
+    "`trend_continuation_stage2.py` (TREND_CONTINUATION_STAGE2_PROTOCOL.md).",
+    [dict(args=[NZ + "trend_continuation.py", "nz", LAWA_CSV, "{out}/tc", "{workers}"], smoke="import"),
+     dict(args=[NZ + "trend_continuation.py", "usgs", "{data}/cache", "{out}/tc", "{workers}"], smoke="import"),
+     dict(args=[NZ + "trend_continuation.py", "score", "{out}/tc", LAWA_CSV + "/sites.csv"], smoke="import",
+          stdout="trend_continuation_output.txt"),
+     dict(args=[NZ + "trend_continuation_stage2.py", "prep", LAWA_CSV, "{data}/cache", "{out}/s2", "{workers}"],
+          smoke="import"),
+     dict(args=[NZ + "trend_continuation_stage2.py", "predict", "{out}/s2", "{workers}"], smoke="import"),
+     dict(args=[NZ + "trend_continuation_stage2.py", "score", "{out}/s2", LAWA_CSV + "/sites.csv"], smoke="import",
+          stdout="trend_continuation_stage2_output.txt")],
+    {"trend_continuation_output.txt": LW + "trend_continuation_output.txt",
+     "trend_continuation_stage2_output.txt": LW + "trend_continuation_stage2_output.txt"},
+    files=[LW + "trend_continuation_rows.csv", LW + "trend_continuation_stage2_rows.csv",
+           US + "trend_continuation_rows.csv"]))
+STUDIES.update(_lawa(
+    "N11", "fixcheck", "10_fgta_wq/N11_fixcheck.ipynb", "fgta_wq, OLS and GLS AR(1): the fixcheck check",
+    "`fixcheck_check.py north`, `south` and `persistence` (FIXCHECK_PROTOCOL.md). The South Island pairs are the "
+    "committed `fixcheck/south_pairs.csv`; `sites` (several thousand requests to the councils' servers) is not rerun, "
+    "as documented.",
+    [dict(args=[NZ + "fixcheck_check.py", "north", "{data}/nz", "{workers}"], smoke="import",
+          stdout="north_output.txt"),
+     dict(args=[NZ + "fixcheck_check.py", "south", "{data}/nz", "{workers}"], smoke="import",
+          stdout="south_output.txt"),
+     dict(args=[NZ + "fixcheck_check.py", "persistence", "{data}/nz", "{workers}"], smoke="import",
+          stdout="persistence_output.txt")],
+    {k: NZ + "fixcheck/" + k for k in ("north_output.txt", "south_output.txt", "persistence_output.txt")},
+    files=[NZ + "fixcheck/north_rows.csv", NZ + "fixcheck/south_rows.csv"], data=("nz",), pip=()))
+
+WR = "wrtds/"
+EGRET = ["EGRET"]
+EGRET_NOTE = ("`egret_flux.R` calls WRTDSKalman with EGRET's default seed = NA, as the documented run did, so the "
+              "WRTDS-K loads are one Monte Carlo draw and differ from the committed ones (and between reruns) by "
+              "Monte Carlo noise. The script is run unchanged; W04C, which has a seed argument, is seeded.")
+W01_WORK = "{results}/W01/wrtds_fgta/w"
+
+STUDIES.update({
+    "W01": dict(title="Prediction of held-out samples, development records", section="§15", data="usgs",
+                smoke_env=SMOKE_SITES, methods={
+        "wrtds_fgta": dict(**_fg("30_usgs/W01_compare_prediction.ipynb",
+                                 "WRTDS, WRTDS-K and fgta_wq: cross-validated prediction on the development records",
+                                 "`compare_prediction.py`: per-record inputs and folds, `wrtds.R` (WRTDS and WRTDS-K, "
+                                 "EGRET) on every fold, fgta_wq's cross-validated predictions, and the scores. The "
+                                 "methods share the folds, so they share this notebook; W02 and W03 reuse its work "
+                                 "folder.",
+                                 [dict(args=[WR + "compare_prediction.py", "prep", "{out}/w", "{data}/cache"]),
+                                  dict(args=[WR + "compare_prediction.py", "wrtds", "{out}/w", "Rscript", "{workers}"],
+                                       smoke="import"),
+                                  dict(args=[WR + "compare_prediction.py", "fgta", "{out}/w", "{data}/cache",
+                                             "{workers}"], smoke="import"),
+                                  dict(args=[WR + "compare_prediction.py", "score", "{out}/w"], smoke="import",
+                                       stdout="prediction_output.txt")],
+                                 {"prediction_output.txt": WR + "prediction_output.txt"},
+                                 files=[WR + "prediction_rows.csv", WR + "trend_rows.csv"]), r=EGRET)}),
+    "W02": dict(title="Loads and flow-normalised change; generalised flow normalisation", section="§15",
+                data="usgs", notes=EGRET_NOTE, methods={
+        "wrtds_fgta": dict(**_fg("30_usgs/W02_loads_and_flow_normalisation.ipynb",
+                                 "WRTDS, WRTDS-K, WRTDS GFN and fgta_wq: loads and flow-normalised change",
+                                 "`loads_and_flow_normalisation.py` on W01's work folder (run W01 first): EGRET annual "
+                                 "fluxes, fgta_wq load bands (rich and plain flow terms), flow-normalised change, and "
+                                 "generalised flow normalisation (15-year moving flow window). " + EGRET_NOTE,
+                                 [dict(code=COPY, args=[W01_WORK, "{out}/w"]),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "egret", "{out}/w", "Rscript",
+                                             "{workers}"], smoke="import"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "fgta", "{out}/w", "{data}/cache",
+                                             "{workers}"], smoke="import"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "fgta_plain", "{out}/w",
+                                             "{data}/cache", "{workers}"], smoke="import"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "score", "{out}/w"],
+                                       smoke="import", stdout="loads_output.txt"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "score_fn", "{out}/w"],
+                                       smoke="import", stdout="flow_normalised_output.txt"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "egret_gfn", "{out}/w", "Rscript",
+                                             "{workers}"], smoke="import"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "fgta_gfn", "{out}/w",
+                                             "{data}/cache", "{workers}"], smoke="import"),
+                                  dict(args=[WR + "loads_and_flow_normalisation.py", "score_gfn", "{out}/w"],
+                                       smoke="import", stdout="moving_window_output.txt")],
+                                 {k: WR + k for k in ("loads_output.txt", "flow_normalised_output.txt",
+                                                      "moving_window_output.txt")},
+                                 files=[WR + "loads_rows.csv", WR + "flow_normalised_rows.csv",
+                                        WR + "moving_window_rows.csv"]), r=EGRET)}),
+    "W03": dict(title="Richer flow terms for prediction", section="§15", data="usgs", methods={
+        "fgta_wq": _fg("10_fgta_wq/W03_prediction_flow_terms.ipynb",
+                       "fgta_wq: prediction with richer flow terms",
+                       "`prediction_flow_terms.py run`, `ablate` and `score` on W01's work folder (run W01 first; "
+                       "the scores compare with W01's WRTDS and fgta_wq predictions).",
+                       [dict(code=COPY, args=[W01_WORK, "{out}/w"]),
+                        dict(args=[WR + "prediction_flow_terms.py", "run", "{out}/w", "{data}/cache", "{workers}"],
+                             smoke="import"),
+                        dict(args=[WR + "prediction_flow_terms.py", "ablate", "{out}/w", "{data}/cache", "{workers}"],
+                             smoke="import"),
+                        dict(args=[WR + "prediction_flow_terms.py", "score", "{out}/w"], smoke="import",
+                             stdout="prediction_flow_terms_output.txt")],
+                       {"prediction_flow_terms_output.txt": WR + "prediction_flow_terms_output.txt"},
+                       files=[WR + "prediction_flow_terms_rows.csv"])}),
+})

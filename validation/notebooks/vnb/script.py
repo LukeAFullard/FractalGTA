@@ -50,7 +50,7 @@ def _subst(x, ctx):
 
 def build_inputs(study, smoke=False, workers=None):
     """Run the data source's fetch commands and freeze the files they wrote (pack_files tables)."""
-    spec = DATA[STUDIES[study]["data"]]
+    spec = [d for d in DATA.values() if d["study"] == study][0]          # the data source this study owns
     work = core.work_dir(study, "data", smoke, fresh=False)        # downloads are kept between sessions
     V = work / "validation"
     if V.exists():
@@ -68,7 +68,8 @@ def build_inputs(study, smoke=False, workers=None):
                 g = data / name / f.relative_to(src)
                 g.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, g)
-    ctx = dict(V=str(V), data=str(data), workers=str(workers or os.cpu_count() or 1), out=str(data))
+    ctx = dict(V=str(V), data=str(data), workers=str(workers or os.cpu_count() or 1), out=str(data),
+               results=str(core.tree(smoke) / "results"))
     for i, c in enumerate(spec["commands"]):
         _run_command(c, ctx, smoke, work / "logs", f"data_{i}")
     frames = {}
@@ -82,16 +83,17 @@ def build_inputs(study, smoke=False, workers=None):
 
 
 def _unpack_data(study, smoke, dest):
-    key = STUDIES[study].get("data")
-    if not key:
+    keys = STUDIES[study].get("data")
+    if not keys:
         return None
-    owner = DATA[key]["study"]
-    for name in DATA[key]["freeze"]:
-        try:
-            df = core.read_input(owner, name, smoke, dtype=str)
-        except FileNotFoundError as e:
-            raise FileNotFoundError(f"inputs of {owner} not found: run its data notebook first ({e})") from None
-        core.unpack_files(df, dest)
+    for key in [keys] if isinstance(keys, str) else keys:
+        owner = DATA[key]["study"]
+        for name in DATA[key]["freeze"]:
+            try:
+                df = core.read_input(owner, name, smoke, dtype=str)
+            except FileNotFoundError as e:
+                raise FileNotFoundError(f"inputs of {owner} not found: run its data notebook first ({e})") from None
+            core.unpack_files(df, dest)
     return dest
 
 
@@ -158,6 +160,8 @@ def run(study, method, smoke=False, workers=None):
     """Run a method notebook's command lines in order; finished ones are skipped (shared-folder markers)."""
     spec = _spec(study, method)
     _pip(spec.get("pip", []))
+    if spec.get("r"):                                  # R packages from the dated CRAN snapshot (core.ensure_r)
+        core.ensure_r(spec["r"], sources=spec.get("r_sources", ()))
     out = out_dir(study, method, smoke)
     (out / "done").mkdir(parents=True, exist_ok=True)
     work = core.work_dir(study, method, smoke)
@@ -165,7 +169,7 @@ def run(study, method, smoke=False, workers=None):
     data = _unpack_data(study, smoke, work / "data")
     workers = workers or os.cpu_count() or 1
     ctx = dict(V=str(V), out=str(out), data=str(data or ""), workers=str(workers),
-               smoke_env=STUDIES[study].get("smoke_env", {}))
+               results=str(core.tree(smoke) / "results"), smoke_env=STUDIES[study].get("smoke_env", {}))
     log = []
     for i, c in enumerate(spec["commands"]):
         key = hashlib.sha256(json.dumps([c, smoke], sort_keys=True).encode()).hexdigest()[:12]
