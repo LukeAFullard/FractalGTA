@@ -173,3 +173,12 @@ most 1.10.
 - **The reference β is an estimate.**
 - **Fixed weekdays.** Real programmes sample irregularly, and skip holidays and floods. Missed samples here come only
   from sensor outages.
+
+## Clarification (28 December 2026, while writing the code, before any data were downloaded)
+
+- **W1 is judged in each set,** like B1 (the stricter reading of "W1 shows no material loss"); the pooled ratio is
+  reported as well.
+- **Logs:** y is log10 of the daily mean (nitrate or specific conductance); Q in the design is natural-log discharge;
+  time is in years from the window's midpoint.
+- **The placebo** is drawn over all days of the window and scaled to unit variance there, then taken on, or averaged
+  over, the sample days. The same draw serves every version, scheme and design of a record.
