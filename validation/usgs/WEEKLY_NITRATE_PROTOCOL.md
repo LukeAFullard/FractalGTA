@@ -105,3 +105,19 @@ results were known; it is disclosed as such.
 - **Daily means stand in for grabs.**
 - **The reference β may be missing for most records.**
 - **Winter-gap records sample only part of the year.** The trend then describes the sampled seasons.
+
+## Results (28 December 2026, recorded as read; `weekly_nitrate_scores.txt`)
+
+- **Records:** 9 of the 21 candidates were kept (65 water years; Iowa 5, Illinois 3, Indiana 1). That is fewer than
+  12, so **the follow-up gives no verdict, and the recommendation of M stays withheld.** The rest is reported as
+  description.
+- **P1** (216 placebo tests per cell):
+  - D: 4.2% as measured, 6.5% flow-adjusted;
+  - M: 5.6% and 5.1%.
+- **S2:** M passes all 16 cells, with at most 30 false positives of 400 (the limit, once). D gave at most 31.
+- **W1:** M's interval is a median 1.28 times D's (95% interval 0.61–1.54). Against monthly grabs, D's weekly interval
+  is 0.58 of the monthly-grab width and M's 0.74. On these records M loses power, the opposite of set S.
+- **B1:** only 1 record has a reference piece of 3 years, so it is not judged.
+- **What follows:** no verdict. Had there been 12 sites with these results, M would have failed W1. So M is not a
+  general improvement for weekly records' trend tests: it narrowed intervals on specific conductance and widened them
+  on nitrate with winter gaps.

@@ -1528,6 +1528,16 @@ by the default `signal_test` on the samples (D) and by `monthly_signal_test` on 
     the protocol it is still not recommended, because the protocol required a nitrate set as well and none could be
     tested.
   - `monthly_signal_test` with `min_days=3` is available for weekly records, with that caveat.
+- **Nitrate follow-up** (`validation/usgs/WEEKLY_NITRATE_PROTOCOL.md`, scores in `weekly_nitrate_scores.txt`). A second
+  protocol accepted nitrate records with winter gaps (a month counts with 3 usable Tuesdays).
+  - Only 9 sites qualified, fewer than the 12 required, so it gives no verdict.
+  - On them both tests were calibrated (D 4.2–6.5%, M 5.1–5.6%). In simulation with December–March removed every
+    year, M stayed within the limit in all 16 cells.
+  - **But monthly means widened the trend interval:** a median 1.28 times D's. There, weekly samples under D already
+    gave intervals about 40% narrower than monthly grabs.
+  - **So monthly means are not a general improvement for weekly records' trend tests.** They helped on specific
+    conductance and hurt on nitrate with winter gaps. They are not recommended. Their β is still closer to the long
+    periods where it could be checked (specific conductance).
 - **Limits:**
   - One constituent;
   - daily means stand in for grabs, so real grabs carry a little more short-term noise;

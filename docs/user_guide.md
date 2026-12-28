@@ -234,8 +234,9 @@ years it is the tested option; from 5 years, use monthly means.
 
 **Weekly grab records.** `signal_test` on the samples is calibrated on weekly and fortnightly grabs, on the safe
 side, but its β reads high (validation §19). `monthly_signal_test(..., min_days=3)` on weekly samples was calibrated
-too, with β closer to the long periods and intervals about 20% narrower, on 30 specific-conductance records. It is not
-yet recommended, because nitrate records could not be tested. With fortnightly samples it gave no narrower intervals. The short-period slope of such records cannot be
+too, with β closer to the long periods. Its trend intervals were about 20% narrower on 30 specific-conductance
+records, but about 30% wider on 9 nitrate records with winter gaps, so it is not recommended for trends. Use it to
+describe the long-period β of a weekly record. With fortnightly samples it gave no narrower intervals. The short-period slope of such records cannot be
 estimated reliably: no tool for it is offered.
 
 `r.fit_h1.beta` and `r.fit_h1.beta_ci95` are the slope at periods of about two months and longer, with a 95%

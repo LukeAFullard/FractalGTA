@@ -254,9 +254,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   weeks, `fgta_wq`'s β was 0.4–0.6 too high, and all four other estimators were more accurate. On monthly
   subsamples it was the most accurate of the five ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
   The trend test stays trustworthy, on the safe side: on 30 fresh weekly and fortnightly records it gave 2.6–4.6%
-  false positives at the 5% level. For weekly records, testing calendar-month means (`monthly_signal_test`,
-  `min_days=3`) was also calibrated, halved the error in β and gave 20% narrower intervals. It is not yet
-  recommended: its protocol also required nitrate records, and none could be tested
+  false positives at the 5% level. Testing calendar-month means instead (`monthly_signal_test`, `min_days=3`) was
+  also calibrated and halved the error in β. But it narrowed trend intervals by 20% on specific conductance and
+  widened them by about 30% on 9 nitrate records with winter gaps, so it is not recommended for trends
   ([validation §19](docs/validation.md#19-real-loads-against-high-frequency-sensor-records)).
 - **Continuous sensor records: test monthly means.** On daily values, storms and recessions make one power law
   overstate persistence. `monthly_signal_test` tests calendar-month means with the averaging modelled exactly. It is
