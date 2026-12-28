@@ -561,3 +561,25 @@ dropped by the paired rule (136 series dropped, as with E5). Where E1 ran (mean 
 accurate as E5-RS in every cell but one: white noise with λ = 10 (RMSE 0.12 against 0.10), the same cell as for E5.
 E5-RS RMSE there ranges 0.10–0.62; with gaps averaging 2 days and β ≥ 1.5 it is 0.07–0.11 (E5 0.08–0.15). E5-RS and
 E5 biases differ by at most 0.13 in any S1 cell. Study 1 with E5 and E5-RS is complete.
+
+**28 December 2026, C3 run completeness (run 52195222663; recorded before the results were read).**
+- Transfer rule passed (no file outside T020 arena A differs at 9 significant digits); prediction check passed.
+- **Arenas A and B:** 960 datasets, 947 fitted. 13 failed: 10 because the fitting program did not finish within the
+  600 s timeout on either attempt (all 8 datasets of T031, plus A_G3_T108 and A_G5_T025; the harness then reported
+  "arguments imply differing number of rows"), 1 rejected by prepQWdata's minimum-data rule and 2 without convergence
+  under models 3, 2 or 1. Model 3 was used for 915 datasets, model 2 for 21 and model 1 for 11.
+- **Arena D:** 120 templates, 115 complete: T031 (timeout), T058, T067 and T079 (no convergence in one fold) and
+  T089 (prepQWdata's minimum-data rule) are not scored.
+- As specified, a dataset or template failing in QWTREND is dropped for every method in the comparison.
+
+**28 December 2026, C3 results (`qwtrend_scores.txt`), against the verdicts fixed beforehand.** 955 datasets after
+excluding T020 arena A; 33 dropped for every method because one method failed (13 of them in QWTREND).
+- **Calibration:** QWTREND rejects 9.5%, 15.5%, 34.8%, 16.5% and 40.9% of trend-free datasets under G1–G5 at
+  α = 0.05: not calibrated. `fgta_wq` (flow and storage) rejects 0.9–5.2%; it is not calibrated by the 3.5–6.5% rule
+  either, being conservative under G2 and G4. To reach 5% false positives under G4, QWTREND needs α = 0.013.
+- **Power, where QWTREND wins:** at equal false positives QWTREND detects 71.9% of linear changes; `fgta_wq` 62.3%
+  (flow and storage; difference −9.6 points, 95% interval −14.9 to −4.4) and 64.5% (flow-adjusted; −7.5, −13.1 to
+  −2.2). Both are beyond the 5-point margin: `fgta_wq` is not "at least as powerful" as QWTREND.
+- **Size of change:** RMSE of the estimated change 0.289 for QWTREND, 0.094 and 0.075 for `fgta_wq`.
+- **Prediction:** `fgta_wq` is better for random folds (median skill +0.18, 95% interval +0.15 to +0.25; more
+  accurate in 85% of templates) and whole-year folds (+0.09, +0.04 to +0.11; 70%), on 115 templates.

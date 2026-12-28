@@ -415,8 +415,7 @@ exponent for irregularly sampled water-quality series.
   jointly with a nugget and the mean model, rather than from a spectrum.
 - **Comparison:** these estimators and the antecedent-flow models above were compared with `fgta_wq` under a
   protocol written before any result ([COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)):
-  the β estimators in validation §3, WRTDSplus and Zhang and Ball's variable in validation §15. QWTREND was not
-  run.
+  the β estimators in validation §3, and WRTDSplus, Zhang and Ball's variable and QWTREND in validation §15.
 
 **Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry

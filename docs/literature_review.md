@@ -38,7 +38,7 @@ it should be added here.
 | GAMs (baytrends; Murphy et al. 2019), with AR(1) errors | short memory | flexible mean model | yes, validation §20 |
 | Structural state-space model | random-walk level | Bayesian trend model | yes, validation §20 |
 | Regression with AR(1) or CAR(1) errors | short memory | `fgta_wq` with a short-memory noise model | yes, validation §2, §13 |
-| QWTREND (Vecchia and Nustad 2020) | periodic ARMA, about 5-day steps; flow anomalies | the closest USGS relative: parametric, maximum likelihood, antecedent flow | **no**; not run, because its fitting program needs Windows (validation §15) |
+| QWTREND (Vecchia and Nustad 2020) | periodic ARMA, about 5-day steps; flow anomalies | the closest USGS relative: parametric, maximum likelihood, antecedent flow | yes, validation §15, with disclosed departures from the protocol (its reproduction gate failed narrowly) |
 | SEAWAVE-Q and SEAWAVE-QEX (Vecchia, Martin and Gilliom 2008; Vecchia 2018) | exponential correlation; flow anomalies | built for pesticides, with a seasonal pulse | no; its seasonal-wave mean is built for pesticides |
 | WRTDSplus bootstrap (DeCicco et al. 2024) | 200-day block bootstrap; a fourth variable | WRTDS with antecedent flow | yes, validation §15 (with the long-term flow anomaly) |
 
@@ -84,5 +84,5 @@ it should be added here.
 - **What to look out for:** none of the trend methods found models long memory in irregular grab-sample records
   with flow terms. The 2026 WRTDS review does not mention fractal scaling or long memory.
 - **The comparisons in the protocol are done** (validation §3 and §15;
-  [COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)). Still owed: QWTREND, which needs
-  Windows.
+  [COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)). QWTREND was run last, on
+  Windows runners, with the departures disclosed there.

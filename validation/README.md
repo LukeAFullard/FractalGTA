@@ -348,7 +348,10 @@ amendments record every change and failure.
 **Study 1, estimators of β** (`beta_estimators.py`; scores in `study1_scores.txt`, rows in `study1_*.csv`). It needs
 Pyleoclim 1.3.1, `astropy` and the R package `carfima` (`carfima_fit.R`). The designs are `gate`, `s1`, `s2` (on the
 head-to-head templates) and `real` (on the arena C sensor records), each scored with its `score_*` command. The usage
-lines are at the end of the script.
+lines are at the end of the script. The Haar structure function was added later: `haar_gate` and `haar` run E5 on the
+same series (scores in `study1_haar_scores.txt`, rows in `study1_e5_rows.csv`), and `haar_rscaling.R` runs the
+authors' RScaling code on the series written by `dump` (rows in `study1_e5rs_rows.csv`); add `--e5 DIR` and
+`--e5rs CSV` to a `score_*` command to include them.
 
 **Study 2, WRTDS with antecedent flow** (`antecedent.py` and `antecedent.R`; scores in `study2_scores.txt`, rows in
 `study2_trend_rows.csv`, `study2_cv_rows.csv` and `arena_c_competitor_rows.csv`). It needs WRTDSplus 1.0.0 and EGRET
@@ -368,6 +371,18 @@ python -I validation/competitors/antecedent.py score_cv WD
 The trend tests take about 1,200 processor-hours. `run` and `cv` take a shard number and a shard count, as the
 head-to-head does. Arena D results from other machines are combined with `cv_summary` and `score_cv_summary`, which
 score exactly as `score_cv` does.
+
+**QWTREND** (`qwtrend_run.R`, `qwtrend_inputs.py`, `qwtrend_gather.py`, `qwtrend_score.py`; scores in
+`qwtrend_scores.txt`). Its fitting program is a 32-bit Windows executable, so it runs on GitHub's Windows runners:
+`.github/workflows/qwtrend.yml` is the reproduction gate on the report's practice data, `qwtrend-diag.yml` the
+prediction-formula check and the input fingerprints, and `qwtrend-arenas.yml` the arenas. The inputs are rebuilt
+from public sources on a Linux runner (`head_to_head.py fetch`, `rebuild`, `truth`, `make`, then
+`qwtrend_inputs.py`) and checked against this machine's fingerprints (`qwtrend_inputs_fingerprint.csv`); the result
+tables are committed by the workflow. Score them with
+
+```bash
+python -I validation/competitors/qwtrend_score.py W WD
+```
 
 ## Reproducibility
 

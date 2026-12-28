@@ -1037,7 +1037,7 @@ and rules. Scripts and outputs are in `validation/competitors/`: `antecedent.py`
 | C1 | WRTDSplus, four-dimensional, Z = long-term flow anomaly (trailing year against the whole record; Vecchia) | WRTDSplus 1.0.0 (USGS) on EGRET 3.0.12; window in Z = 3 SD, 15 levels, as in its vignette; trend test `runPairsBoot4D` (100 replicates, 200-day blocks) |
 | C1b | the same, Z = mid-term flow anomaly (trailing 30 days against the trailing year) | loads and prediction only |
 | C2 | Zhang and Ball (2017): log average discounted flow as a sixth WRTDS term | in WRTDSplus's code, with every weight in Z set to 1. The paper's full text could not be obtained, so the definition (δ = 0.95) is taken from the R package `adc` |
-| C3 | QWTREND (Vecchia and Nustad 2020) | **not run.** Its fitting program is a 32-bit Windows executable, and Wine would not start in this environment |
+| C3 | QWTREND (Vecchia and Nustad 2020) | R–QWTREND 2018 V4 (USGS) on GitHub's Windows runners: the package's default flow-anomaly terms, PARMA model 3 (falling back to 2, then 1, if a fit does not converge), one monotonic trend over the 20 water years, p-value from its likelihood-ratio test. Arenas A, B and D. See "QWTREND" below for the departures from the protocol |
 
 - **The comparison model** is `fgta_wq`'s default: `site_report`, flow- and storage-adjusted. The flow-adjusted
   model is also shown.
@@ -1136,13 +1136,51 @@ is taken over records, with a 95% interval that resamples records.
 - **Prediction:** `fgta_wq` is better in five of six comparisons, and not resolved in the sixth.
 - **The two kinds of antecedent variable do much the same job inside `fgta_wq`.** With LTFA in place of the storage
   terms, false positives and detection barely change (63.5% against 61.8% at equal false positives).
-- **Not tested:** QWTREND, the closest USGS relative (parametric, maximum likelihood, antecedent flow). It needs
-  Windows.
+- **QWTREND,** the closest USGS relative, is reported in its own subsection below.
 - **Disclosed:**
   - The computing environment restarted twice during the runs. The tests that were stopped had written nothing, and
     were re-run with the same code and seeds.
   - Several helper-machine transfers arrived with copying errors. Only those that matched the helper's sha256 were
     used.
+
+### QWTREND (C3)
+
+QWTREND (Vecchia and Nustad 2020) is the closest USGS relative of `fgta_wq`: a parametric model fitted by maximum
+likelihood, with flow anomalies over several time scales and serially correlated errors. Its errors are a periodic
+ARMA model on 5-day steps: short memory, with no 1/f^β term. It was run in arenas A, B and D on the same datasets
+and rules as the other competitors (scores in `validation/competitors/qwtrend_scores.txt`).
+
+| Arena | QWTREND | `fgta_wq` flow and storage | `fgta_wq` flow-adjusted |
+| :--- | :---: | :---: | :---: |
+| A: trend-free datasets called significant at 5%, G1–G5 | 9.5–40.9% | 0.9–5.2% | 0.9–4.3% |
+| B: linear changes detected, at equal false positives | **71.9%** | 62.3% | 64.5% |
+| B: RMSE of the estimated change | 0.289 | 0.094 | 0.075 |
+| D: held-out prediction, median skill of `fgta_wq` (random / whole-year folds) | | +0.18 / +0.09 (better) | |
+
+- **QWTREND's stated confidence cannot be trusted under persistent noise.** It calls 35–41% of trend-free records
+  significant under G3 and G5, and 9.5–16.5% under the other generators, where the target is 5%. A short-memory error
+  model cannot absorb slow wandering, so it reads part of it as trend.
+- **QWTREND wins on detection at equal false positives,** by 9.6 points against the default flow-and-storage model
+  (95% interval 4.4–14.9) and 7.5 points against the flow-adjusted model (2.2–13.1). Both are beyond the
+  protocol's 5-point margin, so `fgta_wq` does not hold up on this criterion. To get there QWTREND must be run at
+  α = 0.013 instead of 0.05, a level that is known only because the truth is known here.
+- **`fgta_wq`'s estimates of the size of a change have a quarter to a third of QWTREND's error,** and it predicts held-out
+  samples better in both fold schemes (more accurate in 85% and 70% of templates).
+- **Failures:** QWTREND failed on 13 of 960 trend datasets (10 because its fitting program did not finish within 10
+  minutes, twice) and on 5 of 120 prediction templates. A dataset failing in any method was dropped for all.
+- **Departures from the protocol, disclosed:**
+  - **The reproduction gate failed narrowly.** On the report's practice data the likelihoods, codes and
+    coefficients matched exactly, but two of fifteen printed values did not: a p-value of 0.03865 against the
+    printed 0.03867, and 0.29444 against 0.29454. The project owner decided to run QWTREND anyway and disclose it.
+  - **It ran on GitHub's Windows runners,** not under Wine, with the datasets rebuilt there from public sources.
+    The rebuilt inputs agreed with the originals to 9 significant digits but not exactly: floating-point
+    differences between processors in two of the five trend-free generators. The protocol required exact copies;
+    the owner accepted 9-digit agreement after seeing the differences and before QWTREND saw any study data.
+  - **The check on the prediction formula was revised** because, as first written, it could not pass on the
+    practice series, of which 31% is below detection limits; it was repeated on the uncensored total-phosphorus series
+    and passed. The formula is QWTREND's own.
+  - **No analyst judgement:** QWTREND's user would normally inspect each fit and edit outliers; here every record
+    was run with the defaults. QWTREND keeps at most one sample per 5-day period.
 
 ## 16. Real rivers: results for 78 records
 
@@ -1838,7 +1876,5 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
 - **Trend tests on sensor data beyond 18 short records.** On daily series from 18 New Zealand sensor records of 3–11
   years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
   sub-daily data have not been tested.
-- **QWTREND** (Vecchia and Nustad 2020), the closest USGS relative: parametric, maximum likelihood, with antecedent
-  flow. Its fitting program is a 32-bit Windows executable and could not be run (§15).
 - **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
   record itself nor the real-river placebo test can show whether a river has it.

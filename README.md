@@ -176,7 +176,11 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   - *Loads and prediction.* From weekly grabs, `fgta_wq`'s annual loads have about a quarter of the error of every
     WRTDSplus variant. From monthly grabs the difference is not resolved. `fgta_wq` predicts held-out samples
     better in five of six comparisons. It ties Zhang and Ball's variable for whole missing years.
-  - QWTREND, the closest USGS relative, needs Windows and has not been tested.
+  - *QWTREND,* the closest USGS relative (short-memory errors), calls 9.5–41% of trend-free records significant
+    at 5%. *Where QWTREND wins:* run at the stricter level needed to bring that down to 5%, it detects 7.5–9.6
+    points more linear changes than `fgta_wq`, beyond the protocol's 5-point margin. `fgta_wq` estimates the size of
+    a change with a quarter to a third of QWTREND's error and predicts held-out samples better. QWTREND ran with disclosed
+    departures from the protocol ([validation §15](docs/validation.md#qwtrend-c3)).
 - **Persistence (β) from irregular samples.** Against four published estimators (wavelet, CARFIMA, Lomb–Scargle and
   Haar fluctuations), on simulated water-quality sampling, `fgta_wq`'s estimate has under two-thirds of their error
   ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).

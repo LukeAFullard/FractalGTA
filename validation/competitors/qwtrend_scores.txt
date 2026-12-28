@@ -1,0 +1,56 @@
+Inputs rebuilt on the runner that differ from the datasets machine's: templates 0 ; T020 arena A files 5
+QWTREND rows: 960 of 960 datasets; with an error: 13
+     9  arguments imply differing number of rows: 10  0
+     1  arguments imply differing number of rows: 11  10  0
+     1  prepQWdata: data not processed (the package's minimum data or flow requirements)
+     1  no convergence with modnum 3  2 or 1 (ecode 1  3)
+     1  no convergence with modnum 3  2 or 1 (ecode 3  1)
+PARMA model used (modnum): {1.0: 11, 2.0: 21, 3.0: 915}; median seconds per dataset 15; GLR statistic negative (p = 1): 49
+Excluded for every method: T020 arena A 5; templates whose inputs differ on the runner 0
+Datasets: 955; failed in any method (dropped for all): 33
+
+=== Arena A: no trend, one draw per template. Rejection at 0.05 (95% interval resampling templates)
+G1   QWTREND (C3)               n  116    9.5% ( 4.3-14.7)
+G1   WRTDS bootstrap            n  116    1.7% ( 0.0- 4.3)
+G1   fgta_wq flow-adjusted      n  116    2.6% ( 0.0- 6.0)
+G1   fgta_wq flow and storage   n  116    3.4% ( 0.9- 6.9)
+G2   QWTREND (C3)               n  116   15.5% ( 9.5-22.4)
+G2   WRTDS bootstrap            n  116    6.0% ( 1.7-10.3)
+G2   fgta_wq flow-adjusted      n  116    3.4% ( 0.9- 6.9)
+G2   fgta_wq flow and storage   n  116    1.7% ( 0.0- 4.3)
+G3   QWTREND (C3)               n  115   34.8% (27.0-43.5)
+G3   WRTDS bootstrap            n  115   33.9% (25.2-43.5)
+G3   fgta_wq flow-adjusted      n  115    4.3% ( 0.9- 8.7)
+G3   fgta_wq flow and storage   n  115    5.2% ( 1.7- 9.6)
+G4   QWTREND (C3)               n  115   16.5% ( 9.6-24.3)
+G4   WRTDS bootstrap            n  115    7.8% ( 3.5-13.0)
+G4   fgta_wq flow-adjusted      n  115    0.9% ( 0.0- 2.6)
+G4   fgta_wq flow and storage   n  115    0.9% ( 0.0- 2.6)
+G5   QWTREND (C3)               n  115   40.9% (32.2-49.6)
+G5   WRTDS bootstrap            n  115   32.2% (23.5-40.9)
+G5   fgta_wq flow-adjusted      n  115    3.5% ( 0.9- 7.0)
+G5   fgta_wq flow and storage   n  115    4.3% ( 0.9- 8.7)
+Calibrated (3.5-6.5%) under every generator: QWTREND (C3): no, WRTDS bootstrap: no, fgta_wq flow-adjusted: no, fgta_wq flow and storage: no
+Alpha giving 5% false positives under G4 (n 115): QWTREND (C3) 0.013, WRTDS bootstrap 0.036, fgta_wq flow-adjusted 0.315, fgta_wq flow and storage 0.175
+
+=== Arena B: linear changes on 117 real records, 228 datasets (target ±0.336)
+  QWTREND (C3)               detection  75.0% at 0.05,  71.9% at equal false positives; size bias -0.008, median abs err 0.050, RMSE 0.289
+  WRTDS bootstrap            detection  71.5% at 0.05,  69.3% at equal false positives; size bias -0.005, median abs err 0.000, RMSE 0.206
+  fgta_wq flow-adjusted      detection  41.2% at 0.05,  64.5% at equal false positives; size bias +0.004, median abs err 0.000, RMSE 0.075
+  fgta_wq flow and storage   detection  42.1% at 0.05,  62.3% at equal false positives; size bias +0.003, median abs err 0.000, RMSE 0.094
+  fgta_wq flow-adjusted minus QWTREND at equal false positives: -7.5 points (-13.1 to -2.2) -> less powerful (criterion: no more than 5 points below)
+  fgta_wq flow and storage minus QWTREND at equal false positives: -9.6 points (-14.9 to -4.4) -> less powerful (criterion: no more than 5 points below)
+
+=== Arena D. QWTREND template fits with an error: 5
+     1  arguments imply differing number of rows: 11  10  0
+     1  fold_random fold 0: no convergence with modnum 3  2 or 1
+     1  fold_year fold 0: no convergence with modnum 3  2 or 1
+     1  fold_random fold 1: no convergence with modnum 3  2 or 1
+     1  prepQWdata: data not processed (the package's minimum data or flow requirements)
+Arena D (held-out prediction). Templates scored: 115; dropped (a method failed): 5 ['T031', 'T058', 'T067', 'T079', 'T089']
+
+## fold_random
+  fgta_wq vs qwt: median skill +0.177 (95% +0.149 to +0.247); fgta_wq more accurate in 85% of templates -> better
+
+## fold_year
+  fgta_wq vs qwt: median skill +0.086 (95% +0.043 to +0.114); fgta_wq more accurate in 70% of templates -> better
