@@ -276,6 +276,35 @@ C02_METHODS = [
 ]
 
 
+C03_ABOUT = ("Study C03 (docs/validation.md §15; protocol `validation/competitors/COMPETITORS_PROTOCOL.md`, C3): "
+             "`fgta_wq` against QWTREND (R-QWTREND 2018 V4, USGS OFR 2020-1014), the USGS's parametric "
+             "trend model with flow anomalies and serially correlated (PARMA) errors. QWTREND fits its model with a "
+             "32-bit Windows program, which does not run on Colab, so it ran on GitHub's Windows runners "
+             "(`.github/workflows/qwtrend-arenas.yml`, [run 52195222663]"
+             "(https://github.com/LukeAFullard/FractalGTA/actions/runs/52195222663)), which committed its results "
+             "(`qwtrend_trend_rows.csv`, `qwtrend_cv_summary.csv`). These notebooks rebuild QWTREND's inputs from "
+             "W04's frozen datasets and check them against the runner's, collect the committed results as rows, and "
+             "score them with W04's WRTDS and `fgta_wq` results on the same data. Arenas A and B use the reduced "
+             "set of study 2 (960 datasets); arena D all 120 templates. Run the W04 data notebook first.")
+
+C03_DATA = ("**What this notebook does.** Writes QWTREND's input files (`qwtrend_inputs.py`, unchanged) from W04's "
+            "frozen datasets, flow records and folds, and compares every file with the inputs the Windows runner "
+            "used (`qwtrend_runner_fingerprint.csv`) and with those of the machine that made the datasets "
+            "(`qwtrend_inputs_fingerprint.csv`). Files that agree to 9 significant digits count as identical (the "
+            "transfer rule of the protocol's amendment of 28 December 2026); T020's arena A datasets are excluded "
+            "for every method. A minute.")
+
+C03_METHOD = ("Collects QWTREND's committed results: for each arena A/B dataset, the generalised likelihood ratio "
+              "p-value and the trend coefficient CV(log) (two fits, no trend and one monotonic trend over water "
+              "years 1993-2012; PARMA model 3, else 2, else 1); for each arena D template, the RMSE of the held-out "
+              "uncensored samples per fold scheme (the fitted five-day mean, frv0 + seas + tnd). The committed "
+              "files are checked against their sha256 first, and each row records whether its input files agree "
+              "with the runner's. Nothing is fitted here: QWTREND's program is Windows-only. The workflow, as it "
+              "ran, takes its inputs from the artifact of run 52173802081, which GitHub keeps until 3 January "
+              "2027; a later rerun of QWTREND itself needs the workflow to take the inputs this study's data "
+              "notebook writes instead. A minute.")
+
+
 S02_ABOUT = ("Study S02 (docs/validation.md §2): the trend test on simulated records, 7 trend-free scenarios and "
              "2 with a trend, 300 records each, with the seeds of `validation/simulation/trend_calibration.py`.")
 
@@ -342,6 +371,17 @@ def build():
                                    "results), `score_loads` (arena C, with W04C's WRTDS-K and `fgta_wq` loads) and "
                                    "`score_cv` (arena D, with W04's `fgta_wq` predictions), each with its "
                                    "differences from the committed `study2_scores.txt` and rows."))
+    written.append(data_notebook("01_data/C03_qwtrend_inputs.ipynb", "C03",
+                                 "C03 inputs: QWTREND's input files, checked against the Windows runner's",
+                                 C03_ABOUT + "\n\n" + C03_DATA))
+    written.append(method_notebook("30_usgs/C03_qwtrend.ipynb", "C03", "qwtrend",
+                                   "C03 · QWTREND (Windows runner results, collected)",
+                                   f"{C03_ABOUT}\n\n**Method.** {C03_METHOD}"))
+    written.append(report_notebook("90_compare/C03_compare.ipynb", "C03", "C03 · comparison: QWTREND against fgta_wq",
+                                   C03_ABOUT, "The committed result files are rebuilt from the rows (their sha256 "
+                                   "must equal the committed files'), then `qwtrend_score.py` runs unchanged with "
+                                   "W04's WRTDS bootstrap test, `fgta_wq` site report and `fgta_wq` prediction "
+                                   "results, and its output is diffed against the committed `qwtrend_scores.txt`."))
     for w in written:
         print(w.relative_to(HERE))
 

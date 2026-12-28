@@ -62,7 +62,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | WRTDS-K (`WRTDSKalman`) | EGRET | built for W04, W04C (R) | W01, W04 (arena D), W04C |
 | Generalised flow normalisation (GFN) | EGRET | to build (R) | W02 |
 | WRTDSplus with long-term and mid-term flow anomalies (C1, C1b), with average discounted flow (C2) | WRTDSplus 1.0.0 | built for C02 (R; WRTDSplus pinned by commit, `waterData` 1.0 by checksum) | C02 |
-| QWTREND (C3) | R–QWTREND 1.2 | to build (Win) | C03 |
+| QWTREND (C3) | R–QWTREND 2018 V4 | built for C03 (Win: GitHub Windows runner results, collected) | C03 |
 | ESTREND: Seasonal Kendall and Tobit regression (Schertz, Alexander and Ohe 1991) | `restrend` | new (R) | S05, R01 |
 | SEAWAVE-Q, SEAWAVE-QEX | `seawaveQ` | new (R); built for pesticides, so checked for applicability first | R01 |
 | LOADEST (`rloadest`), loadflex composite method | `rloadest`, `loadflex` | new (R) | W04C, N01 |
@@ -170,7 +170,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | W04C | Head-to-head arena C: annual loads at 32 sensor sites | `wrtds/sensor_loads.py`, `head_to_head.R` | §15 | WRTDS, WRTDS-K, fgta_wq; new: LOADEST, loadflex | built (new methods to add) |
 | C01 | Estimators of β (study 1) | `competitors/beta_estimators.py`, `carfima_fit.R`, `haar_rscaling.R` | §3 | E1–E6; new: Pioran, PSRESP | to build |
 | C02 | WRTDS with antecedent flow (study 2) | `competitors/antecedent.py`, `antecedent.R` | §15 | WRTDSplus C1, C1b, C2; fgta_wq with LTFA (secondary); fgta_wq, WRTDS and WRTDS-K from W04 and W04C | built |
-| C03 | QWTREND | `competitors/qwtrend_*.R/py`, `.github/workflows/qwtrend*.yml` | §15 | QWTREND (Win), fgta_wq | to build (collect and score) |
+| C03 | QWTREND | `competitors/qwtrend_*.R/py`, `.github/workflows/qwtrend*.yml` | §15 | QWTREND (Win), fgta_wq; fgta_wq and WRTDS from W04 | built (collect and score) |
 | C04 | Hector comparison H1–H3 | `competitors/hector_compare.py` | §15 | Hector, fgta_wq | to build |
 
 ### New Zealand records

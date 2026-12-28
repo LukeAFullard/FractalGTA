@@ -166,7 +166,11 @@ of docs/validation.md.
 ## Exceptions
 
 - **QWTREND** is a Windows program and does not run on Colab. It stays on the GitHub Windows runner used before
-  (validation/competitors); its notebook reads that runner's outputs and converts them to the results format.
+  (validation/competitors); its notebook reads that runner's outputs and converts them to the results format. Two
+  checks tie those outputs to the notebooks' data: the committed result files must have the sha256 recorded in
+  `vnb/c03.py`, and the C03 data notebook rebuilds QWTREND's input files from W04's frozen datasets and compares each
+  with the runner's to 9 significant digits (the transfer rule of COMPETITORS_PROTOCOL.md, 28 December 2026). A row
+  whose input files differ is marked.
 - **Hector** is licensed for non-commercial use only. Its notebook installs it from its own source at a pinned
   version; it is never copied into this repository.
 - **GPU runtimes** are not used. `fgta_wq` and the comparison methods are CPU code (NumPy, SciPy, R); porting them to
