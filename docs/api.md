@@ -41,7 +41,7 @@ Runs the standard analysis on one record. Each part is optional and switched off
 | :--- | :--- | :--- |
 | `censored`, `dl` | None | True where the value is "< limit" (y holds the limit), and the limit at every sample. Censoring switches the trend tests to `censored_signal_test` |
 | `storm` | None | mask of storm-targeted samples (β is also reported on routine samples only) |
-| `alpha` | 0.05 | significance level of the verdicts |
+| `alpha` | 0.05 | significance level of the verdicts; the trend intervals in the text and the table are (1 − `alpha`) intervals, so they agree with the verdicts (e.g. `alpha=0.10` gives 90% intervals) |
 | `margin_pct_per_decade` | 25.0 | "no change" margin for log10 records, % per decade |
 | `margin_per_decade` | None | "no change" margin for natural-unit records, units per decade |
 | `trend_flow` | "drift" | flow terms of the adjusted trend tests: "drift" (log Q, (log Q)², log Q × time), "plain" or "rich" |
@@ -139,7 +139,7 @@ known-date step or a driver.
 | `estimate`, `se` | coefficient of `x1` and its standard error |
 | `p_boot` | calibrated two-sided p-value |
 | `p_plugin` | uncalibrated plug-in p-value, for reference only |
-| `ci95` | 95% confidence interval |
+| `ci95` | 95% confidence interval (any other level: `ci(level)`) |
 | `p_increase` | bootstrap confidence that the coefficient is positive (1 − the one-sided p-value) |
 | `p_direction`, `category` | confidence in the estimated direction, C = max(`p_increase`, 1 − `p_increase`), and its wording on the default scale ("Highly likely" …) |
 | `fit_h1` | the `FitResult` of the model that includes `x1` |
@@ -148,7 +148,7 @@ known-date step or a driver.
 
 | Method | Returns |
 | :--- | :--- |
-| `ci(level)` | interval at any level |
+| `ci(level)` | interval at any level, e.g. `ci(0.90)`: the coefficients the test does not reject at 1 − `level`. It needs B ≥ 1/(1 − `level`) − 1 (199 for 99.5%); otherwise it raises an error |
 | `power(theta, alpha=0.05)` | probability of detecting a true coefficient `theta` |
 | `mdt(power=0.8, alpha=0.05, direction="both")` | smallest detectable coefficient |
 | `equivalence(margin, alpha=0.05)` | True if the change is shown to lie inside ±margin (TOST) |

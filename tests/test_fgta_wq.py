@@ -421,6 +421,11 @@ def test_site_report_runs_end_to_end(tmp_path):
     assert set(rep2.trends) == {"raw"} and rep2.censoring_aware and rep2.fn is None
     assert rep2.primary == "raw" and rep2.row()["primary_model"] == "as measured"
     assert np.isfinite(rep2.row()["raw_trend"])
+    # the table's interval follows alpha: it is the (1 - alpha) interval of the test
+    assert rep2.row()["ci_level"] == 0.95 and rep2.row()["raw_lo"] == rep2.scale(rep2.trends["raw"].ci95[0])
+    rep2.alpha = 0.10
+    lo90 = rep2.scale(rep2.trends["raw"].ci(0.90)[0])
+    assert rep2.row()["ci_level"] == 0.9 and np.isclose(rep2.row()["raw_lo"], lo90)
     # wording of the confidence in direction: improving / degrading when the better direction is given
     rep2.better = "decrease"
     r2 = rep2.trends["raw"]
@@ -504,6 +509,8 @@ def test_signal_test_interval_is_the_inverted_test():
         assert np.isclose(lo, r.estimate - c * r.se) and np.isclose(hi, r.estimate + c * r.se)
         assert (r.p_boot <= 1 - level) == (lo > 0 or hi < 0)
     assert r.ci95 == r.ci(0.95)
+    with pytest.raises(ValueError):
+        r.ci(0.995)                          # needs at least 199 replicates; B = 99
 
 
 def test_censored_interval_agrees_with_p():

@@ -179,8 +179,9 @@ margin after seeing the data turns the verdict into a choice.
 **Close to the line.** The p-value is itself estimated from B simulated records, so it has Monte Carlo error:
 about ±0.01 near 0.05 with the default B = 499. When p is within two of those standard errors of 0.05 the report
 says so. A rerun with other random numbers could land on the other side, so treat the result as marginal, or
-rerun with a larger B (B = 1999 halves the error). The 95% interval is the inverted test, so it always agrees with
-the p-value: it excludes zero exactly when p ≤ 0.05.
+rerun with a larger B (B = 1999 halves the error). The interval is the inverted test, so it always agrees with
+the p-value: the 95% interval excludes zero exactly when p ≤ 0.05. With `alpha=0.10`, the report gives 90% intervals,
+which exclude zero exactly when p ≤ 0.10. Any other level is available from a test result as `ci(level)`.
 
 ### When the models disagree
 
@@ -319,6 +320,7 @@ input, no `sources=True`) say so.
 | `site`, `what`, `N`, `start`, `end`, `years`, `cens_frac`, `storm_frac` | the record |
 | `heavily_censored` | more than 40% of values below the limit: do not rely on the p-values or confidence (validation §20) |
 | `beta`, `beta_lo`, `beta_hi`, `nugget_frac`, `beta_routine` | persistence |
+| `ci_level` | the level of the `_lo` / `_hi` trend intervals: 1 − `alpha` |
 | `{raw,flow,sponge}_trend`, `_lo`, `_hi`, `_p`, `_pdir` (C), `_p_decrease`, `_direction`, `_confidence` (C in words), `_p_improving` (with `better`) | each trend model (`raw` = as measured, `flow` = flow-adjusted, `sponge` = flow- and storage-adjusted), in `trend_units` |
 | `{raw,flow,sponge}_category`, `_mdt80`, `margin` | the verdict, the minimum detectable trend and the margin |
 | `primary_model`, `primary_trend`, `_lo`, `_hi`, `_p`, `_pdir`, `_confidence`, `_category`, `_mdt80` | the primary model's name and results (copies of its columns) |

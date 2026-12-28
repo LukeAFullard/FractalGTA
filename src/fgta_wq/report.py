@@ -252,8 +252,9 @@ class SiteReport:
                  ats_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["ats"]),
                  seasonal_ats_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["seasonal_ats"]),
                  margin=np.nan if self.margin is None else self.scale(self.margin))
+        r["ci_level"] = 1 - self.alpha        # the trend intervals invert the test at alpha, so they agree with it
         for k, t in self.trends.items():
-            lo, hi = t.ci95
+            lo, hi = t.ci(1 - self.alpha)
             r.update({f"{k}_trend": self.scale(t.estimate), f"{k}_lo": self.scale(lo), f"{k}_hi": self.scale(hi),
                       f"{k}_p": t.p_boot, f"{k}_pdir": t.p_direction,
                       f"{k}_p_decrease": 1.0 - t.p_increase,

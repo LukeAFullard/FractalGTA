@@ -126,7 +126,12 @@ class SignalTest:
         estimate +- critical(1 - level) * se. It excludes 0 exactly when p_boot <= 1 - level."""
         if self.t_null is None:
             raise ValueError("no null replicates stored")
+        if not 0 < level < 1:
+            raise ValueError("level must be between 0 and 1")
         c = self.critical(1 - level)
+        if not np.isfinite(c):
+            raise ValueError(f"a {level:g} interval needs at least {int(np.ceil(1 / (1 - level))) - 1} bootstrap "
+                             f"replicates (B = {self.t_null.size}); rerun with a larger B")
         return (self.estimate - c * self.se, self.estimate + c * self.se)
 
     def equivalence(self, margin: float, alpha: float = 0.05) -> bool:
