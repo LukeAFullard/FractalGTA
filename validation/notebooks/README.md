@@ -21,7 +21,10 @@ Outside Colab, set `VNB_ROOT` to the folder for inputs and results, and run the 
 | :--- | :--- | :--- | :--- |
 | S02: trend test on simulated records (docs/validation.md §2) | [01_data/S02_simulated_trend_records](01_data/S02_simulated_trend_records.ipynb) | [fgta_wq](10_fgta_wq/S02_fgta_wq_trend_test.ipynb); Mann–Kendall family: [Seasonal Kendall](20_mann_kendall/S02_seasonal_kendall.ipynb), [Hamed–Rao](20_mann_kendall/S02_hamed_rao.ipynb), [Hamed 2008](20_mann_kendall/S02_hamed_2008_ltp.ipynb); regression: [OLS](40_regression/S02_ols_t_test.ipynb), [OLS with block bootstrap](40_regression/S02_ols_block_bootstrap.ipynb), [GLS with CAR(1) errors](40_regression/S02_gls_car1.ipynb) | [90_compare/S02_compare](90_compare/S02_compare.ipynb) |
 
-The other studies are added stage by stage (PROTOCOL.md, "Stages").
+**Coverage.** [INVENTORY.md](INVENTORY.md) lists every study and every method the notebooks must cover: the methods
+already compared (including WRTDS, WRTDS-K, the WRTDS bootstrap test, WRTDSplus, QWTREND, GAMs, Hector and the β
+estimators) and the new ones from the literature searches, with the status of each and the order of building.
+Only S02 is built so far.
 
 ## Changing a notebook
 
