@@ -759,7 +759,7 @@ STUDIES.update({
                               LW + "regional_rows.csv"])}),
 })
 STUDIES.update(_lawa(
-    "N06", "LAWA's published trends", "10_fgta_wq/N06_lwp_comparison.ipynb",
+    "N06", "LAWA's published trends", "20_mann_kendall/N06_lwp_comparison.ipynb",
     "LWP-TRENDS (LAWA's published Kendall and Sen results) against fgta_wq",
     "`lawa_trend_comparison.py` (LWP_COMPARISON_PROTOCOL.md): fgta_wq on the monthly values behind each of LAWA's "
     "published river trends, compared with the published Kendall confidence and Sen slope.",
@@ -769,7 +769,7 @@ STUDIES.update(_lawa(
     {"lwp_comparison_output.txt": LW + "lwp_comparison_output.txt"}, files=[LW + "lwp_comparison_rows.csv"],
     data=("nz",), pip=()))
 STUDIES.update(_lawa(
-    "N07", "Kendall placebo and other competitors", "10_fgta_wq/N07_kendall_placebo.ipynb",
+    "N07", "Kendall placebo and other competitors", "20_mann_kendall/N07_kendall_placebo.ipynb",
     "Kendall tests (LWP-TRENDS, MannKS block and cycle bootstrap), GAMs, a structural model and fgta_wq on real placebos",
     "`kendall_placebo.py` (KENDALL_PLACEBO_PROTOCOL.md with amendment B): the agreement checks with MannKS, the "
     "placebo runs of the Kendall tests and of fgta_wq, then `competitors.py` (COMPETITORS_PROTOCOL.md): GAM with "
@@ -793,7 +793,7 @@ STUDIES.update(_lawa(
      "competitors_output.txt": LW + "competitors_output.txt"},
     files=[LW + "kendall_placebo_rows.csv", LW + "competitors_rows.csv"], r=("mgcv", "nlme")))
 STUDIES.update(_lawa(
-    "N08", "Censored placebo", "10_fgta_wq/N08_censored_placebo.ipynb",
+    "N08", "Censored placebo", "20_mann_kendall/N08_censored_placebo.ipynb",
     "LWP-TRENDS censored Kendall and fgta_wq censored on real placebos with non-detects",
     "`censored_placebo.py` (CENSORED_PLACEBO_PROTOCOL.md): the agreement check with MannKS, then the placebo runs.",
     [dict(args=[NZ + "censored_placebo.py", "check", LAWA_X, LAWA_CSV], smoke="import", stdout="check_output.txt"),
@@ -811,7 +811,7 @@ STUDIES.update(_lawa(
           stdout="sen_placebo_output.txt")],
     {"sen_placebo_output.txt": LW + "sen_placebo_output.txt"}, files=[LW + "sen_placebo_rows.csv"], data=("nz",)))
 STUDIES.update(_lawa(
-    "N10", "Trend continuation, stages 1 and 2", "10_fgta_wq/N10_trend_continuation.ipynb",
+    "N10", "Trend continuation, stages 1 and 2", "20_mann_kendall/N10_trend_continuation.ipynb",
     "LWP-TRENDS Kendall and fgta_wq: do trends found in one decade continue into the next?",
     "`trend_continuation.py` (TREND_CONTINUATION_PROTOCOL.md) on the LAWA and USGS records, then "
     "`trend_continuation_stage2.py` (TREND_CONTINUATION_STAGE2_PROTOCOL.md).",
@@ -944,7 +944,7 @@ SCH = "study1_haar_scores.txt"
 STUDIES.update({
     "C01": dict(title="Estimators of β (study 1)", section="§3", notes=C01_NOTE, methods={
         "main": dict(**_fg(
-            "40_regression/C01_beta_estimators.ipynb",
+            "60_beta/C01_beta_estimators.ipynb",
             "β estimators E1-E5 and E5-RS: fgta_wq REML, Pyleoclim WWZ, CARFIMA, Lomb-Scargle, Haar (two implementations)",
             "`beta_estimators.py` (COMPETITORS_PROTOCOL.md, study 1): the E2 reproduction gate; designs S1 "
             "(simulated irregular sampling), S2 (the 120 head-to-head templates' sample dates; W04's inputs) and R "
@@ -1031,7 +1031,7 @@ STUDIES.update({
     "C04": dict(title="Hector comparison", section="§15",
                 notes=("Hector (hector-ts 3.2.3) is free for non-commercial use: it is installed from PyPI at run time "
                        "for this validation only, never vendored and never a dependency of fgta_wq."), methods={
-        "main": _fg("40_regression/C04_hector.ipynb", "Hector (Bos et al. 2013) against fgta_wq: H1-H3",
+        "main": _fg("50_other_fields/C04_hector.ipynb", "Hector (Bos et al. 2013) against fgta_wq: H1-H3",
                     "`hector_compare.py` (HECTOR_PROTOCOL.md): the gate, H1 (simulation, nulls and power), H2 "
                     "(real-residual nulls on the 120 head-to-head templates; W04's inputs) and H3 (Hector's β as E6 "
                     "on study 1's S2 and real subsamples; run C01 first), then the scores. Hector and fgta_wq run on "

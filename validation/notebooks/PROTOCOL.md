@@ -126,6 +126,16 @@ identity, or not at all: WRTDSplus from the USGS GitLab tag 1.0.0, only if the t
 runs used, and `waterData` 1.0 from the CRAN archive, only if its sha256 matches. The source and its identity are
 recorded in the manifest.
 
+**Studies that rerun one original script** (most simulation, USGS and New Zealand studies; `vnb/script.py`) need no
+conversion to rows: the notebook copies `validation/` to the runtime's disk and runs the script's documented command
+lines unchanged, with its caches and output folders in the shared folder, so that a disconnected runtime resumes
+(each finished command leaves a marker and is not run again). Where the committed output holds several runs one
+after another with a header written by hand, the notebook writes the same header between the same runs. Files a
+script writes into `validation/` (its rows tables) are kept with its outputs. The comparison notebook compares every
+output with the committed file line by line. Inputs that only the user can supply (the LAWA and McDowell et al.
+workbooks) are read from `sources/` in the shared folder and frozen with the rest; binary files (workbooks) are
+frozen as base64 text in the same tables.
+
 **Studies that reuse another study's inputs** (C02 uses W04's datasets and W04C's sensor downloads) read them from
 the shared folder with the same checksum checks, so the other study's data notebook must run first. Where the
 comparison needs a method that another study already ran on the same inputs (C02 compares with W04's `fgta_wq`,
@@ -143,7 +153,13 @@ Known before the full runs, and reported by the comparison notebooks rather than
   environment a rerun is exact. The same holds in principle for any resampling method run on other hardware.
 - **Monte Carlo methods without a seed in the original scripts.** EGRET's `WRTDSKalman` defaults to an unseeded
   run. The documented arena C WRTDS-K loads (study W04C) came from that default, so they cannot be reproduced
-  exactly; the notebooks pass a fixed seed per run.
+  exactly; the notebooks pass a fixed seed per run. W02's `egret_flux.R` has no seed argument; it is run unchanged,
+  so its WRTDS-K loads differ from the documented ones (and between reruns) by Monte Carlo noise. CARFIMA (study 1,
+  E3) searches with an unseeded randomized optimizer (COMPETITORS_PROTOCOL.md, 26 December 2026), so its estimates
+  differ run to run.
+- **Sections of committed tables written outside the scripts.** A few committed tables of study 1 (C01) include
+  sections tabulated by hand after the scripted scoring ("S2 verdict with the second CARFIMA fit", "R, each
+  estimator on its own fits"). They are not regenerated, and the comparison shows them as missing lines.
 - **Corrections made since the documented runs:** the direction confidence (`p_increase`, C) is larger by
   0.5/(B + 1) (docs/validation.md, "Corrections made after some of these results").
 - **Revised source data.** USGS and council data are revised from time to time; each data notebook reports where
@@ -171,8 +187,13 @@ of docs/validation.md.
   `vnb/c03.py`, and the C03 data notebook rebuilds QWTREND's input files from W04's frozen datasets and compares each
   with the runner's to 9 significant digits (the transfer rule of COMPETITORS_PROTOCOL.md, 28 December 2026). A row
   whose input files differ is marked.
-- **Hector** is licensed for non-commercial use only. Its notebook installs it from its own source at a pinned
-  version; it is never copied into this repository.
+- **Hector** is licensed for non-commercial use only. Its notebook installs it at run time at a pinned version
+  (`hector-ts` 3.2.3 from PyPI, as in the documented runs); it is never copied into this repository.
+- **R15's selection stage is not rerun.** It reads the EPA's bulk discharge-monitoring files for every state and
+  fiscal year 2009–2026 (tens of gigabytes) and an outfall layer cut by hand. The notebooks start from the committed
+  selections (cases and controls) and rerun every river download, test and score.
+- **Download-and-select studies** (R10, R11, R12, R14) select their sites from the live NWIS catalogue and download
+  the records again. USGS revisions can change a selection; the comparison then shows it in the selection files.
 - **GPU runtimes** are not used. `fgta_wq` and the comparison methods are CPU code (NumPy, SciPy, R); porting them to
   a GPU would change the code under test.
 
