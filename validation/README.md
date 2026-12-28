@@ -15,6 +15,9 @@ competitors/      other estimators of β, and WRTDS with antecedent flow (WRTDSp
 figures/          example figures used in the documentation
 ```
 
+**Notebooks.** Every study is being moved to Colab notebooks, one per method, with frozen inputs and a record of
+each run: [notebooks/](notebooks/README.md) and its [protocol](notebooks/PROTOCOL.md).
+
 ## Setup
 
 ```bash

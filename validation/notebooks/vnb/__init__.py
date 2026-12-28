@@ -1,0 +1,11 @@
+"""Shared code for the validation notebooks (see validation/notebooks/PROTOCOL.md)."""
+from . import core  # noqa: F401
+from .core import collect, read_input, root, run_records, save_executed_notebook, write_inputs  # noqa: F401
+
+STUDIES = {"S02": "s02"}
+
+
+def study(name):
+    """The module of one study (for example study('S02'))."""
+    import importlib
+    return importlib.import_module(f".{STUDIES[name]}", __name__)
