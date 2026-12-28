@@ -212,7 +212,8 @@ Kriging imputation. Each non-detect becomes its conditional mean given that it l
 Runs several pre-specified tests on one record, sharing the expensive parts.
 
 - `signals` is a dict mapping a name to either `x1` or `(x1, extra nuisance columns)`.
-- `ChangeTable.results[name]` is a `SignalTest`; `table(units)` formats the results.
+- `ChangeTable[name]` is the `SignalTest` of that signal (`results` holds them in the order of `names`);
+  `table(units, level=0.95)` formats them, with the `level` interval of each.
 
 ### `step_scan(t_days, y, X0, B=499, rng=None, trim=0.15, null="h0post", ci=True, level=0.9, engine=None, **engine_kw) -> StepScan`
 
@@ -231,7 +232,7 @@ results and without repeating its eigendecompositions.
 | `day_ci`, `size_ci` | intervals at `level` |
 | `t_profile` | the t statistic at every candidate date |
 
-`summary(units)` formats the result.
+`summary(units, epoch="1970-01-01")` formats the result (`epoch`: the date of day 0 of the day numbers).
 
 ### `regional_test(sites, B=499, rng=None, rho="exchangeable", **kw) -> RegionalResult`
 
@@ -247,6 +248,9 @@ that their noise is simulated on one calendar.
 | `common` | `PooledEstimate` under a common-effect model |
 | `random` | `PooledEstimate` under a random-effects model |
 | `naive` | the uncalibrated meta-analysis, for reference |
+
+Each `PooledEstimate` has `estimate`, `se`, `p`, `ci95` and `ci(level)` for any other level (the test inverted, as
+`SignalTest.ci`; normal-theory for `naive`).
 | `sites` | per-site results |
 | `rho` | estimated coherence between sites |
 | `beta_mu`, `beta_tau` | pooled β and its spread across sites |
@@ -370,7 +374,7 @@ Flow normalisation:
 
 | Member | Meaning |
 | :--- | :--- |
-| `band(name, level=0.9)` | lower and upper daily band of one quantity |
+| `band(name, level=0.9)` | lower and upper daily band of one quantity: 50%, 90% or 95% from the stored quantiles, any other level from the draws (`keep_draws=True`) |
 | `annual` | water-year table |
 | `fn` | flow-normalised results |
 | `table()` | formats the annual table |
@@ -409,7 +413,7 @@ same-day flow alone.
 | Member | Returns |
 | :--- | :--- |
 | `half_life`, `half_life_ci` | half-life of the effect in days and its interval (properties) |
-| `detected` | whether a memory was detected at p < 0.05 (property) |
+| `detected` | whether a memory was detected at p ≤ `alpha` (property; `flow_memory(..., alpha=0.05)`, and `site_report` passes its own `alpha`) |
 | `remaining(days)` | share of the effect still present after `days` |
 | `effect()` | change for a +1 SD wetter store |
 | `statement()` | plain-English summary |

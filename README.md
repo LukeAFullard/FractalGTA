@@ -110,7 +110,7 @@ runs on a synthetic river, with no downloads.
   *Flow-adjusted*: has it changed at a given flow? *Flow- and storage-adjusted*: has it changed beyond what this
   river's wet and dry years explain? One is the primary result, chosen from the question before the analysis
   (`primary`; flow- and storage-adjusted by default with flow, as measured without); the others are secondary.
-- **The verdict comes with the margin.** "No change larger than ±25% per decade" is a real finding.
+- **The verdict comes with the margin.** "No change larger than the margin" (by default, between −20% and +25% per decade) is a real finding.
   "Inconclusive" means the record cannot tell; the report says what it *could* have detected.
 - **β measures persistence.** Above about 0.5, standard tests would over-report trends; around 1 they would do
   so several times too often.

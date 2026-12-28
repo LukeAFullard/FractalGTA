@@ -179,7 +179,8 @@ class SiteReport:
         if self.beta_routine is not None:
             L.append(f"  routine grabs only: beta = {self.beta_routine.beta:.2f}")
         m = self.margin
-        mtxt = (f" Margin for 'no change': +-{self.scale(m):.3g} {self.trend_units}." if m is not None else "")
+        mtxt = (f" Margin for 'no change': {self.scale(-m):+.3g} to {self.scale(m):+.3g} {self.trend_units}."
+                if m is not None else "")
         L.append(f"\nTrend (calibrated bootstrap test, alpha = {self.alpha:g}; {self.trend_units}).{mtxt}")
         if self.primary in self.trends:
             L.append(f"Primary model: {MODEL_LABEL[self.primary]} (set before the analysis with `primary`); the others "
@@ -261,13 +262,14 @@ class SiteReport:
                       f"{k}_direction": "increasing" if t.p_increase >= 0.5 else "decreasing",
                       f"{k}_confidence": confidence_category(t.p_direction, self.confidence_scale),
                       f"{k}_category": self.category(k),
-                      f"{k}_mdt80": self.scale(t.mdt(0.8, self.alpha)), f"{k}_beta": t.fit_h1.beta})
+                      f"{k}_mdt80": self.scale(t.mdt(0.8, self.alpha)),
+                      f"{k}_mdt80_fall": self.scale(-t.mdt(0.8, self.alpha)), f"{k}_beta": t.fit_h1.beta})
             if self.better is not None:
                 r[f"{k}_p_improving"] = t.p_increase if self.better == "increase" else 1.0 - t.p_increase
         if self.primary in self.trends:
             k = self.primary
             r["primary_model"] = MODEL_LABEL[k]
-            for c in ("trend", "lo", "hi", "p", "pdir", "confidence", "category", "mdt80"):
+            for c in ("trend", "lo", "hi", "p", "pdir", "confidence", "category", "mdt80", "mdt80_fall"):
                 r[f"primary_{c}"] = r[f"{k}_{c}"]
         if self.fn is not None:
             P = self.fn_probs
@@ -486,7 +488,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     # ---------------------------------------------------------------- catchment memory
     if memory and has_flow:
         rep.memory = soft("flow memory", lambda: flow_memory(t, yi, q_day, q, B=B_memory,
-                                                                 rng=stream("flow memory"), log10=log10))
+                                                                 rng=stream("flow memory"), log10=log10, alpha=alpha))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             fp = flow_features(np.asarray(q_day), np.asarray(q, float), t.astype(int), taus=(90.0,))

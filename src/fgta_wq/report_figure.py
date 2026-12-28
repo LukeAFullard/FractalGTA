@@ -143,11 +143,12 @@ def draw(rep, path=None, dpi=200):
     ax = axs[0, 1]
     k = "flow" if "flow" in rep.trends else "raw"
     r = rep.trends[k]
-    lo, hi = r.ci95
+    lev = 1 - rep.alpha                               # the interval that agrees with the verdict
+    lo, hi = r.ci(lev)
     verdict = VERDICT[rep.category(k)]
     head(ax, "B", "Is there a trend once season and flow are removed?",
          f"{MODEL_ROW[k].replace(chr(10), ' ').capitalize()}: {fmt(rep.scale(r.estimate))} per decade "
-         f"(95% CI {num(rep.scale(lo))} to {num(rep.scale(hi))}), p = {r.p_boot:.3f}: {verdict}",
+         f"({lev:.0%} CI {num(rep.scale(lo))} to {num(rep.scale(hi))}), p = {r.p_boot:.3f}: {verdict}",
          ylabel=f"{rep.what}, {P.get('adj_label', 'adjusted')}")
     av = nat(adj)
     ax.scatter(yr(t), av, s=8, color=INK2, alpha=0.25, lw=0)
@@ -165,7 +166,7 @@ def draw(rep, path=None, dpi=200):
     ax.set_ylim(nat(a_lo - padv), nat(a_hi + 2.5 * padv))
     if rep.log10:
         plain_log(ax)
-    ax.text(0.01, 0.99, "faint dots: samples;  black dots: annual medians\nblue: fitted trend, fan = its 95% CI",
+    ax.text(0.01, 0.99, "faint dots: samples;  black dots: annual medians\nblue: fitted trend, fan = its " + f"{lev:.0%} CI",
             transform=ax.transAxes, va="top", color=INK2, fontsize=8, bbox=dict(fc="white", ec="none", alpha=0.8,
                                                                                 pad=1))
 
@@ -183,14 +184,16 @@ def draw(rep, path=None, dpi=200):
     head(ax, "C", "Do the adjustments agree, and what could be detected?", ans, xlabel=f"trend ({tu})")
     mg = abs(rep.scale(rep.margin)) if rep.margin is not None else 0.0
     ests = [abs(rep.scale(rep.trends[m].estimate)) for m in names]
-    spans = [abs(rep.scale(v)) for m in names for v in (*rep.trends[m].ci95, rep.trends[m].mdt(0.8, rep.alpha))]
+    lev = 1 - rep.alpha                               # the interval that agrees with the verdicts
+    spans = [abs(rep.scale(v)) for m in names for v in (*rep.trends[m].ci(lev), rep.trends[m].mdt(0.8, rep.alpha))]
     cap = 1.1 * max(min(max(spans + [1.5 * mg]), max(4 * mg, 1.3 * max(ests))), 1e-12)
     xlo = max(-cap, -100.0) if pct else -cap
     clip = lambda z: float(np.clip(z, xlo, cap))
     tf = blend(ax.transAxes, ax.transData)
     for i, m in enumerate(names):
         rr = rep.trends[m]
-        e, (a, b) = rep.scale(rr.estimate), (rep.scale(rr.ci95[0]), rep.scale(rr.ci95[1]))
+        lo_, hi_ = rr.ci(lev)
+        e, (a, b) = rep.scale(rr.estimate), (rep.scale(lo_), rep.scale(hi_))
         d = rr.mdt(0.8, rep.alpha)
         ax.barh(i, clip(rep.scale(d)) - clip(rep.scale(-d)), left=clip(rep.scale(-d)), height=0.42, color=GRID,
                 lw=0)
@@ -220,7 +223,7 @@ def draw(rep, path=None, dpi=200):
     ax.set_ylim(-0.55, len(names) + 0.55)
     pad = 0.04 * (cap - xlo)
     ax.set_xlim(xlo - pad, cap + pad)
-    leg = ["dot, line: estimate, 95% CI (blue if p < 0.05)", "grey bar: too small to detect (80% power)"]
+    leg = [f"dot, line: estimate, {lev:.0%} CI (blue if p <= {rep.alpha:g})", "grey bar: too small to detect (80% power)"]
     if rep.margin is not None:
         leg.append(f"orange dashes: 'no change' margin {fmt(rep.scale(-rep.margin))} / {fmt(rep.scale(rep.margin))}")
     ax.text(0.5, len(names) + 0.5, "\n".join(leg), transform=tf, ha="center", va="top", color=INK2,
@@ -304,7 +307,7 @@ def draw(rep, path=None, dpi=200):
                        f"found 80% of the time ({MODEL_ROW[m].replace(chr(10), ' ')})."),
     ]
     if rep.margin is not None:
-        lines.append(("'No change'", f"means the 95% CI lies inside {fmt(rep.scale(-rep.margin))} / "
+        lines.append(("'No change'", f"means the {1 - 2 * rep.alpha:.0%} CI lies inside {fmt(rep.scale(-rep.margin))} / "
                                      f"{fmt(rep.scale(rep.margin))} per decade."))
     if rep.memory is not None and rep.memory.detected:
         lines.append(("Wet spells", f"+1 SD wetter antecedent conditions shift {rep.what} by "

@@ -53,7 +53,7 @@ from scipy.special import logsumexp
 from .covariance import M_DEFAULT
 from .design import DAYS_PER_YEAR
 from .engine import FractalEngine
-from .trend import confidence_category
+from .trend import _critical, confidence_category
 
 
 # ----------------------------------------------------------------------------- joint simulation
@@ -194,6 +194,21 @@ class PooledEstimate:
     p_increase: float
     weights: np.ndarray = field(repr=False, default=None)
     tau: float = 0.0
+    t_null: np.ndarray | None = field(repr=False, default=None)   # bootstrap null statistics (None for "naive")
+
+    def ci(self, level: float = 0.95) -> tuple:
+        """Interval at any level: the test inverted, as SignalTest.ci (so it excludes 0 exactly when p <= 1 - level).
+        The naive estimate's interval is normal-theory."""
+        if not 0 < level < 1:
+            raise ValueError("level must be between 0 and 1")
+        if self.t_null is None:
+            from scipy.stats import norm
+            c = float(norm.ppf(0.5 + level / 2))
+        else:
+            c = _critical(self.t_null, 1 - level)
+            if not np.isfinite(c):
+                raise ValueError(f"a {level:g} interval needs more bootstrap replicates (B = {self.t_null.size})")
+        return (self.estimate - c * self.se, self.estimate + c * self.se)
 
     @property
     def p_direction(self):
@@ -499,11 +514,9 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
         p_up = (1 + np.sum(T_null >= T_obs)) / (B + 1)
         # the test inverted, as in signal_test: the pooled values it does not reject, so the interval excludes 0
         # exactly when p <= 0.05
-        a = np.sort(np.abs(T_null))[::-1]
-        k = int(np.floor(0.05 * (B + 1) - 1))
-        c = float(a[k]) if k >= 0 else np.inf
+        c = _critical(T_null, 0.05)
         return PooledEstimate(name, float(val), float(se), float(p), (float(val - c * se), float(val + c * se)),
-                              float(1.0 - p_up), w, tau)
+                              float(1.0 - p_up), w, tau, t_null=np.asarray(T_null, float))
 
     T_c, den = pooled_t(est[:, 2], 1.0 / se_obs)
     se_c = 1.0 / den

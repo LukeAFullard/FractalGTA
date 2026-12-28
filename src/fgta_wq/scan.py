@@ -51,8 +51,9 @@ class StepScan:
     B: int
     sup_null: np.ndarray     # bootstrap sup statistics under H0 (t^2)
 
-    def summary(self, units: str = "") -> str:
-        d = lambda x: str(np.datetime64("1970-01-01", "D") + np.timedelta64(int(round(x)), "D"))
+    def summary(self, units: str = "", epoch: str = "1970-01-01") -> str:
+        """epoch: the date of day 0 of the record's day numbers."""
+        d = lambda x: str(np.datetime64(epoch, "D") + np.timedelta64(int(round(x)), "D"))
         u = f" {units}" if units else ""
         a = int(round(100 * self.level))
         return (f"step of {self.size:+.4g}{u} between {d(self.prev_day)} and {d(self.day)} "

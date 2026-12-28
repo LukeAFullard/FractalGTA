@@ -652,3 +652,67 @@ def test_site_report_censored_sen_slopes():
     assert set(rep.sen_slopes) == {"sen", "seasonal_sen", "ats", "seasonal_ats"}
     assert "Akritas-Theil-Sen slope" in rep.summary()
     assert np.isfinite(rep.row()["ats_slope"])
+
+
+def test_interval_agrees_with_p_at_every_level_including_the_boundary():
+    # A SignalTest whose p-value lands exactly on 1 - level: the interval must then just include 0 (p <= alpha
+    # rejects, so 0 must be excluded only when p <= alpha). Checks the rank rule for levels whose 1 - level is not
+    # exact in floating point (1 - 0.9 = 0.09999999999999998).
+    from fgta_wq.trend import SignalTest
+    B = 199
+    tn = np.linspace(0.01, 4.0, B)                          # |t*| values, all distinct
+    for level in (0.67, 0.8, 0.9, 0.95, 0.99):
+        alpha = 1 - level
+        for k in range(0, 60):                              # #{|t*| >= |t|} = k
+            if k >= B:
+                break
+            a = np.sort(tn)[::-1]
+            t_obs = a[k] - 1e-9 if k < B else 0.0           # just below the (k+1)-th largest: k+1 replicates >= it
+            p = (1 + np.sum(tn >= t_obs)) / (B + 1)
+            r = SignalTest(estimate=t_obs, se=1.0, t=t_obs, p_boot=p, p_plugin=np.nan, ci95=(0, 0), p_increase=0.5,
+                           p_direction=0.5, category="", fit_h1=None, fit_h0=None, B=B, t_null=tn, se_null=np.ones(B))
+            try:
+                lo, hi = r.ci(level)
+            except ValueError:
+                continue
+            assert (p <= alpha + 1e-12) == (lo > 0 or hi < 0), (level, k, p)
+
+
+def test_pooled_interval_any_level():
+    from fgta_wq.regional import PooledEstimate
+    tn = np.random.default_rng(0).standard_normal(499)
+    e = PooledEstimate("common", 0.3, 0.1, 0.01, (np.nan, np.nan), 0.9, t_null=tn)
+    lo95, hi95 = e.ci(0.95)
+    lo90, hi90 = e.ci(0.90)
+    assert lo95 < lo90 < 0.3 < hi90 < hi95
+    n = PooledEstimate("naive", 0.3, 0.1, 0.01, (0.3 - 0.196, 0.3 + 0.196), 0.9)
+    assert np.allclose(n.ci(0.95), (0.3 - 1.959964 * 0.1, 0.3 + 1.959964 * 0.1))
+
+
+def test_band_levels():
+    from fgta_wq.bands import DecompositionBands, PROBS
+    d = np.arange(5)
+    q = np.tile(np.array(PROBS)[:, None], (1, 5))
+    b = DecompositionBands(day=d, probs=PROBS, bands={"x": q}, mean={}, coef={}, annual=None, fit=None, n_draws=3,
+                           theta_draws=None)
+    assert np.allclose(b.band("x", 0.9)[0], 0.05) and np.allclose(b.band("x", 0.95)[1], 0.975)
+    with pytest.raises(ValueError, match="keep_draws"):
+        b.band("x", 0.8)
+    b.draws = {"x": np.tile(np.linspace(0, 1, 101), (5, 1))}
+    lo, hi = b.band("x", 0.8)
+    assert np.allclose(lo, 0.1) and np.allclose(hi, 0.9)
+
+
+def test_flow_memory_detection_follows_alpha():
+    from fgta_wq.memory import FlowMemory
+    fm = FlowMemory(taus=np.ones(1), profile=np.zeros(1), gain=3.0, p_value=0.08, tau=10.0, tau_ci=(5, 20),
+                    ci_open=(False, False), coef=0.1, coef_se=0.05, log10=True)
+    assert not fm.detected
+    fm.alpha = 0.10
+    assert fm.detected
+
+
+def test_change_table_by_name():
+    from fgta_wq.changes import ChangeTable
+    ct = ChangeTable(["a", "b"], ["ra", "rb"])
+    assert ct["b"] == "rb"

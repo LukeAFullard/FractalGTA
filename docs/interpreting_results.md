@@ -27,7 +27,7 @@ A real example: soluble reactive phosphorus (SRP) in the Patuxent River, Marylan
 Persistence: beta = 1.21 (95% CI 0.96 to 1.50), strongly persistent (1/f-like): standard trend tests would report
 false trends several times too often.
 
-Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': +-25 % per decade.
+Trend (calibrated bootstrap test, alpha = 0.05; % per decade). Margin for 'no change': -20 to +25 % per decade.
 Primary model: flow- and storage-adjusted (set before the analysis with `primary`); the others are secondary and
 answer different questions.
 - as measured: inconclusive: changes from -58 to +6.0 % per decade are consistent with the data; detectable with
@@ -165,12 +165,13 @@ worth about as much as doubling the record length. For nitrate, ammonium and dis
 
 ### The verdict
 
-Each model gets one of four verdicts, at the margin you set (default ±25% per decade for log constituents):
+Each model gets one of four verdicts, at the margin you set. The default for log constituents is a 25% rise per
+decade, or the equal fall on the log scale (20%): from −20% to +25% per decade.
 
 | Verdict | Meaning | What to say |
 | :--- | :--- | :--- |
-| **decrease** / **increase** | p ≤ α | "Concentration fell by X% per decade (95% CI ...)". |
-| **no change > margin** | the 90% interval lies inside ±margin (an equivalence test) | "Any change is smaller than ±25% per decade." This is a positive finding of stability. |
+| **decrease** / **increase** | p ≤ α | "Concentration fell by X% per decade (95% CI ...)". The interval is the (1 − α) interval: 95% at the default α = 0.05. |
+| **no change > margin** | the (1 − 2α) interval, 90% at α = 0.05, lies inside the margin (an equivalence test, TOST) | "Any change is between −20% and +25% per decade." This is a positive finding of stability. |
 | **inconclusive** | neither | "The record cannot tell: changes from A to B are consistent with the data. A change of C per decade would have been detected." |
 
 Choose the margin before looking at the results: it is a statement of what size of change matters. Changing the

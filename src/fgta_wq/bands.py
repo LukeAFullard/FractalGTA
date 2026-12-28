@@ -63,10 +63,19 @@ class DecompositionBands:
     fn: dict | None = field(default=None)      # flow-normalised flux / concentration by water year and their change
 
     def band(self, name: str, level: float = 0.9):
-        """(lower, upper) of the central `level` band of a daily quantity."""
+        """(lower, upper) of the central `level` band of a daily quantity. The stored quantiles give the 50%, 90% and
+        95% bands; any other level is computed from the draws (decompose_bands(..., keep_draws=True))."""
+        if not 0 < level < 1:
+            raise ValueError("level must be between 0 and 1")
         a = (1 - level) / 2
-        lo, hi = self.probs.index(round(a, 3)), self.probs.index(round(1 - a, 3))
-        return self.bands[name][lo], self.bands[name][hi]
+        lo_p, hi_p = round(a, 6), round(1 - a, 6)
+        if lo_p in self.probs and hi_p in self.probs:
+            return self.bands[name][self.probs.index(lo_p)], self.bands[name][self.probs.index(hi_p)]
+        if self.draws is None or name not in self.draws:
+            raise ValueError(f"a {level:g} band needs the draws (keep_draws=True); without them only the "
+                             f"{', '.join(f'{1 - 2 * p:.0%}' for p in self.probs if p < 0.5)} bands are stored")
+        q = np.quantile(np.asarray(self.draws[name], float), [lo_p, hi_p], axis=1)
+        return q[0], q[1]
 
     def table(self) -> str:
         if self.annual is None:

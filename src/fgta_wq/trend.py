@@ -30,6 +30,20 @@ from scipy import stats
 from .engine import FractalEngine, FitResult
 
 
+def _rank_k(alpha: float, B: int) -> int:
+    """Largest k with (1 + k) / (B + 1) <= alpha: p_boot <= alpha  <=>  #{|t*| >= |t|} <= k. The small tolerance
+    absorbs floating-point error in alpha: ci(0.90) passes alpha = 1 - 0.9 = 0.09999999999999998, which would
+    otherwise drop k by one (and widen the interval by one rank)."""
+    return int(np.floor(alpha * (B + 1) - 1 + 1e-9))
+
+
+def _critical(t_null, alpha: float) -> float:
+    """|t| above which the two-sided bootstrap p-value is <= alpha."""
+    a = np.sort(np.abs(np.asarray(t_null, float)))[::-1]
+    k = _rank_k(alpha, a.size)
+    return float(a[k]) if k >= 0 else np.inf
+
+
 def _num(v: float) -> str:
     """Signed number rounded for reading: whole numbers from 10, one decimal from 1, two significant digits below."""
     a = abs(v)
@@ -83,9 +97,7 @@ class SignalTest:
     # ------------------------------------------------------------------ power / detectable change
     def critical(self, alpha: float = 0.05) -> float:
         """|t| above which p_boot <= alpha (the bootstrap critical value of the two-sided test)."""
-        a = np.sort(np.abs(self.t_null))[::-1]
-        k = int(np.floor(alpha * (a.size + 1) - 1))          # p_boot <= alpha  <=>  #{|t*| >= |t|} <= k
-        return float(a[k]) if k >= 0 else np.inf
+        return _critical(self.t_null, alpha)
 
     def power(self, theta, alpha: float = 0.05):
         """Probability that the test rejects at level alpha if the true coefficient were theta (scalar or array),

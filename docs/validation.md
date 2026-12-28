@@ -774,8 +774,8 @@ record predicted for itself from its unchanged version:
 - **No wrong answers.** No detection contradicts the record's net trend (baseline estimate plus the injected
   change; 408 tests). Two flow- and storage-adjusted runs report a decrease after a rise was injected (James and
   Potomac SRP). Both records already fall by 45–52% per decade, more than the injected rise, so their net trend
-  is still a decline and a decrease is the right answer. "No change larger than ±25%" was stated 8 times. In each case the record's own trend cancels most of the injected one, so its net
-  trend (baseline estimate plus the injected change) is inside ±25%, and the statement is right.
+  is still a decline and a decrease is the right answer. "No change larger than the margin" (−20% to +25%) was stated 8 times. In each case the record's own trend cancels most of the injected one, so its net
+  trend (baseline estimate plus the injected change) is inside the margin, and the statement is right.
 - **Flow-normalised change is accurate.** First water year to last, the injected change is −64% (rise +181%). The
   estimated change moves by −64% (+171 to +172%), with a median error of 0.0 and an interquartile range within ±4%,
   for both concentration and flux.
@@ -1276,7 +1276,7 @@ Monthly grabs from the nine noises of the long-record study, 5–20 years, 400 t
 `site_reports.py` runs `site_report` on all 78 records (the 77 above plus one 58% censored), B = 499.
 
 Median run time 96 s per record (4 workers); 45 records used the censoring-aware path; no record failed.
-Detection categories at α = 0.05, margin ±25% per decade (DO ±0.25 mg/L per decade):
+Detection categories at α = 0.05, margin −20% to +25% per decade (symmetric in logs; DO ±0.25 mg/L per decade):
 
 | Model | Decrease | Increase | No change larger than the margin | Inconclusive | Median MDT80, % per decade |
 | :--- | :---: | :---: | :---: | :---: | :---: |

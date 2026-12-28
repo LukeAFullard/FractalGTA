@@ -109,12 +109,19 @@ def cq_step(t_days, logq, t0):
 @dataclass
 class ChangeTable:
     names: list
-    results: list            # SignalTest per signal
+    results: list            # SignalTest per signal, in the order of names
 
-    def table(self, units: dict | None = None) -> str:
-        lines = [f"{'signal':24s} {'estimate':>10s} {'95% CI':>22s} {'p_boot':>7s} {'P(dir)':>6s}  category"]
+    def __getitem__(self, name: str) -> SignalTest:
+        """The SignalTest of the signal called `name`."""
+        return self.results[self.names.index(name)]
+
+    def table(self, units: dict | None = None, level: float = 0.95) -> str:
+        """One line per signal, with the `level` interval of each (the test inverted)."""
+        lab = f"{level:.0%} CI"
+        lines = [f"{'signal':24s} {'estimate':>10s} {lab:>22s} {'p_boot':>7s} {'P(dir)':>6s}  category"]
         for n, r in zip(self.names, self.results):
-            lines.append(f"{n:24s} {r.estimate:+10.4g} ({r.ci95[0]:+9.3g},{r.ci95[1]:+9.3g}) {r.p_boot:7.3f} "
+            lo, hi = r.ci(level)
+            lines.append(f"{n:24s} {r.estimate:+10.4g} ({lo:+9.3g},{hi:+9.3g}) {r.p_boot:7.3f} "
                          f"{r.p_direction:6.2f}  {r.category} {'increase' if r.p_increase >= 0.5 else 'decrease'}")
         return "\n".join(lines)
 

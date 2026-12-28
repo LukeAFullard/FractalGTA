@@ -107,6 +107,7 @@ class FlowMemory:
     log10: bool                       # y is log10 concentration (effects reported as % changes)
     slow: "FlowMemory | None" = None  # second, slower store fitted on top of this one
     null_gains: np.ndarray = field(default=None, repr=False)
+    alpha: float = 0.05               # level of `detected` (site_report sets its own alpha)
 
     @property
     def half_life(self):
@@ -118,7 +119,7 @@ class FlowMemory:
 
     @property
     def detected(self):
-        return bool(self.p_value < 0.05) if np.isfinite(self.p_value) else bool(self.gain > CUT95)
+        return bool(self.p_value <= self.alpha) if np.isfinite(self.p_value) else bool(self.gain > CUT95)
 
     def remaining(self, days):
         """Fraction of a wet/dry-spell effect on concentration still present `days` after the spell ends."""
@@ -191,7 +192,7 @@ def _profile_store(eng, S, taus, log10, B, rng):
 
 
 def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slow=True, slow_min_days=90.0,
-                B=199, rng=None, log10=True, n_harmonics=2) -> FlowMemory:
+                B=199, rng=None, log10=True, n_harmonics=2, alpha: float = 0.05) -> FlowMemory:
     """Profile the memory of the flow-storage effect on concentration.
 
     t_days, y : sample days and (log10) concentration.  q_day, q : the daily flow record (integer days, values);
@@ -201,6 +202,7 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
     slow : also test a second store with tau >= max(slow_min_days, 4 x the first): best pair vs best single store,
         bootstrapped under the single-store fit; when detected both memories come from the joint profile.
     B : parametric-bootstrap null replicates for the detection p-value (0: skip; then 'detected' uses gain > 1.92).
+    alpha : level of the detection test (p <= alpha), for the first and the second store.
     """
     rng = np.random.default_rng() if rng is None else rng
     t = np.asarray(t_days, float)
@@ -218,6 +220,7 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
         X0 = np.column_stack(cols)
     eng = FractalEngine(t, y, X0)
     fm, j = _profile_store(eng, S, taus, log10, B, rng)
+    fm.alpha = alpha
     valid = taus[None, :] >= np.maximum(slow_min_days, 4.0 * taus[:, None])
     if slow and valid.any():
         # Second, slower store. Test: best pair of stores vs best single store (both taus re-profiled, so a fast
@@ -243,7 +246,7 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
         fit = eng.with_signal(S[:, [jf, ks]]).fit(True)
         se = np.sqrt(np.diag(fit.cov_theta))
         fm.slow = FlowMemory(taus=taus[cols], profile=sp_, gain=T, p_value=p2, tau=tau2, tau_ci=ci2, ci_open=op2,
-                             coef=float(fit.theta[1]), coef_se=float(se[1]), log10=log10)
+                             coef=float(fit.theta[1]), coef_se=float(se[1]), log10=log10, alpha=alpha)
         if fm.slow.detected:
             pf = np.maximum(ll1, L.max(1))
             fm.profile = pf - pf.max()
