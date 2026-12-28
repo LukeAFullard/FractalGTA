@@ -225,6 +225,22 @@ days and longer. Each estimator was scored on its own successful fits:
 
 The authors' Haar code (E5-RS) gives 0.24 (−0.11) weekly, 0.32 (−0.24) irregular and 0.47 (−0.39) monthly.
 
+**Hector (E6),** the geodesy software with the same noise model (§15), was added by its own protocol, with study 1's
+series and scoring.
+- **Simulated sampling:** E1 holds up. Its median RMSE over the verdict cells is 0.235, against 0.497 for Hector on
+  a monthly grid and 0.413 on a daily grid. Hector's index cannot exceed β = 1, so at β = 1.5 it reads 1.0 every
+  time.
+- **Real sensor records:** Hector on a monthly grid comes closest to the reference on weekly and irregular samples.
+
+  | Design | Hector monthly grid, RMSE (bias) | Hector daily grid, RMSE (bias) |
+  | :--- | :---: | :---: |
+  | weekly | 0.16 (−0.01) | 0.28 (+0.16) |
+  | irregular | 0.27 (−0.13) | 0.28 (+0.17) |
+  | monthly | 0.28 (−0.13) | 0.23 (+0.09) |
+
+  - These records' β is mostly below Hector's bound (median 0.81). 66% of the daily-grid fits sit at the bound.
+  - On weekly samples the monthly grid averages to calendar months first, as `fgta_wq`'s monthly means do.
+
 - **E1 reads β about 0.4 too high when samples are a week or two apart.** The likely cause, not tested here: such
   samples see the storm-scale part of the spectrum, which in these records is f^−2 to f^−3 at periods shorter than
   7–30 days (§19, two slopes), while the reference excludes periods under 60 days. E1 fits one slope to all
@@ -1203,6 +1219,53 @@ and rules as the other competitors (scores in `validation/competitors/qwtrend_sc
     and passed. The formula is QWTREND's own.
   - **No analyst judgement:** QWTREND's user would normally inspect each fit and edit outliers; here every record
     was run with the defaults. QWTREND keeps at most one sample per 5-day period.
+
+### Hector: the same noise model, without the bootstrap
+
+Hector (Bos et al. 2013; `hector-ts` 3.2.3) is the standard geodesy software for trends under power-law plus white
+noise. It fits the same noise model as `fgta_wq`, by restricted maximum likelihood, with gaps allowed. It reports the
+trend's uncertainty from the fitted model, with the noise parameters treated as known.
+`fgta_wq` instead re-estimates the noise in every bootstrap replicate. Hector takes no covariates, so only
+as-measured trends (intercept, two harmonics, trend) can be compared.
+
+The comparison was fixed in a protocol before Hector was run on any record:
+- protocol: [`validation/competitors/HECTOR_PROTOCOL.md`](../validation/competitors/HECTOR_PROTOCOL.md);
+- scores: `hector_scores.txt`;
+- rows: `hector_*_rows.csv`.
+
+Monthly grabs from the nine noises of the long-record study, 5–20 years, 400 trend-free records per cell:
+
+| | `fgta_wq` | Hector, monthly grid (primary) | Hector, daily grid | Hector, GGM + white (monthly / daily grid) |
+| :--- | :---: | :---: | :---: | :---: |
+| Cells in the 3.5–7.5% band at α = 0.05 (24) | **20** | 2 | 2 | 2 / 10 |
+| False positives at a nominal 5% | 2.5–10.0% | 6.5–42.8% | 4.8–59.5% | 6.2–15.0% / 4.5–13.0% |
+| Coverage of the true trend by the 95% interval | **95.2%** | 79.5% | 73.7% | 89.5% / 92.5% |
+| Median interval width | 0.63 | 0.35 | 0.31 | 0.48 / 0.54 |
+
+- **A model-based interval is too narrow on monthly water-quality records.** Hector's 95% interval covers the truth
+  about 80% of the time, at every length from 5 to 20 years. At β = 1.5 it calls 30–43% of trend-free records
+  significant: its power-law index cannot exceed β = 1, and 63% of its fits sit at that bound.
+- **This is the evidence for `fgta_wq`'s bootstrap.** The bootstrap costs about a hundred times more computing, and
+  re-estimates β, the nugget and σ² in every replicate. It is what brings the rate to the target.
+- **`fgta_wq`'s own failures here:**
+  - 10.0% on 5-year pure power-law records, already known (8.8% in the long-record study);
+  - cautious (2.5–3.2%) in three cells.
+- **Where Hector does better:**
+  - **At equal false positives,** it detects as many changes or more (−2.0 to +13.5 points; the interval excludes
+    0 in one cell of 12), as QWTREND does. To get there it must be run at the α that the truth sets: below 0.05% at
+    β = 1.5, and 0.06–4% elsewhere. A user cannot know that α.
+  - **β on real sensor records** sampled weekly or irregularly (§3).
+- **Real-residual nulls** (360 records on the 120 head-to-head templates, block-resampled as G4) are cautious for
+  every method: 0.0–1.7%. They cannot separate the two.
+- **Departures from the protocol, disclosed:**
+  - **Hector's reproduction gate failed as written.** Its sea-level example reproduces the answer printed in its
+    README (1.270 ± 0.076 against ± 0.075). It does not reproduce its shipped output file, which is on a different
+    datum and appears to come from older data. Four other examples reproduce their files to 3–4 significant figures.
+  - **Its β gate failed as written:** a mean of 0.945 against 1 ± 0.05. On records from Hector's own definition of
+    power-law noise (fractionally integrated) it passed (0.970). The long-record simulator's exact f^−β spectrum
+    differs from that definition near the Nyquist frequency.
+  - **The project owner chose to run the comparison** with both disclosed.
+  - **Coverage is scored at 95%,** not the protocol's 90%, because `signal_test` returns a 95% interval.
 
 ## 16. Real rivers: results for 78 records
 

@@ -59,7 +59,7 @@ allowed. Sea-level and climate records are analysed the same way.
 | Method | Noise model and fit | Relation to `fgta_wq` | Compared? |
 | :--- | :--- | :--- | :--- |
 | Williams (2003); CATS (Williams 2008) | power law + white; maximum likelihood; the rate's uncertainty from the noise | the same noise model and the same reasoning about rate uncertainty as `fgta_wq`'s monitoring design | no |
-| Hector (Bos, Fernandes, Williams and Bastos 2013; Python version 3, `hector-ts`) | power law + white, generalised Gauss–Markov, ARFIMA and others; restricted maximum likelihood; exact handling of gaps on a regular grid | the closest relative: the same model and fit, with the trend's uncertainty from the fitted model rather than a bootstrap; no covariates | planned, [HECTOR_PROTOCOL.md](../validation/competitors/HECTOR_PROTOCOL.md) |
+| Hector (Bos, Fernandes, Williams and Bastos 2013; Python version 3, `hector-ts`) | power law + white, generalised Gauss–Markov, ARFIMA and others; restricted maximum likelihood; exact handling of gaps on a regular grid | the closest relative: the same model and fit, with the trend's uncertainty from the fitted model rather than a bootstrap; no covariates | yes, validation §3 and §15 ([HECTOR_PROTOCOL.md](../validation/competitors/HECTOR_PROTOCOL.md)), with disclosed departures (both gates failed narrowly) |
 | est_noise (Langbein 2004, 2017) | sums of power laws, white noise and others; maximum likelihood | the same model family | no |
 | GMWMX (Cucci, Voirol, Kermarrec, Montillet and Guerrier 2023) | trend by weighted least squares, noise by wavelet moments | a fast alternative to likelihood | no |
 | Kallache, Rust and Kropp (2005) | FARIMA; likelihood | a trend test under long memory, for evenly spaced series | no; it needs even spacing |
@@ -111,6 +111,8 @@ allowed. Sea-level and climate records are analysed the same way.
 - **The ideas behind `fgta_wq` are not new on their own:**
   - the noise model and its fit: a trend under power-law plus white noise, fitted by (restricted) maximum
     likelihood with gaps, is standard in geodesy (Hector, CATS);
+    `fgta_wq`'s difference is the inference. Compared with Hector (validation §15), its bootstrap keeps the false
+    positive rate near 5% where Hector's model-based interval gives 6.5–43%;
   - long memory in stream chemistry and its effect on trend tests;
   - antecedent-flow covariates;
   - regression with correlated errors;

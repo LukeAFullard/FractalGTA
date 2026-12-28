@@ -184,8 +184,20 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
     `fgta_wq` predicts held-out samples better and, on censored records, estimates the size of a change with a
     third of QWTREND's error. QWTREND ran with disclosed
     departures from the protocol ([validation §15](docs/validation.md#qwtrend-c3)).
-- **Persistence (β) from irregular samples.** Against four published estimators (wavelet, CARFIMA, Lomb–Scargle and
-  Haar fluctuations), on simulated water-quality sampling, `fgta_wq`'s estimate has under two-thirds of their error
+- **Against Hector, the geodesy software with the same noise model**
+  ([validation §15](docs/validation.md#hector-the-same-noise-model-without-the-bootstrap)). The trend under
+  power-law plus white noise is standard in geodesy. Hector fits it by restricted maximum likelihood, and reports the
+  trend's uncertainty from the fitted model rather than a bootstrap.
+  - *Trust in the stated confidence.* On simulated monthly records, Hector's 95% interval covers the truth about 80%
+    of the time, and it calls 6.5–43% of trend-free records significant at 5%. `fgta_wq`'s covers it 95% of the
+    time. This is what the bootstrap is for.
+  - *Where Hector wins.* Run at the much stricter level that the truth sets, it detects as many changes or more.
+    Its β is closer to the long periods on real sensor records sampled weekly or irregularly.
+  - Only trends without flow can be compared: Hector takes no covariates. Both of its gates failed narrowly; the
+    departures are disclosed.
+- **Persistence (β) from irregular samples.** Against five published estimators (wavelet, CARFIMA, Lomb–Scargle,
+  Haar fluctuations and Hector), on simulated water-quality sampling, `fgta_wq`'s estimate has under two-thirds of
+  their error
   ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
 - **What it changes in practice.** On the same monthly values as LAWA's published New Zealand river trends (4,597
   trends at 481 sites), it calls only 28% of LAWA's "very likely" trends "very likely": 49% become "likely" and 22%

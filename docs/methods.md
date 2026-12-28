@@ -416,6 +416,8 @@ exponent for irregularly sampled water-quality series.
 - **Comparison:** these estimators and the antecedent-flow models above were compared with `fgta_wq` under a
   protocol written before any result ([COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)):
   the β estimators in validation §3, and WRTDSplus, Zhang and Ball's variable and QWTREND in validation §15.
+  Hector, the geodesy software with the same noise model, was compared under its own protocol
+  ([HECTOR_PROTOCOL.md](../validation/competitors/HECTOR_PROTOCOL.md); validation §3 and §15).
 
 **Flow-based methods.** WRTDS (Hirsch, Moyer and Archfield 2010) models the mean flexibly in time, discharge and
 season. Its bootstrap (Hirsch, Archfield and De Cicco 2015) resamples blocks of about 200 days, which cannot carry

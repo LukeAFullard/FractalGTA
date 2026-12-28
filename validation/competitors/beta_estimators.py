@@ -380,7 +380,9 @@ def real_run(out: Path, jobs: int, src: Path | None = None, ests=("E1", "E2", "E
 C1A_PUBLISHED = {(1, 0.01): 0.0, (1, 0.1): -0.15, (1, 1.0): -0.55, (1, 10.0): -0.70,
                  (14, 0.01): 0.05, (14, 0.1): -0.25, (14, 1.0): -0.90, (14, 10.0): -1.00}
 LABEL = {"E1": "E1 fgta_wq REML", "E2": "E2 Pyleoclim WWZ", "E3": "E3 CARFIMA(1,H,0)", "E4": "E4 Lomb-Scargle",
-         "E5": "E5 Haar", "E5RS": "E5-RS Haar (RScaling)"}
+         "E5": "E5 Haar", "E5RS": "E5-RS Haar (RScaling)", "E6": "E6 Hector (monthly grid)",
+         "E6d": "E6d Hector (daily grid)"}
+E6_DIR: Path | None = None           # hector_compare.py beta output for the design being scored (--e6)
 E5RS_CSV: Path | None = None         # haar_rscaling.R output for the design being scored (--e5rs)
 
 
@@ -413,6 +415,24 @@ def _add_e5(X: pd.DataFrame, e5dir: Path | None) -> pd.DataFrame:
     X = X.copy()
     X["E5"] = X.key.map(v)
     X["E5_error"] = X.key.map(err).fillna("")
+    return X
+
+
+def _add_e6(X: pd.DataFrame) -> pd.DataFrame:
+    """E6 and E6d (Hector, HECTOR_PROTOCOL.md; run by hector_compare.py beta on the same series) joined by key."""
+    if E6_DIR is None:
+        return X
+    J = {}
+    for f in E6_DIR.glob("*.json"):
+        j = json.loads(f.read_text())
+        J[j["key"]] = j
+    missing = int((~X.key.isin(list(J))).sum())
+    if missing:
+        raise SystemExit(f"E6 results missing for {missing} series")
+    X = X.copy()
+    for e in ("E6", "E6d"):
+        X[e] = X.key.map(lambda k: J[k].get(e))
+        X[e + "_error"] = X.key.map(lambda k: J[k].get(e + "_error", "") or "")
     return X
 
 
@@ -493,13 +513,13 @@ def score_s2(out: Path, e3_csv: Path | None = None, unpaired: bool = False, e5di
         rows.append(dict(key=j["key"], tid=tid, beta=float(beta), nug=float(nug), n=j["n"],
                          **{e: j.get(e) for e in ("E1", "E2", "E4")},
                          **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
-    X = _add_e5rs(_add_e5(pd.DataFrame(rows), e5dir))
+    X = _add_e6(_add_e5rs(_add_e5(pd.DataFrame(rows), e5dir)))
     if e3_csv is not None and e3_csv.exists():
         e3 = pd.read_csv(e3_csv).drop_duplicates("key").set_index("key")
         X["E3"] = X.key.map(e3.beta)
         X["E3_error"] = X.key.map(e3.error.fillna("").astype(str)).fillna("")
         X.loc[X.beta >= 1.0, ["E3", "E3_error"]] = [np.nan, ""]   # E3 runs and is scored on beta < 1 only
-    ests = [e for e in ("E1", "E2", "E3", "E4", "E5", "E5RS") if e in X]
+    ests = [e for e in ("E1", "E2", "E3", "E4", "E5", "E5RS", "E6", "E6d") if e in X]
     nfail = {e: int(X[f"{e}_error"].astype(str).ne("").sum()) for e in ests}
     ntpl = {e: int(X[X[f"{e}_error"].astype(str).ne("")].tid.nunique()) for e in ests}
     if not unpaired:
@@ -538,13 +558,13 @@ def score_real(out: Path, e5dir: Path | None = None):
         rows.append(dict(key=j["key"], site=site, scheme=scheme, rep=rep, n=j["n"], beta=ref[site],
                          **{e: j.get(e) for e in ("E1", "E2", "E4")},
                          **{f"{e}_error": j.get(f"{e}_error", "") for e in ("E1", "E2", "E4")}))
-    X = _add_e5rs(_add_e5(pd.DataFrame(rows), e5dir))
+    X = _add_e6(_add_e5rs(_add_e5(pd.DataFrame(rows), e5dir)))
     e3f = out / "e3.csv"
     if e3f.exists():
         e3 = pd.read_csv(e3f).drop_duplicates("key").set_index("key")
         X["E3"] = X.key.map(e3.beta)
         X["E3_error"] = X.key.map(e3.error.fillna("").astype(str)).fillna("")
-    ests = [e for e in ("E1", "E2", "E3", "E4", "E5", "E5RS") if e in X]
+    ests = [e for e in ("E1", "E2", "E3", "E4", "E5", "E5RS", "E6", "E6d") if e in X]
     for e in ests:
         print(f"  {LABEL[e]}: failed fits {int(X[f'{e}_error'].astype(str).ne('').sum())}")
     X = _paired(X, ests)
@@ -564,6 +584,10 @@ if __name__ == "__main__":
     if "--e5rs" in a:
         i = a.index("--e5rs")
         E5RS_CSV = Path(a[i + 1])
+        a = a[:i] + a[i + 2:]
+    if "--e6" in a:
+        i = a.index("--e6")
+        E6_DIR = Path(a[i + 1])
         a = a[:i] + a[i + 2:]
     if "--e5" in a:
         i = a.index("--e5")

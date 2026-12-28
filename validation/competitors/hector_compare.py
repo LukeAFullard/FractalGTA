@@ -10,7 +10,8 @@ Usage (W = a work directory outside the repository; downloaded data are read wit
   python -I hector_compare.py sim W [workers]           H1: simulation, nulls and power
   python -I hector_compare.py real W RECDIR [workers]   H2: real-residual nulls on the 120 templates
                                                         (RECDIR: the head-to-head's rec/ directory)
-  python -I hector_compare.py beta W [workers]          H3: Hector's beta (E6) on study 1's records and cells
+  python -I hector_compare.py beta W s2 W_H2H [workers]        H3: Hector's beta (E6 monthly grid, E6d daily) on S2
+  python -I hector_compare.py beta W real REALDIR [workers]    H3: the same on study 1's real subsamples
   python -I hector_compare.py score W                   C1-C5 and what follows
 """
 from __future__ import annotations
@@ -30,6 +31,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "simulation"))
+sys.path.insert(0, str(HERE))
 B = 199
 MJD0 = 51818.0                    # MJD of 2000-10-01, the simulators' origin
 MONTH = 30.4375
@@ -45,9 +47,10 @@ def harm(t):
 
 
 # ============================================================================ Hector
-def hector_fit(t_days, y, grid="monthly", noise="PL", origin=pd.Timestamp("2000-10-01")):
+def hector_fit(t_days, y, grid="monthly", noise="PL", origin=pd.Timestamp("2000-10-01"), mean="trend"):
     """One Hector estimatetrend fit. t_days: days since origin; y: values. Returns trend per year, its sigma,
-    beta of the power-law (or GGM) component, and the white fraction."""
+    beta of the power-law (or GGM) component, and the white fraction. mean="trend": offset, trend, annual and
+    semi-annual terms (H1, H2); mean="intercept": offset only, as study 1's E1 (H3)."""
     import hector.control as hc
     from hector.control import Control
     from hector.observations import Observations
@@ -74,8 +77,10 @@ def hector_fit(t_days, y, grid="monthly", noise="PL", origin=pd.Timestamp("2000-
                 for a, b in zip(mjd, vals):
                     f.write(f"{a:.4f} {b:.10g}\n")
             with open("x.ctl", "w") as f:
-                f.write("DataFile x.mom\nDataDirectory ./\nOutputFile out.mom\nDegreePolynomial 1\n"
-                        "interpolate no\nperiodicsignals 365.25 182.625\nestimateoffsets no\n"
+                f.write("DataFile x.mom\nDataDirectory ./\nOutputFile out.mom\n"
+                        + ("DegreePolynomial 1\nperiodicsignals 365.25 182.625\n" if mean == "trend" else
+                           "DegreePolynomial 0\n")
+                        + "interpolate no\nestimateoffsets no\n"
                         f"NoiseModels {models}\nPhysicalUnit u\nuseRMLE yes\nVerbose no\n")
                 if noise == "GGM":
                     f.write("GGM_1mphi 6.9e-06\n")
@@ -99,7 +104,7 @@ def hector_fit(t_days, y, grid="monthly", noise="PL", origin=pd.Timestamp("2000-
     nm = out["NoiseModel"]
     comp = nm.get("Powerlaw") or nm.get("GGM") or {}
     beta = 2.0 * float(comp.get("d", np.nan))
-    return dict(trend=float(out["trend"]), sigma=float(out["trend_sigma"]), beta=beta,
+    return dict(trend=float(out.get("trend", np.nan)), sigma=float(out.get("trend_sigma", np.nan)), beta=beta,
                 white=float(nm.get("White", {}).get("fraction", np.nan)), n=int(out["N"]),
                 gap=float(out.get("gap_percentage", np.nan)))
 
@@ -242,7 +247,7 @@ def sim_chunk(args):
 
 def sim(work: Path, workers: int):
     daily = daily_on(work)
-    jobs = [(work, "null", nz, yy, c, c + CHUNK, daily) for nz in SIM_NOISES for yy in SIM_LENGTHS
+    jobs = [(work, "zero", nz, yy, c, c + CHUNK, daily) for nz in SIM_NOISES for yy in SIM_LENGTHS
             for c in range(0, SIM_NULL, CHUNK)]
     jobs += [(work, "power", nz, yy, c, c + CHUNK, daily) for nz in POWER_NOISES for yy in SIM_LENGTHS
              for c in range(0, SIM_POWER, CHUNK)]
@@ -320,12 +325,213 @@ def real(work: Path, recdir: Path, workers: int):
     ids = sorted(p.stem for p in out.glob("*.csv"))
     print(f"templates {len(T)}, records {len(ids)}", flush=True)
     daily = daily_on(work)
-    jobs = [(work, tid, d, k, daily) for k in ("null", "power") for tid in ids for d in range(3)]
+    jobs = [(work, tid, d, k, daily) for k in ("zero", "power") for tid in ids for d in range(3)]
     jobs = [j for j in jobs if not (work / "h2" / f"{j[3]}_{j[1]}_{j[2]}.csv").exists()]
     print(f"H2 records to do: {len(jobs)}", flush=True)
     with ProcessPoolExecutor(workers, max_tasks_per_child=8) as ex:
         for _ in ex.map(real_chunk, jobs, chunksize=1):
             pass
+    print("done", flush=True)
+
+
+# ============================================================================ scoring
+METHODS = {"F": "fgta_wq signal_test", "hmPL": "Hector monthly grid, power law + white (primary)",
+           "hmGGM": "Hector monthly grid, GGM + white", "hdPL": "Hector daily grid, power law + white",
+           "hdGGM": "Hector daily grid, GGM + white"}
+LO, HI = 0.035, 0.075
+
+
+def _load(d: Path) -> pd.DataFrame:
+    X = pd.concat([pd.read_csv(f, keep_default_na=False, na_values=[""]) for f in sorted(d.glob("*.csv"))],
+                  ignore_index=True)
+    X["p_F"] = X.f_p
+    for m in METHODS:
+        if m != "F":
+            X[f"p_{m}"] = X.get(f"{m}_p")
+    return X
+
+
+def _paired_drop(X: pd.DataFrame, by: list[str]) -> tuple[pd.DataFrame, int]:
+    """A record on which any method fails is dropped for all (protocol: failures)."""
+    ok = np.ones(len(X), bool)
+    for m in METHODS:
+        ok &= X[f"p_{m}"].notna().to_numpy()
+    return X[ok].copy(), int((~ok).sum())
+
+
+def _cover(X, m):
+    if m == "F":
+        return (X.f_lo <= X.truth) & (X.truth <= X.f_hi), X.f_hi - X.f_lo
+    lo, hi = X[f"{m}_trend"] - 1.96 * X[f"{m}_sigma"], X[f"{m}_trend"] + 1.96 * X[f"{m}_sigma"]
+    return (lo <= X.truth) & (X.truth <= hi), hi - lo
+
+
+def _eqfp(Z, P, m, rng=None):
+    """Detection at equal false positives: alpha = the method's own 5% quantile of p under the matching null."""
+    a = np.quantile(Z[f"p_{m}"].to_numpy(), 0.05)
+    return float((P[f"p_{m}"].to_numpy() <= a).mean())
+
+
+def score(work: Path):
+    rng = np.random.default_rng(20261228)
+    out = []
+    pr = lambda s="": out.append(s)                       # noqa: E731
+    pr("fgta_wq against Hector (HECTOR_PROTOCOL.md): scores")
+    # ---------------------------------------------------------------- H1
+    X, nd = _paired_drop(_load(work / "h1"), [])
+    pr(f"\nH1 simulation: {len(X) + nd} records, {nd} dropped for a failed fit (any method)")
+    for m in METHODS:
+        if m != "F":
+            pr(f"  {METHODS[m]}: failed {int(X.get(f'{m}_error', pd.Series(dtype=str)).notna().sum())} (after the drop)")
+    Z = X[X.kind == "zero"]
+    pr("\n=== C1: false positives at alpha = 0.05 (calibrated: 3.5-7.5%); per noise and length, 400 records")
+    pr("  " + "noise      years " + " ".join(f"{m:>7s}" for m in METHODS) + "   plug-in(F)")
+    c1 = {m: [] for m in METHODS}
+    for (nz, yy), g in Z.groupby(["noise", "years"], sort=False):
+        r = {m: (g[f"p_{m}"] <= 0.05).mean() for m in METHODS}
+        crit = nz != "ts_long"
+        for m in METHODS:
+            if crit:
+                c1[m].append(LO <= r[m] <= HI)
+        pr(f"  {nz:10s} {yy:3d}   " + " ".join(f"{100 * r[m]:6.1f}{'' if (LO <= r[m] <= HI) else '*'}"
+                                         for m in METHODS) + f"   {100 * (g.f_p_plugin <= 0.05).mean():6.1f}"
+           + ("" if crit else "   (reported only)"))
+    pr("  * outside 3.5-7.5%.  Criterion cells inside the band: " +
+       ", ".join(f"{m} {sum(v)}/{len(v)}" for m, v in c1.items()))
+    pr("\n=== C3 (H1): detection at equal false positives (alpha = each method's 5% quantile under the cell's null)")
+    c3 = []
+    P = X[X.kind == "power"]
+    for (nz, yy), g in P.groupby(["noise", "years"], sort=False):
+        z = Z[(Z.noise == nz) & (Z.years == yy)]
+        det = {m: _eqfp(z, g, m) for m in METHODS}
+        bs = []
+        for _ in range(2000):
+            zi, gi = z.iloc[rng.integers(0, len(z), len(z))], g.iloc[rng.integers(0, len(g), len(g))]
+            bs.append(_eqfp(zi, gi, "hmPL") - _eqfp(zi, gi, "F"))
+        lo, hi = np.quantile(bs, [0.025, 0.975])
+        c3.append(hi >= 0)
+        pr(f"  {nz:10s} {yy:3d}  " + "  ".join(f"{m} {100 * det[m]:5.1f}" for m in METHODS) +
+           f"   hmPL - F {100 * (det['hmPL'] - det['F']):+5.1f} ({100 * lo:+.1f} to {100 * hi:+.1f})")
+    pr("\n=== C4 (H1): coverage of the true trend by the 95% interval, and median width (trend-free and power records)")
+    for m in METHODS:
+        cz, wz = _cover(Z, m)
+        cp, wp = _cover(P, m)
+        pr(f"  {METHODS[m]:52s} coverage {100 * cz.mean():5.1f}% (zero) {100 * cp.mean():5.1f}% (power); "
+           f"median width {wz.median():.4f} / {wp.median():.4f}")
+    pr("  by length, coverage on trend-free records: " + "; ".join(
+        f"{yy}y " + " ".join(f"{m} {100 * _cover(Z[Z.years == yy], m)[0].mean():.1f}" for m in ("F", "hmPL", "hdPL"))
+        for yy in SIM_LENGTHS))
+    pr("\n=== C5 (H1): beta against the generator's low-frequency beta (trend-free records)")
+    import long_record as lr
+    Z = Z.copy()
+    Z["b_true"] = Z.noise.map(lambda n: lr.NOISES[n][1][0])
+    for nz, g in Z.groupby("noise", sort=False):
+        pr(f"  {nz:10s} truth {g.b_true.iloc[0]:.2f}  " + "  ".join(
+            f"{k} bias {np.mean(g[c] - g.b_true):+.2f} rmse {np.sqrt(np.mean((g[c] - g.b_true) ** 2)):.2f}"
+            for k, c in (("F", "f_beta"), ("hmPL", "hmPL_beta"), ("hdPL", "hdPL_beta"))))
+    pr(f"  share of fits at Hector's upper bound (beta >= 0.997): monthly {100 * (Z.hmPL_beta >= 0.997).mean():.1f}%, "
+       f"daily {100 * (Z.hdPL_beta >= 0.997).mean():.1f}%")
+    # ---------------------------------------------------------------- H2
+    Y, nd2 = _paired_drop(_load(work / "h2"), [])
+    pr(f"\nH2 real-residual nulls: {len(Y) + nd2} records ({Y.template.nunique()} templates), {nd2} dropped")
+    Zr, Pr = Y[Y.kind == "zero"], Y[Y.kind == "power"]
+    tids = Zr.template.unique()
+    pr("\n=== C2: false positives at alpha = 0.05 on the 120 templates' real residuals (95% interval resampling templates)")
+    c2 = {}
+    for m in METHODS:
+        rej = (Zr[f"p_{m}"] <= 0.05).to_numpy().astype(float)
+        tt = Zr.template.to_numpy()
+        idx = {k: np.flatnonzero(tt == k) for k in tids}
+        bs = [np.mean(np.concatenate([rej[idx[k]] for k in rng.choice(tids, tids.size)])) for _ in range(2000)]
+        lo, hi = np.quantile(bs, [0.025, 0.975])
+        c2[m] = LO <= rej.mean() <= HI
+        pr(f"  {METHODS[m]:52s} {100 * rej.mean():5.1f}% ({100 * lo:4.1f}-{100 * hi:4.1f})  "
+           f"{'calibrated' if c2[m] else 'OUTSIDE 3.5-7.5%'}")
+    pr(f"  fgta_wq plug-in p (noise treated as known, reported only): {100 * (Zr.f_p_plugin <= 0.05).mean():.1f}%")
+    pr("\n=== C3 (H2): detection at equal false positives, paired difference resampling templates")
+    det = {m: _eqfp(Zr, Pr, m) for m in METHODS}
+    bs = []
+    iz = {k: np.flatnonzero(Zr.template.to_numpy() == k) for k in tids}
+    ip = {k: np.flatnonzero(Pr.template.to_numpy() == k) for k in tids}
+    az = {m: Zr[f"p_{m}"].to_numpy() for m in ("F", "hmPL")}
+    ap = {m: Pr[f"p_{m}"].to_numpy() for m in ("F", "hmPL")}
+    for _ in range(2000):
+        s = rng.choice(tids, tids.size)
+        jz = np.concatenate([iz[k] for k in s])
+        jp = np.concatenate([ip[k] for k in s])
+        d = [float((ap[m][jp] <= np.quantile(az[m][jz], 0.05)).mean()) for m in ("hmPL", "F")]
+        bs.append(d[0] - d[1])
+    lo, hi = np.quantile(bs, [0.025, 0.975])
+    c3.append(hi >= 0)
+    pr("  " + "  ".join(f"{m} {100 * det[m]:5.1f}" for m in METHODS) +
+       f"   hmPL - F {100 * (det['hmPL'] - det['F']):+5.1f} ({100 * lo:+.1f} to {100 * hi:+.1f})")
+    pr("  at alpha = 0.05 as stated: " + "  ".join(f"{m} {100 * (Pr[f'p_{m}'] <= 0.05).mean():5.1f}" for m in METHODS))
+    pr("\n=== C4 (H2): coverage and median width of the 95% interval")
+    for m in METHODS:
+        cz, wz = _cover(Zr, m)
+        cp, wp = _cover(Pr, m)
+        pr(f"  {METHODS[m]:52s} coverage {100 * cz.mean():5.1f}% (zero) {100 * cp.mean():5.1f}% (power); "
+           f"median width {wz.median():.4f}")
+    pr("  beta (median over records): " + "  ".join(f"{k} {Zr[c].median():.2f}" for k, c in
+                                                  (("F", "f_beta"), ("hmPL", "hmPL_beta"), ("hdPL", "hdPL_beta"))))
+    # ---------------------------------------------------------------- what follows
+    pr("\n=== What follows (fixed in the protocol; primary Hector = monthly grid, power law + white)")
+    hcal = all(c1["hmPL"]) and c2["hmPL"]
+    pr(f"  Hector calibrated in every C1 criterion cell and in C2: {'yes' if hcal else 'no'} "
+       f"(C1 {sum(c1['hmPL'])}/{len(c1['hmPL'])}, C2 {'in' if c2['hmPL'] else 'out of'} band)")
+    pr(f"  C3: no detection loss against fgta_wq in {sum(c3)} of {len(c3)} comparisons")
+    fout = [m for m in ("F",) if not (all(c1[m]) and c2[m])]
+    pr(f"  fgta_wq calibrated in every C1 criterion cell and in C2: {'yes' if not fout else 'no'} "
+       f"(C1 {sum(c1['F'])}/{len(c1['F'])}, C2 {'in' if c2['F'] else 'out of'} band)")
+    if hcal and all(c3):
+        pr("  -> Hector's model-based interval does as well for as-measured trends on monthly records; the bootstrap is "
+           "justified by what Hector does not do, not by calibration")
+    else:
+        pr("  -> Hector is outside the band or loses detection where shown above; that is the evidence for the bootstrap")
+    txt = "\n".join(out)
+    print(txt)
+    (work / "scores.txt").write_text(txt + "\n")
+
+
+# ============================================================================ H3: beta (E6) in study 1
+def _beta_one(job):
+    out, key, t, y, origin = job
+    fo = out / f"{key}.json"
+    if fo.exists():
+        return
+    warnings.simplefilter("ignore")
+    res = dict(key=key, n=int(len(t)))
+    for e, g in (("E6", "monthly"), ("E6d", "daily")):
+        h = hector_safe(t, y, grid=g, noise="PL", origin=origin, mean="intercept")
+        res[e] = h.get("beta")
+        res[e + "_error"] = h.get("error", "")
+    fo.write_text(json.dumps(res))
+
+
+def beta(work: Path, design: str, src: Path, workers: int):
+    """design s2: study 1's S2 series (regenerated from their seeds; src = the head-to-head work directory);
+    design real: study 1's real subsamples (src = the folder with series.csv and reference.csv)."""
+    import beta_estimators as be
+    out = work / f"h3_{design}"
+    out.mkdir(parents=True, exist_ok=True)
+    jobs = []
+    if design == "s2":
+        be.template_days(src)
+        o = pd.Timestamp("1992-10-01")
+        for k in be._keys("s2"):
+            if not (out / f"{k}.json").exists():
+                tt, yy = be._series("s2", k)
+                jobs.append((out, k, tt, yy, o))
+    else:
+        ref = pd.read_csv(src / "reference.csv", dtype={"site": str}).set_index("site")
+        D = pd.read_csv(src / "series.csv")
+        for k, g in D.groupby("key"):
+            if not (out / f"{k}.json").exists():
+                jobs.append((out, k, g.t.to_numpy(float), g.y.to_numpy(float),
+                             pd.Timestamp(ref.loc[k.split("_")[1], "start"])))
+    print(f"H3 {design}: {len(jobs)} series to do", flush=True)
+    with ProcessPoolExecutor(workers, max_tasks_per_child=20) as ex:
+        list(ex.map(_beta_one, jobs, chunksize=4))
     print("done", flush=True)
 
 
@@ -340,5 +546,9 @@ if __name__ == "__main__":
         sim(Path(a[1]), int(a[2]) if len(a) > 2 else 4)
     elif a[0] == "real":
         real(Path(a[1]), Path(a[2]), int(a[3]) if len(a) > 3 else 4)
+    elif a[0] == "score":
+        score(Path(a[1]))
+    elif a[0] == "beta":
+        beta(Path(a[1]), a[2], Path(a[3]), int(a[4]) if len(a) > 4 else 4)
     else:
         raise SystemExit(__doc__)

@@ -1,0 +1,173 @@
+fgta_wq against Hector (HECTOR_PROTOCOL.md): scores
+
+H1 simulation: 13200 records, 0 dropped for a failed fit (any method)
+  Hector monthly grid, power law + white (primary): failed 0 (after the drop)
+  Hector monthly grid, GGM + white: failed 0 (after the drop)
+  Hector daily grid, power law + white: failed 0 (after the drop)
+  Hector daily grid, GGM + white: failed 0 (after the drop)
+
+=== C1: false positives at alpha = 0.05 (calibrated: 3.5-7.5%); per noise and length, 400 records
+  noise      years       F    hmPL   hmGGM    hdPL   hdGGM   plug-in(F)
+  pl10        10      4.2   13.0*   10.5*   11.5*    8.8*      4.0
+  pl10        20      5.8   14.2*   12.8*   10.8*    9.2*      3.5
+  pl10         5     10.0*   17.0*   13.8*   16.2*   13.0*      4.5
+  pl15        10      6.5   32.5*   12.0*   48.5*    9.2*      5.8
+  pl15        20      6.2   38.5*   11.8*   53.0*    8.8*      4.5
+  pl15         5      3.8   30.2*   11.2*   39.5*    8.2*      6.2
+  smooth      10      2.5*   13.8*   10.8*   13.5*    7.2      2.0
+  smooth      20      4.2   11.5*   10.2*    9.0*    5.2      1.0
+  smooth       5      3.2*   13.0*    9.0*   13.2*    6.8      3.0
+  steep0      10      4.5   36.5*    7.8*   47.5*    6.8      2.8
+  steep0      20      7.0   42.8*   10.5*   59.5*    8.0*      3.5
+  steep0       5      4.2   35.2*   13.0*   49.8*   10.2*      6.8
+  ts_flat     10      4.5    6.5    6.2    6.8    6.5      3.2
+  ts_flat     20      3.8    7.0    6.8    4.8    4.8      3.0
+  ts_flat      5      6.5   12.2*    8.2*    8.8*    8.2*      1.5
+  ts_long     10      2.5*    8.8*    6.8   18.5*    2.8*      0.5   (reported only)
+  ts_long     20      1.2*    7.5    5.2   16.2*    0.8*      0.0   (reported only)
+  ts_long      5      2.8*   11.0*    8.5*   19.8*    5.8      2.2   (reported only)
+  ts_offgrid  10      5.0   20.2*   13.8*   26.8*    8.5*      1.5
+  ts_offgrid  20      5.0   16.5*    9.8*   24.0*    4.5      1.5
+  ts_offgrid   5      5.2   18.8*   11.8*   24.0*    9.0*      6.0
+  ts_steep    10      3.0*   31.2*    9.0*   51.2*    6.5      2.8
+  ts_steep    20      6.5   35.5*   10.2*   51.5*    7.0      4.0
+  ts_steep     5      5.2   32.8*   15.0*   46.2*   12.5*      7.0
+  ts_typical  10      5.2   16.0*   14.0*   12.5*    8.8*      3.5
+  ts_typical  20      4.8   13.5*   11.2*   10.0*    5.5      2.0
+  ts_typical   5      6.0   18.5*   12.8*   18.2*   10.0*      6.5
+  * outside 3.5-7.5%.  Criterion cells inside the band: F 20/24, hmPL 2/24, hmGGM 2/24, hdPL 2/24, hdGGM 10/24
+
+=== C3 (H1): detection at equal false positives (alpha = each method's 5% quantile under the cell's null)
+  pl10        10  F  15.5  hmPL  18.0  hmGGM  16.5  hdPL  18.0  hdGGM  16.5   hmPL - F  +2.5 (-2.0 to +8.0)
+  pl10        20  F  11.0  hmPL  14.5  hmGGM  11.0  hdPL  15.0  hdGGM  10.5   hmPL - F  +3.5 (-2.0 to +7.0)
+  pl10         5  F   8.5  hmPL  12.0  hmGGM  11.5  hdPL  12.0  hdGGM   9.5   hmPL - F  +3.5 (-4.0 to +8.5)
+  ts_flat     10  F  29.0  hmPL  37.0  hmGGM  33.0  hdPL  31.0  hdGGM  33.5   hmPL - F  +8.0 (-0.5 to +15.5)
+  ts_flat     20  F  38.5  hmPL  52.0  hmGGM  46.5  hdPL  50.5  hdGGM  44.0   hmPL - F +13.5 (+3.0 to +20.0)
+  ts_flat      5  F  18.5  hmPL  18.0  hmGGM  22.0  hdPL  20.5  hdGGM  19.0   hmPL - F  -0.5 (-4.5 to +5.0)
+  ts_steep    10  F  12.0  hmPL  12.5  hmGGM  11.0  hdPL  11.5  hdGGM  10.5   hmPL - F  +0.5 (-4.5 to +5.0)
+  ts_steep    20  F   5.0  hmPL   9.0  hmGGM   2.5  hdPL  10.5  hdGGM   5.0   hmPL - F  +4.0 (+0.0 to +9.0)
+  ts_steep     5  F   8.0  hmPL  11.0  hmGGM   7.5  hdPL  12.0  hdGGM   6.5   hmPL - F  +3.0 (-1.0 to +7.0)
+  ts_typical  10  F   7.5  hmPL   9.0  hmGGM   7.5  hdPL  11.5  hdGGM   8.0   hmPL - F  +1.5 (-2.5 to +4.5)
+  ts_typical  20  F  12.0  hmPL  10.0  hmGGM   9.0  hdPL  14.5  hdGGM  11.5   hmPL - F  -2.0 (-6.5 to +2.5)
+  ts_typical   5  F   7.0  hmPL   8.0  hmGGM   8.5  hdPL   9.5  hdGGM   8.0   hmPL - F  +1.0 (-3.5 to +5.0)
+
+=== C4 (H1): coverage of the true trend by the 95% interval, and median width (trend-free and power records)
+  fgta_wq signal_test                                  coverage  95.2% (zero)  93.5% (power); median width 0.6334 / 0.5169
+  Hector monthly grid, power law + white (primary)     coverage  79.5% (zero)  81.2% (power); median width 0.3507 / 0.2935
+  Hector monthly grid, GGM + white                     coverage  89.5% (zero)  88.6% (power); median width 0.4806 / 0.3840
+  Hector daily grid, power law + white                 coverage  73.7% (zero)  78.8% (power); median width 0.3099 / 0.2976
+  Hector daily grid, GGM + white                       coverage  92.5% (zero)  91.1% (power); median width 0.5389 / 0.4187
+  by length, coverage on trend-free records: 5y F 94.8 hmPL 79.0 hdPL 73.8; 10y F 95.8 hmPL 80.2 hdPL 73.7; 20y F 95.1 hmPL 79.2 hdPL 73.5
+
+=== C5 (H1): beta against the generator's low-frequency beta (trend-free records)
+  pl10       truth 1.00  F bias +0.03 rmse 0.30  hmPL bias -0.28 rmse 0.49  hdPL bias -0.12 rmse 0.27
+  pl15       truth 1.50  F bias +0.05 rmse 0.17  hmPL bias -0.52 rmse 0.53  hdPL bias -0.51 rmse 0.51
+  smooth     truth 1.00  F bias +0.23 rmse 0.33  hmPL bias -0.16 rmse 0.30  hdPL bias -0.03 rmse 0.11
+  steep0     truth 1.50  F bias +0.12 rmse 0.17  hmPL bias -0.51 rmse 0.51  hdPL bias -0.50 rmse 0.50
+  ts_flat    truth 0.50  F bias +0.17 rmse 0.34  hmPL bias -0.09 rmse 0.61  hdPL bias +0.16 rmse 0.45
+  ts_long    truth 1.00  F bias +0.41 rmse 0.44  hmPL bias -0.05 rmse 0.12  hdPL bias -0.01 rmse 0.03
+  ts_offgrid truth 1.20  F bias +0.18 rmse 0.27  hmPL bias -0.27 rmse 0.30  hdPL bias -0.21 rmse 0.22
+  ts_steep   truth 1.50  F bias +0.06 rmse 0.16  hmPL bias -0.52 rmse 0.52  hdPL bias -0.50 rmse 0.50
+  ts_typical truth 1.00  F bias +0.19 rmse 0.33  hmPL bias -0.20 rmse 0.35  hdPL bias -0.05 rmse 0.17
+  share of fits at Hector's upper bound (beta >= 0.997): monthly 63.1%, daily 80.4%
+
+H2 real-residual nulls: 720 records (120 templates), 0 dropped
+
+=== C2: false positives at alpha = 0.05 on the 120 templates' real residuals (95% interval resampling templates)
+  fgta_wq signal_test                                    0.0% ( 0.0- 0.0)  OUTSIDE 3.5-7.5%
+  Hector monthly grid, power law + white (primary)       0.8% ( 0.0- 1.9)  OUTSIDE 3.5-7.5%
+  Hector monthly grid, GGM + white                       0.6% ( 0.0- 1.4)  OUTSIDE 3.5-7.5%
+  Hector daily grid, power law + white                   1.7% ( 0.6- 3.1)  OUTSIDE 3.5-7.5%
+  Hector daily grid, GGM + white                         0.3% ( 0.0- 0.8)  OUTSIDE 3.5-7.5%
+  fgta_wq plug-in p (noise treated as known, reported only): 0.0%
+
+=== C3 (H2): detection at equal false positives, paired difference resampling templates
+  F  40.0  hmPL  55.3  hmGGM  53.9  hdPL  42.5  hdGGM  42.2   hmPL - F +15.3 (+8.1 to +22.8)
+  at alpha = 0.05 as stated: F   8.1  hmPL  26.7  hmGGM  24.7  hdPL  18.9  hdGGM   9.7
+
+=== C4 (H2): coverage and median width of the 95% interval
+  fgta_wq signal_test                                  coverage 100.0% (zero) 100.0% (power); median width 0.0403
+  Hector monthly grid, power law + white (primary)     coverage  99.2% (zero)  99.2% (power); median width 0.0210
+  Hector monthly grid, GGM + white                     coverage  99.4% (zero)  99.4% (power); median width 0.0235
+  Hector daily grid, power law + white                 coverage  98.3% (zero)  98.3% (power); median width 0.0213
+  Hector daily grid, GGM + white                       coverage  99.7% (zero)  99.7% (power); median width 0.0397
+  beta (median over records): F 1.22  hmPL 0.79  hdPL 1.00
+
+=== What follows (fixed in the protocol; primary Hector = monthly grid, power law + white)
+  Hector calibrated in every C1 criterion cell and in C2: no (C1 2/24, C2 out of band)
+  C3: no detection loss against fgta_wq in 13 of 13 comparisons
+  fgta_wq calibrated in every C1 criterion cell and in C2: no (C1 20/24, C2 out of band)
+  -> Hector is outside the band or loses detection where shown above; that is the evidence for the bootstrap
+
+H3: beta (E6 = Hector monthly grid, E6d = daily grid), study 1's scorer (beta_estimators.py score_s2 / score_real --e6)
+
+## S2
+  paired rule: 756 of 2160 series dropped for every estimator (a scored estimator failed)
+S2 (the 120 templates' sample dates): 1404 series scored (paired), median 176 samples
+  E1 fgta_wq REML: failed fits 0 (on 0 templates)
+  E2 Pyleoclim WWZ: failed fits 756 (on 42 templates)
+  E3 CARFIMA(1,H,0): failed fits 0 (on 0 templates)
+  E4 Lomb-Scargle: failed fits 0 (on 0 templates)
+  E5 Haar: failed fits 0 (on 0 templates)
+  E6 Hector (monthly grid): failed fits 0 (on 0 templates)
+  E6d Hector (daily grid): failed fits 0 (on 0 templates)
+            bias                                             rmse                                               sd                                          
+est           E1     E2     E3     E4     E5     E6    E6d     E1     E2     E3     E4     E5     E6    E6d     E1     E2     E3     E4     E5     E6    E6d
+nug  beta                                                                                                                                                   
+0.00 0.25  0.025 -0.264 -0.162 -0.222 -0.162 -0.281 -0.029  0.158  0.551  0.186  0.273  0.249  0.790  0.635  0.157  0.487  0.093  0.160  0.189  0.743  0.639
+     0.50 -0.050 -0.293 -0.322 -0.369 -0.322 -0.212 -0.093  0.205  0.541  0.355  0.406  0.373  0.660  0.591  0.200  0.457  0.150  0.171  0.189  0.629  0.587
+     0.75  0.067 -0.232 -0.324 -0.461 -0.395 -0.117  0.047  0.260  0.491  0.387  0.491  0.448  0.313  0.185  0.253  0.436  0.213  0.170  0.213  0.292  0.181
+     1.00  0.131 -0.190    NaN -0.493 -0.377 -0.150 -0.030  0.229  0.403    NaN  0.520  0.436  0.229  0.069  0.190  0.358    NaN  0.166  0.221  0.174  0.063
+     1.25  0.155 -0.124    NaN -0.476 -0.249 -0.258 -0.252  0.187  0.221    NaN  0.516  0.339  0.259  0.252  0.105  0.184    NaN  0.201  0.231  0.024  0.000
+     1.50  0.084 -0.212    NaN -0.597 -0.234 -0.502 -0.502  0.122  0.262    NaN  0.625  0.305  0.502  0.502  0.090  0.154    NaN  0.186  0.196  0.000  0.000
+0.25 0.25 -0.021 -0.324 -0.185 -0.247 -0.179 -0.503 -0.169  0.149  0.535  0.195  0.295  0.258  0.954  0.568  0.148  0.428  0.065  0.163  0.187  0.815  0.546
+     0.50 -0.122 -0.346 -0.336 -0.414 -0.339 -0.333 -0.102  0.241  0.607  0.371  0.438  0.379  0.858  0.544  0.209  0.502  0.159  0.143  0.171  0.795  0.538
+     0.75 -0.077 -0.290 -0.384 -0.500 -0.457 -0.172 -0.070  0.280  0.532  0.442  0.532  0.502  0.456  0.379  0.271  0.449  0.220  0.183  0.209  0.425  0.375
+     1.00  0.050 -0.249    NaN -0.604 -0.462 -0.164 -0.063  0.221  0.386    NaN  0.624  0.503  0.251  0.108  0.217  0.296    NaN  0.155  0.201  0.192  0.088
+     1.25  0.080 -0.256    NaN -0.624 -0.416 -0.296 -0.255  0.189  0.288    NaN  0.642  0.452  0.310  0.256  0.172  0.133    NaN  0.153  0.179  0.092  0.013
+     1.50  0.001 -0.444    NaN -0.800 -0.550 -0.508 -0.502  0.157  0.489    NaN  0.810  0.572  0.509  0.502  0.158  0.207    NaN  0.129  0.160  0.033  0.000
+0.50 0.25  0.017 -0.236 -0.152 -0.237 -0.166 -0.354 -0.147  0.160  0.506  0.182  0.292  0.233  0.926  0.741  0.161  0.451  0.100  0.171  0.164  0.861  0.731
+     0.50 -0.155 -0.392 -0.375 -0.444 -0.402 -0.405 -0.316  0.264  0.619  0.399  0.473  0.446  0.844  0.810  0.215  0.482  0.138  0.163  0.194  0.745  0.750
+     0.75 -0.199 -0.402 -0.491 -0.577 -0.519 -0.260 -0.098  0.294  0.605  0.520  0.597  0.552  0.542  0.447  0.218  0.455  0.174  0.153  0.188  0.479  0.439
+     1.00 -0.091 -0.382    NaN -0.644 -0.599 -0.258 -0.140  0.264  0.528    NaN  0.662  0.628  0.486  0.304  0.250  0.367    NaN  0.154  0.190  0.414  0.272
+     1.25 -0.026 -0.399    NaN -0.793 -0.646 -0.318 -0.271  0.228  0.469    NaN  0.810  0.670  0.349  0.276  0.228  0.249    NaN  0.163  0.180  0.145  0.049
+     1.50 -0.039 -0.553    NaN -0.976 -0.732 -0.523 -0.505  0.219  0.617    NaN  0.990  0.751  0.528  0.505  0.217  0.274    NaN  0.166  0.167  0.066  0.016
+
+Verdict cells: nugget 25% or 50%, beta 0.5 to 1.5. Each competitor is compared on the cells it is scored on.
+  median RMSE over 10 cells: E1 0.235, E2 Pyleoclim WWZ 0.530 -> E1 / competitor 0.44 (within 10% above)
+  median RMSE over 4 cells: E1 0.272, E3 CARFIMA(1,H,0) 0.420 -> E1 / competitor 0.65 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E4 Lomb-Scargle 0.633 -> E1 / competitor 0.37 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E5 Haar 0.527 -> E1 / competitor 0.45 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E6 Hector (monthly grid) 0.497 -> E1 / competitor 0.47 (within 10% above)
+  median RMSE over 10 cells: E1 0.235, E6d Hector (daily grid) 0.413 -> E1 / competitor 0.57 (within 10% above)
+E1 holds up: yes
+
+## R (real sensor records)
+  E1 fgta_wq REML: failed fits 0
+  E2 Pyleoclim WWZ: failed fits 100
+  E3 CARFIMA(1,H,0): failed fits 0
+  E4 Lomb-Scargle: failed fits 0
+  E5 Haar: failed fits 0
+  E6 Hector (monthly grid): failed fits 0
+  E6d Hector (daily grid): failed fits 0
+  paired rule: 100 of 180 series dropped for every estimator (a scored estimator failed)
+R (real sensor records): 18 sites, 80 subsamples; reference beta median 0.81 (range 0.28 to 1.24)
+   scheme est  n  failed   bias    sd  rmse
+irregular  E1 44       0  0.406 0.263 0.482
+irregular  E2 44       0 -0.170 0.373 0.406
+irregular  E3 44       0 -0.216 0.217 0.304
+irregular  E4 44       0 -0.395 0.212 0.447
+irregular  E5 44       0 -0.278 0.179 0.330
+irregular  E6 44       0 -0.105 0.231 0.251
+irregular E6d 44       0  0.172 0.252 0.302
+   weekly  E1 36       0  0.416 0.266 0.492
+   weekly  E2 36       0  0.095 0.199 0.218
+   weekly  E3 36       0 -0.217 0.225 0.310
+   weekly  E4 36       0 -0.059 0.287 0.289
+   weekly  E5 36       0 -0.144 0.195 0.240
+   weekly  E6 36       0 -0.013 0.159 0.157
+   weekly E6d 36       0  0.165 0.233 0.282
+
+Agreement between replicates: median over sites of the SD of beta across replicates of one design
+  irregular E1 0.077  E2 0.077  E3 0.113  E4 0.126  E5 0.087  E6 0.191  E6d 0.000
+  weekly    E1 0.051  E2 0.019  E3 0.088  E4 0.041  E5 0.048  E6 0.021  E6d 0.000
