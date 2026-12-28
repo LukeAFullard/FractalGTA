@@ -346,12 +346,22 @@ def _commands_md(spec):
     for c in spec["commands"]:
         if "echo" in c:
             continue
+        if "inputs" in c:
+            lines.append(f"# {c['inputs']}'s frozen inputs ({', '.join(c['names'])}) unpacked to {c['dest']}")
+            continue
+        if "code" in c:
+            first = next((x for x in c["code"].strip().splitlines() if not x.startswith(("import", "from"))), c["code"].strip().splitlines()[-1])
+            lines.append(f"# a short driver (shown in vnb/script_studies.py): {first.strip()[:70]} ...")
+            continue
         env = " ".join(f"{k}={v}" for k, v in c.get("env", {}).items())
         cache = "CACHE=<shared folder> " if c.get("cache") else ""
-        line = (cache + (env + " " if env else "") + "python validation/" + " ".join(c["args"])
-                + (f" > {c['stdout']}" if c.get("stdout") else ""))
-        lines.append(line.replace("{V}/", "validation/").replace("{out}", "<shared folder>")
-                     .replace("{workers}", "<CPUs>").replace("{data}", "<inputs>"))
+        prog = "Rscript validation/" if c.get("rscript") else "python validation/"
+        for a in c.get("parallel", [c.get("args")]):
+            lines.append(cache + (env + " " if env else "") + prog + " ".join(a)
+                         + (f" > {c['stdout']}" if c.get("stdout") else "")
+                         + ("   &" if "parallel" in c else ""))
+    lines = [x.replace("{V}/", "validation/").replace("{out}", "<out>").replace("{workers}", "<CPUs>")
+             .replace("{data}", "<inputs>").replace("{results}", "<results>") for x in lines]
     return "```\n" + "\n".join(lines) + "\n```"
 
 

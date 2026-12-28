@@ -104,6 +104,34 @@ def _run_command(c, ctx, smoke, logdir, tag):
     logdir.mkdir(parents=True, exist_ok=True)
     if "echo" in c:                                      # a header line of the committed output, kept as written
         return 0.0
+    if "inputs" in c:                                    # another study's frozen inputs, unpacked where needed
+        dest = Path(_subst(c["dest"], ctx))
+        for name in c["names"]:
+            core.unpack_files(core.read_input(c["inputs"], name, smoke, dtype=str), dest)
+        print(f"$ unpack {c['inputs']} inputs {', '.join(c['names'])} -> {dest}", flush=True)
+        return 0.0
+    if "parallel" in c:                                  # several copies at once (they share one resumable output)
+        t0 = time.time()
+        if smoke and c.get("smoke") == "import":
+            return _run_command({k: v for k, v in c.items() if k != "parallel"} | {"args": c["parallel"][0]},
+                                ctx, smoke, logdir, tag)
+        import threading
+        errs = []
+
+        def one(j, a):
+            try:
+                _run_command({k: v for k, v in c.items() if k != "parallel"} | {"args": a}, ctx, smoke, logdir,
+                             f"{tag}_{j}")
+            except Exception as e:                       # noqa: BLE001
+                errs.append(e)
+        th = [threading.Thread(target=one, args=(j, a)) for j, a in enumerate(c["parallel"])]
+        for x in th:
+            x.start()
+        for x in th:
+            x.join()
+        if errs:
+            raise errs[0]
+        return time.time() - t0
     args = c.get("smoke_args") if smoke and c.get("smoke_args") is not None else c["args"]
     args = [_subst(a, ctx) for a in args]
     if "code" in c:                                     # a short driver that calls the original functions
@@ -114,6 +142,8 @@ def _run_command(c, ctx, smoke, logdir, tag):
     cmd = [sys.executable, "-E", "-s", str(script), *args[1:]]
     if "code" in c:
         cmd = [sys.executable, "-E", "-s", "-c", c["code"], *args[1:]]
+    if c.get("rscript"):                           # an original R script
+        cmd = ["Rscript", str(script), *args[1:]]
     if smoke and c.get("smoke") == "import":     # no smaller setting exists: the smoke test only imports the script
         cmd = [sys.executable, "-E", "-s", "-c", "import importlib.util as u, sys; p = sys.argv[1]; "
                "s = u.spec_from_file_location('m', p); s.loader.exec_module(u.module_from_spec(s)); "
@@ -176,14 +206,15 @@ def run(study, method, smoke=False, workers=None):
         mark = out / "done" / f"{i:02d}_{key}"
         target = out / c["stdout"] if c.get("stdout") else None
         if mark.exists():
-            print(f"[{i}] done in an earlier session: {c.get('args', c.get('echo'))}")
+            print(f"[{i}] done in an earlier session: {c.get('args', c.get('echo', c.get('inputs')))}")
             continue
         if "echo" in c:
             sec = 0.0
             text = c["echo"] + "\n"
         else:
             sec = _run_command(c, ctx, smoke, work / "logs", f"{i:02d}")
-            text = (work / "logs" / f"{i:02d}.out").read_text()
+            lf = work / "logs" / f"{i:02d}.out"
+            text = lf.read_text() if lf.exists() else ""
         if target is not None:                       # the first command writing a file creates it, later ones append
             target.parent.mkdir(parents=True, exist_ok=True)
             first = next(j for j, d in enumerate(spec["commands"]) if d.get("stdout") == c["stdout"]) == i

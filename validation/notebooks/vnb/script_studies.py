@@ -135,7 +135,7 @@ STUDIES = {
                              smoke_args=[SIM + "catchment_memory.py", "flow", "2"],
                              stdout="catchment_memory_flow_output.txt"),
                         dict(args=[SIM + "catchment_memory.py", "ttd", "200"], cache=True,
-                             smoke_args=[SIM + "catchment_memory.py", "ttd", "2"],
+                             smoke_args=[SIM + "catchment_memory.py", "ttd", "5"],
                              stdout="catchment_memory_ttd_output.txt"),
                         dict(args=[SIM + "catchment_memory.py", "lam", "200"], cache=True,
                              smoke_args=[SIM + "catchment_memory.py", "lam", "2"],
@@ -909,4 +909,144 @@ STUDIES.update({
                              stdout="prediction_flow_terms_output.txt")],
                        {"prediction_flow_terms_output.txt": WR + "prediction_flow_terms_output.txt"},
                        files=[WR + "prediction_flow_terms_rows.csv"])}),
+})
+
+# ====================================================================== competitors: study 1 (β estimators), Hector
+
+CP = "competitors/"
+FETCH_RSCALING = """
+import hashlib, io, sys, urllib.request, zipfile
+from pathlib import Path
+dest = Path(sys.argv[1])
+url = "https://zenodo.org/api/records/5037581/files/RphlHbrt-rscaling-3c91aa69c10c-light.zip/content"
+raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "fgta-wq-research/0.1"}),
+                             timeout=600).read()
+assert hashlib.md5(raw).hexdigest() == "9167857a6e5fcc1d5fb1ec9b8472f4b2", "not the RScaling v1.0.0 archive"
+z = zipfile.ZipFile(io.BytesIO(raw))
+dest.mkdir(parents=True, exist_ok=True)
+for n in z.namelist():
+    if "/R/" in n and n.endswith(".R"):
+        (dest / Path(n).name).write_bytes(z.read(n))
+print("RScaling v1.0.0 (Zenodo 5037581, md5 9167857a...) R files in", dest)
+"""
+B = CP + "beta_estimators.py"
+E3_ORDERS = ([], ["rev"], ["shuffle"], ["shuffle2"])
+C01_NOTE = ("Two kinds of difference from the committed tables are expected. (1) E3 (CARFIMA, R package carfima) "
+            "searches with a randomized optimizer and no seed, so its estimates differ run to run (disclosed in "
+            "COMPETITORS_PROTOCOL.md, 26 December 2026); four copies share one output, as in the documented run, "
+            "and the first row of a series is scored. (2) A few sections of the committed tables were tabulated "
+            "outside the script and are not regenerated: 'S2 verdict with the second CARFIMA fit for repeated "
+            "series' (it depends on which series the copies happened to fit twice) and 'R, each estimator on its own "
+            "fits'. Section headers that described results are written here without the result.")
+SC1 = "study1_scores.txt"
+SCH = "study1_haar_scores.txt"
+
+STUDIES.update({
+    "C01": dict(title="Estimators of β (study 1)", section="§3", notes=C01_NOTE, methods={
+        "main": dict(**_fg(
+            "40_regression/C01_beta_estimators.ipynb",
+            "β estimators E1-E5 and E5-RS: fgta_wq REML, Pyleoclim WWZ, CARFIMA, Lomb-Scargle, Haar (two implementations)",
+            "`beta_estimators.py` (COMPETITORS_PROTOCOL.md, study 1): the E2 reproduction gate; designs S1 "
+            "(simulated irregular sampling), S2 (the 120 head-to-head templates' sample dates; W04's inputs) and R "
+            "(subsamples of the 32 USGS sensor records; W04C's inputs); E3 with `carfima_fit.R`; E5 (Haar, written "
+            "here) and E5-RS (the authors' RScaling v1.0.0 code, sourced unchanged from Zenodo) with their gates. "
+            "All estimators are scored on the same series, so they share this notebook. Run W04's and W04C's data "
+            "notebooks first. " + C01_NOTE,
+            [dict(inputs="W04", names=["w_records"], dest="{out}/h2h"),
+             dict(inputs="W04C", names=["sites", "raw"], dest="{out}/sensor"),
+             dict(args=[B, "gate", "{out}/gate", "{workers}"], smoke="import"),
+             dict(args=[B, "score_gate", "{out}/gate"], smoke="import", stdout="gate_output.txt"),
+             dict(args=[B, "s1", "{out}/s1", "{workers}"], smoke="import"),
+             dict(args=[B, "s2", "{out}/s2", "{out}/h2h", "{workers}"], smoke="import"),
+             dict(args=[B, "real_prep", "{out}/sensor", "{out}/real"], smoke="import"),
+             dict(args=[B, "real", "{out}/real", "{workers}"], smoke="import"),
+             dict(rscript=True, smoke="import",
+                  parallel=[[CP + "carfima_fit.R", "{out}/s2/e3_input.csv", "{out}/s2/e3.csv", *o] for o in E3_ORDERS]),
+             dict(rscript=True, smoke="import",
+                  parallel=[[CP + "carfima_fit.R", "{out}/real/series.csv", "{out}/real/e3.csv", *o]
+                            for o in E3_ORDERS]),
+             dict(echo="# Study 1 scores (beta_estimators.py score_s1 / score_s2 / score_real), 26 December 2026",
+                  stdout=SC1),
+             dict(echo="\n## S2, paired (protocol rule)", stdout=SC1),
+             dict(args=[B, "score_s2", "{out}/s2", "{out}/s2/e3.csv"], smoke="import", stdout=SC1),
+             dict(echo="\n## S2, unpaired", stdout=SC1),
+             dict(args=[B, "score_s2", "{out}/s2", "{out}/s2/e3.csv", "unpaired"], smoke="import", stdout=SC1),
+             dict(echo="\n## S1", stdout=SC1),
+             dict(args=[B, "score_s1", "{out}/s1"], smoke="import", stdout=SC1),
+             dict(echo="\n## R", stdout=SC1),
+             dict(args=[B, "score_real", "{out}/real"], smoke="import", stdout=SC1),
+             # E5 (Haar) and E5-RS (RScaling)
+             dict(args=[B, "haar_gate", "{out}/haar/gate", "{workers}"], smoke="import"),
+             dict(args=[B, "haar", "s1", "{out}/haar/s1", "{workers}"], smoke="import"),
+             dict(args=[B, "haar", "s2", "{out}/haar/s2", "{out}/h2h", "{workers}"], smoke="import"),
+             dict(args=[B, "haar", "real", "{out}/haar/real", "{out}/real", "{workers}"], smoke="import"),
+             dict(code=FETCH_RSCALING, args=["{out}/rscaling"]),
+             dict(code="import os, sys; os.makedirs(sys.argv[1], exist_ok=True)", args=["{out}/haar/rs"]),
+             dict(args=[B, "dump", "haar_gate", "{out}/haar/rs/haar_gate.csv"], smoke="import"),
+             dict(args=[B, "dump", "s1", "{out}/haar/rs/s1.csv"], smoke="import"),
+             dict(args=[B, "dump", "s2", "{out}/haar/rs/s2.csv", "{out}/h2h"], smoke="import"),
+             dict(rscript=True, smoke="import",
+                  args=[CP + "haar_rscaling.R", "{out}/rscaling", "{out}/haar/rs/haar_gate.csv",
+                        "{out}/haar/rs/haar_gate_out.csv", "{workers}"]),
+             dict(rscript=True, smoke="import",
+                  args=[CP + "haar_rscaling.R", "{out}/rscaling", "{out}/haar/rs/s2.csv", "{out}/haar/rs/s2_out.csv",
+                        "{workers}"]),
+             dict(rscript=True, smoke="import",
+                  args=[CP + "haar_rscaling.R", "{out}/rscaling", "{out}/real/series.csv",
+                        "{out}/haar/rs/real_out.csv", "{workers}"]),
+             dict(rscript=True, smoke="import",
+                  args=[CP + "haar_rscaling.R", "{out}/rscaling", "{out}/haar/rs/s1.csv", "{out}/haar/rs/s1_out.csv",
+                        "{workers}"]),
+             dict(echo="# Study 1, E5 (Haar structure function), added by the protocol amendment of 27 December 2026"
+                       "\n# beta_estimators.py score_haar_gate / score_s2 / score_s1 / score_real with --e5", stdout=SCH),
+             dict(echo="\n## Gate", stdout=SCH),
+             dict(args=[B, "score_haar_gate", "{out}/haar/gate"], smoke="import", stdout=SCH),
+             dict(echo="\n## S2, paired", stdout=SCH),
+             dict(args=[B, "score_s2", "{out}/s2", "{out}/s2/e3.csv", "--e5", "{out}/haar/s2"], smoke="import",
+                  stdout=SCH),
+             dict(echo="\n## S2, unpaired", stdout=SCH),
+             dict(args=[B, "score_s2", "{out}/s2", "{out}/s2/e3.csv", "unpaired", "--e5", "{out}/haar/s2"],
+                  smoke="import", stdout=SCH),
+             dict(echo="\n## S1 (paired)", stdout=SCH),
+             dict(args=[B, "score_s1", "{out}/s1", "--e5", "{out}/haar/s1"], smoke="import", stdout=SCH),
+             dict(echo="\n## R, paired", stdout=SCH),
+             dict(args=[B, "score_real", "{out}/real", "--e5", "{out}/haar/real"], smoke="import", stdout=SCH),
+             dict(echo="\n# E5-RS (the authors' RScaling code; protocol amendment of 27 December 2026), with E5 "
+                       "alongside\n\n## E5-RS gate", stdout=SCH),
+             dict(args=[B, "score_haar_gate_rs", "{out}/haar/rs/haar_gate_out.csv"], smoke="import", stdout=SCH),
+             dict(echo="\n## S2 with E5 and E5-RS, paired", stdout=SCH),
+             dict(args=[B, "score_s2", "{out}/s2", "{out}/s2/e3.csv", "--e5", "{out}/haar/s2", "--e5rs",
+                        "{out}/haar/rs/s2_out.csv"], smoke="import", stdout=SCH),
+             dict(echo="\n## S2 with E5 and E5-RS, unpaired", stdout=SCH),
+             dict(args=[B, "score_s2", "{out}/s2", "{out}/s2/e3.csv", "unpaired", "--e5", "{out}/haar/s2", "--e5rs",
+                        "{out}/haar/rs/s2_out.csv"], smoke="import", stdout=SCH),
+             dict(echo="\n## R with E5 and E5-RS, paired", stdout=SCH),
+             dict(args=[B, "score_real", "{out}/real", "--e5", "{out}/haar/real", "--e5rs",
+                        "{out}/haar/rs/real_out.csv"], smoke="import", stdout=SCH),
+             dict(echo="\n## S1 with E5 and E5-RS, paired", stdout=SCH),
+             dict(args=[B, "score_s1", "{out}/s1", "--e5", "{out}/haar/s1", "--e5rs", "{out}/haar/rs/s1_out.csv"],
+                  smoke="import", stdout=SCH)],
+            {"gate_output.txt": CP + "gate_output.txt", SC1: CP + SC1, SCH: CP + SCH},
+            pip=["pyleoclim==1.3.1"]), r=["carfima", "zoo"])}),
+    "C04": dict(title="Hector comparison", section="§15",
+                notes=("Hector (hector-ts 3.2.3) is free for non-commercial use: it is installed from PyPI at run time "
+                       "for this validation only, never vendored and never a dependency of fgta_wq."), methods={
+        "main": _fg("40_regression/C04_hector.ipynb", "Hector (Bos et al. 2013) against fgta_wq: H1-H3",
+                    "`hector_compare.py` (HECTOR_PROTOCOL.md): the gate, H1 (simulation, nulls and power), H2 "
+                    "(real-residual nulls on the 120 head-to-head templates; W04's inputs) and H3 (Hector's β as E6 "
+                    "on study 1's S2 and real subsamples; run C01 first), then the scores. Hector and fgta_wq run on "
+                    "the same records, so they share this notebook.",
+                    [dict(inputs="W04", names=["w_records"], dest="{out}/h2h"),
+                     dict(args=[CP + "hector_compare.py", "gate", "{out}/w"], smoke="import",
+                          stdout="hector_gate_output.txt"),
+                     dict(args=[CP + "hector_compare.py", "sim", "{out}/w", "{workers}"], smoke="import"),
+                     dict(args=[CP + "hector_compare.py", "real", "{out}/w", "{out}/h2h/rec", "{workers}"],
+                          smoke="import"),
+                     dict(args=[CP + "hector_compare.py", "beta", "{out}/w", "s2", "{out}/h2h", "{workers}"],
+                          smoke="import"),
+                     dict(args=[CP + "hector_compare.py", "beta", "{out}/w", "real", "{results}/C01/main/real",
+                                "{workers}"], smoke="import"),
+                     dict(args=[CP + "hector_compare.py", "score", "{out}/w"], smoke="import",
+                          stdout="hector_scores.txt")],
+                    {"hector_scores.txt": CP + "hector_scores.txt"}, pip=["hector-ts==3.2.3"])}),
 })
