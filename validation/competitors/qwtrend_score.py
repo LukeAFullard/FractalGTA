@@ -25,8 +25,9 @@ BRACKET = 0.9963125      # m(2012.25) - m(1993.25) for the monotonic trend 1992.
 
 
 def differing_templates() -> tuple[list[str], int]:
-    e = pd.read_csv(HERE / "qwtrend_inputs_manifest.csv").set_index("file").sha256
-    r = pd.read_csv(HERE / "qwtrend_runner_manifest.csv").set_index("file").sha256
+    # transfer rule (amendment of 28 Dec 2026): files agreeing to 9 significant digits count as identical
+    e = pd.read_csv(HERE / "qwtrend_inputs_fingerprint.csv").set_index("file").sha_sig9
+    r = pd.read_csv(HERE / "qwtrend_runner_fingerprint.csv").set_index("file").sha_sig9
     bad = [f for f in sorted(set(e.index) | set(r.index)) if e.get(f) != r.get(f)]
     t020 = [f for f in bad if f.startswith("ab/A_") and "_T020_" in f]
     tids = sorted({m.group(0) for f in bad if f not in t020 and (m := re.search(r"T\d{3}", f))})

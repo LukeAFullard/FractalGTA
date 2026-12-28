@@ -139,8 +139,22 @@ def fpcompare(a: Path, b: Path):
     print(f"::notice title=Input fingerprints, runner against datasets machine::{text}")
 
 
+def fpcheck(a: Path, b: Path):
+    """The transfer rule (amendment of 28 Dec 2026): every file outside T020 arena A agrees to 9 significant digits."""
+    A = pd.read_csv(a).set_index("file").sha_sig9
+    B = pd.read_csv(b).set_index("file").sha_sig9
+    bad = [f for f in sorted(set(A.index) | set(B.index)) if A.get(f) != B.get(f)
+           and not (f.startswith("ab/A_") and "_T020_" in f)]
+    ok = not bad
+    print(f"::notice title=Transfer rule (9 significant digits)::{'PASS' if ok else 'FAIL'}: {len(bad)} files differ "
+          f"outside T020 arena A{': ' + ' '.join(bad[:20]) if bad else ''}")
+    sys.exit(0 if ok else 1)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "fingerprint":
+    if len(sys.argv) == 4 and sys.argv[1] == "fpcheck":
+        fpcheck(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "fingerprint":
         fingerprint(Path(sys.argv[2]), Path(sys.argv[3]))
     elif len(sys.argv) == 4 and sys.argv[1] == "fpcompare":
         fpcompare(Path(sys.argv[2]), Path(sys.argv[3]))

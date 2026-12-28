@@ -1,8 +1,8 @@
 name: qwtrend-arenas
 
 # C3 (QWTREND) in arenas A, B and D of validation/competitors/COMPETITORS_PROTOCOL.md (27 Dec 2026 amendments).
-# 1. prep (Linux): rebuild the head-to-head datasets from public sources and write QWTREND's inputs; compare them
-#    with the manifest of the machine that made the datasets.
+# 1. prep (Linux): the QWTREND inputs rebuilt from public sources in run 52173802081, checked against the datasets
+#    machine's fingerprints (files must agree to 9 significant digits; amendment of 28 Dec 2026).
 # 2. run (Windows, shards): the prediction-formula check on QWTREND's practice data, then the fits.
 # 3. gather: combine the shards and commit the result tables to this branch.
 on:
@@ -26,74 +26,35 @@ env:
 
 jobs:
   prep:
+    # The inputs of run 52173802081 (rebuilt on Linux, fingerprinted by qwtrend-diag); the transfer rule of the
+    # 28 Dec 2026 amendment is checked again here before they are passed on.
     runs-on: ubuntu-24.04
-    container: ubuntu:24.04
-    timeout-minutes: 180
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: System packages (the datasets machine's Ubuntu 24.04 R, reference BLAS)
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl git \
-            build-essential gfortran r-base-core r-base-dev r-recommended r-cran-sf libcurl4-openssl-dev libssl-dev \
-            libxml2-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype-dev libpng-dev libjpeg-dev \
-            libtiff-dev
-          dpkg -l r-base-core | tail -1
-          Rscript -e 'si <- sessionInfo(); cat(si$BLAS, "\n")'
       - uses: actions/checkout@v4
-      - name: Stage helper (each stage posts its runtime and output as an annotation)
-        shell: bash
+      - uses: actions/download-artifact@v4
+        with:
+          name: qwtrend-inputs
+          path: in
+          run-id: 52173802081
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Fingerprints and the transfer rule
         run: |
-          cat > $RUNNER_TEMP/stage.sh <<'SH'
-          P=/opt/venv/bin/python; D=$RUNNER_TEMP/h2h; L=$RUNNER_TEMP/logs; mkdir -p $L
-          enc() { tail -n "$2" "$1" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
-          stage() {
-            local name=$1; shift; local t0=$(date +%s)
-            if "$@" > "$L/$name.txt" 2>&1; then
-              echo "::notice title=$name::ok in $(( $(date +%s) - t0 )) s. $(enc "$L/$name.txt" 2)"
-            else
-              echo "::error title=$name failed after $(( $(date +%s) - t0 )) s::$(enc "$L/$name.txt" 40)"
-              exit 1
-            fi
-          }
-          SH
-      - name: Python (the datasets machine's versions)
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          ~/.local/bin/uv venv -p 3.13 /opt/venv
-          ~/.local/bin/uv pip install --python /opt/venv/bin/python numpy==2.5.5 pandas==3.0.5 scipy==1.18.1 \
-            matplotlib==3.9.2 statsmodels==0.15.0 -e .
-      - name: Fetch the public inputs (ScienceBase release, NWIS daily flow)
-        shell: bash
-        run: |
-          source $RUNNER_TEMP/stage.sh
-          echo "::notice title=ScienceBase probe::$(curl -s -o /dev/null -m 120 -A fgta-wq-research/0.1 -w 'http %{http_code}, connect %{time_connect} s, first byte %{time_starttransfer} s, total %{time_total} s' 'https://www.sciencebase.gov/catalog/item/582c7406e4b04d580bd377e2?format=json' || echo failed)"
-          stage fetch $P -I validation/wrtds/head_to_head.py fetch validation/wrtds/head_to_head_templates.csv $D/data $D/flow
-      - name: R packages (CRAN, as on the datasets machine)
-        run: |
-          Rscript -e 'install.packages(c("EGRET", "EGRETci", "jsonlite"), repos = "https://cloud.r-project.org", Ncpus = 4)'
-          Rscript -e 'if (packageVersion("EGRET") != "3.0.12") install.packages("https://cloud.r-project.org/src/contrib/Archive/EGRET/EGRET_3.0.12.tar.gz", repos = NULL, type = "source")'
-          Rscript -e 'for (p in c("EGRET", "EGRETci", "survival", "dataRetrieval")) cat(p, as.character(packageVersion(p)), "\n")'
-          Rscript -e 'v <- sapply(c("EGRET","EGRETci","survival"), function(p) as.character(packageVersion(p))); cat(sprintf("::notice title=R packages::%s; %s\n", R.version.string, paste(names(v), v, collapse = ", ")))'
-      - name: Rebuild the head-to-head datasets and write QWTREND's inputs
-        shell: bash
-        run: |
-          source $RUNNER_TEMP/stage.sh
-          stage rebuild $P -I validation/wrtds/head_to_head.py rebuild validation/wrtds/head_to_head_templates.csv $D/data $D/flow $D/W
-          stage truth $P -I validation/wrtds/head_to_head.py truth $D/W 4
-          if ! grep -q "failed: 0" "$L/truth.txt"; then
-            f=$(for g in $D/W/truth/*.log; do [ -f "${g%.log}.json" ] || { echo "$g"; break; }; done)
-            echo "::error title=truth fits failed::$(enc "$L/truth.txt" 2) first log $f: $(enc "$f" 30)"
-            exit 1
-          fi
-          stage make $P -I validation/wrtds/head_to_head.py make $D/W $D/flow
-          stage checksum $P -I validation/wrtds/head_to_head.py checksum $D/W
-          stage predprep $P -I validation/wrtds/prediction_fresh.py prep $D/W $D/flow $D/WD
-          stage inputs $P -I validation/competitors/qwtrend_inputs.py $D/W $D/flow $D/WD $RUNNER_TEMP/in
-          $P -I validation/competitors/qwtrend_inputs.py compare validation/competitors/qwtrend_inputs_manifest.csv $RUNNER_TEMP/in/manifest.csv
+          pip install -q numpy pandas scipy matplotlib statsmodels -e .
+          python -I validation/competitors/qwtrend_inputs.py fingerprint in fp.csv
+          python -I validation/competitors/qwtrend_inputs.py fpcompare validation/competitors/qwtrend_inputs_fingerprint.csv fp.csv
+          python -I validation/competitors/qwtrend_inputs.py fpcheck validation/competitors/qwtrend_inputs_fingerprint.csv fp.csv
+          mv fp.csv in/fingerprint.csv
       - uses: actions/upload-artifact@v4
         with:
           name: qwtrend-inputs
-          path: ${{ runner.temp }}/in
+          path: in
           retention-days: 7
 
   run:
@@ -166,10 +127,11 @@ jobs:
         run: |
           pip install -q numpy pandas
           python validation/competitors/qwtrend_gather.py res in validation/competitors | tee gather.txt
+          cp in/fingerprint.csv validation/competitors/qwtrend_runner_fingerprint.csv
           echo "::notice title=QWTREND gather::$(cat gather.txt)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add validation/competitors/qwtrend_trend_rows.csv validation/competitors/qwtrend_cv_summary.csv \
-            validation/competitors/qwtrend_runner_manifest.csv
+            validation/competitors/qwtrend_runner_manifest.csv validation/competitors/qwtrend_runner_fingerprint.csv
           git commit -m "C3 (QWTREND) results from the Windows runners (qwtrend-arenas workflow, run ${{ github.run_id }})"
           for i in 1 2 3; do git push origin HEAD:${{ github.ref_name }} && break; git pull --rebase origin ${{ github.ref_name }}; done

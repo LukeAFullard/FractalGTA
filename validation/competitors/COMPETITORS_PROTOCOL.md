@@ -545,3 +545,13 @@ about them.**
   the 12th. T020's arena A files differ at the 6th (column sums up to 2 × 10⁻⁴ apart); T020 arena A is already
   excluded for every method. G3 and G5 both depend on fitted models, so the cause is very likely floating-point
   differences between the two machines' processors.
+
+**28 December 2026, the project owner's decision on the transfer rule (after the diagnostics, before any QWTREND fit
+on study data).**
+- **Decision, disclosed:** files that agree to 9 significant digits count as identical. The exact-hash rule is
+  replaced by this one because the measured differences are floating-point differences between processors, far below
+  any measurement precision. The change was made after the mismatch was seen and before QWTREND saw study data.
+- **Rule now:** a template is scored only if every one of its input files agrees to 9 significant digits with the
+  datasets machine's (`sha_sig9` in the fingerprints); T020 arena A stays excluded for every method. The run below uses
+  the inputs of run 52173802081, the ones that were fingerprinted, so that the datasets are not rebuilt a third time.
+  Under this rule no template is excluded beyond T020 arena A.
