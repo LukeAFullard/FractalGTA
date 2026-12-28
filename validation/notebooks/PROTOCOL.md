@@ -123,6 +123,24 @@ chunks whose number is `SHARD` modulo `NSHARD`. Every session writes its own man
 EGRETci 2.0.5, the versions of the first run, with every dependency as of that day). The R version and the package
 versions are recorded in each manifest.
 
+## Expected differences from the documented numbers
+
+Known before the full runs, and reported by the comparison notebooks rather than hidden:
+
+- **Bootstrap p-values across software environments.** `fgta_wq`'s bootstrap refits the noise model in every
+  replicate. Its estimates and β agree with the documented runs to about 1e-13 (the last bits of floating point
+  differ between NumPy, SciPy and BLAS builds), but those differences, carried through hundreds of refits, change
+  whether a few replicates fall above or below the observed statistic. On the W04 smoke records, 68% of p-values
+  were identical and the largest difference was 0.028 (B = 499); no verdict at α = 0.05 changed. In one
+  environment a rerun is exact. The same holds in principle for any resampling method run on other hardware.
+- **Monte Carlo methods without a seed in the original scripts.** EGRET's `WRTDSKalman` defaults to an unseeded
+  run. The documented arena C WRTDS-K loads (study W04C) came from that default, so they cannot be reproduced
+  exactly; the notebooks pass a fixed seed per run.
+- **Corrections made since the documented runs:** the direction confidence (`p_increase`, C) is larger by
+  0.5/(B + 1) (docs/validation.md, "Corrections made after some of these results").
+- **Revised source data.** USGS and council data are revised from time to time; each data notebook reports where
+  its download differs from the documented inputs.
+
 ## Stages
 
 | Stage | Content | Runs |

@@ -169,14 +169,18 @@ def m_wrtds_bootstrap_test(p):
     fo = W / "out_wrtds" / f"{p['name']}.json"
     fo.unlink(missing_ok=True)
     (W / "logs" / f"{p['name']}.fails").unlink(missing_ok=True)
-    for _ in range(3):         # as in the original: a failure counts only on the third attempt
+    import time
+    for attempt in range(3):   # as in the original: a failure counts only on the third attempt
         hh.wrtds_one((p["name"], p["tid"], p["wq"], p["seed"], W))
         if fo.exists():
             break
+        time.sleep(30 * (attempt + 1))     # a passing environment fault (e.g. a library being written) clears
     j = json.loads(fo.read_text())
     if "error" in j:
         log = W / "logs" / f"{p['name']}.log"
-        raise RuntimeError(j["error"] + (" | " + log.read_text()[-300:] if log.exists() else ""))
+        text = log.read_text() if log.exists() else ""
+        core.check_environment_fault(text)
+        raise RuntimeError(j["error"] + (" | " + text[-300:] if text else ""))
     return dict(p=j["pValC"], estimate=j["logchange"], extra=j)
 
 
@@ -235,7 +239,9 @@ def _wrtds_cv(p):
         (sd / f).unlink(missing_ok=True)
     pf.wrtds_one(sd)
     if not (sd / "wrtds_cv.csv").exists():
-        raise RuntimeError("wrtds.R wrote no predictions: " + (sd / "wrtds.log").read_text()[-300:])
+        text = (sd / "wrtds.log").read_text() if (sd / "wrtds.log").exists() else ""
+        core.check_environment_fault(text)
+        raise RuntimeError("wrtds.R wrote no predictions: " + text[-300:])
     files = {f: (sd / f).read_text() for f in ("wrtds_cv.csv", "wrtds_annual.csv") if (sd / f).exists()}
     return pd.read_csv(sd / "wrtds_cv.csv"), files
 
@@ -335,7 +341,8 @@ def _score(fn, args, rows_file, documented_output, out_dir, out_name):
     text = buf.getvalue()
     (out_dir / out_name).write_text(text)
     print(text)
-    new = pd.read_csv(io.BytesIO(box["new"]), dtype={"tid": str, "site": str}) if "new" in box else None
+    new = (pd.read_csv(io.BytesIO(box["new"]), dtype={"tid": str, "site": str}, float_precision="round_trip")
+           if "new" in box else None)
     if new is not None:
         new.to_csv(out_dir / Path(rows_file).name, index=False)
     if Path(documented_output).exists():
@@ -354,7 +361,9 @@ def _agree(new, doc, key, cols):
             continue
         a, b = pd.to_numeric(j[c], errors="coerce"), pd.to_numeric(j[f"{c}_doc"], errors="coerce")
         both = a.notna() & b.notna()
+        rel = (a[both] - b[both]).abs() / np.maximum(b[both].abs(), 1e-300)
         out.append(dict(column=c, compared=int(both.sum()), identical=float((a[both] == b[both]).mean()),
+                        within_1e9_relative=float((rel <= 1e-9).mean()),
                         max_abs_diff=float((a[both] - b[both]).abs().max()) if both.any() else np.nan,
                         missing_in_rerun=int((a.isna() & b.notna()).sum())))
     return pd.DataFrame(out)
@@ -402,13 +411,19 @@ def report_ab(smoke, out):
     new = _score(hh.score, (W,), V / "wrtds" / "head_to_head_rows.csv", V / "wrtds" / "head_to_head_output.txt",
                  out, "head_to_head_output.txt")
     if new is not None:
-        doc = pd.read_csv(V / "wrtds" / "head_to_head_rows.csv", dtype={"tid": str})
+        doc = pd.read_csv(V / "wrtds" / "head_to_head_rows.csv", dtype={"tid": str}, float_precision="round_trip")
         a = _agree(new, doc, "name", ["w_p", "w_logchange", "w_C", "flow_p", "flow_est", "flow_C", "sponge_p",
                                       "sponge_est", "sponge_C", "beta"])
         a.to_csv(out / "head_to_head_rows_vs_documented.csv", index=False)
         print("\nPer dataset, rerun against the committed head_to_head_rows.csv "
               "(C differs by 0.5/(B+1) after the direction-confidence correction):")
         print(a.to_string(index=False))
+        print("Bootstrap p-values and C reproduce exactly only in the documented software environment: estimates and "
+              "beta agree to about 1e-9, and those last-digit differences move a few replicates across the observed "
+              "statistic (PROTOCOL.md, 'Expected differences').")
+        if smoke:
+            print("SMOKE TEST: the WRTDS bootstrap ran 10 replicates (not 100), so w_p and w_C cannot match; G5 "
+                  "records use the rotation of the smoke templates only, so they differ from the full run.")
 
 
 def report_d(smoke, out):
@@ -446,7 +461,7 @@ def report_d(smoke, out):
     new = _score(pf.score, (WD,), V / "wrtds" / "prediction_fresh_rows.csv", V / "wrtds" / "prediction_fresh_output.txt",
                  out, "prediction_fresh_output.txt")
     if new is not None:
-        doc = pd.read_csv(V / "wrtds" / "prediction_fresh_rows.csv", dtype={"tid": str})
+        doc = pd.read_csv(V / "wrtds" / "prediction_fresh_rows.csv", dtype={"tid": str}, float_precision="round_trip")
         cols = [c for c in doc.columns if c.startswith(("rmse", "cov90"))]
         a = _agree(new, doc, ["tid", "scheme"], cols)
         a.to_csv(out / "prediction_fresh_rows_vs_documented.csv", index=False)

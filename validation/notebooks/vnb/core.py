@@ -285,6 +285,23 @@ def input_checksums(study, smoke=False):
 
 # ---------------------------------------------------------------- resumable runner
 
+class EnvironmentFault(RuntimeError):
+    """A failure of the runtime, not of the method (an R package missing, a shared library not found). It stops the
+    session without recording the chunk, so a rerun completes those records; it is never reported as a method
+    failure."""
+
+
+ENV_FAULTS = ("there is no package called", "cannot open shared object", "Rscript: not found",
+              "No such file or directory: 'Rscript'")
+
+
+def check_environment_fault(text):
+    """Raise EnvironmentFault if an error message or log shows a runtime fault rather than a method failure."""
+    for pat in ENV_FAULTS:
+        if pat in (text or ""):
+            raise EnvironmentFault(f"runtime fault, not a method failure ({pat}): {text[-400:]}")
+
+
 def _run_chunk(fn, study, method, items):
     out = []
     for rid, meta, payload in items:
@@ -311,6 +328,8 @@ def _run_chunk(fn, study, method, items):
                     r["extra"] = json.dumps(extra, sort_keys=True) if extra else ""
                     r["error"] = sub.get("error", "")
                     rows.append(r)
+        except EnvironmentFault:
+            raise
         except Exception as e:
             row["error"] = f"{type(e).__name__}: {e}"[:500]
             row["extra"] = json.dumps({"traceback": traceback.format_exc()[-2000:]})
@@ -363,12 +382,22 @@ def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, e
           + (f"; shard {shard} of {nshard} has {mine}" if nshard > 1 else "")
           + f"; {mine - len(todo)} done before; running {len(todo)} on {workers} workers", flush=True)
     done = 0
+    fault = None
     if todo:
         with ProcessPoolExecutor(workers) as ex:
             futs = {ex.submit(_run_chunk, fn, study, method, c): k for k, c in todo}
             for fu in as_completed(futs):
                 k = futs[fu]
-                df = pd.DataFrame(fu.result()).reindex(columns=COLUMNS)
+                try:
+                    res = fu.result()
+                except Exception as e:      # a runtime fault: stop, keep the finished chunks, record nothing else
+                    if fault is None:
+                        fault = e
+                        print(f"stopping: {type(e).__name__}: {e}", flush=True)
+                        for f in futs:
+                            f.cancel()
+                    continue
+                df = pd.DataFrame(res).reindex(columns=COLUMNS)
                 tmp = rows_dir / f".chunk_{k:05d}.csv.part"
                 df.to_csv(tmp, index=False, float_format="%.17g")
                 tmp.replace(rows_dir / f"chunk_{k:05d}.csv")
@@ -380,8 +409,10 @@ def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, e
     man = {"study": study, "method": method, "kind": "results", "started": started, "ended": _stamp(),
            "chunks_run": done, "chunks_total": len(chunks), "workers": workers, "shard": shard, "nshard": nshard,
            "wall_seconds": round(time.time() - t0, 1), "inputs": input_checksums(study, smoke),
-           **environment(extra_packages)}
+           "stopped_by": f"{type(fault).__name__}: {fault}" if fault else None, **environment(extra_packages)}
     (d / f"manifest_{man['started']}.json").write_text(json.dumps(man, indent=1) + "\n")
+    if fault is not None:
+        raise fault
     return collect(study, method, smoke)
 
 

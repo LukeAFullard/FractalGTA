@@ -1,0 +1,7 @@
+{
+ "d_folds.csv.gz": "daa8c72275d1eac50dc17b94aba67e7cfb667807e0cac02bdd2185c4380378a6",
+ "flowcache.csv.gz": "7b48eb109c8e02c579e1633f59cc511a913b91cc084db66ae7eb7063fa7c751d",
+ "w_datasets.csv.gz": "1fb2ac190d23c719d37170d7bf88f5fcf4bd6ed4d42bb4dce736d9a6f5e4c7b7",
+ "w_records.csv.gz": "dbdcf50a308111210fc6a437264b851acdcc5ae4c5aa09dd5e99a93827f0e06a",
+ "w_truth.csv.gz": "ef26fc27761f9635a8c6fc64786924601755963b1f78d7461b8dbeacc4f56b00"
+}

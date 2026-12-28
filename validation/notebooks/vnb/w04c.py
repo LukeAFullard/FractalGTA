@@ -99,7 +99,13 @@ def _rows(p, which):
         U = sl.units(P, L=L)
         extra = dict(n=n, beta=beta)
     else:
-        U = sl.units(P, fx=sl.wrtds_part(Path(p["W"]), P))
+        try:
+            fx = sl.wrtds_part(Path(p["W"]), P)
+        except RuntimeError as e:
+            log = Path(p["W"]) / "tmp" / P["name"] / "r.log"
+            core.check_environment_fault(log.read_text() if log.exists() else str(e))
+            raise
+        U = sl.units(P, fx=fx)
         extra = dict(n=n)
     rows = []
     for u in U:
@@ -189,7 +195,7 @@ def report(smoke=False):
     new = _score(sl.score, (W,), V / "wrtds" / "sensor_loads_rows.csv", V / "wrtds" / "sensor_loads_output.txt",
                  out, "sensor_loads_output.txt")
     if new is not None:
-        doc = pd.read_csv(V / "wrtds" / "sensor_loads_rows.csv", dtype={"site": str})
+        doc = pd.read_csv(V / "wrtds" / "sensor_loads_rows.csv", dtype={"site": str}, float_precision="round_trip")
         a = _agree(new, doc, ["site", "scheme", "rep", "wy"], ["days", "truth", "wrtds", "wrtdsk", "fgta", "lo", "hi"])
         a.to_csv(out / "sensor_loads_rows_vs_documented.csv", index=False)
         print("\nPer site-year, rerun against the committed sensor_loads_rows.csv:")
