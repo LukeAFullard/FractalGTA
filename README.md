@@ -251,8 +251,13 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   records under a protocol, was not adopted. With monthly grabs those records' default bands covered 87% of years;
   with weekly grabs, 68% under both models ([validation §19](docs/validation.md#19-real-loads-against-high-frequency-sensor-records)).
 - **β from weekly or denser samples reads high.** On real sensor records subsampled weekly or about every two
-  weeks, `fgta_wq`'s β was about 0.4 too high, and all four other estimators were more accurate. On monthly
+  weeks, `fgta_wq`'s β was 0.4–0.6 too high, and all four other estimators were more accurate. On monthly
   subsamples it was the most accurate of the five ([validation §3](docs/validation.md#against-other-estimators-of-β-from-irregular-samples)).
+  The trend test stays trustworthy, on the safe side: on 30 fresh weekly and fortnightly records it gave 2.6–4.6%
+  false positives at the 5% level. For weekly records, testing calendar-month means (`monthly_signal_test`,
+  `min_days=3`) was also calibrated, halved the error in β and gave 20% narrower intervals. It is not yet
+  recommended: its protocol also required nitrate records, and none could be tested
+  ([validation §19](docs/validation.md#19-real-loads-against-high-frequency-sensor-records)).
 - **Continuous sensor records: test monthly means.** On daily values, storms and recessions make one power law
   overstate persistence. `monthly_signal_test` tests calendar-month means with the averaging modelled exactly. It is
   calibrated for records of 5 years or more (validation §19, on simulation and 17 USGS sensor records). How

@@ -416,7 +416,7 @@ def score(work: Path):
                   f"(bias {eM.mean():+.2f})  D {np.sqrt(np.mean(eD ** 2)):.2f} (bias {eD.mean():+.2f})  ratio "
                   f"{ratio:.2f} ({lo:.2f}-{hi:.2f}) -> {res}")
     print("  reported: monthly grabs (G) and Haar (E5) against the same reference")
-    for st in SETS:
+    for st in sorted(O.set.unique()):
         g = O[(O.set == st) & (O["sample"] == "monthly") & (O.design == "flow") & O.beta_ref.notna()]
         h = H[(H.set == st) & H.beta_ref.notna()]
         line = f"  {st}: G RMSE {np.sqrt(np.nanmean((g.beta - g.beta_ref) ** 2)):.2f} (bias {np.nanmean(g.beta - g.beta_ref):+.2f})"
@@ -456,7 +456,9 @@ def score(work: Path):
         print(f"  {sc}: D fails P1 in {len(d_fail)} cells {d_fail}")
         rec = all(x is True for x in m_p1) and m_s1 and all(m_s1) and all(x == "M closer" for x in b1) \
             and all(x is True for x in w1)
-        print(f"  {sc}: M P1 {m_p1}; S1 {'pass' if m_s1 and all(m_s1) else 'FAIL or missing'}; B1 {b1}; W1 {w1} "
+        m_p1 = [None if x is None else bool(x) for x in m_p1]
+        w1 = [None if x is None else bool(x) for x in w1]
+        print(f"  {sc}: sets N, S. M P1 (measured, flow per set) {m_p1}; S1 {'pass' if m_s1 and all(m_s1) else 'FAIL or missing'}; B1 {b1}; W1 {w1} "
               f"-> {'RECOMMENDED' if rec else 'not recommended'}")
 
 

@@ -230,7 +230,12 @@ the long periods, where one slope holds. This test was calibrated on simulated r
 sensor records of 5 years (validation §19). Flow terms go in `X0` as daily values (`flow_features` on the daily
 days). `signal_test` on the daily values themselves also passed its placebo test, on 18 New Zealand sensor records of
 2–8 years, but on the safe side: β reads too high and intervals are wide (validation §19). For records shorter than 5
-years it is the tested option; from 5 years, use monthly means. The short-period slope of such records cannot be
+years it is the tested option; from 5 years, use monthly means.
+
+**Weekly grab records.** `signal_test` on the samples is calibrated on weekly and fortnightly grabs, on the safe
+side, but its β reads high (validation §19). `monthly_signal_test(..., min_days=3)` on weekly samples was calibrated
+too, with β closer to the long periods and intervals about 20% narrower, on 30 specific-conductance records. It is not
+yet recommended, because nitrate records could not be tested. With fortnightly samples it gave no narrower intervals. The short-period slope of such records cannot be
 estimated reliably: no tool for it is offered.
 
 `r.fit_h1.beta` and `r.fit_h1.beta_ci95` are the slope at periods of about two months and longer, with a 95%

@@ -1,0 +1,73 @@
+Weekly and fortnightly grab records (WEEKLY_GRAB_PROTOCOL.md)
+
+set S: 30 records, 217 water years; reference beta for 29
+placebo tests 5760, failed 0; own-trend fits failed 0
+
+=== P1: placebo false positives at 5% (95% interval, resampling sites); pass: rate <= 7.5% and lower end <= 5%
+  S fortnightly D flow     sites 30 tests  720    3.1% ( 1.8- 4.3)  b=0.5/1/1.5: 3.8 / 2.1 / 3.3  pass
+  S fortnightly D measured sites 30 tests  720    4.6% ( 3.1- 6.2)  b=0.5/1/1.5: 3.8 / 4.6 / 5.4  pass
+  S fortnightly M flow     sites 30 tests  720    4.7% ( 3.3- 6.1)  b=0.5/1/1.5: 5.8 / 4.6 / 3.8  pass
+  S fortnightly M measured sites 30 tests  720    5.8% ( 4.2- 7.6)  b=0.5/1/1.5: 5.0 / 5.0 / 7.5  pass
+  S weekly      D flow     sites 30 tests  720    2.6% ( 1.8- 3.6)  b=0.5/1/1.5: 4.6 / 0.8 / 2.5  pass
+  S weekly      D measured sites 30 tests  720    3.8% ( 2.5- 5.1)  b=0.5/1/1.5: 3.8 / 3.3 / 4.2  pass
+  S weekly      M flow     sites 30 tests  720    4.6% ( 3.1- 6.1)  b=0.5/1/1.5: 4.6 / 4.2 / 5.0  pass
+  S weekly      M measured sites 30 tests  720    5.0% ( 3.6- 6.4)  b=0.5/1/1.5: 4.6 / 5.0 / 5.4  pass
+
+=== S1: simulation, false positives of 400 at 5% (M: criterion at most 30 except ts_long); D reported
+  fortnightly pl10       5y n 400  M  19  D  14  failed M 0 D 0  beta bias M -0.02 D +0.05  pass
+  weekly      pl10       5y n 400  M  13  D  16  failed M 0 D 0  beta bias M +0.04 D +0.10  pass
+  fortnightly pl10       8y n 400  M  17  D  19  failed M 0 D 0  beta bias M +0.10 D +0.13  pass
+  weekly      pl10       8y n 400  M  20  D  24  failed M 0 D 0  beta bias M +0.11 D +0.10  pass
+  fortnightly pl15       5y n 400  M  27  D  27  failed M 0 D 0  beta bias M +0.04 D +0.06  pass
+  weekly      pl15       5y n 400  M  26  D  32  failed M 0 D 0  beta bias M +0.05 D +0.02  pass
+  fortnightly pl15       8y n 400  M  25  D  27  failed M 0 D 0  beta bias M +0.06 D +0.04  pass
+  weekly      pl15       8y n 400  M  27  D  23  failed M 0 D 0  beta bias M +0.06 D -0.00  pass
+  fortnightly smooth     5y n 400  M  13  D  12  failed M 0 D 0  beta bias M +0.22 D +0.29  pass
+  weekly      smooth     5y n 400  M  11  D  13  failed M 0 D 0  beta bias M +0.22 D +0.26  pass
+  fortnightly smooth     8y n 400  M   8  D  15  failed M 0 D 0  beta bias M +0.25 D +0.25  pass
+  weekly      smooth     8y n 400  M  10  D  15  failed M 0 D 0  beta bias M +0.22 D +0.21  pass
+  fortnightly steep0     5y n 400  M  15  D  25  failed M 0 D 0  beta bias M +0.12 D +0.13  pass
+  weekly      steep0     5y n 400  M  19  D  18  failed M 0 D 0  beta bias M +0.10 D +0.11  pass
+  fortnightly steep0     8y n 400  M  19  D  17  failed M 0 D 0  beta bias M +0.12 D +0.11  pass
+  weekly      steep0     8y n 400  M  19  D  16  failed M 0 D 0  beta bias M +0.10 D +0.08  pass
+  fortnightly ts_flat    5y n 400  M  28  D  23  failed M 0 D 0  beta bias M +0.17 D +0.19  pass
+  weekly      ts_flat    5y n 400  M  17  D   5  failed M 0 D 0  beta bias M +0.19 D +0.44  pass
+  fortnightly ts_flat    8y n 400  M  14  D   7  failed M 0 D 0  beta bias M +0.21 D +0.26  pass
+  weekly      ts_flat    8y n 400  M  11  D   5  failed M 0 D 0  beta bias M +0.23 D +0.41  pass
+  fortnightly ts_long    5y n 400  M   4  D   2  failed M 0 D 0  beta bias M +0.43 D +0.59  
+  weekly      ts_long    5y n 400  M   6  D   2  failed M 0 D 0  beta bias M +0.40 D +0.65  
+  fortnightly ts_long    8y n 400  M  10  D   2  failed M 0 D 0  beta bias M +0.41 D +0.56  
+  weekly      ts_long    8y n 400  M   5  D   0  failed M 0 D 0  beta bias M +0.38 D +0.60  
+  fortnightly ts_offgrid 5y n 400  M  16  D  19  failed M 0 D 0  beta bias M +0.17 D +0.21  pass
+  weekly      ts_offgrid 5y n 400  M  19  D  24  failed M 0 D 0  beta bias M +0.17 D +0.16  pass
+  fortnightly ts_offgrid 8y n 400  M  14  D  16  failed M 0 D 0  beta bias M +0.21 D +0.19  pass
+  weekly      ts_offgrid 8y n 400  M  15  D  19  failed M 0 D 0  beta bias M +0.19 D +0.12  pass
+  fortnightly ts_steep   5y n 400  M  18  D  22  failed M 0 D 0  beta bias M +0.06 D +0.07  pass
+  weekly      ts_steep   5y n 400  M  12  D  21  failed M 0 D 0  beta bias M +0.06 D +0.03  pass
+  fortnightly ts_steep   8y n 400  M  24  D  25  failed M 0 D 0  beta bias M +0.06 D +0.04  pass
+  weekly      ts_steep   8y n 400  M  27  D  26  failed M 0 D 0  beta bias M +0.06 D -0.00  pass
+  fortnightly ts_typical 5y n 400  M  11  D  10  failed M 0 D 0  beta bias M +0.21 D +0.27  pass
+  weekly      ts_typical 5y n 400  M  16  D  17  failed M 0 D 0  beta bias M +0.20 D +0.23  pass
+  fortnightly ts_typical 8y n 400  M  11  D  12  failed M 0 D 0  beta bias M +0.23 D +0.24  pass
+  weekly      ts_typical 8y n 400  M  11  D  11  failed M 0 D 0  beta bias M +0.21 D +0.19  pass
+  S1 weekly: pass (16 of 16 cells)
+  S1 fortnightly: pass (16 of 16 cells)
+
+=== B1: beta against the daily reference (flow-adjusted fits; both replicates or phases)
+  S weekly      sites 29  RMSE M 0.32 (bias +0.22)  D 0.68 (bias +0.59)  ratio 0.48 (0.41-0.57) -> M closer
+  S fortnightly sites 29  RMSE M 0.37 (bias +0.27)  D 0.54 (bias +0.49)  ratio 0.68 (0.60-0.77) -> M closer
+  reported: monthly grabs (G) and Haar (E5) against the same reference
+  S: G RMSE 0.42 (bias +0.33); Haar weekly 0.23; Haar weekly_thu 0.29; Haar fortnightly_0 0.33; Haar fortnightly_1 0.30; Haar monthly 0.43
+
+=== W1: interval width of the record's own trend, M / D (flow-adjusted); no material loss if upper end <= 1.10
+  S    weekly      sites 30  median M/D 0.80 (0.69-1.07) no material loss; against monthly grabs: D/G 0.97, M/G 0.81
+  S    fortnightly sites 30  median M/D 1.05 (0.99-1.19) LOSS; against monthly grabs: D/G 0.87, M/G 0.91
+  both weekly      sites 30  median M/D 0.80 (0.69-1.07) no material loss; against monthly grabs: D/G 0.97, M/G 0.81
+  both fortnightly sites 30  median M/D 1.05 (0.99-1.19) LOSS; against monthly grabs: D/G 0.87, M/G 0.91
+  months kept by M (median share): {'fortnightly': 0.949, 'weekly': 0.979}
+
+=== What follows (fixed in the protocol)
+  weekly: D fails P1 in 0 cells []
+  weekly: sets N, S. M P1 (measured, flow per set) [None, None, True, True]; S1 pass; B1 [None, 'M closer']; W1 [None, True] -> not recommended
+  fortnightly: D fails P1 in 0 cells []
+  fortnightly: sets N, S. M P1 (measured, flow per set) [None, None, True, True]; S1 pass; B1 [None, 'M closer']; W1 [None, False] -> not recommended

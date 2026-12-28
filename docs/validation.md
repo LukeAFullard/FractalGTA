@@ -236,7 +236,8 @@ The authors' Haar code (E5-RS) gives 0.24 (−0.11) weekly, 0.32 (−0.24) irreg
   down to −0.43) and beats E1 for one noise of seven; its weekly win on these real records comes from that low bias
   offsetting the steep short-period part. Restricting Haar to scales of 60 days and more does not help, and a
   two-slope Haar fit is much worse (RMSE 0.55–0.90). `fgta_wq`'s REML on calendar-month means of weekly samples
-  halved E1's error on these records (0.24 weekly, 0.28 irregular); that needs a test on fresh records.
+  halved E1's error on these records (0.24 weekly, 0.28 irregular). On 30 fresh specific-conductance records it
+  halved it again (weekly 0.32 against 0.68; §19, weekly and fortnightly grab records).
 - **E2 fails on every monthly subsample,** so the paired table in `study1_scores.txt` holds weekly and irregular
   designs only.
 - **The reference is itself an estimate** from 18 sites, so the protocol gives this test no verdict.
@@ -1498,6 +1499,39 @@ design existed. Scripts: `validation/simulation/long_record.py` and `long_record
     - a fix to a crash in the stage-2 script, which gave the engine daily design rows for months it had dropped.
       The three records finished before the crash were unaffected.
   - Nothing was changed after results were seen.
+
+**Weekly and fortnightly grab records** (`validation/usgs/weekly_grab.py`; protocol, written before any code or data,
+and results in `validation/usgs/WEEKLY_GRAB_PROTOCOL.md`; scores in `weekly_grab_scores.txt`). Grabs were taken from
+the daily means of fresh USGS sensor records: every Tuesday, every other Tuesday, and one a month. Each was tested
+by the default `signal_test` on the samples (D) and by `monthly_signal_test` on calendar-month means of the samples
+(M; months with at least 3 weekly or 2 fortnightly samples).
+- **Records.** No fresh nitrate sensor met the presence rule: most lose a fifth or more of their Tuesdays, mostly to
+  winter removal. So the test rests on specific conductance: 30 sites in 18 states, 5–8 years each (217 water years).
+- **Both tests are calibrated** on placebos (720 tests per cell):
+
+  | False positives at 5% | weekly, as measured | weekly, flow-adjusted | fortnightly, as measured | fortnightly, flow-adjusted |
+  | :--- | :---: | :---: | :---: | :---: |
+  | D, the default | 3.8% | 2.6% | 4.6% | 3.1% |
+  | M, monthly means | 5.0% | 4.6% | 5.8% | 4.7% |
+
+  In simulation, with nine noise shapes, 5 and 8 years, M gave at most 28 false positives in 400.
+- **β from monthly means is closer to the long periods.** Against a reference from the whole daily record at periods
+  of 60 days and longer: weekly, RMSE 0.32 against D's 0.68 (D reads 0.59 too high on average); fortnightly, 0.37
+  against 0.54. Haar gave 0.23–0.33.
+- **Power.**
+  - Weekly: M's trend interval is a median 20% narrower than D's (95% interval 31% narrower to 7% wider), and 19%
+    narrower than from monthly grabs. With D, weekly sampling gives about the same interval as monthly grabs.
+  - Fortnightly: M is no narrower than D.
+- **What it means.**
+  - The default test can be trusted on weekly and fortnightly grab records; it is on the safe side.
+  - For weekly records, monthly means gave honest p-values, β less than half as wrong, and narrower intervals. By
+    the protocol it is still not recommended, because the protocol required a nitrate set as well and none could be
+    tested.
+  - `monthly_signal_test` with `min_days=3` is available for weekly records, with that caveat.
+- **Limits:**
+  - One constituent;
+  - daily means stand in for grabs, so real grabs carry a little more short-term noise;
+  - fixed weekdays.
 
 ## 20. Real rivers: New Zealand
 

@@ -195,3 +195,30 @@ most 1.10.
   `weekly_grab_selection_N_firstpass.csv`), which use only whether approved values exist on each day. No value of
   any series had been looked at. The specific-conductance pass was stopped before any download.
 - Selection is repeated for both sets under the fixed rule.
+
+## Results (28 December 2026, recorded as read; `weekly_grab_scores.txt`)
+
+- **Records.** Nitrate: none of the 21 fresh candidates met the presence rule (Tuesday shares 6–75%, mostly winter
+  gaps), so set N has no verdict. Specific conductance: 30 sites in 18 states, 217 water years; reference β for 29.
+- **P1, set S:** all eight cells pass.
+  - D (the default): 2.6–3.8% weekly, 3.1–4.6% fortnightly. Cautious, as predicted.
+  - M: 4.6–5.0% weekly, 4.7–5.8% fortnightly.
+- **S1:** M passes all 32 cells (at most 28 false positives of 400). D, without a criterion, gave at most 32 of 400.
+- **B1, set S:** M is closer to the reference.
+  - Weekly: RMSE 0.32 (bias +0.22) against 0.68 (+0.59); ratio 0.48 (0.41–0.57).
+  - Fortnightly: 0.37 (+0.27) against 0.54 (+0.49); ratio 0.68 (0.60–0.77).
+- **W1, set S:**
+  - Weekly: M's interval is a median 0.80 of D's (0.69–1.07), so no material loss.
+  - Fortnightly: 1.05 (0.99–1.19), so a loss.
+- **Against monthly grabs:**
+  - D's weekly interval is a median 0.97 of the monthly-grab interval, and M's 0.81.
+  - Fortnightly: 0.87 and 0.91.
+- **Reported:**
+  - Haar's RMSE against the reference was 0.23–0.29 weekly, 0.30–0.33 fortnightly and 0.43 monthly.
+  - Monthly grabs (G) gave 0.42 (bias +0.33).
+  - M kept a median 98% (weekly) and 95% (fortnightly) of months.
+- **What follows, by the rules above:**
+  - D does not fail P1, so the README needs no warning for weekly or fortnightly grabs.
+  - M meets every criterion for weekly records in set S. It is **not recommended**, because the protocol required
+    both sets and set N could not be tested.
+  - For fortnightly records M fails W1 and is not recommended.
