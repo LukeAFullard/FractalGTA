@@ -190,7 +190,7 @@ calibration.
 
 | Method | 90%: trend-free / with trend | 90%: median width | 95%: trend-free / with trend | 95%: median width |
 | :--- | :---: | :---: | :---: | :---: |
-| `fgta_wq` | **91.6% / 89.9%** | 0.51 | **95.2% / 93.5%** | 0.63 |
+| `fgta_wq` | **91.2% / 89.5%** | 0.50 | **95.2% / 93.5%** | 0.63 |
 | Hector monthly grid, power law + white | 72.6% / 74.5% | 0.29 | 79.5% / 81.2% | 0.35 |
 | Hector monthly grid, GGM + white | 85.2% / 84.4% | 0.40 | 89.5% / 88.6% | 0.48 |
 | Hector daily grid, power law + white | 67.0% / 73.3% | 0.26 | 73.7% / 78.8% | 0.31 |

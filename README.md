@@ -190,7 +190,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   trend's uncertainty from the fitted model rather than a bootstrap.
   - *Trust in the stated confidence.* On simulated monthly records, Hector's 90% and 95% intervals cover the truth
     about 73% and 80% of the time, and it calls 6.5–43% of trend-free records significant at 5%. `fgta_wq`'s cover
-    it 92% and 95% of the time. This is what the bootstrap is for.
+    it 91% and 95% of the time. This is what the bootstrap is for.
   - *Where Hector wins.* Run at the much stricter level that the truth sets, it detects as many changes or more.
     Its β is closer to the long periods on real sensor records sampled weekly or irregularly.
   - Only trends without flow can be compared: Hector takes no covariates. Both of its gates failed narrowly; the

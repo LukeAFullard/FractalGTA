@@ -52,12 +52,12 @@ H1 simulation: 13200 records, 0 dropped for a failed fit (any method)
   ts_typical   5  F   7.0  hmPL   8.0  hmGGM   8.5  hdPL   9.5  hdGGM   8.0   hmPL - F  +1.0 (-3.5 to +5.0)
 
 === C4 (H1): coverage of the true trend by the 90% interval, and median width (trend-free / power)  [the protocol's level]
-  fgta_wq signal_test                                  coverage  91.6% (zero)  89.9% (power); median width 0.5128 / 0.4108
+  fgta_wq signal_test                                  coverage  91.2% (zero)  89.5% (power); median width 0.5033 / 0.4035
   Hector monthly grid, power law + white (primary)     coverage  72.6% (zero)  74.5% (power); median width 0.2944 / 0.2463
   Hector monthly grid, GGM + white                     coverage  85.2% (zero)  84.4% (power); median width 0.4034 / 0.3222
   Hector daily grid, power law + white                 coverage  67.0% (zero)  73.3% (power); median width 0.2601 / 0.2498
   Hector daily grid, GGM + white                       coverage  88.8% (zero)  87.5% (power); median width 0.4523 / 0.3514
-  by length, coverage on trend-free records: 5y F 91.5 hmPL 72.4 hdPL 66.5; 10y F 92.1 hmPL 73.4 hdPL 67.9; 20y F 91.1 hmPL 71.9 hdPL 66.6
+  by length, coverage on trend-free records: 5y F 91.2 hmPL 72.4 hdPL 66.5; 10y F 91.8 hmPL 73.4 hdPL 67.9; 20y F 90.6 hmPL 71.9 hdPL 66.6
 
 === C4 (H1): coverage of the true trend by the 95% interval, and median width (trend-free / power)  [also reported]
   fgta_wq signal_test                                  coverage  95.2% (zero)  93.5% (power); median width 0.6334 / 0.5169
@@ -94,7 +94,7 @@ H2 real-residual nulls: 720 records (120 templates), 0 dropped
   at alpha = 0.05 as stated: F   8.1  hmPL  26.7  hmGGM  24.7  hdPL  18.9  hdGGM   9.7
 
 === C4 (H2): coverage and median width of the 90% interval
-  fgta_wq signal_test                                  coverage  99.4% (zero)  99.4% (power); median width 0.0328
+  fgta_wq signal_test                                  coverage  99.4% (zero)  99.4% (power); median width 0.0321
   Hector monthly grid, power law + white (primary)     coverage  98.9% (zero)  98.9% (power); median width 0.0177
   Hector monthly grid, GGM + white                     coverage  99.4% (zero)  99.4% (power); median width 0.0197
   Hector daily grid, power law + white                 coverage  97.2% (zero)  97.2% (power); median width 0.0179

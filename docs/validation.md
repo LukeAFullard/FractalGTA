@@ -1239,7 +1239,7 @@ Monthly grabs from the nine noises of the long-record study, 5–20 years, 400 t
 | :--- | :---: | :---: | :---: | :---: |
 | Cells in the 3.5–7.5% band at α = 0.05 (24) | **20** | 2 | 2 | 2 / 10 |
 | False positives at a nominal 5% | 2.5–10.0% | 6.5–42.8% | 4.8–59.5% | 6.2–15.0% / 4.5–13.0% |
-| Coverage of the true trend by the 90% interval (the protocol's level) | **91.6%** | 72.6% | 67.0% | 85.2% / 88.8% |
+| Coverage of the true trend by the 90% interval (the protocol's level) | **91.2%** | 72.6% | 67.0% | 85.2% / 88.8% |
 | Coverage by the 95% interval | **95.2%** | 79.5% | 73.7% | 89.5% / 92.5% |
 | Median width of the 95% interval | 0.63 | 0.35 | 0.31 | 0.48 / 0.54 |
 
