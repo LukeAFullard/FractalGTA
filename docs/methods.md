@@ -431,26 +431,35 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Akritas, M. G., Murphy, S. A. and LaValley, M. P. (1995). The Theil–Sen estimator with doubly censored data and
   applications to astronomy. *Journal of the American Statistical Association* 90, 170–177.
 - Beran, R. (1987). Prepivoting to reduce level error of confidence sets. *Biometrika* 74, 457–468.
+- Bos, M. S. Hector, version 3.2.3 (`hector-ts`): a collection of programs to analyse geodetic time series.
+  Software, https://gitlab.com/machielsimonbos/hector-ts (accessed 28 December 2026).
+- Bos, M. S., Fernandes, R. M. S., Williams, S. D. P. and Bastos, L. (2013). Fast error analysis of continuous GNSS
+  observations with missing data. *Journal of Geodesy* 87, 351–360.
 - Bowes, M. J., Smith, J. T., Jarvie, H. P. and Neal, C. (2008). Modelling of phosphorus inputs to rivers from
   diffuse and point sources. *Science of the Total Environment* 395, 125–138.
 - Choquette, A. F., Hirsch, R. M., Murphy, J. C., Johnson, L. T. and Confesor, R. B. (2019). Tracking changes in
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
-- DeCicco, L. A., Diebel, M. W., Podzorski, H. L., Murphy, J. C. and Hirsch, R. M. (2024). *WRTDSplus: extensions
-  to the WRTDS method* (version 1.0.0). U.S. Geological Survey software release, https://doi.org/10.5066/P14PE5AN.
+- Cucci, D. A., Voirol, L., Kermarrec, G., Montillet, J.-P. and Guerrier, S. (2023). The generalized method of
+  wavelet moments with exogenous inputs: a fast approach for the analysis of GNSS position time series. *Journal of
+  Geodesy* 97, 14.
 - Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
   bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281.
 - De Cicco, L. A., Sprague, L. A., Murphy, J. C., Riskin, M. L., Falcone, J. A., Stets, E. G., Oelsner, G. P. and
   Johnson, H. M. (2017). *Water-quality and streamflow datasets used in the Weighted Regressions on Time,
   Discharge, and Season (WRTDS) models to determine trends in the Nation's rivers and streams, 1972–2012* (ver.
   1.1). U.S. Geological Survey data release, https://doi.org/10.5066/F7KW5D4H.
+- DeCicco, L. A., Diebel, M. W., Podzorski, H. L., Murphy, J. C. and Hirsch, R. M. (2024). *WRTDSplus: extensions
+  to the WRTDS method* (version 1.0.0). U.S. Geological Survey software release, https://doi.org/10.5066/P14PE5AN.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
 - Foster, G. (1996). Wavelets for period analysis of unevenly sampled time series. *The Astronomical Journal* 112,
   1709–1729.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
   111–120.
+- Graves, T., Gramacy, R. B., Franzke, C. L. E. and Watkins, N. W. (2015). Efficient Bayesian inference for natural
+  time series using ARFIMA processes. *Nonlinear Processes in Geophysics* 22, 679–700.
 - Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.
 - Hamed, K. H. (2008). Trend detection in hydrologic data: the Mann–Kendall trend test under the scaling
   hypothesis. *Journal of Hydrology* 349, 350–363.
@@ -459,12 +468,14 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Hébert, R., Rehfeld, K. and Laepple, T. (2021). Comparing estimation techniques for temporal scaling in
   palaeoclimate time series. *Nonlinear Processes in Geophysics* 28, 311–328.
 - Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*, 2nd edn. Wiley, Hoboken.
-- Hirsch, R. M., Slack, J. R. and Smith, R. A. (1982). Techniques of trend analysis for monthly water quality
-  data. *Water Resources Research* 18, 107–121.
 - Hirsch, R. M., Archfield, S. A. and De Cicco, L. A. (2015). A bootstrap method for estimating uncertainty of
   water quality trends. *Environmental Modelling & Software* 73, 148–166.
 - Hirsch, R. M., Moyer, D. L. and Archfield, S. A. (2010). Weighted regressions on time, discharge, and season
   (WRTDS). *Journal of the American Water Resources Association* 46, 857–880.
+- Hirsch, R. M., Slack, J. R. and Smith, R. A. (1982). Techniques of trend analysis for monthly water quality
+  data. *Water Resources Research* 18, 107–121.
+- Kallache, M., Rust, H. W. and Kropp, J. (2005). Trend assessment: applications for hydrology and climate research.
+  *Nonlinear Processes in Geophysics* 12, 201–210.
 - Kirchner, J. W. (2003). A double paradox in catchment hydrology and geochemistry. *Hydrological Processes* 17,
   871–874.
 - Kirchner, J. W. (2005). Aliasing in 1/f^α noise spectra: origins, consequences, and remedies. *Physical Review E*
@@ -475,14 +486,20 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   transport in catchments. *Nature* 403, 524–527.
 - Koutsoyiannis, D. (2003). Climate change, the Hurst phenomenon, and hydrological statistics. *Hydrological
   Sciences Journal* 48, 3–24.
+- Laaha, G. and Laimighofer, J. (2026). Trend or persistence: what are we really detecting in annual low-flow time
+  series? EGU General Assembly 2026, abstract EGU26-13518.
+- Langbein, J. (2017). Improved efficiency of maximum likelihood analysis of time series with temporally correlated
+  errors. *Journal of Geodesy* 91, 985–994.
 - Lovejoy, S. and Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: convenient choices for
   geophysics. *Nonlinear Processes in Geophysics* 19, 513–527.
 - Mastrandrea, M. D. et al. (2010). *Guidance Note for Lead Authors of the IPCC Fifth Assessment Report on
   Consistent Treatment of Uncertainties*. Intergovernmental Panel on Climate Change.
-- Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating
-  water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
+- Mudelsee, M. (2019). Trend analysis of climate time series: a review of methods. *Earth-Science Reviews* 190,
+  310–322.
 - Murphy, J. C., Hirsch, R. M. and Sprague, L. A. (2014). Antecedent flow conditions and nitrate concentrations in
   the Mississippi River basin. *Hydrology and Earth System Sciences* 18, 967–979.
+- Murphy, R. R., Perry, E., Harcum, J. and Keisman, J. (2019). A generalized additive model approach to evaluating
+  water quality: Chesapeake Bay case study. *Environmental Modelling & Software* 118, 1–13.
 - Oelsner, G. P., Sprague, L. A., Murphy, J. C., Zuellig, R. E., Johnson, H. M., Ryberg, K. R., Falcone, J. A., Stets,
   E. G., Vecchia, A. V., Riskin, M. L., De Cicco, L. A., Mills, T. J. and Farmer, W. H. (2017). *Water-quality trends
   in the Nation's rivers and streams, 1972–2012: data preparation, statistical methods, and trend results*. U.S.
@@ -497,10 +514,10 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   environmental trends at site and other spatial scales. *Environmental Challenges* 9, 100601.
 - Theil, H. (1950). A rank-invariant method of linear and polynomial regression analysis, I, II and III.
   *Proceedings of the Koninklijke Nederlandse Akademie van Wetenschappen* 53, 386–392, 521–525, 1397–1412.
-- Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
-  stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
 - Tsai, H. and Chan, K. S. (2005). Maximum likelihood estimation of linear continuous time long memory processes
   with discrete time data. *Journal of the Royal Statistical Society B* 67, 703–716.
+- Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
+  stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
 - Vecchia, A. V. (2003). *Water-quality trend analysis and sampling design for streams in North Dakota*. U.S.
   Geological Survey Water-Resources Investigations Report 2003–4094, https://doi.org/10.3133/wri034094.
 - Vecchia, A. V. (2005). *Water-quality trend analysis and sampling design for streams in the Red River of the North
@@ -509,20 +526,23 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Vecchia, A. V. (2018). *Model methodology for estimating pesticide concentration extremes based on sparse
   monitoring data*. U.S. Geological Survey Scientific Investigations Report 2017–5159,
   https://doi.org/10.3133/sir20175159.
-- Vecchia, A. V., Martin, J. D. and Gilliom, R. J. (2008). Modeling variability and trends in pesticide
-  concentrations in streams. *Journal of the American Water Resources Association* 44, 1308–1324.
 - Vecchia, A. V. and Nustad, R. A. (2020). *Time-series model, statistical methods, and software documentation for
   R–QWTREND, an R package for analyzing trends in stream-water quality* (ver. 1.2, March 2023). U.S. Geological
   Survey Open-File Report 2020–1014, https://doi.org/10.3133/ofr20201014.
+- Vecchia, A. V., Martin, J. D. and Gilliom, R. J. (2008). Modeling variability and trends in pesticide
+  concentrations in streams. *Journal of the American Water Resources Association* 44, 1308–1324.
 - Wang, Y.-G., Kuhnert, P. and Henderson, B. (2011). Load estimation with uncertainties from opportunistic sampling
   data – a semiparametric approach. *Journal of Hydrology* 396, 148–157.
+- Williams, S. D. P. (2003). The effect of coloured noise on the uncertainties of rates estimated from geodetic time
+  series. *Journal of Geodesy* 76, 483–494.
+- Williams, S. D. P. (2008). CATS: GPS coordinate time series analysis software. *GPS Solutions* 12, 147–153.
 - Zhang, Q. and Ball, W. P. (2017). Improving riverine constituent concentration and flux estimation by accounting
   for antecedent discharge conditions. *Journal of Hydrology* 547, 387–402.
+- Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by
+  accounting for serial correlation through an autoregressive model. *Water Resources Research* 55, 9705–9723.
 - Zhang, Q., Harman, C. J. and Kirchner, J. W. (2018). Evaluation of statistical methods for quantifying fractal
   scaling in water-quality time series with irregular sampling. *Hydrology and Earth System Sciences* 22,
   1175–1192.
-- Zhang, Q. and Hirsch, R. M. (2019). River water-quality concentration and flux estimation can be improved by
-  accounting for serial correlation through an autoregressive model. *Water Resources Research* 55, 9705–9723.
 - Zhang, Q., Hirsch, R. M., DeCicco, L. A. and Murphy, J. C. (2026). Fifteen years of WRTDS for advancing
   water-quality science: a review of methodological developments and global applications. *Environmental Science &
   Technology* 60, 11170–11182.

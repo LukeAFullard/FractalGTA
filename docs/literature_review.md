@@ -21,6 +21,14 @@ Searched on 24 December 2026:
   - newer WRTDS extensions;
   - antecedent-flow covariates.
 
+**Searched again on 28 December 2026,** this time for the noise model itself rather than for water-quality methods:
+- trend estimation under power-law plus white noise with gaps;
+- regression with ARFIMA or FARIMA errors;
+- Gaussian-process and continuous-time autoregressive models of water quality;
+- bootstrap trend intervals for uneven series.
+
+This found the geodesy literature below, which the first search had missed.
+
 **Not reached:** the full text of Zhang and Ball (2017). It is paywalled, and only its abstract and the review's
 summary were read.
 
@@ -41,6 +49,31 @@ it should be added here.
 | QWTREND (Vecchia and Nustad 2020) | periodic ARMA, about 5-day steps; flow anomalies | the closest USGS relative: parametric, maximum likelihood, antecedent flow | yes, validation §15, with disclosed departures from the protocol (its reproduction gate failed narrowly) |
 | SEAWAVE-Q and SEAWAVE-QEX (Vecchia, Martin and Gilliom 2008; Vecchia 2018) | exponential correlation; flow anomalies | built for pesticides, with a seasonal pulse | no; its seasonal-wave mean is built for pesticides |
 | WRTDSplus bootstrap (DeCicco et al. 2024) | 200-day block bootstrap; a fourth variable | WRTDS with antecedent flow | yes, validation §15 (with the long-term flow anomaly) |
+
+## Trend estimation under power-law noise in other fields
+
+Geodesy has used `fgta_wq`'s noise model for over twenty years. GNSS (GPS) position records are routinely fitted
+with a straight-line trend, seasonal terms, and power-law plus white noise, by maximum likelihood, with gaps
+allowed. Sea-level and climate records are analysed the same way.
+
+| Method | Noise model and fit | Relation to `fgta_wq` | Compared? |
+| :--- | :--- | :--- | :--- |
+| Williams (2003); CATS (Williams 2008) | power law + white; maximum likelihood; the rate's uncertainty from the noise | the same noise model and the same reasoning about rate uncertainty as `fgta_wq`'s monitoring design | no |
+| Hector (Bos, Fernandes, Williams and Bastos 2013; Python version 3, `hector-ts`) | power law + white, generalised Gauss–Markov, ARFIMA and others; restricted maximum likelihood; exact handling of gaps on a regular grid | the closest relative: the same model and fit, with the trend's uncertainty from the fitted model rather than a bootstrap; no covariates | planned, [HECTOR_PROTOCOL.md](../validation/competitors/HECTOR_PROTOCOL.md) |
+| est_noise (Langbein 2004, 2017) | sums of power laws, white noise and others; maximum likelihood | the same model family | no |
+| GMWMX (Cucci, Voirol, Kermarrec, Montillet and Guerrier 2023) | trend by weighted least squares, noise by wavelet moments | a fast alternative to likelihood | no |
+| Kallache, Rust and Kropp (2005) | FARIMA; likelihood | a trend test under long memory, for evenly spaced series | no; it needs even spacing |
+| Graves, Gramacy, Franzke and Watkins (2015) | ARFIMA; Bayesian | estimates long memory, with short memory integrated out | no; it does not test trends |
+| Mudelsee (2019, review) | AR(1) on uneven times; bootstrap | trend intervals for uneven series | covered by the CAR(1) comparison, validation §2 |
+
+- **One finding from geodesy matches one of ours:** Bos et al. (2013) report that gaps push the maximum-likelihood
+  fit towards pure power-law noise with a higher spectral index, instead of power law plus white noise. `fgta_wq`'s
+  β reads high on weekly samples (validation §19).
+- **A caution from hydrology:** Laaha and Laimighofer (EGU 2026, abstract only), on annual low flows, find that at
+  typical record lengths trends are mistaken for persistence and persistence for trends. This supports
+  re-estimating β in every bootstrap replicate rather than treating it as known.
+- **Gaussian-process and continuous-time autoregressive models:** no water-quality trend test of either kind was
+  found.
 
 ## Antecedent flow (the idea behind the storage terms)
 
@@ -76,13 +109,16 @@ it should be added here.
 ## What this means for the claims
 
 - **The ideas behind `fgta_wq` are not new on their own:**
+  - the noise model and its fit: a trend under power-law plus white noise, fitted by (restricted) maximum
+    likelihood with gaps, is standard in geodesy (Hector, CATS);
   - long memory in stream chemistry and its effect on trend tests;
   - antecedent-flow covariates;
   - regression with correlated errors;
   - estimating β from irregular samples.
 - **What we claim:** the combination, and the evidence that it is calibrated on real records.
-- **What to look out for:** none of the trend methods found models long memory in irregular grab-sample records
-  with flow terms. The 2026 WRTDS review does not mention fractal scaling or long memory.
+- **What to look out for:** none of the water-quality trend methods found models long memory in irregular
+  grab-sample records with flow terms. Whether this is the first use of the geodesy model in water quality is not
+  claimed: the search cannot show that. The 2026 WRTDS review does not mention fractal scaling or long memory.
 - **The comparisons in the protocol are done** (validation §3 and §15;
   [COMPETITORS_PROTOCOL.md](../validation/competitors/COMPETITORS_PROTOCOL.md)). QWTREND was run last, on
   Windows runners, with the departures disclosed there.
