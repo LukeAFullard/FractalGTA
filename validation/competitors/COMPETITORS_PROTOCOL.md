@@ -583,3 +583,38 @@ excluding T020 arena A; 33 dropped for every method because one method failed (1
 - **Size of change:** RMSE of the estimated change 0.289 for QWTREND, 0.094 and 0.075 for `fgta_wq`.
 - **Prediction:** `fgta_wq` is better for random folds (median skill +0.18, 95% interval +0.15 to +0.25; more
   accurate in 85% of templates) and whole-year folds (+0.09, +0.04 to +0.11; 70%), on 115 templates.
+
+**28 December 2026, diagnosis of the detection gap (post hoc; `power_gap_diagnosis.py`, outputs
+`power_gap_diagnosis.txt` and `power_gap_fp.txt`).** Written after the C3 results were read, at the owner's request.
+It re-reads the stored arena rows and fits nothing new; it gives no verdict and changes no method.
+- **The choice of G4 for "equal false positives" does not create the gap.** With α set from any one generator, or
+  all five pooled, QWTREND detects more linear changes than `fgta_wq` (by 6–25 points; 13 pooled). WRTDS and
+  WRTDSplus cannot be compared under G3 and G5: more than 5% of their trend-free p-values sit at the bootstrap's
+  floor.
+- **Free of α** (area under the ROC curve), `fgta_wq` flow and storage is within 0.02 of QWTREND under G3, G4 and
+  G5, and behind under G1 and G2 (0.75–0.77 against 0.81). Under independent and AR(1) noise it reads persistence
+  that is not there (median fitted β 0.24 and 0.48), so its null distribution is too wide.
+- **The gap is in persistent records.** Where `fgta_wq`'s β on the original record exceeds 1.1 (86 of 228 changes),
+  it detects 45–50% against QWTREND's 70%. Below 0.8 it detects 79–83% against 73–74%.
+- **On those records, QWTREND's equal-false-positive α gives 39–46% false positives under the long-memory
+  generators G3 and G5** (`fgta_wq` at its own, larger α: 9–23%). Its extra detections there cannot be told from
+  its false alarms unless the persistence is known.
+- **Size of change, corrected reading.** On uncensored records `fgta_wq` and WRTDSplus recover an added linear
+  change exactly (both estimates are linear in the data), and QWTREND reports a median 85% of it, consistently:
+  its monotonic trend function is curved, so a straight-line change read at the bracket years comes out smaller.
+  That is a difference of definition, not of accuracy. On the 74 censored datasets, RMSE is 0.50 for QWTREND,
+  0.13–0.17 for `fgta_wq`. The earlier summary ("a quarter to a third of QWTREND's error") is withdrawn.
+
+**28 December 2026, exploratory: long-period β from weekly and fortnightly samples (post hoc;
+`haar_weekly_explore.py`, output `haar_weekly_explore.txt`).** At the owner's request, after study 1 had been read:
+does Haar, Haar on scales of 60 days and more, Haar with two slopes, or `fgta_wq`'s REML on calendar-month means read
+the long-period β better than `fgta_wq`'s REML on the samples? Simulated noises with known long-period slope (single
+slopes, and two slopes with breaks of 7–30 days; 10 years, 40 records each), and the 18 study 1 sensor sites.
+- **Haar:** in simulation it reads the long-period slope low (bias −0.05 to −0.43) and beats E1 for one noise of
+  seven. On the real records it beats E1 weekly (0.24 against 0.49) because its low bias offsets the steep
+  short-period part. That is two biases cancelling, not a property to rely on. Fortnightly, it ties E1 (0.35).
+- **Haar on long scales only:** no better. **Haar with two slopes:** much worse (RMSE 0.55–0.90); one record's Haar
+  curve is too noisy to place a break.
+- **REML on monthly means (E1M):** on the real records RMSE 0.24 weekly and 0.28 irregular (E1 0.49 and 0.47); in
+  simulation, close to E1 weekly. It needs 3 or more samples in a month, so fortnightly records lose most months
+  (RMSE 0.36). This motivates a protocol on fresh records; it is not evidence by itself.

@@ -231,6 +231,12 @@ The authors' Haar code (E5-RS) gives 0.24 (−0.11) weekly, 0.32 (−0.24) irreg
   frequencies, so the steep part pulls it up.
 - **This matters for records sampled weekly or more often,** not for monthly grab records, the package's main use.
   For dense records, the package already advises testing calendar-month means (§19).
+- **Haar is not the fix** (exploratory, after these results; `validation/competitors/haar_weekly_explore.txt`). On
+  simulated noise with a known long-period slope, sampled weekly or fortnightly, Haar reads the slope low (bias
+  down to −0.43) and beats E1 for one noise of seven; its weekly win on these real records comes from that low bias
+  offsetting the steep short-period part. Restricting Haar to scales of 60 days and more does not help, and a
+  two-slope Haar fit is much worse (RMSE 0.55–0.90). `fgta_wq`'s REML on calendar-month means of weekly samples
+  halved E1's error on these records (0.24 weekly, 0.28 irregular); that needs a test on fresh records.
 - **E2 fails on every monthly subsample,** so the paired table in `study1_scores.txt` holds weekly and irregular
   designs only.
 - **The reference is itself an estimate** from 18 sites, so the protocol gives this test no verdict.
@@ -1130,7 +1136,8 @@ is taken over records, with a 95% interval that resamples records.
 - **Detection, where a competitor wins:** at equal false positives WRTDSplus finds 5.2 points more linear changes
   than `fgta_wq`'s default flow-and-storage model (95% interval up to 10.7 points), just beyond the 5-point margin.
   Against the flow-adjusted model the difference is within the margin.
-- **Size of change:** `fgta_wq`'s error is less than half WRTDSplus's.
+- **Size of change:** on censored records `fgta_wq`'s error is less than half WRTDSplus's; on uncensored records
+  both are exact.
 - **Annual loads:** `fgta_wq` is more accurate than every WRTDSplus variant from weekly grabs, and not resolved
   from monthly grabs.
 - **Prediction:** `fgta_wq` is better in five of six comparisons, and not resolved in the sixth.
@@ -1154,7 +1161,8 @@ and rules as the other competitors (scores in `validation/competitors/qwtrend_sc
 | :--- | :---: | :---: | :---: |
 | A: trend-free datasets called significant at 5%, G1–G5 | 9.5–40.9% | 0.9–5.2% | 0.9–4.3% |
 | B: linear changes detected, at equal false positives | **71.9%** | 62.3% | 64.5% |
-| B: RMSE of the estimated change | 0.289 | 0.094 | 0.075 |
+| B: share of an added change recovered, uncensored records (median) | 85% | 100% | 100% |
+| B: RMSE of the estimated change, censored records (74) | 0.50 | 0.17 | 0.13 |
 | D: held-out prediction, median skill of `fgta_wq` (random / whole-year folds) | | +0.18 / +0.09 (better) | |
 
 - **QWTREND's stated confidence cannot be trusted under persistent noise.** It calls 35–41% of trend-free records
@@ -1164,8 +1172,21 @@ and rules as the other competitors (scores in `validation/competitors/qwtrend_sc
   (95% interval 4.4–14.9) and 7.5 points against the flow-adjusted model (2.2–13.1). Both are beyond the
   protocol's 5-point margin, so `fgta_wq` does not hold up on this criterion. To get there QWTREND must be run at
   α = 0.013 instead of 0.05, a level that is known only because the truth is known here.
-- **`fgta_wq`'s estimates of the size of a change have a quarter to a third of QWTREND's error,** and it predicts held-out
-  samples better in both fold schemes (more accurate in 85% and 70% of templates).
+- **Size of change.** On uncensored records `fgta_wq` recovers an added change exactly, being linear in the data;
+  QWTREND reports 85% of it, consistently, because its monotonic trend function is curved. That is a difference of
+  definition. On censored records `fgta_wq`'s RMSE is a third of QWTREND's or less.
+- **Prediction:** `fgta_wq` predicts held-out samples better in both fold schemes (more accurate in 85% and 70% of
+  templates).
+- **Where the detection gap comes from** (a diagnosis made after the results, `power_gap_diagnosis.txt`):
+  - It does not come from which generator sets "equal false positives": QWTREND detects more whichever generator
+    is used.
+  - It lies in the most persistent records. Where `fgta_wq` estimates β above 1.1, it detects 45–50% of changes
+    against QWTREND's 70%; below β = 0.8 it detects more than QWTREND (79–83% against 73–74%).
+  - On those persistent records QWTREND's matched α gives 39–46% false positives if the noise is long-memory (G3,
+    G5). Its extra detections there cannot be told from its false alarms unless the persistence is known.
+  - Under independent and AR(1) noise, `fgta_wq` reads persistence that is not there (median β 0.24 and 0.48), which
+    widens its null distribution and costs power. Real rivers' placebo results (§13) suggest they do not behave like
+    that at long periods, but this arena cannot show it.
 - **Failures:** QWTREND failed on 13 of 960 trend datasets (10 because its fitting program did not finish within 10
   minutes, twice) and on 5 of 120 prediction templates. A dataset failing in any method was dropped for all.
 - **Departures from the protocol, disclosed:**

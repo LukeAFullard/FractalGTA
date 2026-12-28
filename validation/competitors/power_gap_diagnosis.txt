@@ -1,0 +1,72 @@
+Datasets with every method present: 922 of 955 (arenas A and B, linear and orig)
+Arena A null datasets 577; arena B linear changes 228 on 117 records
+
+=== 1. Detection of linear changes at equal false positives, by the generator that sets α
+    (α = the 5% quantile of the method's p-values under that generator; 'all' pools G1-G5)
+                                  G1            G2            G3            G4            G5           all
+    QWTREND             72.4 (0.015)  67.5 (0.002)  54.4 (0.000)  71.9 (0.013)  48.7 (0.000)  61.0 (0.000)
+    WRTDSplus           71.9 (0.103)  66.7 (0.042)   0.0 (0.020)  66.7 (0.043)   0.0 (0.020)   0.0 (0.020)
+    WRTDS               75.4 (0.105)  69.7 (0.038)   7.9 (0.020)  69.3 (0.036)   7.9 (0.020)   7.9 (0.020)
+    fgta flow-adj       47.8 (0.084)  48.2 (0.086)  45.2 (0.070)  64.5 (0.315)  41.7 (0.058)  47.8 (0.084)
+    fgta flow+storage   47.4 (0.071)  56.1 (0.114)  42.1 (0.052)  62.3 (0.175)  43.0 (0.055)  48.2 (0.076)
+    cells: detection % (α)
+
+=== 2. Where the gap sits (α from G4, as the protocol fixed). Detection % per group
+  by samples per year
+               n  QWTREND  WRTDSplus  WRTDS  fgta flow-adj  fgta flow+storage
+    per_year                                                                 
+    <6        37     75.7       83.8   75.7           64.9               70.3
+    6-9       85     77.6       81.2   76.5           78.8               70.6
+    9-12      56     57.1       41.1   53.6           42.9               44.6
+    >12       50     76.0       58.0   70.0           64.0               62.0
+  by fgta β on the record
+               n  QWTREND  WRTDSplus  WRTDS  fgta flow-adj  fgta flow+storage
+    fit_beta                                                                 
+    <0.5      35     74.3       74.3   77.1           82.9               82.9
+    0.5-0.8   34     73.5       70.6   73.5           79.4               70.6
+    0.8-1.1   73     72.6       68.5   71.2           71.2               63.0
+    >1.1      86     69.8       60.5   62.8           45.3               50.0
+  by censored share
+                 n  QWTREND  WRTDSplus  WRTDS  fgta flow-adj  fgta flow+storage
+    cens_frac                                                                  
+    0          154     85.1       84.4   85.1           79.9               76.6
+    0-10%       56     46.4       37.5   42.9           37.5               33.9
+    >10%        18     38.9        5.6   16.7           16.7               27.8
+  by white-noise share
+             n  QWTREND  WRTDSplus  WRTDS  fgta flow-adj  fgta flow+storage
+    white                                                                  
+    <5%    145     69.7       64.8   69.0           63.4               62.1
+    5-20%   17     70.6       52.9   47.1           58.8               41.2
+    >20%    66     77.3       74.2   75.8           68.2               68.2
+  by sign of change
+                n  QWTREND  WRTDSplus  WRTDS  fgta flow-adj  fgta flow+storage
+    target                                                                    
+    decrease  111     80.2       71.2   79.3           71.2               71.2
+    increase  117     64.1       62.4   59.8           58.1               53.8
+  by constituent (10 or more datasets)
+                               n  QWTREND  WRTDSplus  WRTDS  fgta flow-adj  fgta flow+storage
+    param                                                                                    
+    Alkalinity                25     92.0       92.0   96.0           76.0               80.0
+    Ammonia                   10     40.0       10.0   40.0           40.0               40.0
+    Chloride                  14     64.3       78.6   57.1           64.3               71.4
+    Nitrate                   25     44.0       32.0   44.0           28.0               40.0
+    Orthophosphate, filtered  10     70.0       50.0   50.0           50.0               50.0
+    Specific conductance      43     93.0       90.7   93.0           88.4               81.4
+    Total Nitrogen            14     64.3       57.1   50.0           42.9               57.1
+    Total Phosphorus          21     38.1       28.6   38.1           47.6               33.3
+    Total dissolved solids    10    100.0       90.0   90.0           80.0               90.0
+
+=== 3. Ranking power, free of α: AUC of p (null = arena A generator; alternative = arena B linear)
+                            G1      G2      G3      G4      G5
+    QWTREND              0.813   0.813   0.748   0.806   0.734
+    WRTDSplus            0.809   0.795   0.698   0.797   0.679
+    WRTDS                0.819   0.809   0.689   0.801   0.676
+    fgta flow-adj        0.720   0.742   0.707   0.788   0.716
+    fgta flow+storage    0.752   0.767   0.730   0.801   0.731
+
+=== 4. fgta β on the trend-free datasets of each generator against the template's β (median)
+    G1: fitted 0.24; template 0.95
+    G2: fitted 0.48; template 0.95
+    G3: fitted 1.03; template 0.95
+    G4: fitted 1.03; template 0.95
+    G5: fitted 1.02; template 0.95
