@@ -207,3 +207,9 @@ if NZ:
     fetch_samples, fetch_daily_q = _nz.fetch_samples, _nz.fetch_daily_q
     ROWS = Path(__file__).resolve().parents[1] / "nz" / ("lawa" if os.environ["FGTA_SITES"] == "lawa" else "")
 
+
+# Smoke tests of the validation notebooks only (validation/notebooks): FGTA_SITES_ONLY, a regular expression, keeps the
+# sites whose label matches it. Unset (as in every documented run), it changes nothing.
+if os.environ.get("FGTA_SITES_ONLY"):
+    import re
+    SITES = [s for s in SITES if re.fullmatch(os.environ["FGTA_SITES_ONLY"], s[2])]

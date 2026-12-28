@@ -1,5 +1,6 @@
 """Shared code for the validation notebooks (see validation/notebooks/PROTOCOL.md)."""
 from . import core  # noqa: F401
+from . import script  # noqa: F401
 from .core import collect, read_input, root, run_records, save_executed_notebook, write_inputs  # noqa: F401
 
 STUDIES = {"S02": "s02", "W04": "w04", "W04C": "w04c", "C02": "c02", "C03": "c03"}

@@ -332,6 +332,81 @@ S02_METHODS = [
 ]
 
 
+# ---------------------------------------------------------------- studies that rerun an original script (vnb/script.py)
+
+SCRIPT_HOW = ("**How it runs.** The notebook copies the repository's `validation/` folder to the runtime's disk and runs "
+              "the original script there, unchanged, with the documented command lines below. Caches and output "
+              "folders are in the shared folder, so a runtime that disconnects resumes where it stopped (run all "
+              "again); a command that finished is not run again. The output is compared with the committed one in "
+              "the study's comparison notebook.")
+
+
+def _commands_md(spec):
+    lines = []
+    for c in spec["commands"]:
+        if "echo" in c:
+            continue
+        env = " ".join(f"{k}={v}" for k, v in c.get("env", {}).items())
+        cache = "CACHE=<shared folder> " if c.get("cache") else ""
+        line = (cache + (env + " " if env else "") + "python validation/" + " ".join(c["args"])
+                + (f" > {c['stdout']}" if c.get("stdout") else ""))
+        lines.append(line.replace("{V}/", "validation/").replace("{out}", "<shared folder>")
+                     .replace("{workers}", "<CPUs>").replace("{data}", "<inputs>"))
+    return "```\n" + "\n".join(lines) + "\n```"
+
+
+def script_method_notebook(path, study, method, st, spec):
+    about = (f"Study {study} ({st['section']}): {st['title']}.\n\n**Method.** {spec['about']}\n\n{SCRIPT_HOW}\n\n"
+             + _commands_md(spec) + (f"\n\n**Note.** {st['notes']}" if st.get("notes") else ""))
+    return notebook(path, f"{study} · {spec['title']}", about, [
+        ("md", "## Run"),
+        ("code", f'STUDY, KIND = "{study}", "{method}"\n'
+                 'out = vnb.script.run(STUDY, KIND, smoke=SMOKE, workers=WORKERS)'),
+        ("code", SAVE),
+    ])
+
+
+def script_compare_notebook(path, study, st):
+    about = (f"Study {study} ({st['section']}): {st['title']}. Compares every output of the study's notebooks with "
+             "the committed file, line by line: identical lines, lines that differ only in their numbers (with the "
+             "largest difference), and other differences, then the diff itself.")
+    return notebook(path, f"{study} · comparison with the committed outputs", about, [
+        ("code", f'STUDY, KIND = "{study}", "compare"\n'
+                 'vnb.script.report(STUDY, smoke=SMOKE)'),
+        ("code", SAVE),
+    ])
+
+
+def script_data_notebook(path, study, title, about):
+    return notebook(path, title, about, [
+        ("md", "## Fetch and freeze the inputs\n\nInputs are written once. If they exist already, they are "
+               "checked, not replaced."),
+        ("code", f'STUDY, KIND = "{study}", "data"\n'
+                 'frames = vnb.script.build_inputs(STUDY, smoke=SMOKE, workers=WORKERS)\n'
+                 'sums = vnb.write_inputs(STUDY, frames, smoke=SMOKE)\n'
+                 'for name, df in frames.items():\n'
+                 '    print(f"{name:32s} {len(df):8d} files  {sums[name + \'.csv.gz\']}")'),
+        ("md", f"## Checksums to commit\n\nAfter the full (non-smoke) run, copy this into "
+               f"`validation/notebooks/checksums/{study}.json`."),
+        ("code", 'import json\nprint(json.dumps(sums, indent=1, sort_keys=True))'),
+        ("code", SAVE),
+    ])
+
+
+def build_script_studies():
+    import sys
+    sys.path.insert(0, str(HERE))
+    from vnb.script_studies import STUDIES, DATA
+    written = []
+    for key, d in DATA.items():
+        written.append(script_data_notebook(d["notebook"], d["study"], d["title"], d["about"]))
+    for study, st in STUDIES.items():
+        for method, spec in st["methods"].items():
+            written.append(script_method_notebook(spec["notebook"], study, method, st, spec))
+        written.append(script_compare_notebook(f"90_compare/{study}_compare.ipynb", study, st))
+    return written
+
+
 def build():
     written = [data_notebook("01_data/S02_simulated_trend_records.ipynb", "S02",
                              "S02 inputs: simulated records for the trend test", S02_ABOUT)]
@@ -382,6 +457,7 @@ def build():
                                    "must equal the committed files'), then `qwtrend_score.py` runs unchanged with "
                                    "W04's WRTDS bootstrap test, `fgta_wq` site report and `fgta_wq` prediction "
                                    "results, and its output is diffed against the committed `qwtrend_scores.txt`."))
+    written += build_script_studies()
     for w in written:
         print(w.relative_to(HERE))
 
