@@ -142,7 +142,9 @@ numbers next to the GLS result (methods, "The Sen slope").
   - The GLS test was 10.3% in the same cell. Both depend on the same estimate of β, which is the cause of the level
     error in the map above.
   - Elsewhere the test behaved like the GLS test: interval widths 0.95–1.04 times the GLS width (1.11–1.13 at
-    β = 1.5), and detection rates within a few points.
+    β = 1.5), and detection rates within a few points. The GLS 90% intervals of this study (B = 199) were computed
+    with an earlier rank rule that made them one bootstrap rank, about 1.5%, too wide (`ci` now takes the rank that
+    matches its p-value), so these ratios are about 1.5% too low. The verdict does not depend on them.
   - On real records it was conservative instead
     ([`sen_placebo_revision_output.txt`](../validation/usgs/sen_placebo_revision_output.txt)). On 155 fresh records
     without non-detects (USGS development, USGS holdout and the first New Zealand set; 55 gauges), it flagged
@@ -286,19 +288,19 @@ the same records (§5 of [methods.md](methods.md)). Sizes are trends in SD of y 
 
 | Scenario | True MDT80 | Record's own MDT80: median [10%, 90%] | Mean predicted power where the true power is 0.2 / 0.5 / 0.8 | False "no change" claims at the margin | Power at 1 SD |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| β 0.5 | 1.05 | 0.92 [0.61, 1.78] | 0.19 / 0.51 / 0.78 | 5.7% | 79% |
-| β 1.0 | 2.85 | 2.79 [2.10, 4.77] | 0.24 / 0.52 / 0.77 | 2.7% | 16% |
-| β 1.5 | 4.90 | 4.99 [3.22, 7.88] | 0.30 / 0.59 / 0.76 | 5.0% | 9% |
-| β 1.0, 10-year record | 3.60 | 3.39 [1.92, 6.09] | 0.32 / 0.56 / 0.77 | 5.3% | 12% |
-| heavy-tailed nugget | 2.90 | 2.80 [2.05, 4.87] | 0.22 / 0.53 / 0.77 | 3.3% | 17% |
-| storage-moderate | 3.35 | 2.93 [2.01, 5.36] | 0.24 / 0.55 / 0.80 | 6.0% | 15% |
-| two-pool OU (misspecified) | 3.20 | 3.30 [2.47, 4.73] | 0.24 / 0.58 / 0.75 | 6.3% | 15% |
+| β 0.5 | 1.05 | 0.91 [0.60, 1.80] | 0.19 / 0.51 / 0.78 | 6.0% | 79% |
+| β 1.0 | 2.85 | 2.79 [2.13, 4.76] | 0.24 / 0.52 / 0.77 | 3.3% | 16% |
+| β 1.5 | 4.90 | 5.00 [3.24, 7.88] | 0.28 / 0.58 / 0.76 | 6.0% | 8% |
+| β 1.0, 10-year record | 3.60 | 3.43 [1.92, 6.09] | 0.31 / 0.56 / 0.77 | 5.7% | 12% |
+| heavy-tailed nugget | 2.85 | 2.78 [2.07, 4.78] | 0.22 / 0.53 / 0.76 | 4.3% | 17% |
+| storage-moderate | 3.35 | 2.90 [1.98, 5.36] | 0.24 / 0.55 / 0.80 | 6.3% | 15% |
+| two-pool OU (misspecified) | 3.20 | 3.33 [2.46, 4.73] | 0.25 / 0.58 / 0.75 | 7.0% | 14% |
 
-- **The detectable trend is right on average**: the median per-record MDT80 is within 13% of the truth in every
+- **The detectable trend is right on average**: the median per-record MDT80 is within 14% of the truth in every
   scenario, the misspecified one included.
 - **One record's MDT is uncertain**: its 10–90% range is roughly ×0.6 to ×1.7 of the truth. Report it rounded.
-- **Equivalence claims are close to calibrated**: 2.7–6.0% false "no change larger than m" claims when the true
-  trend is exactly ±m (nominal 5%); 6.3% under the misspecified noise.
+- **Equivalence claims are close to calibrated**: 3.3–6.3% false "no change larger than m" claims when the true
+  trend is exactly ±m (nominal 5%; Monte Carlo error about ±1.3 points); 7.0% under the misspecified noise.
 
 **Planning a schedule** (`detectable_trend`; `monitoring_design.py`). For a planned schedule, the calibrated
 detectable decline is computed from 100 simulated records, then tested on 300 new records generated independently of
