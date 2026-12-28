@@ -11,6 +11,9 @@ run WORK [workers]      per kept site of both sets: placebos (24 x D/M x weekly/
                         record's own trend (D, M, G), beta (D, M, G, Haar) and the daily reference beta.
 sim WORK [workers]      simulation: 9 noises x 5 and 8 years x weekly/fortnightly x 400 trend-free records, D and M.
 score WORK              criteria P1, S1, B1, W1 and the descriptive tables.
+select_ns WORK          WEEKLY_NITRATE_PROTOCOL.md: set NS (nitrate, months with >= 3 usable Tuesdays).
+sim2 WORK [workers]     its simulation S2: weekly sampling with December-March removed, D and M.
+score_ns WORK           its criteria and what follows. (run WORK covers set NS too, weekly only.)
 Data are kept in WORK (outside the repository). Run with python -I.
 """
 import os
@@ -42,6 +45,7 @@ PLACEBO_BETAS, K = (0.5, 1.0, 1.5), 8
 MIN_DAYS = {"weekly": 3, "fortnightly": 2}
 SIM_NOISES = ("pl10", "pl15", "ts_typical", "ts_flat", "ts_offgrid", "ts_steep", "steep0", "smooth", "ts_long")
 SIM_LENGTHS, SIM_N = (5, 8), 400
+NS_MONTH_SHARE, NS_MONTHS_WY = 0.50, 4    # WEEKLY_NITRATE_PROTOCOL.md: usable month = >= 3 usable Tuesdays
 
 
 # ============================================================================ selection
@@ -143,6 +147,38 @@ def select(st: str, work: Path):
     print(f"set {st}: kept {len(kept)}", flush=True)
 
 
+def select_ns(work: Path):
+    """Set NS (WEEKLY_NITRATE_PROTOCOL.md): the set N candidates, kept if >= 50% of months have >= 3 usable Tuesdays
+    and every water year has >= 4 such months. Every candidate, in site order; only presence is looked at."""
+    W = windows(catalogue(work, "N"), "99133")
+    W = W[~W.site.isin(excluded())].reset_index(drop=True)
+    print(f"set NS: {len(W)} candidates after exclusions", flush=True)
+    log = []
+    for r in W.itertuples(index=False):
+        q = dict(format="rdb", sites=r.site, parameterCd="99133,00060", statCd="00003", startDT=r.start, endDT=r.end)
+        raw = rdb(get(DV_URL + "?" + urllib.parse.urlencode(q)))
+        rr = r._asdict()
+        if raw.empty:
+            log.append(dict(rr, month_share=0.0, min_months_wy=0, kept=False, note="no data"))
+            continue
+        d = pd.DataFrame({"c": best_series(raw, "99133"), "q": best_series(raw, "00060")}).dropna()
+        days = pd.date_range(r.start, r.end, freq="D")
+        ok = pd.Series(False, index=days)
+        ok[d.index.intersection(days)] = True
+        tue = ok[days.weekday == 1]
+        mon = tue.groupby([tue.index.year, tue.index.month]).sum() >= 3
+        share = float(mon.mean())
+        wy = [(y + 1 if m >= 10 else y) for y, m in mon.index]
+        per_wy = mon.groupby(wy).sum()
+        keep = share >= NS_MONTH_SHARE and int(per_wy.min()) >= NS_MONTHS_WY
+        log.append(dict(rr, month_share=round(share, 3), min_months_wy=int(per_wy.min()), kept=keep, note=""))
+        print("NS", r.site, r.state, r.n_wy, f"{share:.2f}", int(per_wy.min()), "kept" if keep else "", flush=True)
+        if keep:
+            d.rename_axis("date").to_csv(work / f"NS_{r.site}.csv.gz")
+    pd.DataFrame(log).to_csv(work / "selection_NS.csv", index=False)
+    print(f"set NS: kept {sum(x['kept'] for x in log)}", flush=True)
+
+
 # ============================================================================ per record
 def harm(t):
     w = 2 * np.pi * t / 365.25
@@ -209,6 +245,8 @@ def run_one(args):
     res["ref_days"] = int(seg.size)
     res["beta_ref"] = whittle_beta(seg.to_numpy()) if seg.size >= 1096 else None
     S = sample_days(days, usable)
+    if st == "NS":                       # weekly only (WEEKLY_NITRATE_PROTOCOL.md)
+        S = {k: S[k] for k in ("weekly", "weekly_thu", "monthly")}
     res["n_samples"] = {k: int(v.size) for k, v in S.items()}
     origin = str(days[0].date())
 
@@ -255,7 +293,7 @@ def run_one(args):
             sd = zlib.crc32(f"weeklygrab|{site}|{b}|{k}".encode())
             x = fw.simulate_daily(b, len(days), np.random.default_rng(sd))
             x = (x - x.mean()) / x.std()
-            for sk in ("weekly", "fortnightly_0"):
+            for sk in (("weekly",) if st == "NS" else ("weekly", "fortnightly_0")):
                 scheme = sk.split("_")[0]
                 for v in ("D", "M"):
                     for des in ("measured", "flow"):
@@ -273,7 +311,7 @@ def run_one(args):
 
 def run(work: Path, workers: int):
     jobs = []
-    for st in SETS:
+    for st in ("N", "S", "NS"):
         f = work / f"selection_{st}.csv"
         if f.exists():
             L = pd.read_csv(f, dtype=str)
@@ -322,6 +360,52 @@ def sim_chunk(args):
     pd.DataFrame(rows).to_csv(fo, index=False)
 
 
+def sim2_chunk(args):
+    """S2 of WEEKLY_NITRATE_PROTOCOL.md: weekly sampling with December-March removed every year."""
+    work, noise, years, c0, c1 = args
+    fo = work / "sim2" / f"{noise}_{years}_{c0}.csv"
+    if fo.exists():
+        return
+    warnings.simplefilter("ignore")
+    import fgta_wq as fw
+    import long_record as lr
+    kind, par, white = lr.NOISES[noise]
+    rows = []
+    for i in range(c0, c1):
+        sd = zlib.crc32(f"weeklynitratesim|{noise}|{years}|{i}".encode())
+        t, y, _ = lr.gen(kind, par, white, sd, years, 0.0)
+        mon = (lr.ORIGIN + pd.to_timedelta(t, unit="D")).month
+        idx = ((t - sd % 7) % 7 == 0) & ~np.isin(mon, (12, 1, 2, 3))
+        t, y = t[idx].astype(float), y[idx]
+        X0 = harm(t)
+        x1 = (t - t.mean()) / 365.25
+        row = dict(noise=noise, years=years, i=i, n=int(t.size), truth=par[0])
+        for v in ("D", "M"):
+            rng = np.random.default_rng(sd + (v == "M"))
+            try:
+                if v == "M":
+                    o = fw.monthly_signal_test(t.astype(np.int64), y, X0, x1, origin=str(lr.ORIGIN.date()),
+                                               min_days=3, B=B, rng=rng)
+                else:
+                    o = fw.signal_test(t, y, X0, x1, B=B, rng=rng)
+                row[f"p_{v}"], row[f"beta_{v}"] = o.p_boot, float(o.fit_h1.beta)
+            except Exception as ex:             # noqa: BLE001
+                row[f"p_{v}"], row[f"err_{v}"] = None, repr(ex)[:150]
+        rows.append(row)
+    fo.parent.mkdir(exist_ok=True)
+    pd.DataFrame(rows).to_csv(fo, index=False)
+
+
+def sim2(work: Path, workers: int):
+    jobs = [(work, nz, yy, c, c + 25) for nz in SIM_NOISES for yy in SIM_LENGTHS for c in range(0, SIM_N, 25)]
+    jobs = [j for j in jobs if not (work / "sim2" / f"{j[1]}_{j[2]}_{j[3]}.csv").exists()]
+    print(f"sim2 chunks to do: {len(jobs)}", flush=True)
+    with ProcessPoolExecutor(workers, max_tasks_per_child=4) as ex:
+        for _ in ex.map(sim2_chunk, jobs, chunksize=1):
+            pass
+    print("done", flush=True)
+
+
 def sim(work: Path, workers: int):
     jobs = [(work, nz, yy, sc, c, c + 25) for nz in SIM_NOISES for yy in SIM_LENGTHS for sc in ("weekly", "fortnightly")
             for c in range(0, SIM_N, 25)]
@@ -352,6 +436,8 @@ def load(work: Path):
 
 def score(work: Path):
     R, P, O, H = load(work)
+    R = [r for r in R if r["set"] in SETS]                 # the first protocol's sets only
+    P, O, H = (X[X.set.isin(list(SETS))] for X in (P, O, H))
     print("Weekly and fortnightly grab records (WEEKLY_GRAB_PROTOCOL.md)\n")
     for st in SETS:
         rr = [r for r in R if r["set"] == st]
@@ -462,6 +548,86 @@ def score(work: Path):
               f"-> {'RECOMMENDED' if rec else 'not recommended'}")
 
 
+def score_ns(work: Path):
+    """WEEKLY_NITRATE_PROTOCOL.md: P1, S2, W1 and B1 for set NS, and what follows."""
+    R, P, O, H = load(work)
+    R = [r for r in R if r["set"] == "NS"]
+    P, O, H = (X[X.set == "NS"] for X in (P, O, H))
+    sel = pd.read_csv(work / "selection_NS.csv", dtype=str)
+    print("Weekly nitrate grab records with seasonal gaps (WEEKLY_NITRATE_PROTOCOL.md)\n")
+    print(f"candidates {len(sel)}, kept {int((sel.kept == 'True').sum())}; records run {len(R)}, "
+          f"{sum(r['n_wy'] for r in R)} water years; reference beta for {sum(r['beta_ref'] is not None for r in R)}")
+    print(f"placebo tests {len(P)}, failed {int(P.p.isna().sum()) if len(P) else 0}; own-trend fits failed "
+          f"{int(O['error'].notna().sum()) if 'error' in O else 0}")
+    judged = len(R) >= 12
+    p1 = {}
+    print("\n=== P1 (weekly): placebo false positives at 5%; pass: rate <= 7.5% and lower end <= 5%")
+    for (v, des), g in P.dropna(subset=["p"]).groupby(["version", "design"]):
+        rej = (g.p <= 0.05).to_numpy().astype(float)
+        lo, hi = boot_ci(g.site.to_numpy(), lambda i: rej[i].mean())
+        ok = rej.mean() <= 0.075 and lo <= 0.05
+        p1[(v, des)] = ok
+        by_b = " / ".join(f"{100 * (g[g.b == b].p <= 0.05).mean():.1f}" for b in PLACEBO_BETAS)
+        print(f"  {v} {des:8s} sites {g.site.nunique():2d} tests {len(g):4d}  {100 * rej.mean():5.1f}% "
+              f"({100 * lo:4.1f}-{100 * hi:4.1f})  b=0.5/1/1.5: {by_b}  {'pass' if ok else 'FAIL'}")
+    s2 = []
+    if (work / "sim2").exists():
+        Sm = pd.concat([pd.read_csv(f) for f in sorted((work / "sim2").glob("*.csv"))])
+        print("\n=== S2: simulation with December-March removed, false positives of 400 (M: at most 30 except ts_long)")
+        for (nz, yy), g in Sm.groupby(["noise", "years"], sort=False):
+            fm, fd = int((g.p_M <= 0.05).sum()), int((g.p_D <= 0.05).sum())
+            if nz != "ts_long":
+                s2.append(fm <= 30)
+            print(f"  {nz:10s} {yy}y n {len(g):3d}  M {fm:3d}  D {fd:3d}  failed M {int(g.p_M.isna().sum())} "
+                  f"D {int(g.p_D.isna().sum())}  beta bias M {np.nanmean(g.beta_M - g.truth):+.2f} "
+                  f"D {np.nanmean(g.beta_D - g.truth):+.2f}  {'' if nz == 'ts_long' else ('pass' if fm <= 30 else 'FAIL')}")
+        print(f"  S2: {'pass' if s2 and all(s2) else 'FAIL'} ({sum(s2)} of {len(s2)} cells; complete: {len(Sm)} records)")
+    print("\n=== W1: interval width of the record's own trend, M / D (flow-adjusted, weekly)")
+    w = O[(O.design == "flow") & (O["sample"] == "weekly")].pivot_table(index="site", columns="version",
+                                                                         values="width").dropna()
+    w1 = None
+    if len(w):
+        rat = (w.M / w.D).to_numpy()
+        lo, hi = boot_ci(w.index.to_numpy(), lambda i: np.median(rat[i]))
+        w1 = hi <= 1.10
+        gm = O[(O["sample"] == "monthly") & (O.design == "flow")].set_index("site").width
+        print(f"  sites {len(w)}  median M/D {np.median(rat):.2f} ({lo:.2f}-{hi:.2f}) "
+              f"{'no material loss' if w1 else 'LOSS'}; against monthly grabs: D/G {np.median(w.D / gm.reindex(w.index)):.2f}, "
+              f"M/G {np.median(w.M / gm.reindex(w.index)):.2f}")
+        mk = O[(O.version == "M") & (O["sample"] == "weekly")].months_kept.median()
+        print(f"  months kept by M (median share of the window's months with a sample): {mk:.3f}")
+    print("\n=== B1: beta against the daily reference (judged if >= 8 sites have one)")
+    Ob = O[(O.design == "flow") & O.beta_ref.notna() & O["sample"].isin(["weekly", "weekly_thu"])]
+    b1 = None
+    nref = Ob.site.nunique()
+    if nref:
+        wv = Ob.pivot_table(index=["site", "sample"], columns="version", values="beta").dropna()
+        ref = Ob.groupby("site").beta_ref.first()
+        sites = wv.index.get_level_values(0).to_numpy()
+        eM, eD = wv.M.to_numpy() - ref.reindex(sites).to_numpy(), wv.D.to_numpy() - ref.reindex(sites).to_numpy()
+        lo, hi = boot_ci(sites, lambda i: np.sqrt(np.mean(eM[i] ** 2)) / np.sqrt(np.mean(eD[i] ** 2)))
+        res = "M closer" if hi < 1 else ("D closer" if lo > 1 else "not resolved")
+        b1 = res if nref >= 8 else None
+        print(f"  sites {nref}  RMSE M {np.sqrt(np.mean(eM ** 2)):.2f} (bias {eM.mean():+.2f})  D "
+              f"{np.sqrt(np.mean(eD ** 2)):.2f} (bias {eD.mean():+.2f})  ratio "
+              f"{np.sqrt(np.mean(eM ** 2)) / np.sqrt(np.mean(eD ** 2)):.2f} ({lo:.2f}-{hi:.2f}) -> "
+              f"{res if nref >= 8 else 'not judged (fewer than 8 sites)'}")
+    else:
+        print("  no site has a reference piece of 3 years: not judged")
+    print("\n=== What follows (fixed in the protocol)")
+    if not judged:
+        print("  fewer than 12 sites: no verdict; the recommendation stays withheld")
+        return
+    d_fail = [k for k, v in p1.items() if k[0] == "D" and not v]
+    print(f"  D fails P1 in: {d_fail or 'none'}")
+    trend = all(p1.get(("M", d)) for d in ("measured", "flow")) and s2 and all(s2) and w1
+    print(f"  trend test: M P1 {[bool(p1.get(('M', d))) for d in ('measured', 'flow')]}, S2 "
+          f"{'pass' if s2 and all(s2) else 'FAIL'}, W1 {w1} -> {'RECOMMENDED' if trend else 'not recommended'}")
+    print(f"  beta: B1 {b1 or 'not judged'} -> "
+          + ("recommended" if b1 == "M closer" else "described as tested on specific conductance only"
+             if b1 is None else "not recommended"))
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "select":
@@ -472,3 +638,9 @@ if __name__ == "__main__":
         sim(Path(a[1]), int(a[2]) if len(a) > 2 else 4)
     elif a[0] == "score":
         score(Path(a[1]))
+    elif a[0] == "select_ns":
+        select_ns(Path(a[1]))
+    elif a[0] == "sim2":
+        sim2(Path(a[1]), int(a[2]) if len(a) > 2 else 4)
+    elif a[0] == "score_ns":
+        score_ns(Path(a[1]))
