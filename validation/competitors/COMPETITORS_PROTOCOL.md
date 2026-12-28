@@ -555,3 +555,9 @@ on study data).**
   datasets machine's (`sha_sig9` in the fingerprints); T020 arena A stays excluded for every method. The run below uses
   the inputs of run 52173802081, the ones that were fingerprinted, so that the datasets are not rebuilt a third time.
   Under this rule no template is excluded beyond T020 arena A.
+
+**28 December 2026, E5-RS results for S1 (recorded as read).** E5-RS failed on 1 of 7,200 series, which was already
+dropped by the paired rule (136 series dropped, as with E5). Where E1 ran (mean gap 15 days), E1 is at least as
+accurate as E5-RS in every cell but one: white noise with λ = 10 (RMSE 0.12 against 0.10), the same cell as for E5.
+E5-RS RMSE there ranges 0.10–0.62; with gaps averaging 2 days and β ≥ 1.5 it is 0.07–0.11 (E5 0.08–0.15). E5-RS and
+E5 biases differ by at most 0.13 in any S1 cell. Study 1 with E5 and E5-RS is complete.

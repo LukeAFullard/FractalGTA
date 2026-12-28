@@ -243,7 +243,8 @@ averaging 2 or 15 days and four degrees of clustering. E1 ran on the 15-day scen
 - **Haar (E5)** has RMSE 0.08–0.60 in those scenarios; E1 is at least as accurate in every cell but one (white noise
   with the least clustered gaps: 0.09 against 0.12). With gaps averaging 2 days, where E1 was not run, Haar is the
   most accurate of E2, E4 and E5 for β of 1.5 and more (RMSE 0.08–0.15). It failed on 3 of the 7,200 series, which
-  are dropped for every estimator in its table. The authors' code (E5-RS) is being run on this design; its results will be added here.
+  are dropped for every estimator in its table. The authors' code (E5-RS) gives the same picture: E1 is at least as accurate in every cell but the same
+  white-noise one (0.12 against 0.10), and with 2-day gaps and β of 1.5 and more its RMSE is 0.07–0.11.
 - **Our simulator does not reproduce the published results.** E4 is the same method as their C1a, but its bias at
   β = 1 matches their published value (within 0.05) in 1 of 8 scenarios. Pyleoclim also failed to reproduce their
   wavelet method, in the other direction: it was less biased. So this design is reported as a comparison on our
