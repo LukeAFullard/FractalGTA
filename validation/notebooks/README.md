@@ -21,12 +21,13 @@ Outside Colab, set `VNB_ROOT` to the folder for inputs and results, and run the 
 | :--- | :--- | :--- | :--- |
 | S02: trend test on simulated records (docs/validation.md §2) | [01_data/S02_simulated_trend_records](01_data/S02_simulated_trend_records.ipynb) | [fgta_wq](10_fgta_wq/S02_fgta_wq_trend_test.ipynb); Mann–Kendall family: [Seasonal Kendall](20_mann_kendall/S02_seasonal_kendall.ipynb), [Hamed–Rao](20_mann_kendall/S02_hamed_rao.ipynb), [Hamed 2008](20_mann_kendall/S02_hamed_2008_ltp.ipynb); regression: [OLS](40_regression/S02_ols_t_test.ipynb), [OLS with block bootstrap](40_regression/S02_ols_block_bootstrap.ipynb), [GLS with CAR(1) errors](40_regression/S02_gls_car1.ipynb) | [90_compare/S02_compare](90_compare/S02_compare.ipynb) |
 | W04: fgta_wq against WRTDS, the WRTDS bootstrap test and WRTDS-K on 120 fresh USGS records, arenas A, B, D (§15) | [01_data/W04_head_to_head_records](01_data/W04_head_to_head_records.ipynb) | USGS: [WRTDS bootstrap test](30_usgs/W04_wrtds_bootstrap_test.ipynb), [WRTDS prediction](30_usgs/W04_wrtds_prediction.ipynb), [WRTDS-K prediction](30_usgs/W04_wrtds_k_prediction.ipynb); [fgta_wq site_report](10_fgta_wq/W04_fgta_wq_site_report.ipynb), [fgta_wq prediction](10_fgta_wq/W04_fgta_wq_prediction.ipynb) | [90_compare/W04_compare](90_compare/W04_compare.ipynb) |
+| C02: fgta_wq against WRTDS with antecedent flow (WRTDSplus), arenas A–D (§15) | [01_data/C02_antecedent_flow](01_data/C02_antecedent_flow.ipynb) (needs the W04 and W04C inputs) | USGS: [WRTDSplus LTFA trend test](30_usgs/C02_wrtdsplus_ltfa_test.ipynb); prediction with [LTFA](30_usgs/C02_wrtdsplus_ltfa_prediction.ipynb), [MTFA](30_usgs/C02_wrtdsplus_mtfa_prediction.ipynb), [Zhang–Ball ADF](30_usgs/C02_zhang_ball_adf_prediction.ipynb); loads with [LTFA](30_usgs/C02_wrtdsplus_ltfa_loads.ipynb), [MTFA](30_usgs/C02_wrtdsplus_mtfa_loads.ipynb), [Zhang–Ball ADF](30_usgs/C02_zhang_ball_adf_loads.ipynb); [fgta_wq with LTFA](10_fgta_wq/C02_fgta_wq_ltfa_test.ipynb) (secondary); fgta_wq, WRTDS and WRTDS-K results from W04 and W04C | [90_compare/C02_compare](90_compare/C02_compare.ipynb) |
 | W04C: annual nitrate loads at 32 sensor sites, arena C (§15) | [01_data/W04C_sensor_records](01_data/W04C_sensor_records.ipynb) | USGS: [WRTDS loads](30_usgs/W04C_wrtds_loads.ipynb), [WRTDS-K loads](30_usgs/W04C_wrtds_k_loads.ipynb); [fgta_wq loads](10_fgta_wq/W04C_fgta_wq_loads.ipynb) | [90_compare/W04C_compare](90_compare/W04C_compare.ipynb) |
 
 **Coverage.** [INVENTORY.md](INVENTORY.md) lists every study and every method the notebooks must cover: the methods
 already compared (including WRTDS, WRTDS-K, the WRTDS bootstrap test, WRTDSplus, QWTREND, GAMs, Hector and the β
 estimators) and the new ones from the literature searches, with the status of each and the order of building.
-S02, W04 and W04C are built so far.
+S02, W04, W04C and C02 are built so far.
 
 ## Changing a notebook
 
@@ -36,7 +37,9 @@ manifest, resumable runner) and one module per study.
 
 **Run time.** The WRTDS bootstrap test is the longest run of all: 2,640 records at about 8 minutes each on one
 CPU, about 350 CPU-hours. Open its notebook in several runtimes at once, each with its own `SHARD` (0, 1, …) and
-the same `NSHARD`. The other W04 and W04C notebooks take hours, not days.
+the same `NSHARD`. The other W04 and W04C notebooks take hours, not days. In C02, WRTDSplus's four-dimensional
+trend test takes about 75 CPU-minutes per dataset (960 datasets, about 1,200 CPU-hours) and its arena D
+cross-validation is also long (the documented study 2 took about 2,100 CPU-hours over arenas A–D); shard both.
 
 ## Checks
 

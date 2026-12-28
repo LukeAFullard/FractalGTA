@@ -157,8 +157,30 @@ def report(smoke=False):
     out = core.tree(smoke) / "compare" / STUDY
     out.mkdir(parents=True, exist_ok=True)
     W = core.work_dir(STUDY, "compare", smoke)
+    written, incomplete = write_runs(W, smoke)
+    print(f"runs with results from all three methods: {written}; not yet complete: {incomplete}")
+    print("WRTDS-K: the documented loads came from an unseeded run (EGRET's default), so they differ from this "
+          "seeded rerun by Monte Carlo noise of about 0.1% or less.")
+    print("The sensitivity check without the sites used in earlier trend tests is not rerun: that site list "
+          "(used_before.txt) is not in the repository.")
+    if not written:
+        return
+    new = _score(sl.score, (W,), V / "wrtds" / "sensor_loads_rows.csv", V / "wrtds" / "sensor_loads_output.txt",
+                 out, "sensor_loads_output.txt")
+    if new is not None:
+        doc = pd.read_csv(V / "wrtds" / "sensor_loads_rows.csv", dtype={"site": str}, float_precision="round_trip")
+        a = _agree(new, doc, ["site", "scheme", "rep", "wy"], ["days", "truth", "wrtds", "wrtdsk", "fgta", "lo", "hi"])
+        a.to_csv(out / "sensor_loads_rows_vs_documented.csv", index=False)
+        print("\nPer site-year, rerun against the committed sensor_loads_rows.csv:")
+        print(a.to_string(index=False))
+
+
+def write_runs(W, smoke):
+    """sites.csv and the original runs/*.json files of sensor_loads.py, rebuilt from the three methods' rows.
+    Returns (runs written, runs not yet complete)."""
+    import sensor_loads as sl
     core.unpack_files(core.read_input(STUDY, "sites", smoke, dtype=str), W)
-    (W / "runs").mkdir()
+    (W / "runs").mkdir(exist_ok=True)
     got = {m: core.collect(STUDY, m, smoke) for m in METHODS}
     S = pd.read_csv(W / "sites.csv", dtype={"site": str})
     written = incomplete = 0
@@ -185,19 +207,5 @@ def report(smoke=False):
             res["n"] = _extra(by["fgta_wq_loads"].iloc[0]).get("n")
         (W / "runs" / f"{name}.json").write_text(json.dumps(res))
         written += 1
-    print(f"runs with results from all three methods: {written}; not yet complete: {incomplete}")
-    print("WRTDS-K: the documented loads came from an unseeded run (EGRET's default), so they differ from this "
-          "seeded rerun by Monte Carlo noise of about 0.1% or less.")
-    print("The sensitivity check without the sites used in earlier trend tests is not rerun: that site list "
-          "(used_before.txt) is not in the repository.")
-    if not written:
-        return
-    new = _score(sl.score, (W,), V / "wrtds" / "sensor_loads_rows.csv", V / "wrtds" / "sensor_loads_output.txt",
-                 out, "sensor_loads_output.txt")
-    if new is not None:
-        doc = pd.read_csv(V / "wrtds" / "sensor_loads_rows.csv", dtype={"site": str}, float_precision="round_trip")
-        a = _agree(new, doc, ["site", "scheme", "rep", "wy"], ["days", "truth", "wrtds", "wrtdsk", "fgta", "lo", "hi"])
-        a.to_csv(out / "sensor_loads_rows_vs_documented.csv", index=False)
-        print("\nPer site-year, rerun against the committed sensor_loads_rows.csv:")
-        print(a.to_string(index=False))
+    return written, incomplete
 

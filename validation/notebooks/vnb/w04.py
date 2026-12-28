@@ -382,23 +382,32 @@ def _extra(row):
     return json.loads(row.extra) if isinstance(row.extra, str) and row.extra else {}
 
 
+def write_outputs(study, method, smoke, dest):
+    """The original per-dataset JSON files, rebuilt from a method's rows (one per record). Returns the record ids."""
+    dest.mkdir(parents=True, exist_ok=True)
+    R = core.collect(study, method, smoke).drop_duplicates("record_id")
+    for r in R.itertuples():
+        j = _extra(r)
+        if not j or "traceback" in j:          # the run itself failed (the original writes an error JSON)
+            j = dict(name=r.record_id, error=str(r.error))
+        (dest / f"{r.record_id}.json").write_text(json.dumps(j))
+    return set(R.record_id)
+
+
+def ab_workdir(smoke, name="compare"):
+    """A head-to-head work directory with W04's datasets and the original out_wrtds and out_fgta files."""
+    work = core.work_dir(STUDY, name, smoke)
+    W = work / "W"
+    for part in ("w_records", "w_datasets"):
+        core.unpack_files(core.read_input(STUDY, part, smoke, dtype=str), W)
+    have = {m: write_outputs(STUDY, m, smoke, W / sub)
+            for m, sub in (("wrtds_bootstrap_test", "out_wrtds"), ("fgta_wq_site_report", "out_fgta"))}
+    return W, have
+
+
 def report_ab(smoke, out):
     import head_to_head as hh
-    work = core.work_dir(STUDY, "compare", smoke)
-    W = work / "W"
-    for name in ("w_records", "w_datasets"):
-        core.unpack_files(core.read_input(STUDY, name, smoke, dtype=str), W)
-    for sub in ("out_fgta", "out_wrtds"):
-        (W / sub).mkdir(exist_ok=True)
-    have = {}
-    for method, sub in (("wrtds_bootstrap_test", "out_wrtds"), ("fgta_wq_site_report", "out_fgta")):
-        R = core.collect(STUDY, method, smoke).drop_duplicates("record_id")
-        for r in R.itertuples():
-            j = _extra(r)
-            if not j or "traceback" in j:          # the run itself failed (the original writes an error JSON)
-                j = dict(name=r.record_id, error=str(r.error))
-            (W / sub / f"{r.record_id}.json").write_text(json.dumps(j))
-        have[method] = set(R.record_id)
+    W, have = ab_workdir(smoke)
     D = pd.read_csv(W / "datasets.csv", dtype={"tid": str})
     both = D.name.isin(have["wrtds_bootstrap_test"] & have["fgta_wq_site_report"])
     print(f"datasets: {len(D)}; with results from both methods: {int(both.sum())}; WRTDS bootstrap only "
@@ -426,6 +435,16 @@ def report_ab(smoke, out):
                   "records use the rotation of the smoke templates only, so they differ from the full run.")
 
 
+def prediction_files(study, method, smoke):
+    """{template: {file name: text}}: the files a prediction notebook stored with its first row per template."""
+    got = {}
+    for r in core.collect(study, method, smoke).itertuples():
+        j = _extra(r)
+        if "files" in j and not (isinstance(r.error, str) and r.error):
+            got[r.record_id.split("_")[0]] = j["files"]
+    return got
+
+
 def report_d(smoke, out):
     import prediction_fresh as pf
     work = core.work_dir(STUDY, "compare_d", smoke)
@@ -433,15 +452,8 @@ def report_d(smoke, out):
     W = work / "W"
     core.unpack_files(core.read_input(STUDY, "w_records", smoke, dtype=str), W)
     T = pd.read_csv(W / "templates.csv", dtype=str)
-    got = {}
-    for method in ("wrtds_prediction", "wrtds_k_prediction", "fgta_wq_prediction"):
-        R = core.collect(STUDY, method, smoke)
-        got[method] = {}
-        for r in R.itertuples():
-            j = _extra(r)
-            if "files" in j and not (isinstance(r.error, str) and r.error):
-                tid = r.record_id.split("_")[0]
-                got[method][tid] = j["files"]
+    got = {m: prediction_files(STUDY, m, smoke)
+           for m in ("wrtds_prediction", "wrtds_k_prediction", "fgta_wq_prediction")}
     diffs = []
     for t in T.tid:
         (WD / t).mkdir(parents=True, exist_ok=True)

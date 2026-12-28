@@ -121,7 +121,15 @@ chunks whose number is `SHARD` modulo `NSHARD`. Every session writes its own man
 
 **R** is installed in Colab from a dated CRAN snapshot (Posit Package Manager, 20 December 2026: EGRET 3.0.12 and
 EGRETci 2.0.5, the versions of the first run, with every dependency as of that day). The R version and the package
-versions are recorded in each manifest.
+versions are recorded in each manifest. Packages that are not on CRAN are installed from source at a pinned
+identity, or not at all: WRTDSplus from the USGS GitLab tag 1.0.0, only if the tag is the commit the documented
+runs used, and `waterData` 1.0 from the CRAN archive, only if its sha256 matches. The source and its identity are
+recorded in the manifest.
+
+**Studies that reuse another study's inputs** (C02 uses W04's datasets and W04C's sensor downloads) read them from
+the shared folder with the same checksum checks, so the other study's data notebook must run first. Where the
+comparison needs a method that another study already ran on the same inputs (C02 compares with W04's `fgta_wq`,
+WRTDS and WRTDS-K results), it reads those results rather than running the method again.
 
 ## Expected differences from the documented numbers
 

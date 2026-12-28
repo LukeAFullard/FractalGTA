@@ -2,7 +2,7 @@
 from . import core  # noqa: F401
 from .core import collect, read_input, root, run_records, save_executed_notebook, write_inputs  # noqa: F401
 
-STUDIES = {"S02": "s02", "W04": "w04", "W04C": "w04c"}
+STUDIES = {"S02": "s02", "W04": "w04", "W04C": "w04c", "C02": "c02"}
 
 
 def study(name):

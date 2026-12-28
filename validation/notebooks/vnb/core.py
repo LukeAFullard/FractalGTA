@@ -227,9 +227,58 @@ def r_lib():
     return Path(os.environ.get("VNB_R_LIB", "/content/Rlib" if in_colab() else str(Path.cwd() / "vnb_rlib")))
 
 
-def ensure_r(packages, snapshot=R_SNAPSHOT):
+def _install_pinned_sources(sources, lib, repo_opts):
+    """Packages that are not in the CRAN snapshot, installed from source at a pinned identity: a git tag whose
+    commit must match, or an archived tarball whose sha256 must match. Their dependencies come from the snapshot.
+    Returns {package: description of the source}."""
+    import shutil
+    import tempfile
+    import urllib.request
+    done = {}
+    for src in sources:
+        name = src["package"]
+        have = subprocess.run(["Rscript", "-e", f'cat(nzchar(system.file(package = "{name}", lib.loc = "{lib}")))'],
+                              capture_output=True, text=True).stdout.strip()
+        tmp = Path(tempfile.mkdtemp(prefix=f"src_{name}_"))
+        if src["kind"] == "git":
+            ident = f"{src['url']} tag {src['tag']}, commit {src['commit']}"
+        else:
+            ident = f"{src['url']} (sha256 {src['sha256']})"
+        if have != "TRUE":
+            if src.get("deps"):
+                dk = ", ".join(f'"{d}"' for d in src["deps"])
+                code = (repo_opts + f'need <- setdiff(c({dk}), rownames(installed.packages())); '
+                        f'if (length(need)) install.packages(need, lib = "{lib}")')
+                r = subprocess.run(["Rscript", "-e", code], capture_output=True, text=True)
+                if r.returncode != 0:
+                    raise RuntimeError(f"dependencies of {name} failed:\n" + r.stderr[-2000:])
+            if src["kind"] == "git":
+                subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", src["tag"], src["url"],
+                                str(tmp / name)], check=True)
+                head = subprocess.run(["git", "-C", str(tmp / name), "rev-parse", "HEAD"], capture_output=True,
+                                      text=True).stdout.strip()
+                if head != src["commit"]:
+                    raise RuntimeError(f"{name}: tag {src['tag']} is commit {head}, expected {src['commit']}")
+                target = tmp / name
+            else:
+                req = urllib.request.Request(src["url"], headers={"User-Agent": "fgta-wq-research/0.1"})
+                target = tmp / Path(src["url"]).name
+                target.write_bytes(urllib.request.urlopen(req, timeout=120).read())
+                if sha256(target) != src["sha256"]:
+                    raise RuntimeError(f"{name}: tarball sha256 {sha256(target)}, expected {src['sha256']}")
+            r = subprocess.run(["R", "CMD", "INSTALL", "--no-test-load", f"--library={lib}", str(target)],
+                               capture_output=True, text=True)
+            if r.returncode != 0:
+                raise RuntimeError(f"R CMD INSTALL {name} failed:\n" + (r.stdout + r.stderr)[-3000:])
+        shutil.rmtree(tmp, ignore_errors=True)
+        done[name] = ident
+    return done
+
+
+def ensure_r(packages, snapshot=R_SNAPSHOT, sources=()):
     """Install R packages from a dated CRAN snapshot (Linux binaries from Posit Package Manager, so every package
     and dependency has the version of that day) into r_lib(), and make Rscript subprocesses use that library.
+    `sources` lists packages that are not on CRAN, pinned by commit or checksum (_install_pinned_sources).
     Returns the installed versions, for the manifest."""
     import shutil
     if shutil.which("Rscript") is None and in_colab():
@@ -259,6 +308,17 @@ def ensure_r(packages, snapshot=R_SNAPSHOT):
     if res.returncode != 0:
         raise RuntimeError("R package installation failed:\n" + res.stdout[-3000:] + res.stderr[-3000:])
     versions = dict(line.split() for line in res.stdout.strip().splitlines() if len(line.split()) == 2)
+    pinned = {}
+    if sources:
+        opts = (f'.libPaths(c("{lib}", .libPaths())); options(repos = c(CRAN = "{repo}"), '
+                f'Ncpus = {os.cpu_count() or 1}, HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), '
+                'paste(getRversion(), R.version["platform"], R.version["arch"], R.version["os"]))); ')
+        pinned = _install_pinned_sources(sources, lib, opts)
+        for src in sources:
+            v = subprocess.run(["Rscript", "-e", f'cat(as.character(packageVersion("{src["package"]}", '
+                                f'lib.loc = "{lib}")))'], capture_output=True, text=True).stdout.strip()
+            versions[src["package"]] = v
+        pk = ", ".join(f'"{p}"' for p in list(packages) + [s_["package"] for s_ in sources])
     load = (f'.libPaths(c("{lib}", .libPaths())); '
             f'for (p in c({pk})) suppressPackageStartupMessages(library(p, character.only = TRUE))')
     chk = subprocess.run(["Rscript", "-e", load], capture_output=True, text=True)
@@ -271,7 +331,7 @@ def ensure_r(packages, snapshot=R_SNAPSHOT):
     if chk.returncode != 0:
         raise RuntimeError("the R packages do not load:\n" + chk.stderr[-3000:])
     rv = subprocess.run(["Rscript", "-e", 'cat(R.version.string)'], capture_output=True, text=True).stdout
-    info = {"R": rv.strip(), "snapshot": repo, "packages": versions}
+    info = {"R": rv.strip(), "snapshot": repo, "packages": versions, "pinned_sources": pinned}
     os.environ["VNB_R_INFO"] = json.dumps(info)
     print(f"{rv.strip()}; packages from {repo} ({time.time() - t0:.0f} s):",
           ", ".join(f"{k} {v}" for k, v in versions.items()))

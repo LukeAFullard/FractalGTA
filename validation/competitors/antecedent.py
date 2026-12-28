@@ -72,8 +72,9 @@ def test_one(args):
     if fo.exists():
         return
     rd = W / "rec" / tid
+    nboot = [os.environ["C02_NBOOT"]] if os.environ.get("C02_NBOOT") else []    # smoke tests only; default 100
     code = _r([RSCRIPT, R, "test", str(rd / "daily.csv"), str(W / "ds" / f"{name}.csv"), str(wq),
-               str(W / "z" / f"{tid}.csv"), kind, str(seed % 100000), str(fo)], outdir / f"{name}.log")
+               str(W / "z" / f"{tid}.csv"), kind, str(seed % 100000), str(fo)] + nboot, outdir / f"{name}.log")
     if code != 0 and not fo.exists():
         fe = outdir / f"{name}.fails"
         k = int(fe.read_text()) + 1 if fe.exists() else 1
@@ -294,18 +295,20 @@ def cv_one(args):
         fe.write_text(str(k))
 
 
+def too_few(WD: Path, t: str) -> bool:
+    """WRTDSplus (like EGRET) stops when a fold leaves at most 100 training samples or at most 50 uncensored
+    ones (minNumObs, minNumUncen); such a template fails for certain, so it is not run (and is dropped)."""
+    sm = pd.read_csv(WD / t / "sample.csv")
+    sm = sm[sm.value > 0]
+    unc = sm.remark.fillna("") != "<"
+    return any(((sm[sc] != k).sum() <= 100) or (((sm[sc] != k) & unc).sum() <= 50)
+               for sc in ("fold_random", "fold_year") for k in sm[sc].unique())
+
+
 def cv(WD: Path, W: Path, kind: str, jobs: int = 4, shard: int = 0, nshard: int = 1):
     """KIND may list several competitors separated by commas; they share one pool."""
     tids = sorted(p.name for p in WD.iterdir() if p.is_dir() and int(p.name[1:]) % nshard == shard)
-    def too_few(t):
-        """WRTDSplus (like EGRET) stops when a fold leaves at most 100 training samples or at most 50 uncensored
-        ones (minNumObs, minNumUncen); such a template fails for certain, so it is not run (and is dropped)."""
-        sm = pd.read_csv(WD / t / "sample.csv")
-        sm = sm[sm.value > 0]
-        unc = sm.remark.fillna("") != "<"
-        return any(((sm[sc] != k).sum() <= 100) or (((sm[sc] != k) & unc).sum() <= 50)
-                   for sc in ("fold_random", "fold_year") for k in sm[sc].unique())
-    skip = [t for t in tids if too_few(t)]
+    skip = [t for t in tids if too_few(WD, t)]
     for t in skip:
         (WD / t / "cv_skipped.txt").write_text("a fold leaves too few training samples for WRTDSplus\n")
     tids = [t for t in tids if t not in skip]

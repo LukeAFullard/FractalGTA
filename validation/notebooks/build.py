@@ -219,6 +219,63 @@ W04C_METHODS = [
 ]
 
 
+C02_ABOUT = ("Study C02 (docs/validation.md §15; protocol `validation/competitors/COMPETITORS_PROTOCOL.md`, study "
+             "2): `fgta_wq` against WRTDS with antecedent flow, with the USGS's own code, WRTDSplus 1.0.0 "
+             "(four-dimensional WRTDS with a fourth variable Z) on EGRET. C1: Z = long-term flow anomaly (LTFA), "
+             "with WRTDSplus's trend test `runPairsBoot4D`; C1b: Z = mid-term flow anomaly (MTFA); C2: Zhang and "
+             "Ball (2017) average discounted flow (definition from the R package `adc`). Arenas A, B and D use the "
+             "datasets of study W04 and arena C the sensor downloads of study W04C, so run those data notebooks "
+             "first; the comparison uses W04's and W04C's `fgta_wq`, WRTDS and WRTDS-K results on the same data. "
+             "Arenas A and B use the protocol's reduced set (960 datasets: arena A, draw 0; arena B, linear "
+             "changes and the unchanged records), because the four-dimensional bootstrap costs about 10 times "
+             "WRTDS's.")
+
+C02_R_NOTE = (R_NOTE + " WRTDSplus is not on CRAN: it is cloned from the USGS GitLab at tag 1.0.0 and installed "
+              "only if the tag is the commit of the documented runs. `waterData` was archived by CRAN: version 1.0, "
+              "the one the documented runs used, is installed from the CRAN archive only if its sha256 matches. "
+              "Its `compAnom(which = 1)` computes the same anomalies as the last archived version, 1.0.8.")
+
+C02_DATA = ("**What this notebook does.** Computes, for each of W04's templates, the long-, mid- and short-term "
+            "flow anomalies (`waterData::compAnom`) and ln ADF (`adc::sdf`, delta 0.95) over the gap-free run of "
+            "daily flow that ends on 30 September 2012 (`antecedent.py zprep`). For arena C it takes the committed "
+            "site and run lists (`arena_c_sites.csv`, `arena_c_runs.csv`) and checks each run's grab samples "
+            "against their committed count and sum in W04C's download. A few minutes.\n\n" + "C02_R_NOTE")
+
+C02_METHODS = [
+    ("30_usgs/C02_wrtdsplus_ltfa_test.ipynb", "wrtdsplus_ltfa_test",
+     "WRTDSplus with LTFA and its trend test (C1; arenas A, B)",
+     "WRTDSplus `runPairsPlus` (four-dimensional, Z = LTFA, `windowZ` = 3 SD of Z, `nVectorZ` = 15, the "
+     "settings of the package's flow-anomaly vignette; national windows otherwise) and `runPairsBoot4D` (100 "
+     "replicates, 200-day blocks), water years 1993 to 2012 (`antecedent.R test`). 960 datasets, about 75 "
+     "minutes each on one CPU: about 1,200 CPU-hours. Use several runtimes at once (`SHARD`, `NSHARD`).", True),
+    ("10_fgta_wq/C02_fgta_wq_ltfa_test.ipynb", "fgta_wq_ltfa_test",
+     "fgta_wq with LTFA in place of its storage terms (secondary; arenas A, B)",
+     "`site_report`'s flow- and storage-adjusted test with its two storage columns replaced by the long-term flow "
+     "anomaly; the same data, limits, B = 499 and seed (`antecedent.py fgta_ltfa_one`). It shows whether the two "
+     "kinds of antecedent-flow variable differ.", False),
+    ("30_usgs/C02_wrtdsplus_ltfa_prediction.ipynb", "wrtdsplus_ltfa_prediction",
+     "WRTDSplus with LTFA: held-out prediction (C1; arena D)",
+     "WRTDSplus `modelEstimationPlus` (four-dimensional, Z = LTFA) fitted on each training set; `yHat` at the "
+     "held-out samples (`antecedent.R cv`). Templates on which a fold leaves at most 100 training samples or at "
+     "most 50 uncensored ones are not run, because WRTDSplus stops there (the script's rule).", True),
+    ("30_usgs/C02_wrtdsplus_mtfa_prediction.ipynb", "wrtdsplus_mtfa_prediction",
+     "WRTDSplus with MTFA: held-out prediction (C1b; arena D)",
+     "As C1 with Z = the mid-term flow anomaly (`antecedent.R cv`).", True),
+    ("30_usgs/C02_zhang_ball_adf_prediction.ipynb", "zhang_ball_adf_prediction",
+     "Zhang–Ball average discounted flow: held-out prediction (C2; arena D)",
+     "ln ADF as a sixth regression term with WRTDS's weights in time, flow and season only (WRTDSplus with "
+     "`windowZ` = 10^6, so every weight in Z is 1; `antecedent.R cv`).", True),
+    ("30_usgs/C02_wrtdsplus_ltfa_loads.ipynb", "wrtdsplus_ltfa_loads", "WRTDSplus with LTFA: annual loads (C1; arena C)",
+     "WRTDSplus `modelEstimationPlus` (Z = LTFA, windowQ 2) on the grab samples; daily flux summed by water year "
+     "over the days with measured load (`antecedent.py loads_one`).", True),
+    ("30_usgs/C02_wrtdsplus_mtfa_loads.ipynb", "wrtdsplus_mtfa_loads", "WRTDSplus with MTFA: annual loads (C1b; arena C)",
+     "As C1 with Z = the mid-term flow anomaly.", True),
+    ("30_usgs/C02_zhang_ball_adf_loads.ipynb", "zhang_ball_adf_loads",
+     "Zhang–Ball average discounted flow: annual loads (C2; arena C)",
+     "ln ADF as a sixth regression term (WRTDSplus with `windowZ` = 10^6).", True),
+]
+
+
 S02_ABOUT = ("Study S02 (docs/validation.md §2): the trend test on simulated records, 7 trend-free scenarios and "
              "2 with a trend, 300 records each, with the seeds of `validation/simulation/trend_calibration.py`.")
 
@@ -273,6 +330,18 @@ def build():
     written.append(report_notebook("90_compare/W04C_compare.ipynb", "W04C", "W04C · comparison: annual loads",
                                    W04C_ABOUT, "`sensor_loads.py score` on the three methods' water-year loads, with "
                                    "its differences from the committed output and rows."))
+    written.append(data_notebook("01_data/C02_antecedent_flow.ipynb", "C02",
+                                 "C02 inputs: antecedent-flow variables and the arena C run list",
+                                 C02_ABOUT + "\n\n" + C02_DATA.replace("C02_R_NOTE", C02_R_NOTE)))
+    for path, method, title, about, r in C02_METHODS:
+        written.append(method_notebook(path, "C02", method, f"C02 · {title}",
+                                       f"{C02_ABOUT}\n\n**Method.** {about}" + (f"\n\n{C02_R_NOTE}" if r else "")))
+    written.append(report_notebook("90_compare/C02_compare.ipynb", "C02",
+                                   "C02 · comparison: antecedent-flow WRTDS against fgta_wq", C02_ABOUT,
+                                   "`antecedent.py score_trend` (arenas A and B, with W04's WRTDS and `fgta_wq` "
+                                   "results), `score_loads` (arena C, with W04C's WRTDS-K and `fgta_wq` loads) and "
+                                   "`score_cv` (arena D, with W04's `fgta_wq` predictions), each with its "
+                                   "differences from the committed `study2_scores.txt` and rows."))
     for w in written:
         print(w.relative_to(HERE))
 
