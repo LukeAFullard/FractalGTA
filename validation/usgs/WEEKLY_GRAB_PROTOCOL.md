@@ -182,3 +182,16 @@ most 1.10.
   time is in years from the window's midpoint.
 - **The placebo** is drawn over all days of the window and scaled to unit variance there, then taken on, or averaged
   over, the sample days. The same draw serves every version, scheme and design of a record.
+
+## Amendment (28 December 2026, after the first selection pass, before any data value was analysed)
+
+- **The flaw:** the window rule took "the latest complete water years covered by both series in the catalogue".
+  For active sites that is water year 2026, which ended on 30 September 2026 and whose values are mostly still
+  provisional. The keep rule counts only approved values. So the window's last year looked largely missing, and none
+  of the 23 nitrate candidates was kept (Tuesday shares 0–69%).
+- **The fix:** windows end by 30 September 2025, as in every earlier sensor protocol here (`WY_CAP`). This removes an
+  inconsistency between two rules of the protocol; it is not a new choice.
+- **What had been seen:** the first pass's presence shares and gap runs (kept in
+  `weekly_grab_selection_N_firstpass.csv`), which use only whether approved values exist on each day. No value of
+  any series had been looked at. The specific-conductance pass was stopped before any download.
+- Selection is repeated for both sets under the fixed rule.
