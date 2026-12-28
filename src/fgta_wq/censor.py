@@ -25,7 +25,7 @@ import numpy as np
 from scipy import stats
 
 from .engine import FractalEngine, FitResult
-from .trend import SignalTest, confidence_category
+from .trend import SignalTest, _p_increase, confidence_category
 
 LOG10_HALF = np.log10(2.0)
 
@@ -151,8 +151,7 @@ def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None
     rb = replicates(0.0)
     tb = rb[:, 2]
     p_boot = (1 + np.sum(np.abs(tb) >= abs(t_obs))) / (B + 1)
-    p_up = (1 + np.sum(tb >= t_obs)) / (B + 1)
-    p_inc = 1.0 - p_up
+    p_inc = _p_increase(tb, t_obs)
     p_dir = max(p_inc, 1.0 - p_inc)
     res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B, t_null=tb, se_null=rb[:, 1])

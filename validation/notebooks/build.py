@@ -5,6 +5,7 @@
 The notebooks are generated, not edited by hand, so that they all install the same code (REF), use the same
 shared folder and record each run the same way. Change this file and rebuild.
 """
+import hashlib
 from pathlib import Path
 
 import nbformat as nbf
@@ -67,6 +68,8 @@ def notebook(path, title, about, cells):
     nb.cells = [nbf.v4.new_markdown_cell(head), nbf.v4.new_code_cell(PARAMS), nbf.v4.new_code_cell(SETUP)]
     for kind, src in cells:
         nb.cells.append(nbf.v4.new_markdown_cell(src) if kind == "md" else nbf.v4.new_code_cell(src))
+    for i, c in enumerate(nb.cells):      # ids from the content, so a rebuild changes only what changed
+        c["id"] = hashlib.sha1(f"{path}|{i}|{c.source}".encode()).hexdigest()[:8]
     out = HERE / path
     out.parent.mkdir(parents=True, exist_ok=True)
     nbf.write(nb, out)

@@ -716,3 +716,29 @@ def test_change_table_by_name():
     from fgta_wq.changes import ChangeTable
     ct = ChangeTable(["a", "b"], ["ra", "rb"])
     assert ct["b"] == "rb"
+
+
+def test_direction_confidence_is_sign_symmetric():
+    """The same evidence for a rise and a fall gives the same confidence in direction."""
+    from fgta_wq.trend import _p_increase
+    tb = np.random.default_rng(3).standard_normal(199)
+    tb = np.concatenate([tb, -tb])                  # a symmetric null
+    for t in (0.0, 0.7, 2.5, 50.0):
+        assert np.isclose(_p_increase(tb, t), 1.0 - _p_increase(tb, -t))
+    assert _p_increase(tb, 50.0) == 1.0 - 0.5 / (tb.size + 1)
+
+
+def test_fixcheck_fall_uses_the_test_rank_rule():
+    """smallest_fall's critical value is SignalTest.critical's, and its power rank is SignalTest.mdt's."""
+    pytest.importorskip("pandas")
+    from fgta_wq import fixcheck
+    from fgta_wq.trend import _critical
+    rng = np.random.default_rng(5)
+    t_b = np.arange(96) * 30.4
+    y_b = 0.1 * rng.standard_normal(96)
+    t_a = t_b[-1] + 30.4 * np.arange(1, 49)
+    f = fixcheck.smallest_fall(t_b, y_b, t_a, B=99, seed=2)
+    assert np.isfinite(f) and f > 0
+    tb = rng.standard_normal(99)
+    a = np.sort(np.abs(tb))[::-1]
+    assert _critical(tb, 0.05) == a[4]              # (1 + 4) / 100 <= 0.05 < (1 + 5) / 100

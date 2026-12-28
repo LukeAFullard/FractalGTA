@@ -44,6 +44,15 @@ def _critical(t_null, alpha: float) -> float:
     return float(a[k]) if k >= 0 else np.inf
 
 
+def _p_increase(t_null, t_obs) -> float:
+    """Confidence that the true coefficient is > 0: the share of null replicates below the observed t, counted the
+    same way in both directions (ties and the +1 of the p-value split evenly), so that a rise and a fall with the
+    same evidence get the same confidence: p_increase(t) = 1 - p_increase(-t) for a symmetric null. Ranges over
+    [0.5 / (B + 1), 1 - 0.5 / (B + 1)]."""
+    tb = np.asarray(t_null, float)
+    return float((np.sum(tb < t_obs) + 0.5 * np.sum(tb == t_obs) + 0.5) / (tb.size + 1))
+
+
 def _num(v: float) -> str:
     """Signed number rounded for reading: whole numbers from 10, one decimal from 1, two significant digits below."""
     a = abs(v)
@@ -206,8 +215,7 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     rb = eng.refit_tstats(Z0, stat=stat)
     tb = rb[:, 2]
     p_boot = (1 + np.sum(np.abs(tb) >= abs(t_obs))) / (B + 1)
-    p_up = (1 + np.sum(tb >= t_obs)) / (B + 1)      # one-sided p for H1: theta > 0
-    p_inc = 1.0 - p_up
+    p_inc = _p_increase(tb, t_obs)
     p_dir = max(p_inc, 1.0 - p_inc)
     res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B,

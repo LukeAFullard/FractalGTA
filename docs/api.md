@@ -140,7 +140,7 @@ known-date step or a driver.
 | `p_boot` | calibrated two-sided p-value |
 | `p_plugin` | uncalibrated plug-in p-value, for reference only |
 | `ci95` | 95% confidence interval (any other level: `ci(level)`) |
-| `p_increase` | bootstrap confidence that the coefficient is positive (1 − the one-sided p-value) |
+| `p_increase` | bootstrap confidence that the coefficient is positive: the share of null replicates below the observed t, counted the same way for rises and falls (methods §4) |
 | `p_direction`, `category` | confidence in the estimated direction, C = max(`p_increase`, 1 − `p_increase`), and its wording on the default scale ("Highly likely" …) |
 | `fit_h1` | the `FitResult` of the model that includes `x1` |
 

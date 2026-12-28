@@ -123,7 +123,9 @@ class BlockSums:
 
 
 def simulate_daily(beta: float, n_days: int, rng: np.random.Generator, M: int = M_DEFAULT) -> np.ndarray:
-    """Draw a daily series with exactly the model covariance (window of a circular realisation).
+    """Draw a daily series with the model covariance (window of a circular realisation). Exact except at the
+    Nyquist frequency (0.5 per day), whose single bin gets half its variance (irfft keeps only its real part); its
+    share of the variance is below 1/M for beta >= 0.
 
     Returned on the model's own scale (not standardised), so that sampled values have
     covariance acf_row(beta)[lag] up to a common constant.

@@ -53,7 +53,7 @@ from scipy.special import logsumexp
 from .covariance import M_DEFAULT
 from .design import DAYS_PER_YEAR
 from .engine import FractalEngine
-from .trend import _critical, confidence_category
+from .trend import _critical, _p_increase, confidence_category
 
 
 # ----------------------------------------------------------------------------- joint simulation
@@ -492,7 +492,7 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     th_star, t_star, b_star = star[..., 0], star[..., 2], star[..., 3]
     theta = est[:, 0]
     p_site = (1 + np.sum(np.abs(t_star) >= np.abs(est[:, 2])[None, :], 0)) / (B + 1)
-    p_inc_site = 1.0 - (1 + np.sum(t_star >= est[:, 2][None, :], 0)) / (B + 1)
+    p_inc_site = np.array([_p_increase(t_star[:, i], est[i, 2]) for i in range(K)])
     # Pool on the STUDENTISED scale. The raw bootstrap spread of a site estimate depends on the fitted beta and
     # sigma2, which are themselves uncertain; pooling raw estimates against their raw null spread over-rejected
     # (14% at nominal 5% with independent sites). Each site's (estimate, se) pair is studentised exactly as in
@@ -511,12 +511,11 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
 
     def summarise(name, val, se, T_obs, T_null, w=None, tau=0.0):
         p = (1 + np.sum(np.abs(T_null) >= abs(T_obs))) / (B + 1)
-        p_up = (1 + np.sum(T_null >= T_obs)) / (B + 1)
         # the test inverted, as in signal_test: the pooled values it does not reject, so the interval excludes 0
         # exactly when p <= 0.05
         c = _critical(T_null, 0.05)
         return PooledEstimate(name, float(val), float(se), float(p), (float(val - c * se), float(val + c * se)),
-                              float(1.0 - p_up), w, tau, t_null=np.asarray(T_null, float))
+                              _p_increase(T_null, T_obs), w, tau, t_null=np.asarray(T_null, float))
 
     T_c, den = pooled_t(est[:, 2], 1.0 / se_obs)
     se_c = 1.0 / den

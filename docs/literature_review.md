@@ -199,6 +199,34 @@ records with known β and known trend, and real placebo records.
 6. **A fixed-b test** on monthly-binned records.
 7. **Weatherhead's formula** beside `plan` and `mdt`: no new runs, only a table.
 
+## Found by the fourth search
+
+**Searched a fourth time on 28 December 2026,** before the validation reruns, for anything still missing: the
+Mann–Kendall family under persistence, USGS software for censored and seasonal trends, multisite tests, state-space
+and Bayesian water-quality models, change-point tests, and 2025–2026 work. Every reference was checked against
+Crossref.
+
+| Work | What it is | Comparison needed? |
+| :--- | :--- | :--- |
+| Hamed (2009) | exact null distribution of Mann–Kendall's S under persistence (AR(1), fractional Gaussian noise), with a Beta approximation for moderate n | no. It matters for short records (n below about 30); with 100 or more samples the normal approximation of Hamed (2008), already compared (validation §2), is accurate. Cite |
+| Hamed (2016) | the same for Spearman's ρ; shows trend tests on Spearman's ρ and Kendall's τ are equivalent under persistence | no; covered by the Hamed (2008) comparison. Cite |
+| Darken, Zipper, Holtzman and Smith (2002) | serial correlation in monthly water-quality variables and its effect on trend tests; effective-sample-size corrections | no new method; with Yue and Wang (2004) in the Mann–Kendall comparison. Cite |
+| USGS `restrend` (`censSeaken`) and `smwrQW` (`kendallATS.test`) | the USGS R versions of ESTREND: Seasonal Kendall for left-censored data with the Turnbull slope, and Mann–Kendall with the Akritas–Theil–Sen slope | **yes**, with `carx`, on the records with non-detects (validation §5 and §20). No dependence correction |
+| Multisite Mann–Kendall (Lettenmaier 1988; `trend::mult.mk.test`); multivariate trend tests (Goutali and Chebana 2024; R `MultivariateTrendAnalysis`) | one test across sites, with the cross-site covariance of the Kendall scores | **yes**, beside `regional_test` (validation §8). Short-memory |
+| Pettitt (1979); Buishand (1982) | the standard change-point tests in hydrology; they assume independent values | **yes**, beside the step scan (validation §7): their false-positive rate under 1/f noise is the point |
+| Helske, Nyblom, Ekholm and Meissner (2013) | Gaussian state-space model of nutrient concentrations from infrequent samples with daily flow, Kalman smoother, annual fluxes with intervals | no for trends (short-memory state); cite beside the load bands (validation §10 and §19) |
+| Beck, de Valpine, Murphy and Wren (2022) | GAMs with error propagation for trends at several time scales, the method behind `baytrends` | already compared through `baytrends` (validation §15); cite |
+| LWP-Trends, March 2025 release | the current version of the LWP-TRENDS R functions | check that the Sen slopes still match it (methods §4) |
+
+### Test plan for the fourth search
+
+Added to the test plan of the third search, under its own protocol before any code is run:
+
+8. **USGS censored trend tests** (`censSeaken`, `kendallATS.test`) with `carx`, on the records with non-detects.
+9. **Multisite Mann–Kendall** beside `regional_test`, on the simulated regions of validation §8.
+10. **Pettitt and Buishand** beside the step scan, on the simulated and placebo records of validation §7.
+11. **LWP-Trends 2025:** the Sen slopes recomputed and compared.
+
 ## Loads and prediction
 
 | Method | Compared? |

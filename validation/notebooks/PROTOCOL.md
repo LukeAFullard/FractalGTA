@@ -26,7 +26,10 @@ it. What they add is frozen inputs, one method per notebook, a fixed results for
 2. **Inputs are frozen.**
    - A data notebook writes each study's inputs (simulated records, and snapshots of downloaded records) once, with
      a SHA-256 checksum for each file.
-   - Every method notebook reads only those files, and stops if a checksum does not match.
+   - Every method notebook reads only those files, and stops if a checksum does not match the shared folder's.
+   - A difference from the checksums committed to the repository (`checksums/`) is reported, in the data notebook's
+     output and manifest and by every method notebook, but does not stop the run: it means the run is on other
+     inputs than the published ones (for example a reviewer's own download).
    - Simulated records are generated once, by the data notebook, not by each method. A reviewer who reruns a data
      notebook on other hardware may get records that differ in the last bits of floating point, because the
      simulation uses FFTs. The shared snapshot is the reference.
@@ -65,6 +68,8 @@ validation/notebooks/
   60_beta/            estimators of β
   90_compare/         comparison notebooks, one per study
   checksums/          the input checksums of each study, copied here from the shared folder after the data run
+                      (for S02, from a run outside Colab first, so the Colab data notebook shows whether the
+                      simulated records regenerate bit for bit on other hardware)
 ```
 
 In the shared folder (Google Drive: `MyDrive/FractalGTA_validation/`; elsewhere set `VNB_ROOT`):

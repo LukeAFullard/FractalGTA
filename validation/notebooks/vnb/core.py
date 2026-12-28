@@ -135,8 +135,16 @@ def write_inputs(study, frames, smoke=False, force=False, meta=None):
         sums[f.name] = s
     sums = {**old, **sums} if not force else sums
     ck_file.write_text(json.dumps(sums, indent=1, sort_keys=True) + "\n")
-    man = {"study": study, "kind": "data", "written": _stamp(), "files": sums, "meta": meta or {},
-           **environment()}
+    committed = None if smoke else expected_checksums(study)
+    match = None
+    if committed is not None:
+        diff = sorted(k for k in sums if committed.get(k) != sums[k])
+        match = not diff
+        print("inputs identical to the ones in the repository's checksums" if match else
+              f"WARNING: {len(diff)} input file(s) differ from validation/notebooks/checksums/{study}.json "
+              f"({', '.join(diff[:5])}): these results will be on different inputs from the published ones")
+    man = {"study": study, "kind": "data", "written": _stamp(), "files": sums, "matches_repository": match,
+           "meta": meta or {}, **environment()}
     (d / f"manifest_{_stamp()}.json").write_text(json.dumps(man, indent=1) + "\n")
     return sums
 
@@ -148,8 +156,9 @@ def expected_checksums(study):
 
 
 def read_input(study, name, smoke=False):
-    """Read one frozen input after checking its checksum against the shared folder's CHECKSUMS.json and, where the
-    repository has them, the committed checksums."""
+    """Read one frozen input after checking its checksum against the shared folder's CHECKSUMS.json (a mismatch
+    stops: the inputs changed after the data notebook ran). A difference from the checksums committed to the
+    repository is reported, not fatal: it means a rerun on other inputs, e.g. a reviewer's own download."""
     d = data_dir(study, smoke)
     f = d / f"{name}.csv.gz"
     if not f.exists():
@@ -160,7 +169,8 @@ def read_input(study, name, smoke=False):
         raise RuntimeError(f"{f}: checksum {got} does not match CHECKSUMS.json; the inputs have changed")
     committed = None if smoke else expected_checksums(study)
     if committed is not None and committed.get(f.name) != got:
-        raise RuntimeError(f"{f}: checksum does not match validation/notebooks/checksums/{study}.json")
+        print(f"WARNING: {f.name} differs from validation/notebooks/checksums/{study}.json: these are not the "
+              "published inputs")
     return pd.read_csv(f, float_precision="round_trip")
 
 
@@ -280,9 +290,13 @@ def save_executed_notebook(study, method_or_kind, smoke=False):
 
 
 def rate_ci(x):
-    """Share of True with a 95% normal-approximation Monte Carlo interval."""
+    """Share of True with its 95% Wilson interval (the Monte Carlo error of a rate; unlike the normal
+    approximation it does not collapse to zero width at 0% or 100%)."""
     x = np.asarray(x, bool)
     n = x.size
-    p = x.mean() if n else np.nan
-    se = np.sqrt(p * (1 - p) / n) if n else np.nan
-    return p, max(p - 1.96 * se, 0.0), min(p + 1.96 * se, 1.0), n
+    if not n:
+        return np.nan, np.nan, np.nan, 0
+    p, z = x.mean(), 1.959963984540054
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return p, 0.0 if p == 0 else max(c - h, 0.0), 1.0 if p == 1 else min(c + h, 1.0), n

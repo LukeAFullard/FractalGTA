@@ -33,7 +33,7 @@ from .covariance import cov_matrix, lag_matrix
 from .design import harmonics
 from .engine import FractalEngine
 from .plan import NoiseModel, sampling_days
-from .trend import signal_test
+from .trend import _critical, signal_test
 
 MAX_AT_LIMIT, MIN_MONTHS, HORIZONS = 0.30, 36, (2, 4, 6, 8, 10)
 # Multiplies the fall on the log scale. Set on North Island records, then checked on South Island ones
@@ -120,9 +120,11 @@ def smallest_fall(t_before, y_before, t_after, power=0.8, alpha=0.05, B=499, see
     Z = eng.simulate_contrasts(bi, white / sigma2, sigma2, None, B, np.random.default_rng(seed))
     r = eng.refit_tstats(Z, stat="bma")
     tb, se = r[:, 2], r[:, 1]
-    crit = np.quantile(np.abs(tb), 1 - alpha)
+    # the critical value and the power rank of SignalTest.critical and SignalTest.mdt (one-sided, falling)
+    crit = _critical(tb, alpha)
     # a fall of size f is found when (-f) / se + t < -crit, i.e. f > se * (crit + t)
-    return float(max(np.quantile(se * (crit + tb), power), 0.0))
+    u = np.sort(se * (crit + tb))
+    return float(max(u[int(np.ceil(power * u.size)) - 1], 0.0))
 
 
 def step_test(t, y, start_day, B=499, seed=1):

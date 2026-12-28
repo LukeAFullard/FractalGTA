@@ -114,8 +114,10 @@ design X0.
    the shift property holds only approximately, because the reporting limits do not move with a trend; the
    censored test uses the same construction, so it too agrees with its p-value, and validation §5 checks its
    coverage.
-4. **Direction.** P(increase) is 1 minus the one-sided bootstrap p-value, and the confidence in direction is
-   C = max(P(increase), 1 − P(increase)), between 0.5 and 1. With a symmetric null distribution C = 1 − p/2, the
+4. **Direction.** P(increase) is the share of null replicates below the observed t, (#{t* < t} + ½ #{t* = t} + ½) /
+   (B + 1), counted the same way in both directions so that a rise and a fall with the same evidence get the same
+   confidence. The confidence in direction is C = max(P(increase), 1 − P(increase)), between 0.5 and
+   1 − ½/(B + 1). With a symmetric null distribution C = 1 − p/2, the
    measure of Choquette et al. (2019) and Snelder, Fraser and Whitehead (2022); numerically it is the
    "probability of direction" of a flat-prior posterior. Here it is a frequentist bootstrap confidence; the WRTDS
    bootstrap (Hirsch, Archfield and De Cicco 2015) reports direction the same way. By default C is worded on the
@@ -457,6 +459,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   52(4).
 - Beaulieu, C. and Killick, R. (2018). Distinguishing trends and shifts from memory in climate data. *Journal of
   Climate* 31, 9519–9543.
+- Beck, M. W., de Valpine, P., Murphy, R. and Wren, I. (2022). Multi-scale trend analysis of water quality using error
+  propagation of generalized additive models. *Science of the Total Environment* 802, 149927.
 - Beran, R. (1987). Prepivoting to reduce level error of confidence sets. *Biometrika* 74, 457–468.
 - Blewitt, G., Kreemer, C., Hammond, W. C. and Gazeaux, J. (2016). MIDAS robust trend estimator for accurate GPS
   station velocities without step detection. *Journal of Geophysical Research: Solid Earth* 121, 2054–2068.
@@ -469,6 +473,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   diffuse and point sources. *Science of the Total Environment* 395, 125–138.
 - Box, G. E. P. and Tiao, G. C. (1975). Intervention analysis with applications to economic and environmental
   problems. *Journal of the American Statistical Association* 70, 70–79.
+- Buishand, T. A. (1982). Some methods for testing the homogeneity of rainfall records. *Journal of Hydrology* 58,
+  11–27.
 - Choquette, A. F., Hirsch, R. M., Murphy, J. C., Johnson, L. T. and Confesor, R. B. (2019). Tracking changes in
   nutrient delivery to western Lake Erie: approaches to compensate for variability and trends in streamflow.
   *Journal of Great Lakes Research* 45, 21–39.
@@ -480,6 +486,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Cucci, D. A., Voirol, L., Kermarrec, G., Montillet, J.-P. and Guerrier, S. (2023). The generalized method of
   wavelet moments with exogenous inputs: a fast approach for the analysis of GNSS position time series. *Journal of
   Geodesy* 97, 14.
+- Darken, P. F., Zipper, C. E., Holtzman, G. I. and Smith, E. P. (2002). Serial correlation in water quality
+  variables: estimation and implications for trend analysis. *Water Resources Research* 38(7), 1117.
 - Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
   bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281.
 - De Cicco, L. A., Sprague, L. A., Murphy, J. C., Riskin, M. L., Falcone, J. A., Stets, E. G., Oelsner, G. P. and
@@ -498,6 +506,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   applications to astronomical time series. *The Astronomical Journal* 154, 220.
 - Foster, G. (1996). Wavelets for period analysis of unevenly sampled time series. *The Astronomical Journal* 112,
   1709–1729.
+- Goutali, D. and Chebana, F. (2024). Multivariate overall and dependence trend tests, applied to hydrology.
+  *Environmental Modelling & Software* 179, 106090.
 - Granger, C. W. J. and Newbold, P. (1974). Spurious regressions in econometrics. *Journal of Econometrics* 2,
   111–120.
 - Graves, T., Gramacy, R. B., Franzke, C. L. E. and Watkins, N. W. (2015). Efficient Bayesian inference for natural
@@ -507,6 +517,10 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Hall, P. (1992). *The Bootstrap and Edgeworth Expansion*. Springer, New York.
 - Hamed, K. H. (2008). Trend detection in hydrologic data: the Mann–Kendall trend test under the scaling
   hypothesis. *Journal of Hydrology* 349, 350–363.
+- Hamed, K. H. (2009). Exact distribution of the Mann–Kendall trend test statistic for persistent data. *Journal of
+  Hydrology* 365, 86–94.
+- Hamed, K. H. (2016). The distribution of Spearman's rho trend statistic for persistent hydrologic data.
+  *Hydrological Sciences Journal* 61, 214–223.
 - Hamed, K. H. and Rao, A. R. (1998). A modified Mann–Kendall trend test for autocorrelated data. *Journal of
   Hydrology* 204, 182–196.
 - Harvey, D. I., Leybourne, S. J. and Taylor, A. M. R. (2007). A simple, robust and powerful test of the trend
@@ -516,6 +530,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Helsel, D. R. (2012). *Statistics for Censored Environmental Data Using Minitab and R*, 2nd edn. Wiley, Hoboken.
 - Helsel, D. R., Hirsch, R. M., Ryberg, K. R., Archfield, S. A. and Gilroy, E. J. (2020). *Statistical Methods in
   Water Resources*. U.S. Geological Survey Techniques and Methods 4-A3.
+- Helske, J., Nyblom, J., Ekholm, P. and Meissner, K. (2013). Estimating aggregated nutrient fluxes in four Finnish
+  rivers via Gaussian state space models. *Environmetrics* 24, 237–247.
 - Hipel, K. W. and McLeod, A. I. (1994). *Time Series Modelling of Water Resources and Environmental Systems*.
   Elsevier, Amsterdam.
 - Hirsch, R. M. and Slack, J. R. (1984). A nonparametric trend test for seasonal data with serial dependence. *Water
@@ -559,6 +575,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   doi:10.1093/mnras/staf532. Software: Pioran.jl, https://github.com/mlefkir/Pioran.jl.
 - Lettenmaier, D. P. (1976). Detection of trends in water quality data from records with dependent observations.
   *Water Resources Research* 12, 1037–1046.
+- Lettenmaier, D. P. (1988). Multivariate nonparametric tests for trend in water quality. *Water Resources
+  Bulletin* 24, 505–512.
 - Lovejoy, S. and Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: convenient choices for
   geophysics. *Nonlinear Processes in Geophysics* 19, 513–527.
 - Ludescher, J., Bunde, A. and Schellnhuber, H. J. (2017). Statistical significance of seasonal warming/cooling
@@ -587,6 +605,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   E. G., Vecchia, A. V., Riskin, M. L., De Cicco, L. A., Mills, T. J. and Farmer, W. H. (2017). *Water-quality trends
   in the Nation's rivers and streams, 1972–2012: data preparation, statistical methods, and trend results*. U.S.
   Geological Survey Scientific Investigations Report 2017–5006, https://doi.org/10.3133/sir20175006.
+- Pettitt, A. N. (1979). A non-parametric approach to the change-point problem. *Journal of the Royal Statistical
+  Society, Series C (Applied Statistics)* 28, 126–135.
 - Önöz, B. and Bayazit, M. (2012). Block bootstrap for Mann–Kendall trend test of serially dependent data.
   *Hydrological Processes* 26, 3552–3560.
 - Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.

@@ -16,6 +16,20 @@ The evidence comes in three kinds:
   LAWA North Island files, described, compared across nine regions and placebo-tested under protocols fixed before
   their data were read (§20).
 
+**Corrections made after some of these results.** A code audit (December 2026) fixed three inconsistencies. Every
+study is being rerun with the corrected code from notebooks ([validation/notebooks](../validation/notebooks/README.md));
+until then the affected numbers are marked here.
+- *Interval rank rule.* Intervals at levels other than 95% (90% for equivalence statements, and the 90% intervals of
+  §2's Sen revision and §15's Hector comparison) were one bootstrap rank too wide. §4 and the Hector comparison have
+  been rerun, and §2 notes the effect on the Sen revision. The "no change larger than the margin" counts of §14 and
+  §16 have not been rerun.
+- *Confidence in direction.* The confidence that a trend is a decrease was 1/(B + 1) (0.002 at B = 499) higher than
+  the same evidence gave an increase. It is now symmetric (methods §4). In the stored results this moves under 1% of
+  trends one category (1 of 234 in §16, 1 of 327 and 4 of 2,046 in §20, 18–22 of 2,640–4,597 in §15's head-to-head and
+  §20's LWP comparison); the p-values are unchanged.
+- *`fixcheck`.* Its named fall used interpolated quantiles instead of the test's own rank rule; the corrected fall is
+  0.3–2.7% larger. §20's check of it has not been rerun.
+
 Contents:
 1. [Simulated rivers](#1-simulated-rivers)
 2. [Trend test: false positives, power and intervals](#2-trend-test-false-positives-power-and-intervals)
@@ -1980,6 +1994,8 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
   the better-looking one, which flattered the result. The noise of 8 years of monthly samples is also uncertain.
 - **What changed.** It always compares downstream with upstream, and multiplies the fall by 1.26 on the log scale. The
   margin was set on the North Island cases and fixed before the South Island values were downloaded.
+- **Computed before a correction.** These results used interpolated quantiles for the critical value and the power;
+  `fixcheck` now uses the trend test's own rank rule, which makes the named fall 0.3–2.7% larger. Not yet rerun.
 - **Persistence matters here too** (added after the results). On the same South Island cases with nothing added, ordinary
   regression called 32% a step and AR(1) errors 26%. The lag-1 correlation of the paired values is small (median 0.08),
   but the median β is 0.70, against 0.78 for downstream alone. So comparing with upstream does not remove persistence.
@@ -1992,6 +2008,9 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
   pre-whitening, block and sieve bootstraps), regression with ARMA errors, Bayesian fractional-Gaussian-noise trend
   models in R-INLA, β estimators from astronomy, censored autoregression and fixed-b tests. The list and the test
   plan are in [literature_review.md](literature_review.md#found-by-the-third-search).
+- **Methods found by the fourth search.** The USGS censored trend tests (`restrend`'s censored Seasonal Kendall,
+  `smwrQW`'s Akritas–Theil–Sen test), the multisite Mann–Kendall test, and the Pettitt and Buishand change-point
+  tests ([literature_review.md](literature_review.md#found-by-the-fourth-search)).
 
 - **Records longer than about 2,300 sample dates.** The longest record tested has 2,259; see §18. Longer records
   now run (user guide §14), but none has been tested.

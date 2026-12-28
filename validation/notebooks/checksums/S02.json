@@ -1,0 +1,12 @@
+{
+ "records.csv.gz": "aec4c1657eb65f0e86c802b06c5cc05c871d3185bbd1c8643a500204d4496ffb",
+ "samples_heavy_nugget_tr0.csv.gz": "b190970cb9055f6ef0ad05c56832921133cf8634e761b8b7ed8978c8c165f41a",
+ "samples_ou2_tr0.csv.gz": "ae8e99405d1be705106d11006fc127407bcbc37cff39ae7838ba37922d23ee52",
+ "samples_pure_b05_tr0.csv.gz": "6ce8e7331a4dc858cce7cd21c70480c6659b19466ef8961decf30b6ceff92531",
+ "samples_pure_b10_tr0.csv.gz": "64c63df59432b918cabcea7b44c148fda958c7ce010e4cba2b78fb8177d80714",
+ "samples_pure_b10_tr1.csv.gz": "647d9b0ce4ab1e920cf194708691a34c2397fa1f19be814ce2e169e4b7948733",
+ "samples_pure_b15_tr0.csv.gz": "ab0a3adccb5d027bd292cd59e379a462544055fe6b90d2f074bdde3f5874bcad",
+ "samples_storage_dom_tr0.csv.gz": "accac71e9a7d57a9e388b38639443167cf7108a080848d5d25f3cb9fbc96477b",
+ "samples_storage_mod_tr0.csv.gz": "d593006750ba74bcffe814a69125d23f406d03d6b1ba1ae0842cfd192ba7ba05",
+ "samples_storage_mod_tr1.csv.gz": "bb6a53628d75199edd8665e6f0963384cea494cea53d51a6eee7c8192dfb1a02"
+}

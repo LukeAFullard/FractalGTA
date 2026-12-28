@@ -368,9 +368,10 @@ class FractalEngine:
         return np.vstack(out)
 
     def simulate_posterior(self, B, rng=None, use_X1=False, z=None, theta=None):
-        """Draw B contrast vectors, each from (beta, eta, sigma2[, theta]) sampled from the grid
-        posterior of the observed data (H0 if use_X1=False). Integrates over nuisance uncertainty
-        instead of plugging in one REML point. theta: with use_X1=True, the noise parameters come from the fit that
+        """Draw B contrast vectors, each with (beta, eta) sampled from the grid posterior of the observed data (H0 if
+        use_X1=False) and sigma2 (and theta) at their profiled values for that grid point. Integrates over the
+        uncertainty of the noise shape instead of plugging in one REML point. sigma2 is not drawn: every statistic
+        refitted from these replicates (GLS t, REML beta and eta, likelihood ratios) is invariant to the scale. theta: with use_X1=True, the noise parameters come from the fit that
         includes X1 but the signal is set to this fixed value (e.g. [0.0] for an H1-noise null) instead of the fitted one."""
         rng = np.random.default_rng() if rng is None else rng
         z = self.z if z is None else z
