@@ -96,6 +96,8 @@ def r_frame(method, d, seed=0):
     if method in DECISION_ONLY:
         return dict(p=np.nan, extra=vals)
     p = vals.pop("p")
+    if not np.isfinite(p):              # e.g. rkt prints "Analysis not performed" and returns NA: a failure
+        raise RuntimeError(f"{method}: the software returned no p-value")
     return dict(p=p, extra=vals)
 
 

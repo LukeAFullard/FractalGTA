@@ -424,6 +424,10 @@ S09_NEW = {
                      "`extra`: about 80 of 300)."),
 }
 
+R05_ABOUT = ("Study R05 (docs/validation.md §8): the 9 Chesapeake Bay rivers of R01's frozen USGS download (run the "
+             "R01 data notebook first), with `regional.py`'s sites, species and designs. The C-Q drift test is not "
+             "applicable to these trend-in-time tests.")
+
 S08_ABOUT = ("Study S08 (docs/validation.md §7): records of the unknown-date step scan, rebuilt in the notebook with "
              "`step_scan.py`'s own generator, seeds and change rules (300 records per scenario): step-free "
              "scenarios, smooth trends and steps of 1 or 2 SD. Each change-point test gets the residuals of the "
@@ -643,6 +647,13 @@ def build():
                                    "heterogeneous row (regional mean zero), this is the false-positive rate; "
                                    "calibrated if 2.5–7.5%. On the rows with a common trend, power (raw: the "
                                    "methods are not calibrated alike, so read power only beside the null rows).")
+    written += new_study_notebooks("R05", R05_ABOUT, {k: (f, t, h + " On each species' flow-adjusted and "
+                                   "sponge-normalised residuals (regional.py's designs without the trend).")
+                                   for k, (f, t, h) in S09_NEW.items()}, "regional tests on the Chesapeake rivers",
+                                   R05_ABOUT + " Puts both tests' p-values beside fgta_wq's documented regional rows.",
+                                   "## p-values per species and design\n\nAn application with no known truth: no "
+                                   "verdict (protocol). Where the tests disagree with fgta_wq, S09 (simulated regions "
+                                   "with correlated sites) says which to believe.")
     written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
                                    S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
                                    "documented step scan.",

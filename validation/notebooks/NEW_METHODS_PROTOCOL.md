@@ -264,8 +264,13 @@ one follows from how the published software works, not from a choice made here.
 9. **S09 and R05: how the regional software gets the data (29 December 2026, before any full run).**
    - *Regional Kendall.* `rkt`'s documentation says the block can be "a code combining both sites and
      seasons/months", and its correction truncates dates to the year with at most one value per block per year.
-     The blocks are therefore site × calendar month and the date is the year. A block-year with two samples is
-     an error under `rkt`'s default, and is counted as a failure.
+     The blocks are therefore site × calendar month and the date is the year. `rkt`'s default refuses a
+     block-year with two samples ("Analysis not performed"), and the real USGS records of R05 have several samples
+     in many months, so the choice the package leaves to the user is fixed here: `rep = "m"`, the median of a
+     block-year's samples (one value per season, as in Seasonal Kendall practice). This was decided when the R05
+     smoke test returned no result at all; no p-value of this method had been seen. S09's records have at most
+     one sample a month, so it changes nothing there. Any method whose software returns no p-value is now counted
+     as a failure rather than a missing value.
    - *Multisite Mann–Kendall.* `trend::mult.mk.test` needs one matrix with a value for every site at every time,
      and refuses missing values. Sites are sampled on different days, so each site goes on the monthly grid and
      only the months in which every site has a sample are kept. On S09 that is 66 to 102 of 300 months in the

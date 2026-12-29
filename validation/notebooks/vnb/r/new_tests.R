@@ -53,7 +53,9 @@ if (method == "hirsch_slack_sk") {
   res <- list(reject = as.numeric(rej), best_model = match(best, names(aic)), aic_best = min(aic))
 } else if (method == "regional_kendall") {
   # Helsel and Frans (2006): blocks are site x calendar month; correct = TRUE allows for correlation between blocks
-  k <- rkt::rkt(d$year, d$r, d$block, correct = TRUE)
+  # rep = "m": a site's samples in one calendar month of one year are replaced by their median (one value per
+  # block and year, which the correction requires; rkt's default refuses such data)
+  k <- rkt::rkt(d$year, d$r, d$block, correct = TRUE, rep = "m")
   res <- list(p = k$sl.corrected, p_uncorrected = k$sl, S = k$S, varS_corrected = k$varS.corrected,
               tau = k$tau, slope = k$B)
 } else if (method == "multisite_mk") {
