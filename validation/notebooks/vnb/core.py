@@ -241,6 +241,37 @@ def r_lib():
     return Path(os.environ.get("VNB_R_LIB", "/content/Rlib" if in_colab() else str(Path.cwd() / "vnb_rlib")))
 
 
+R_BASE = {"R", "base", "compiler", "datasets", "graphics", "grDevices", "grid", "methods", "parallel", "splines",
+          "stats", "stats4", "tcltk", "tools", "utils"}
+
+
+def _description_deps(target):
+    """The Depends, Imports and LinkingTo packages of an R source package (a folder or a .tar.gz)."""
+    import re
+    import tarfile
+    target = Path(target)
+    if target.is_dir():
+        text = (target / "DESCRIPTION").read_text(errors="replace")
+    else:
+        with tarfile.open(target) as t:
+            m = next(x for x in t.getmembers() if re.fullmatch(r"[^/]+/DESCRIPTION", x.name))
+            text = t.extractfile(m).read().decode(errors="replace")
+    fields, key = {}, None
+    for line in text.splitlines():
+        if line[:1] in (" ", "\t") and key:
+            fields[key] += " " + line.strip()
+        elif ":" in line:
+            key, val = line.split(":", 1)
+            fields[key.strip()] = val.strip()
+    out = []
+    for k in ("Depends", "Imports", "LinkingTo"):
+        for item in fields.get(k, "").split(","):
+            nm = re.sub(r"\(.*?\)", "", item).strip()
+            if nm:
+                out.append(nm)
+    return out
+
+
 def _install_pinned_sources(sources, lib, repo_opts):
     """Packages that are not in the CRAN snapshot, installed from source at a pinned identity: a git tag whose
     commit must match, or an archived tarball whose sha256 must match. Their dependencies come from the snapshot.
@@ -260,13 +291,6 @@ def _install_pinned_sources(sources, lib, repo_opts):
         else:
             ident = f"{src['url']} (sha256 {src['sha256']})"
         if have != "TRUE":
-            if src.get("deps"):
-                dk = ", ".join(f'"{d}"' for d in src["deps"])
-                code = (repo_opts + f'need <- setdiff(c({dk}), rownames(installed.packages())); '
-                        f'if (length(need)) install.packages(need, lib = "{lib}")')
-                r = subprocess.run(["Rscript", "-e", code], capture_output=True, text=True)
-                if r.returncode != 0:
-                    raise RuntimeError(f"dependencies of {name} failed:\n" + r.stderr[-2000:])
             if src["kind"] == "git" and not src.get("tag"):          # pinned by commit only
                 subprocess.run(["git", "clone", "-q", src["url"], str(tmp / name)], check=True)
                 subprocess.run(["git", "-c", "advice.detachedHead=false", "-C", str(tmp / name), "checkout", "-q",
@@ -286,6 +310,20 @@ def _install_pinned_sources(sources, lib, repo_opts):
                 target.write_bytes(urllib.request.urlopen(req, timeout=120).read())
                 if sha256(target) != src["sha256"]:
                     raise RuntimeError(f"{name}: tarball sha256 {sha256(target)}, expected {src['sha256']}")
+            # dependencies: those the package's DESCRIPTION names, and any listed in the spec, from the snapshot
+            # into the same library (not whatever another library of the machine happens to hold)
+            others = {x["package"] for x in sources}
+            deps = [d for d in dict.fromkeys(_description_deps(target) + list(src.get("deps", ())))
+                    if d not in others and d not in R_BASE]
+            if deps:
+                dk = ", ".join(f'"{d}"' for d in deps)
+                code = (repo_opts + f'need <- setdiff(c({dk}), rownames(installed.packages(lib.loc = "{lib}"))); '
+                        f'if (length(need)) install.packages(need, lib = "{lib}"); '
+                        f'miss <- setdiff(c({dk}), rownames(installed.packages(lib.loc = "{lib}"))); '
+                        'if (length(miss)) stop("not installed: ", paste(miss, collapse = ", "))')
+                r = subprocess.run(["Rscript", "-e", code], capture_output=True, text=True)
+                if r.returncode != 0:
+                    raise RuntimeError(f"dependencies of {name} failed:\n" + r.stderr[-2000:])
             r = subprocess.run(["R", "CMD", "INSTALL", "--no-test-load", f"--library={lib}", str(target)],
                                capture_output=True, text=True)
             if r.returncode != 0:
