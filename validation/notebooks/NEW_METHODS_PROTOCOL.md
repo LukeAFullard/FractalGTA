@@ -382,9 +382,10 @@ one follows from how the published software works, not from a choice made here.
       rkt. The Hirsch–Slack test's evidence is S02 (and R01, read as a lower bound), as the table already allows.
 17. **C01: E7 Pioran and E8 PSRESP settings (29 December 2026, before any run of E7 and before E8's smoke run).**
     - Both run on study 1's design S2 (2,160 series, the script's generator and seeds), the design of the verdict.
-      Design S1 (7,200 series) and the real design R are not run: E7 costs tens of seconds per series.
+      Design S1 (7,200 series) and the real design R are not run: E7 costs about a minute per series after
+      Julia's compilation (smoke timing), so S2 alone is about 30 CPU-hours.
     - **E7.** Pioran 1.2.0 from the Julia General registry, with Turing and AdvancedHMC, in a Julia 1.11.9
-      environment whose resolved versions are committed (vnb/jl/Manifest.toml). Pioran's documentation gives
+      environment whose resolved versions are committed (vnb/jl/Manifest.toml: Turing 0.45.0, AdvancedHMC 0.8.8, MCMCChains 7.8.1). Pioran's documentation gives
       different priors on different pages; its only complete inference script is
       `examples/turing_distributed/single_pl.jl`, and E7 follows it: a single bending power law approximated by 20
       SHO basis functions, frequency limits from the record (f_min = 1/T, f_max = 1/(2 min Δt), bend between

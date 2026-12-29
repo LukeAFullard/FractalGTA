@@ -1,0 +1,12 @@
+[deps]
+AdvancedHMC = "0bf59076-c3b1-5ca4-86bd-e02cd72cde3d"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+MCMCChains = "c7f686f2-ff18-58e9-bc7b-31028e88f75d"
+Pioran = "58cf54c2-5899-443a-99a6-60958a74ec4a"
+Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
+
+
+[compat]
+Pioran = "=1.2.0"
+julia = "1.11"

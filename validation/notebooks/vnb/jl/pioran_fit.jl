@@ -7,7 +7,7 @@
 # every beta of the design (0.25 to 1.5); all other priors are the script's. beta = the posterior median of alpha_1.
 #
 # Server: reads lines "CSV_PATH SEED" from stdin (CSV columns t, y; t in days, sorted), writes one JSON line each.
-using Turing, AdvancedHMC, Pioran, Random, Statistics, DelimitedFiles, JSON
+using Turing, AdvancedHMC, MCMCChains, Pioran, Random, Statistics, DelimitedFiles, JSON
 
 @model function inference_model(y, t, σ, f_min, f_max, min_f_b, max_f_b)
     α₁ ~ Uniform(0.0, 2.0)
@@ -32,10 +32,11 @@ function fit(path, seed)
     f0, fM = f_min / 20.0, f_max * 20.0
     min_f_b, max_f_b = f0 * 4.0, fM / 4.0
     m = inference_model(y, t, σ, f_min, f_max, min_f_b, max_f_b)
-    ch = sample(Xoshiro(seed), m, externalsampler(AdvancedHMC.NUTS(0.8)), 1000; n_adapts = 500, progress = false)
+    ch = sample(Xoshiro(seed), m, externalsampler(AdvancedHMC.NUTS(0.8)), 1000; n_adapts = 500, progress = false,
+                chain_type = MCMCChains.Chains)
     a = vec(Array(ch[:α₁]))
     q(x, p) = quantile(vec(Array(x)), p)
-    nd = haskey(ch, :numerical_error) ? sum(Array(ch[:numerical_error])) : -1
+    nd = :numerical_error in names(ch) ? sum(Array(ch[:numerical_error])) : -1
     return Dict("beta" => median(a), "beta_q05" => quantile(a, 0.05), "beta_q95" => quantile(a, 0.95),
                 "f1" => q(ch[:f₁], 0.5), "alpha2" => q(ch[:α₂], 0.5), "nu" => q(ch[:ν], 0.5),
                 "variance" => q(ch[:variance], 0.5), "numerical_errors" => nd, "n" => length(y))
