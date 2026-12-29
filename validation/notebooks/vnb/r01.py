@@ -31,8 +31,8 @@ for _p in (core.REPO / "validation", core.REPO / "validation" / "usgs"):
 PLACEBO_BETAS = (0.5, 1.0, 1.5)
 K = 2                                   # draws per placebo beta, the documented run's default
 KENDALL_TYPE = ["yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "tfpw_ws", "vctfpw", "three_pw",
-                "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk"]
-REGRESSION = ["arma_errors"]
+                "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk", "hlt"]
+REGRESSION = ["arma_errors", "fixed_b"]
 METHODS = KENDALL_TYPE + REGRESSION
 NOT_APPLICABLE = {"hirsch_slack_sk": "pairs seasons by year, which a placebo axis does not have",
                   "correlated_sk_hm": "pairs seasons by year, which a placebo axis does not have"}
@@ -84,6 +84,8 @@ def m_new(p):
     t, y, X0, x1 = p["t"], p["y"], p["X0"], p["x1"]
     if method in REGRESSION:
         X = np.column_stack([X0, x1])
+        if method == "fixed_b":                      # scores in time order, like the script's own regressions
+            return newm.fixed_b_test(X, y, X.shape[1] - 1, p["seed"])
         return newm.arma_errors(t, y, X, X.shape[1] - 1)
     coef, *_ = np.linalg.lstsq(X0, y, rcond=None)
     r = y - X0 @ coef
@@ -93,6 +95,8 @@ def m_new(p):
         return newm.r_method(method, axis * newm.MONTH, r[o], y=y[o], flow=p["flow"][o], seed=p["seed"])
     if method in ("tfpw_ws", "vctfpw", "three_pw"):
         return newm.mannkendall_test(method, axis * newm.MONTH, r[o])
+    if method == "hlt":
+        return newm.hlt_test(axis * newm.MONTH, r[o])
     raise KeyError(method)
 
 

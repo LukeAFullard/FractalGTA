@@ -169,3 +169,20 @@ def arma_errors(t, y, X, j):
                 lo95=est - 1.959963984540054 * se, hi95=est + 1.959963984540054 * se,
                 extra=dict(order_p=p, order_q=q, aic=float(best[0]), n_used=int(len(keep)),
                            constant_columns=len(const)))
+
+
+# ---------------------------------------------------- methods written here (vnb/gated.py; gates in 40_regression)
+GATED = {"fixed_b", "hlt"}
+
+
+def fixed_b_test(X, y, j, seed):
+    from . import gated
+    o = gated.fixed_b(X, y, j, seed=seed)
+    return dict(p=o["p"], estimate=o["estimate"], se=o["se"], lo90=o["lo90"], hi90=o["hi90"], lo95=o["lo95"],
+                hi95=o["hi95"], extra=dict(t=o["t"], cv95=o["cv95"]))
+
+
+def hlt_test(t, r):
+    from . import gated
+    o = gated.hlt(r, t)
+    return dict(p=o["p"], extra={k: o[k] for k in ("z", "z0", "z1", "lam", "dfgls", "kpss", "lags", "estimate")})

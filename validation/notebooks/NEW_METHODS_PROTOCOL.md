@@ -241,3 +241,23 @@ one follows from how the published software works, not from a choice made here.
    size sums (1 − k/n)·ρ̂ₖ over every lag from 1 to n − 1, and the sample autocorrelations of any series sum to
    exactly −1/2, so its variance factor comes out near zero. Under the rules it runs unchanged, and its rows will
    say this.
+8. **The gates (29 December 2026; no result of these methods on any study's records had been seen).**
+   - *Fixed-b.* The protocol named the 5% critical value of the trend model. That value is tabulated in Vogelsang
+     and Franses (2005), which could not be reached from here; the papers we could read (Kiefer and Vogelsang
+     2005, CAE working paper 05-08; Bunzel and Vogelsang 2005) do not give it for the Bartlett kernel at b = 1. The
+     gate therefore uses the published location-model value: 4.771, the analytical 97.5% point for the Bartlett
+     kernel at b = 1 (Kiefer and Vogelsang 2005, Table I). The code is the same for any design. **Result: 4.791
+     from 100,000 replicates at T = 1,000 (0.42% above), passed.** Because the fixed-b limit depends on the
+     design, each record's p-value is simulated (9,999 draws) with the record's own design under i.i.d. normal
+     errors, the errors the limit is a function of.
+   - *HLT.* z_λ uses standard normal critical values, so there is no table of critical values to reproduce; the
+     gate uses the paper's own finite-sample check instead: the empirical sizes of z_λ in its Table 2 (design (22),
+     θ = 0, c = 0 and c = T, T = 100 and 200), each within two combined Monte Carlo standard errors (50,000
+     replications there, 20,000 here). **Result: 0.1175 (paper 0.117), 0.0963 (0.098), 0.0327 (0.031), 0.0280
+     (0.027); all four passed.** The specification is the working paper's (Granger Centre 06/01, sections 2 to 4).
+     On S02 it runs on the residuals of the mean model without the trend, in time order, one sample per step, as
+     the protocol fixes for tests without covariates; on R01 in placebo order, so its R01 rate is a lower bound.
+   - *TFPWcu.* The paper (Serinaldi and Kilsby 2016) could not be retrieved: the publisher returned HTTP 503 and
+     the TUHH repository record holds no full text. Its gate, and therefore the method, waits for a copy of the
+     paper. It is not written until then, and the design for its gate will still be chosen before anything runs.
+   - *MIDAS.* Its gate (the Nevada Geodetic Laboratory's published velocities) is built with study S19.

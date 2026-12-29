@@ -402,6 +402,12 @@ R01_NEW = {
                     "statsmodels `SARIMAX` on the monthly grid, the script's design plus the placebo as exogenous "
                     "columns, ARMA(p, q) with p, q ≤ 2 by AIC; the z-test of the placebo's coefficient (read "
                     "directly, like the script's own regression tests)."),
+    "fixed_b": ("40_regression", "Fixed-b test (Kiefer, Vogelsang and Bunzel 2000)",
+                "Written here (`vnb/gated.py`; no maintained package): the OLS t-test of the placebo's coefficient in the script's design plus the placebo (read directly) with the Bartlett-kernel HAC "
+     "variance at bandwidth M = T (Kiefer, Vogelsang and Bunzel 2000). Its p-value is simulated (9,999 draws) with "
+     "the record's own design under i.i.d. normal errors. **Gate:** `40_regression/GATES_written_here.ipynb`."),
+    "hlt": ("40_regression", "Harvey, Leybourne and Taylor (2007) robust trend test",
+            R01_HOW.format(what="z_λ, written here (`vnb/gated.py`; gate in `40_regression/GATES_written_here.ipynb`)")),
 }
 
 S08_ABOUT = ("Study S08 (docs/validation.md §7): records of the unknown-date step scan, rebuilt in the notebook with "
@@ -464,6 +470,14 @@ S02_NEW = [
     ("40_regression/S02_arma_errors.ipynb", "arma_errors", "Regression with ARMA errors (Abaurrea et al. 2011)",
      "statsmodels 0.15.0 `SARIMAX` on the monthly grid with the full design as exogenous columns, ARMA(p, q) with "
      "p, q ≤ 2 by AIC, and the z-test of the trend coefficient."),
+    ("40_regression/S02_fixed_b.ipynb", "fixed_b", "Fixed-b trend test (Kiefer, Vogelsang and Bunzel 2000)",
+     "Written here (`vnb/gated.py`; no maintained package): the OLS t-test of the trend coefficient in the full design with the Bartlett-kernel HAC "
+     "variance at bandwidth M = T (Kiefer, Vogelsang and Bunzel 2000). Its p-value is simulated (9,999 draws) with "
+     "the record's own design under i.i.d. normal errors. **Gate:** `40_regression/GATES_written_here.ipynb`."),
+    ("40_regression/S02_hlt.ipynb", "hlt", "Harvey, Leybourne and Taylor (2007) robust trend test",
+     "Written here (`vnb/gated.py`): z_λ as specified in the paper, on the residuals of the mean model without "
+     "the trend, in time order (one sample per step). Standard normal p-value. **Gate:** "
+     "`40_regression/GATES_written_here.ipynb`."),
 ]
 
 
@@ -576,6 +590,29 @@ def build():
                              "S02 inputs: simulated records for the trend test", S02_ABOUT)]
     for path, method, title, about in S02_METHODS:
         written.append(method_notebook(path, "S02", method, f"S02 · {title}", f"{S02_ABOUT}\n\n**Method.** {about}"))
+    written.append(notebook("40_regression/GATES_written_here.ipynb", "Gates of the methods written here",
+                            "NEW_METHODS_PROTOCOL.md allows code written here only where no published "
+                            "implementation exists, and only after it reproduces a published number. A method that "
+                            "fails is reported as \"not reproduced\" and is not compared. This notebook reruns the "
+                            "gates and writes `compare/GATES/gates.csv`.", [
+        ("md", "## Fixed-b (Kiefer, Vogelsang and Bunzel 2000)\n\nLocation model, i.i.d. N(0, 1) errors, T = 1,000, "
+               "100,000 replicates. The simulated 97.5% quantile of the t-statistic must be within 1% of 4.771, the "
+               "analytical value for the Bartlett kernel at b = 1 (Kiefer and Vogelsang 2005, Table I). The "
+               "protocol named the trend model; its b = 1 value is in Vogelsang and Franses (2005), which could not "
+               "be reached, so the published location-model value is used (amendment 8)."),
+        ("code", 'import pandas as pd\nfrom vnb import gated\nrows = [gated.gate_fixed_b(reps=20_000 if SMOKE else 100_000)]\n'
+                 'print(rows[0])'),
+        ("md", "## Harvey, Leybourne and Taylor (2007)\n\nEmpirical size of z_λ (upper tail, nominal 5%) in the "
+               "paper's design (22) with θ = 0: c = 0 (a unit root) and c = T (white noise), T = 100 and 200. Each "
+               "must be within two combined Monte Carlo standard errors of the paper's Table 2 (50,000 replications "
+               "there, 20,000 here)."),
+        ("code", 'rows += gated.gate_hlt(reps=2_000 if SMOKE else 20_000, workers=WORKERS)\n'
+                 'tab = pd.DataFrame(rows)\n'
+                 'out = vnb.core.tree(SMOKE) / "compare" / "GATES"\nout.mkdir(parents=True, exist_ok=True)\n'
+                 'tab.to_csv(out / "gates.csv", index=False)\nprint(tab.to_string(index=False))'),
+        ("md", "TFPWcu (Serinaldi and Kilsby 2016) and MIDAS (Blewitt et al. 2016) are gated in their own notebooks "
+               "when their published numbers are in hand (protocol, amendment 8)."),
+        ("code", SAVE)]))
     written += new_study_notebooks("R01", R01_ABOUT, R01_NEW, "new methods against the placebo",
                                    R01_ABOUT + " Reads every new method's rows and puts them beside the documented "
                                    "rows of the R01 script (fgta_wq, OLS, the block bootstrap, GLS CAR(1)).",
