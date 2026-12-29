@@ -136,11 +136,22 @@ def _seed(*parts):
     return zlib.crc32(("site-compare " + " ".join(str(p) for p in parts)).encode())
 
 
-def run_t12(a, b, rng):
-    engs = []
-    for s in (a, b):
-        t, X0, xc = cm._design(s, True)
-        engs.append(FractalEngine(t, s["y"], X0, xc[:, None]))
+def _with_y(e, y):
+    """The same engine for a new response on the same sample days and design (its eigendecompositions do not
+    depend on y), i.e. exactly what building a new engine on (t, y, X0, X1) would give."""
+    import copy
+    e2 = copy.copy(e)
+    e2.y = np.asarray(y, float)
+    e2.z = e.U0.T @ e2.y
+    return e2
+
+
+def run_t12(a, b, rng, engs=None):
+    if engs is None:
+        engs = []
+        for s in (a, b):
+            t, X0, xc = cm._design(s, True)
+            engs.append(FractalEngine(t, s["y"], X0, xc[:, None]))
     p1 = cm.persistence_difference(engs[0], engs[1], B, rng)
     p2 = cm.flow_difference(engs[0], engs[1], B, rng)
     return dict(t1_p=p1.p_value, t1_lr=p1.lr, t1_delta=p1.delta, t1_lo=p1.delta_ci95[0], t1_hi=p1.delta_ci95[1],
@@ -348,52 +359,62 @@ def _pair_fits(sites):
                 est=np.array(est), rho=rho)
 
 
+def _clean(row):
+    return {k: (float(v) if isinstance(v, (np.floating, float)) else (bool(v) if isinstance(v, (bool, np.bool_)) else v))
+            for k, v in row.items()}
+
+
 def real_job(args):
-    kind, sp, la, lb, a, b, r = args
-    fc = CACHE_DIR / "real" / f"{kind}_{sp}_{la}_{lb}_{r}.json" if CACHE_DIR else None
+    kind, sp, la, lb, a, b = args
+    fc = CACHE_DIR / "real" / f"{kind}_{sp}_{la}_{lb}.json" if CACHE_DIR else None
     if fc and fc.exists():
         return json.loads(fc.read_text())
-    rng = np.random.default_rng(_seed(kind, sp, la, lb, r))
-    row = dict(kind=kind, species=sp, A=la, B=lb, rep=r)
-    if kind == "null":
+    rows = []
+    if kind == "pair":
         fits = _pair_fits([a, b])
-        a2, b2 = _null_dataset([a, b], fits, rng)
-        row["rho"] = fits["rho"]
-        row.update(run_t12(a2, b2, rng))
-    elif kind == "observed":
-        row.update(run_t12(a, b, rng))
+        for r in range(10):
+            rng = np.random.default_rng(_seed("null", sp, la, lb, r))
+            a2, b2 = _null_dataset([a, b], fits, rng)
+            engs = [_with_y(e, s2["y"]) for e, s2 in zip(fits["engs"], (a2, b2))]
+            row = dict(kind="null", species=sp, A=la, B=lb, rep=r, rho=fits["rho"])
+            row.update(run_t12(a2, b2, rng, engs))
+            rows.append(_clean(row))
+        rng = np.random.default_rng(_seed("observed", sp, la, lb))
+        row = dict(kind="observed", species=sp, A=la, B=lb, rep=0, rho=fits["rho"])
+        row.update(run_t12(a, b, rng, fits["engs"]))
         try:
             row.update(run_t3(a, b, rng))
         except Exception as ex:                                     # noqa: BLE001
             row["t3_error"] = repr(ex)
-    elif kind == "halves":
+        rows.append(_clean(row))
+    else:                                                           # halves of one record
+        rng = np.random.default_rng(_seed("halves", sp, la))
         t = a["t_days"]
         mid = np.median(t)
         h1 = dict(a, t_days=t[t < mid], y=a["y"][t < mid])
         h2 = dict(a, t_days=t[t >= mid], y=a["y"][t >= mid])
+        row = dict(kind="halves", species=sp, A=la, B=la, rep=0)
         row.update(run_t12(h1, h2, rng))
-    row = {k: (float(v) if isinstance(v, (np.floating, float)) else (bool(v) if isinstance(v, (bool, np.bool_)) else v))
-           for k, v in row.items()}
+        rows.append(_clean(row))
     if fc:
         fc.parent.mkdir(parents=True, exist_ok=True)
-        fc.write_text(json.dumps(row))
-    return row
+        fc.write_text(json.dumps(rows))
+    return rows
 
 
 def run_real(cache, workers):
     pairs = real_pairs(Path(cache))
     if SMOKE:
         pairs = pairs[:3]
-    jobs = [("null", sp, la, lb, a, b, r) for sp, la, lb, a, b in pairs for r in range(10)]
-    jobs += [("observed", sp, la, lb, a, b, 0) for sp, la, lb, a, b in pairs]
+    jobs = [("pair", sp, la, lb, a, b) for sp, la, lb, a, b in pairs]
     seen = set()
     for sp, la, lb, a, b in pairs:
         for lab, s in ((la, a), (lb, b)):
             if (sp, lab) not in seen:
                 seen.add((sp, lab))
-                jobs.append(("halves", sp, lab, lab, s, s, 0))
+                jobs.append(("halves", sp, lab, lab, s, s))
     with ProcessPoolExecutor(workers) as ex:
-        rows = list(ex.map(real_job, jobs, chunksize=1))
+        rows = [r for rs in ex.map(real_job, jobs, chunksize=1) for r in rs]
     pd.DataFrame(rows).to_csv(HERE / ("site_comparison_real_rows_smoke.csv" if SMOKE else "site_comparison_real_rows.csv"),
                               index=False)
 
@@ -429,7 +450,7 @@ if __name__ == "__main__":
     if cmd == "sim":
         run_sim(int(sys.argv[2]) if len(sys.argv) > 2 else 4)
     elif cmd == "real":
-        run_real(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 4)
+        run_real(Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 4)
     elif cmd == "report":
         sfx = "_smoke" if SMOKE else ""
         out = ["Two-site comparison tests: simulation and real designs (SITE_COMPARISON_PROTOCOL.md)",
