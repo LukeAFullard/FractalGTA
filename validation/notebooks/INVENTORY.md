@@ -92,7 +92,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | Hector (geodesy): power-law + white noise, MLE | Hector 3.2.3 (`hector-ts` from PyPI, installed at run time, never vendored) | built for C04 | C04 |
 | Bayesian trend with fractional Gaussian noise | R-INLA | new (R) | S02 |
 | Fixed-b and Harvey–Leybourne–Taylor tests | written from the papers | new | S02, R01 |
-| MIDAS (geodesy) | written from the paper | new | S19 |
+| MIDAS (geodesy) | the authors' Fortran (Nevada Geodetic Laboratory release), gated by its own test output | new | S19 |
 | Weatherhead et al. (1998) years-to-detect formula | formula | new (no runs; a table beside S03, S04) | S03, S04 |
 
 ### Estimators of β (`60_beta/`)
@@ -114,14 +114,14 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | ID | Study | Script(s) | docs/validation.md | Methods | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | S01 | β accuracy | `simulation/beta_accuracy.py` | §3 | E1 | built |
-| S02 | Trend test: false positives, power, coverage | `trend_calibration.py`, `standard_methods.py` | §2 | fgta_wq, OLS, OLS block bootstrap, Seasonal Kendall, Hamed–Rao, Hamed 2008, GLS CAR(1); new: Hirsch–Slack SK, Yue–Wang, PW, TFPW, TFPWcu, VCTFPW, 3PW, block-bootstrap MK, sieve bootstrap, correlated SK, partial MK (storage scenarios), ARMA errors, INLA fGn, fixed-b | built (7 methods); new methods to add |
-| S03 | Detectable trend and equivalence | `detectable_trend.py` | §4 | fgta_wq; Weatherhead table | built |
-| S04 | Monitoring design | `monitoring_design.py` | §4 | fgta_wq; Weatherhead table | built |
-| S05 | Censored values | `censoring.py` | §5 | fgta_wq censored, half-limit, Tobit; new: `carx`, `censSeaken`, `kendallATS.test`, ESTREND Tobit | built (new methods to add) |
+| S02 | Trend test: false positives, power, coverage | `trend_calibration.py`, `standard_methods.py` | §2 | fgta_wq, OLS, OLS block bootstrap, Seasonal Kendall, Hamed–Rao, Hamed 2008, GLS CAR(1); new: Hirsch–Slack SK, Yue–Wang, PW, TFPW, TFPWcu, VCTFPW, 3PW, block-bootstrap MK, sieve bootstrap, correlated SK, partial MK (storage scenarios), ARMA errors, INLA fGn, fixed-b | built, with the new methods (TFPWcu waits for its paper) |
+| S03 | Detectable trend and equivalence | `detectable_trend.py` | §4 | fgta_wq; Weatherhead table | built; Weatherhead table in S03W (`50_other_fields/S03W_weatherhead.ipynb`) |
+| S04 | Monitoring design | `monitoring_design.py` | §4 | fgta_wq; Weatherhead table | built; Weatherhead table in S03W |
+| S05 | Censored values | `censoring.py` | §5 | fgta_wq censored, half-limit, Tobit; new: `carx`, `censSeaken`, `kendallATS.test`, ESTREND Tobit | built, with the new methods |
 | S06 | Known-date step power | `known_date_power.py` | §6 | fgta_wq | built |
 | S07 | C-Q slope changes | `change_tests.py` | §6 | fgta_wq | built |
-| S08 | Unknown-date step scan | `step_scan.py` | §7 | fgta_wq; new: Pettitt, Buishand, EnvCpt | built (new methods to add) |
-| S09 | Regional pooling | `regional_pooling.py` | §8 | fgta_wq pooled, naive; new: regional Kendall, multisite MK | built (new methods to add) |
+| S08 | Unknown-date step scan | `step_scan.py` | §7 | fgta_wq; new: Pettitt, Buishand, EnvCpt | built, with the new methods |
+| S09 | Regional pooling | `regional_pooling.py` | §8 | fgta_wq pooled, naive; new: regional Kendall, multisite MK | built, with the new methods |
 | S10 | Aggregate direction | `aggregate_direction.py` | §8 | fgta_wq C_T, Snelder normal approximations | built |
 | S11 | Decomposition recovery | `decomposition_recovery.py` | §9 | fgta_wq | built |
 | S12 | Component and load bands | `uncertainty_bands.py`, `bands_flow_variance.py` | §10 | fgta_wq | built |
@@ -131,7 +131,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | S16 | Robust noise | `robust_noise.py` | §12 | fgta_wq default and robust | built |
 | S17 | Steep long periods | `steep_long_periods.py` | §12 | fgta_wq | built |
 | S18 | Stress tests | `stress_tests.py` | §12 | fgta_wq default and robust | built |
-| S19 | Sen slope option and its revision (failed) | `sen_slope.py`, `sen_stage1.py`, `sen_slope_revision.py`, `sen_slope_diagnosis.py` | §2 | Sen test, studentised Sen test, GLS; new: MIDAS | built (new methods to add) |
+| S19 | Sen slope option and its revision (failed) | `sen_slope.py`, `sen_stage1.py`, `sen_slope_revision.py`, `sen_slope_diagnosis.py` | §2 | Sen test, studentised Sen test, GLS; new: MIDAS | built, with MIDAS (amendment 14) |
 | S20 | GLS level study | `gls_calibration.py` | §2 | fgta_wq | built |
 | S21 | Long records, monthly means | `long_record.py`, `long_record_report.py` | §19 | fgta_wq | built |
 | S22 | Long-period β from monthly means | `long_beta.py` | §19 | fgta_wq | built |
@@ -143,11 +143,11 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 
 | ID | Study | Script(s) | docs/validation.md | Methods | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| R01 | Placebo calibration, 77 records | `usgs/placebo_calibration.py` | §13 | fgta_wq, OLS, OLS block bootstrap, GLS CAR(1); add: Seasonal Kendall, Hamed–Rao, Hamed 2008, and the new Mann–Kendall family, ARMA errors, fixed-b, ESTREND, SEAWAVE-Q (if applicable) | built (new methods to add) |
+| R01 | Placebo calibration, 77 records | `usgs/placebo_calibration.py` | §13 | fgta_wq, OLS, OLS block bootstrap, GLS CAR(1); add: Seasonal Kendall, Hamed–Rao, Hamed 2008, and the new Mann–Kendall family, ARMA errors, fixed-b, ESTREND, SEAWAVE-Q (if applicable) | built, with the new methods (ESTREND and SEAWAVE-Q not applicable: amendments 6, 13) |
 | R02 | Trend designs (placebo and detectable trend) | `usgs/trend_designs.py` | §13 | fgta_wq flow designs | built |
 | R03 | Injected changes | `usgs/injected_trends.py` | §14 | fgta_wq site report | built |
 | R04 | C-Q drift | `usgs/cq_drift.py` | §6 | fgta_wq | built |
-| R05 | Regional pooling, Chesapeake | `usgs/regional.py` | §8 | fgta_wq; new: regional Kendall, multisite MK | built (new methods to add) |
+| R05 | Regional pooling, Chesapeake | `usgs/regional.py` | §8 | fgta_wq; new: regional Kendall, multisite MK | built, with the new methods |
 | R06 | Site reports, 78 records | `usgs/site_reports.py` | §16 | fgta_wq site report | built |
 | R07 | Specification range | `usgs/specification_range.py` | §17 | fgta_wq | built |
 | R08 | Monitoring design check | `usgs/monitoring_design_check.py` | §4 | fgta_wq | built |
@@ -169,8 +169,8 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | W02 | Loads and flow-normalised change; GFN | `wrtds/loads_and_flow_normalisation.py`, `egret_flux.R`, `egret_gfn.R` | §15 | WRTDS, WRTDS GFN, fgta_wq | built (`egret_flux.R` calls WRTDSKalman unseeded, EGRET's default, as the documented run did: run unchanged, so WRTDS-K loads differ by Monte Carlo noise) |
 | W03 | Richer flow terms for prediction | `wrtds/prediction_flow_terms.py` | §15 | fgta_wq | built |
 | W04 | Head-to-head on 120 fresh records: arenas A (5 noise generators), B (injected changes), D (fresh prediction) | `wrtds/head_to_head.py`, `head_to_head.R`, `prediction_fresh.py`, `wrtds.R` | §15 | WRTDS + WBT, WRTDS-K, fgta_wq | built |
-| W04C | Head-to-head arena C: annual loads at 32 sensor sites | `wrtds/sensor_loads.py`, `head_to_head.R` | §15 | WRTDS, WRTDS-K, fgta_wq; new: LOADEST, loadflex | built (new methods to add) |
-| C01 | Estimators of β (study 1) | `competitors/beta_estimators.py`, `carfima_fit.R`, `haar_rscaling.R` | §3 | E1–E6; new: Pioran, PSRESP | built (new methods to add) |
+| W04C | Head-to-head arena C: annual loads at 32 sensor sites | `wrtds/sensor_loads.py`, `head_to_head.R` | §15 | WRTDS, WRTDS-K, fgta_wq; new: LOADEST, loadflex | built, with LOADEST and loadflex |
+| C01 | Estimators of β (study 1) | `competitors/beta_estimators.py`, `carfima_fit.R`, `haar_rscaling.R` | §3 | E1–E6; new: Pioran, PSRESP | built, with Pioran and PSRESP (amendment 17) |
 | C02 | WRTDS with antecedent flow (study 2) | `competitors/antecedent.py`, `antecedent.R` | §15 | WRTDSplus C1, C1b, C2; fgta_wq with LTFA (secondary); fgta_wq, WRTDS and WRTDS-K from W04 and W04C | built |
 | C03 | QWTREND | `competitors/qwtrend_*.R/py`, `.github/workflows/qwtrend*.yml` | §15 | QWTREND (Win), fgta_wq; fgta_wq and WRTDS from W04 | built (collect and score) |
 | C04 | Hector comparison H1–H3 | `competitors/hector_compare.py` | §15 | Hector, fgta_wq | built |
@@ -179,14 +179,14 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 
 | ID | Study | Script(s) | docs/validation.md | Methods | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| N01 | Loads against high-frequency sensors | `nz/high_frequency_loads.py` | §19 | fgta_wq; new: LOADEST, loadflex | built (new methods to add) |
+| N01 | Loads against high-frequency sensors | `nz/high_frequency_loads.py` | §19 | fgta_wq; new: LOADEST, loadflex | built, with LOADEST and loadflex |
 | N02 | Trend tests on sensor records | `nz/sensor_trends.py` | §19 | fgta_wq | built |
 | N03 | Sensor spectra (two-slope check) | `nz/sensor_spectra.py` | §19 | fgta_wq | built |
 | N04 | Council records: describe, reports, placebo | `nz/inventory.py`, `nz_reports.py`, `trend_designs.py` (`FGTA_SITES=nz`) | §20 | fgta_wq | built |
 | N05 | LAWA North Island: reports, regions, placebo, pooling | `nz/lawa_data.py`, `lawa_regions.py`, `nz_reports.py`, `trend_designs.py` (`FGTA_SITES=lawa`) | §20 | fgta_wq | built |
 | N06 | LAWA's published trends | `nz/lawa_trend_comparison.py` | §20 | LWP-TRENDS Kendall and Sen, fgta_wq | built |
-| N07 | Kendall placebo and other competitors | `nz/kendall_placebo.py`, `competitors.py`, `competitors_gam.R` | §20 | LWP-TRENDS Kendall, MannKS block bootstrap and cycle bootstrap, GAM (baytrends), GAM AR(1), basic structural model, fgta_wq; new: Hirsch–Slack SK | built (new methods to add) |
-| N08 | Censored placebo | `nz/censored_placebo.py` | §20 | LWP-TRENDS censored Kendall, fgta_wq censored; new: `censSeaken`, `kendallATS.test`, `carx` | built (new methods to add) |
+| N07 | Kendall placebo and other competitors | `nz/kendall_placebo.py`, `competitors.py`, `competitors_gam.R` | §20 | LWP-TRENDS Kendall, MannKS block bootstrap and cycle bootstrap, GAM (baytrends), GAM AR(1), basic structural model, fgta_wq; new: Hirsch–Slack SK | built (rkt not applicable: amendment 16) |
+| N08 | Censored placebo | `nz/censored_placebo.py` | §20 | LWP-TRENDS censored Kendall, fgta_wq censored; new: `censSeaken`, `kendallATS.test`, `carx` | built, with the new censored methods (amendment 15) |
 | N09 | Sen placebo | `nz/sen_placebo.py` | §2 | Sen test, MannKS Sen slopes | built |
 | N10 | Trend continuation, stages 1 and 2 | `nz/trend_continuation.py`, `trend_continuation_stage2.py` | §20 | LWP-TRENDS Kendall, fgta_wq | built |
 | N11 | `fixcheck` | `nz/fixcheck_check.py` | §20 | fgta_wq, OLS, GLS AR(1) | built |
