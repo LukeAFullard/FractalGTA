@@ -221,4 +221,14 @@ registered as a validation notebook so that it can be rerun on Colab.
 
 ## Amendments
 
-None yet.
+**1. Clarifications, written before any run** (implementation details the text above left open; none changes a
+test or a rule):
+- **Generator.** The flow term is written as b log10 Q, so that the true elasticity in the fit's log10–log10 scale
+  equals b exactly (b ln Q would make it b ln 10).
+- **The scale cell.** B's whole noise (fractal part and nugget) is multiplied by 2.
+- **R1.**
+  - Each site's fitted mean is the OLS fit of its flow design, with the flow coefficient then set to the common
+    value.
+  - The coherence is the annual-mean correlation of those OLS residuals, from `regional._rho_from_resid` with its
+    defaults (years with at least 4 samples, at least 8 years in common). It is not bias-corrected, and it is
+    clipped to 0–0.9.
