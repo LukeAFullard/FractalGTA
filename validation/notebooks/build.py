@@ -469,6 +469,17 @@ def LOADS_NEW(study):
     }
 
 
+S19_ABOUT = ("Study S19 (docs/validation.md §2): the records of the Sen slope revision (`sen_slope_revision.py`: 20 "
+             "cells of noise family, β, length and flow; 300 trend-free and 150 trended records each), rebuilt with "
+             "the script's generator and seeds.")
+S19_NEW = {"midas": ("50_other_fields", "MIDAS (Blewitt et al. 2016)",
+                     "The authors' own code: `midas.f` from the Nevada Geodetic Laboratory's MIDAS release (sha256 "
+                     "checked), compiled with gfortran. **Gate, run before every use:** it must reproduce the "
+                     "release's test output (`DUTC.IGS08.vel`) exactly. Each record's residuals of its mean model "
+                     "without the trend, time in decimal years; z = velocity / MIDAS's uncertainty, two-sided "
+                     "normal p. MIDAS's code multiplies its uncertainty by an ad hoc factor of 3, set for daily GPS "
+                     "series; it is kept, as published.")}
+
 S03W_ABOUT = ("Weatherhead et al. (1998) beside studies S03 and S04 (docs/validation.md §4): the trend the published "
               "formula says a record can detect, from the AR(1) coefficient and standard deviation of its monthly "
               "residuals and its length, for every record of S03's scenarios and S04's designs (rebuilt with their "
@@ -759,6 +770,12 @@ def build():
                                    N01_ABOUT, LOAD_MD.replace("Per grab design", "Per constituent, grab design and "
                                    "unit (water year, whole record)") + " fgta_wq's row is the documented run's, "
                                    "with its 90% band (the script keeps no draws for a 95% band).")
+    written += new_study_notebooks("S19", S19_ABOUT, S19_NEW, "MIDAS beside the Sen slope tests", S19_ABOUT,
+                                   "## False positives, detection and coverage per cell\n\n`fp`: share of the "
+                                   "300 trend-free records with p ≤ 0.05 (calibrated if 2.5–7.5%). `detect`: share "
+                                   "of the 150 records with a trend of −0.01 log10/yr. `cover90`: coverage of the "
+                                   "true slope by the 90% interval. MIDAS beside the documented Sen, seasonal Sen and "
+                                   "signal_test rows of the same records. Reported per cell, without a verdict.")
     written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
                                    S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
                                    "documented step scan.",

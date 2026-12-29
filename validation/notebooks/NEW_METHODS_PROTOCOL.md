@@ -340,3 +340,21 @@ one follows from how the published software works, not from a choice made here.
       records the test reported strong trends (p near 0). The slow store (a gamma kernel with a 2-year mean) drifts
       over the record, and anomalies of 30 days and 1 day do not reach that time scale. That is the failure the
       storage scenarios exist to show; the settings above stay as fixed.
+14. **MIDAS: the authors' code instead of a version written here (29 December 2026, before any full run).**
+    - The protocol listed MIDAS as "written here" because no implementation had been found. While building the
+      gate, the Nevada Geodetic Laboratory's own release turned up (https://geodesy.unr.edu/MIDAS_release.tar:
+      `midas.f`, the authors' Fortran, with a test input and its expected output). The authors' code is used
+      instead, compiled with gfortran as the release's script does, and the tarball is checked by sha256.
+    - The gate becomes the release's own test: the compiled program must reproduce `DUTC.IGS08.vel` from
+      `DUTC.IGS08.tenv` and its step file exactly. It did, character for character, and the notebooks repeat
+      this check before every use. The protocol's gate against 10 stations' published velocities was designed to
+      test a version written here; with the authors' code it is no longer needed. (The published velocity files
+      also now redirect to a broken address on the laboratory's server.)
+    - MIDAS runs on S19, the records of the Sen slope revision, rebuilt from their seeds, with the residuals of
+      each record's mean model without the trend, as for the other tests without covariates. Time is in decimal
+      years (days / 365.25). Monthly samples are never exactly one year apart, so the code's pair rule falls back
+      to the next unused partner, as written.
+    - The test is z = v / σ_v with MIDAS's own uncertainty. That uncertainty includes an ad hoc factor of 3 in the
+      code ("to be realistic", set for daily GPS series). It is kept, as published; the smoke run already shows a
+      very conservative test on monthly records (no rejections in 120 records).
+    - S19 is not among the studies with a verdict, so MIDAS is reported per cell.
