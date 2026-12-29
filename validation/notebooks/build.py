@@ -424,6 +424,31 @@ S09_NEW = {
                      "`extra`: about 80 of 300)."),
 }
 
+S05_ABOUT = ("Study S05 (docs/validation.md §5): left-censored records (30–50% below a reporting limit, constant or "
+             "falling limits), rebuilt in the notebook with `censoring.py`'s own generator, seeds, limits and trends "
+             "(300 records per scenario). Each method gets the record as a user holds it: values, censored ones at "
+             "their limit, with the censoring flag.")
+S05_NEW = {
+    "estrend_censseaken": ("30_usgs", "ESTREND censored Seasonal Kendall",
+                           "`restrend::censSeaken` (restrend 0.4.2, USGS GitHub commit 1c0ff8a) on the monthly grid "
+                           "from a January, its default 12 seasons and its own choice of corrected or raw p-value. "
+                           "**Slow:** about 70 s a record (its run time grows steeply with record length)."),
+    "estrend_tobit": ("30_usgs", "ESTREND Tobit regression",
+                      "`restrend::tobitTrends` inside a restrend project (`setProj(type = \"tobit\")`): first-order "
+                      "Fourier season, linear time, and flow in the storage scenario. `use.logs = FALSE`, because "
+                      "the records are already on the log scale."),
+    "usgs_kendall_ats": ("30_usgs", "Kendall test with the Akritas–Theil–Sen slope (smwrQW)",
+                         "`smwrQW::kendallATS.test` (smwrQW 0.7.14, USGS GitHub commit 7f9d3f2) on every sample."),
+    "nada2_cenken": ("20_mann_kendall", "Censored Kendall test with the ATS slope (NADA2)",
+                     "`NADA2::cenken` (NADA2 2.0.2) on every sample."),
+    "nada2_censeaken": ("20_mann_kendall", "Censored Seasonal Kendall with a permutation p-value (NADA2)",
+                        "`NADA2::censeaken` with calendar months as seasons and its default 4,999 permutations."),
+    "carx": ("40_regression", "Censored regression with AR(1) errors (carx)",
+             "`carx` 0.7.1 (CRAN archive, sha256 70bf82a7…) on the monthly grid with the script's design plus the "
+             "trend; the trend coefficient's test from carx's bootstrap standard errors (its default 1,000 "
+             "resamples). **Slow:** about 4 minutes a record; shard it (NSHARD) on several runtimes."),
+}
+
 R05_ABOUT = ("Study R05 (docs/validation.md §8): the 9 Chesapeake Bay rivers of R01's frozen USGS download (run the "
              "R01 data notebook first), with `regional.py`'s sites, species and designs. The C-Q drift test is not "
              "applicable to these trend-in-time tests.")
@@ -654,6 +679,14 @@ def build():
                                    "## p-values per species and design\n\nAn application with no known truth: no "
                                    "verdict (protocol). Where the tests disagree with fgta_wq, S09 (simulated regions "
                                    "with correlated sites) says which to believe.")
+    written += new_study_notebooks("S05", S05_ABOUT, S05_NEW, "censored-data trend tests",
+                                   S05_ABOUT + " Reads every censored method's rows and puts them beside the documented "
+                                   "S05 methods (the uncensored reference, half-limit, Tobit imputation, kriging, and "
+                                   "fgta_wq's censored test).",
+                                   "## Rejection rates at 5%\n\nOn the no-trend scenarios this is the false-positive "
+                                   "rate (calibrated if 2.5–7.5%); the falling-limit scenarios are where substitution "
+                                   "manufactures trends. On the trend scenarios, power (raw; read it only beside the "
+                                   "null rows).")
     written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
                                    S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
                                    "documented step scan.",

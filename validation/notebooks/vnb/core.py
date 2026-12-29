@@ -249,7 +249,8 @@ def _install_pinned_sources(sources, lib, repo_opts):
                               capture_output=True, text=True).stdout.strip()
         tmp = Path(tempfile.mkdtemp(prefix=f"src_{name}_"))
         if src["kind"] == "git":
-            ident = f"{src['url']} tag {src['tag']}, commit {src['commit']}"
+            ident = (f"{src['url']} tag {src['tag']}, commit {src['commit']}" if src.get("tag")
+                     else f"{src['url']} commit {src['commit']}")
         else:
             ident = f"{src['url']} (sha256 {src['sha256']})"
         if have != "TRUE":
@@ -260,13 +261,18 @@ def _install_pinned_sources(sources, lib, repo_opts):
                 r = subprocess.run(["Rscript", "-e", code], capture_output=True, text=True)
                 if r.returncode != 0:
                     raise RuntimeError(f"dependencies of {name} failed:\n" + r.stderr[-2000:])
-            if src["kind"] == "git":
+            if src["kind"] == "git" and not src.get("tag"):          # pinned by commit only
+                subprocess.run(["git", "clone", "-q", src["url"], str(tmp / name)], check=True)
+                subprocess.run(["git", "-c", "advice.detachedHead=false", "-C", str(tmp / name), "checkout", "-q",
+                                src["commit"]], check=True)
+                target = tmp / name
+            elif src["kind"] == "git":
                 subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", src["tag"], src["url"],
                                 str(tmp / name)], check=True)
                 head = subprocess.run(["git", "-C", str(tmp / name), "rev-parse", "HEAD"], capture_output=True,
                                       text=True).stdout.strip()
                 if head != src["commit"]:
-                    raise RuntimeError(f"{name}: tag {src['tag']} is commit {head}, expected {src['commit']}")
+                    raise RuntimeError(f"{name}: {src.get('tag') or 'checkout'} is commit {head}, expected {src['commit']}")
                 target = tmp / name
             else:
                 req = urllib.request.Request(src["url"], headers={"User-Agent": "fgta-wq-research/0.1"})

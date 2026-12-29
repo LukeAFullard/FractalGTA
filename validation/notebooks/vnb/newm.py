@@ -48,7 +48,8 @@ def setup(method):
             import sys
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", PIP[method]], check=True)
     if method in R_PACKAGES:
-        core.ensure_r(R_PACKAGES[method] + (["trend"] if method == "hirsch_slack_sk" else []))
+        core.ensure_r(R_PACKAGES[method] + (["trend"] if method == "hirsch_slack_sk" else []),
+                      sources=R_SOURCES.get(method, ()))
     if method == "hirsch_slack_sk":
         check_hirsch_slack()
 
@@ -230,3 +231,23 @@ def regional_test(method, sites, seed=0):
         out = r_frame(method, d, seed)
         out["extra"].update(complete_months=len(complete), months=months)
     return out
+
+
+# ---------------------------------------------------------------------------- censored values (S05, N08)
+_GH = "https://github.com/USGS-R/"
+_SMWR_DEPS = ["lubridate", "digest", "memoise", "KernSmooth", "akima", "dataRetrieval", "car", "leaps", "randtests",
+              "boot", "coin", "mvtnorm", "survival", "XML", "zCompositions", "g.data"]
+USGS_R = [dict(package=n, kind="git", url=_GH + n, commit=c, deps=_SMWR_DEPS) for n, c in [
+    ("smwrBase", "be5eda6545e532cef06ad836456f92a3ee927918"),
+    ("smwrGraphs", "ef457c36c39fc527e3da15d73fb5ff1b7e183bb7"),
+    ("smwrStats", "dbd276f02579ed0c3bd9717c8784f2cf8b4bc5b2"),
+    ("smwrQW", "7f9d3f24c9ec072da5dba9f3f3ad19b0c394854d"),
+    ("restrend", "1c0ff8af38fa3bb5300270b1b95ef297fa446f93")]]
+CARX = dict(package="carx", kind="tarball", url="https://cran.r-project.org/src/contrib/Archive/carx/carx_0.7.1.tar.gz",
+            sha256="70bf82a7e35980faa232cb756d286584c21ad9dbdf1c60a4f2f87f778dd4d8e3",
+            deps=["tmvtnorm", "xts", "zoo", "Formula"])
+R_SOURCES = {m: USGS_R for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats")}
+R_SOURCES["carx"] = [CARX]
+R_METHODS |= {"estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "nada2_cenken", "nada2_censeaken", "carx"}
+R_PACKAGES.update({m: [] for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "carx")})
+R_PACKAGES.update({"nada2_cenken": ["NADA2"], "nada2_censeaken": ["NADA2"]})

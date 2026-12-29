@@ -61,6 +61,53 @@ if (method == "hirsch_slack_sk") {
 } else if (method == "multisite_mk") {
   k <- trend::mult.mk.test(ts(as.matrix(d)))
   res <- list(p = as.numeric(k$p.value), z = as.numeric(k$statistic))
+} else if (method %in% c("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats")) {
+  # Censored records (S05, N08). value: the record with censored values at their limit; cens: 1 if censored
+  suppressMessages(library(smwrQW))
+  if (method == "estrend_censseaken") {
+    # the monthly grid from a January, months without a sample NA (censSeaken wants a regular series)
+    s <- as.lcens(d$value, censor.codes = d$cens == 1)
+    k <- restrend::censSeaken(s, 12)
+    res <- list(p = as.numeric(k$p.value), p_raw = as.numeric(k$p.value.raw),
+                p_corrected = as.numeric(k$p.value.corrected), tau = as.numeric(k$statistic),
+                slope = as.numeric(k$estimate[1]))
+  } else if (method == "usgs_kendall_ats") {
+    k <- smwrQW::kendallATS.test(d$dec, as.lcens(d$value, censor.codes = d$cens == 1))
+    res <- list(p = as.numeric(k$p.value), tau = as.numeric(k$statistic), slope = as.numeric(k$estimate[1]))
+  } else {
+    # ESTREND's Tobit test inside a restrend project, in a temporary folder (it writes a PDF report there)
+    owd <- setwd(tempdir()); on.exit(setwd(owd))
+    dd <- data.frame(STAID = "s1", DATES = as.Date(d$date))
+    dd$V <- as.lcens(d$value, censor.codes = d$cens == 1)
+    flow <- "flow" %in% names(d)
+    if (flow) dd$Q <- d$flow
+    if (flow) restrend::setProj("p", dd, "STAID", "DATES", "V", FLOW = "Q", type = "tobit") else
+      restrend::setProj("p", dd, "STAID", "DATES", "V", type = "tobit")
+    # tobitTrends reads Flow with deparse(substitute(Flow)), so it must be the literal TRUE or FALSE
+    if (flow) restrend::tobitTrends(use.logs = FALSE, Flow = TRUE, Seasons = TRUE) else
+      restrend::tobitTrends(use.logs = FALSE, Flow = FALSE, Seasons = TRUE)
+    g <- restrend::getTrends()
+    res <- list(p = as.numeric(g$P.value[1]), slope = as.numeric(g$Trend[1]), nobs = as.numeric(g$Nobs[1]))
+  }
+} else if (method %in% c("nada2_cenken", "nada2_censeaken")) {
+  if (method == "nada2_cenken") {
+    k <- NADA2::cenken(d$value, d$cens == 1, d$dec)
+    res <- list(p = as.numeric(k$p), tau = as.numeric(k$tau), slope = as.numeric(k$slope))
+  } else {
+    k <- NADA2::censeaken(d$dec, d$value, d$cens == 1, d$month, printstat = FALSE)
+    res <- list(p = as.numeric(k$pval[1]), tau = as.numeric(k$tau_SK[1]), slope = as.numeric(k$slope[1]))
+  }
+} else if (method == "carx") {
+  # censored regression with AR(1) errors on the monthly grid: columns value, cens (NA where no sample), dl,
+  # x1..xk (the design; the last column is the trend). Standard errors from carx's own bootstrap (its default b).
+  X <- as.matrix(d[, grep("^x[0-9]+$", names(d))])
+  f <- carx::carx(y = d$value, x = X, ci = ifelse(is.na(d$cens), 0, -d$cens), lcl = ifelse(d$cens %in% 1, d$dl, -Inf),
+                  p = 1, addMu = FALSE, CI.compute = TRUE)
+  cf <- summary(f)$coefficients
+  j <- ncol(X)
+  res <- list(p = as.numeric(cf[j, "p.value"]), estimate = as.numeric(cf[j, "Estimate"]),
+              se = as.numeric(cf[j, "StdErr"]), lo95 = as.numeric(cf[j, "lowerCI"]),
+              hi95 = as.numeric(cf[j, "upperCI"]), ar1 = as.numeric(cf[j + 1, "Estimate"]))
 } else if (method == "check_hirsch_slack") {
   # protocol, order step 1: rkt's inter-season covariance correction against trend::csmk.test on complete monthly
   # records (csmk.test refuses missing months). rkt applies the continuity correction (|S| - 1), csmk.test does

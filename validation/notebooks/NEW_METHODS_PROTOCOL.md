@@ -275,3 +275,18 @@ one follows from how the published software works, not from a choice made here.
      and refuses missing values. Sites are sampled on different days, so each site goes on the monthly grid and
      only the months in which every site has a sample are kept. On S09 that is 66 to 102 of 300 months in the
      smoke regions; the number is recorded with each result. This is what the function requires, not a choice.
+10. **S05: how the censored methods get the data (29 December 2026, before any full run).**
+    - Each method gets the record as a user would hold it: the values, with censored ones at their reporting
+      limit and a censoring flag. The rank-based tests (censSeaken, kendallATS.test, cenken, censeaken) take no
+      covariates, so they test the raw censored record; the storage scenario's flow enters only the two methods
+      that take covariates, ESTREND's Tobit regression and carx.
+    - ESTREND's Tobit test runs inside a restrend project (`setProj(type = "tobit")`, then `tobitTrends`). Its
+      default `use.logs = TRUE` would take logarithms of values that are already logarithms (and negative), so
+      `use.logs = FALSE`. `Flow = TRUE` where the record has flow (storage_mod), `FALSE` elsewhere.
+    - censSeaken needs a regular series, so it gets the monthly grid starting in a January. Its run time grows
+      steeply with length (0.7 s at 120 months, 25 s at 240, about 70 s at 300).
+    - carx gives standard errors only from its own bootstrap (`CI.compute = TRUE`, default 1,000 resamples),
+      about 4 minutes a record. That is its documented route to the t-test the protocol names, so it is kept.
+    - The USGS packages are installed from their GitHub repositories at the pinned commits (smwrBase be5eda6,
+      smwrGraphs ef457c3, smwrStats dbd276f, smwrQW 7f9d3f2, restrend 1c0ff8a), and carx 0.7.1 from the CRAN
+      archive with sha256 70bf82a7e35980faa232cb756d286584c21ad9dbdf1c60a4f2f87f778dd4d8e3.
