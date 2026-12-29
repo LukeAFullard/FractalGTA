@@ -469,6 +469,24 @@ def LOADS_NEW(study):
     }
 
 
+N08_ABOUT = ("Study N08 (docs/validation.md §20; protocol `validation/nz/CENSORED_PLACEBO_PROTOCOL.md`): every "
+             "LAWA record with a censored value, tested against the same 4 segments of real US river discharge as "
+             "the documented run (gauge and start month read from `censored_placebo_rows.csv`), so every placebo "
+             "test is paired with the documented censored Kendall and fgta_wq rows. Needs the inputs of the USGS "
+             "and NZ data notebooks. The placebo takes the place of time; \">\" values enter at their reported "
+             "value, as in the documented run.")
+_N08_HOW = {"usgs_kendall_ats": ("smwrQW `kendallATS.test` (USGS)", "smwrQW 0.7.14 (pinned commit): "
+                                 "`kendallATS.test(placebo, record)`, the Kendall test with the Akritas–Theil–Sen "
+                                 "slope; log10 values, \"<\" at their limit and flagged."),
+            "nada2_cenken": ("NADA2 `cenken`", "NADA2 2.0.2: `cenken(record, censored, placebo)`."),
+            "nada2_censeaken": ("NADA2 `censeaken`", "NADA2 2.0.2: `censeaken(placebo, record, censored, month)`, "
+                                "seasonal Kendall by calendar month with its permutation p."),
+            "carx": ("carx (censored regression, AR(1) errors)", "carx 0.7.1 (CRAN archive, sha256 checked): the "
+                     "window's monthly grid, intercept, two harmonics and the placebo; the placebo coefficient's "
+                     "test. About 84 s per test, so it runs on the first of each record's 4 draws only (1,892 "
+                     "tests), fixed before any run.")}
+N08_NEW = {m: ("20_mann_kendall", t, h) for m, (t, h) in _N08_HOW.items()}
+
 S19_ABOUT = ("Study S19 (docs/validation.md §2): the records of the Sen slope revision (`sen_slope_revision.py`: 20 "
              "cells of noise family, β, length and flow; 300 trend-free and 150 trended records each), rebuilt with "
              "the script's generator and seeds.")
@@ -770,6 +788,12 @@ def build():
                                    N01_ABOUT, LOAD_MD.replace("Per grab design", "Per constituent, grab design and "
                                    "unit (water year, whole record)") + " fgta_wq's row is the documented run's, "
                                    "with its 90% band (the script keeps no draws for a 95% band).")
+    written += new_study_notebooks("N08", N08_ABOUT, N08_NEW, "Censored tests on the LAWA placebos", N08_ABOUT,
+                                   "## False positives on real placebos\n\n`rate`: share of placebo tests with "
+                                   "p < 0.05 (the documented study's rule), with a 95% interval from resampling "
+                                   "sites; the primary set is records at most 40% censored. Each method beside the "
+                                   "documented censored Kendall (LWP rules) and fgta_wq on the same placebo tests "
+                                   "(all draws, and the first draws that carx runs on). Reported without a verdict.")
     written += new_study_notebooks("S19", S19_ABOUT, S19_NEW, "MIDAS beside the Sen slope tests", S19_ABOUT,
                                    "## False positives, detection and coverage per cell\n\n`fp`: share of the "
                                    "300 trend-free records with p ≤ 0.05 (calibrated if 2.5–7.5%). `detect`: share "

@@ -358,3 +358,19 @@ one follows from how the published software works, not from a choice made here.
       code ("to be realistic", set for daily GPS series). It is kept, as published; the smoke run already shows a
       very conservative test on monthly records (no rejections in 120 records).
     - S19 is not among the studies with a verdict, so MIDAS is reported per cell.
+15. **N08: which censored methods can take a placebo, and carx's subset (29 December 2026, before any run on
+    LAWA records).**
+    - N08's test puts a real discharge segment in the place of time. Methods that test against any regressor take
+      it: `kendallATS.test`, `cenken`, `censeaken` (the placebo as its "time" argument; seasons are calendar
+      months) and carx (the placebo as the design column). restrend's censSeaken (a regular series, time
+      implicit) and ESTREND's Tobit regression (sample dates) test against time only, so they are not run on N08;
+      they remain in S05.
+    - Every placebo test reuses the documented draw (gauge and start month from `censored_placebo_rows.csv`), so
+      the new methods are paired with the documented censored Kendall and fgta_wq on the same tests. The record is
+      the documented one, on log10, "<" values at their limit and flagged; ">" values enter at their reported value,
+      as in the documented run, because none of these methods takes right-censoring.
+    - carx takes about 84 s per test (smoke timing). All 7,568 tests would cost about 177 CPU-hours, so carx runs
+      on the first draw of every record (1,892 tests), and the documented methods are also reported on exactly
+      those tests. This was fixed before any run.
+    - Rejection is p < 0.05, the documented study's rule; rates carry a 95% interval from resampling sites.
+      Reported without a verdict, as the protocol says for N08.
