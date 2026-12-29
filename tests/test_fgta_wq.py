@@ -742,3 +742,65 @@ def test_fixcheck_fall_uses_the_test_rank_rule():
     tb = rng.standard_normal(99)
     a = np.sort(np.abs(tb))[::-1]
     assert _critical(tb, 0.05) == a[4]              # (1 + 4) / 100 <= 0.05 < (1 + 5) / 100
+
+
+# ----------------------------------------------------------------------------- two-site comparison
+def _site(beta, seed, years=15, b=0.3, nug=0.25):
+    rng = np.random.default_rng(seed)
+    nd = int((years + 3) * 365.25)
+    lq = simulate_daily(0.9, nd, rng)
+    lq = (lq - lq.mean()) / lq.std()
+    t = np.unique(np.rint(1100 + np.arange(years * 12) * 30.44 + rng.uniform(-8, 8, years * 12)).astype(int))
+    x = simulate_daily(beta, nd, rng)[t]
+    y = 0.3 * np.sin(2 * np.pi * t / 365.25) + b * lq[t] / np.log(10) + x / x.std() * np.sqrt(1 - nug) \
+        + np.sqrt(nug) * rng.standard_normal(t.size)
+    return dict(t_days=t.astype(float), y=y, q_day=np.arange(nd), q=np.exp(lq))
+
+
+def test_shift_profile_matches_brute_force():
+    from fgta_wq.compare import _shift_profile
+    rng = np.random.default_rng(3)
+    pa, pb = rng.normal(size=7), rng.normal(size=7)
+    ks, prof = _shift_profile(pa, pb)
+    for k, v in zip(ks, prof):
+        brute = max(pa[i + k] + pb[i] for i in range(7) if 0 <= i + k < 7)
+        assert np.isclose(v, brute)
+
+
+def test_compare_sites_identical_sites_show_no_difference():
+    from fgta_wq.compare import compare_sites
+    a = _site(1.0, 1)
+    r = compare_sites(a, dict(a), B=49, rng=0, memory=False)
+    assert r.persistence.lr == pytest.approx(0.0, abs=1e-9) and r.persistence.delta == 0.0
+    assert r.persistence.p_value == 1.0
+    assert r.persistence.delta_ci95[0] <= 0.0 <= r.persistence.delta_ci95[1]
+    assert r.flow.delta == pytest.approx(0.0, abs=1e-12) and r.flow.p_value == 1.0
+    assert "No difference" in r.statement()
+
+
+def test_compare_sites_detects_clear_differences_and_interval_agrees_with_test():
+    from fgta_wq.compare import compare_sites
+    a, b = _site(0.2, 2, years=25, b=0.0), _site(1.6, 3, years=25, b=0.6)
+    r = compare_sites(a, b, B=99, rng=1, memory=False)
+    pr, fl = r.persistence, r.flow
+    assert pr.p_value <= 0.05 and pr.delta < 0 and pr.delta_ci95[1] < 0
+    assert fl.p_value <= 0.05 and fl.delta < 0 and fl.delta_ci95[1] < 0
+    assert abs(fl.elasticity[1] - 0.6) < 0.25 and abs(fl.elasticity[0]) < 0.25
+
+
+def test_compare_sites_memory_not_tested_without_stores():
+    from fgta_wq.compare import compare_sites
+    r = compare_sites(_site(1.0, 4), _site(1.0, 5), B=19, B_memory=19, rng=2)
+    assert r.memory is not None
+    if not all(m.detected for m in r.memory.memory):
+        assert not r.memory.tested and np.isnan(r.memory.p_value)
+        assert "not compared" in r.memory.statement()
+
+
+def test_compare_sites_measured_design_without_flow():
+    from fgta_wq.compare import compare_sites
+    a, b = _site(1.0, 6), _site(1.0, 7)
+    for s in (a, b):
+        s.pop("q"); s.pop("q_day")
+    r = compare_sites(a, b, B=19, rng=3)
+    assert r.flow is None and r.memory is None and r.persistence.design == "measured"

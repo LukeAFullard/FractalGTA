@@ -673,6 +673,23 @@ STUDIES.update({
                                     stdout="sen_placebo_revision_output.txt")],
                             {"sen_placebo_revision_output.txt": US + "sen_placebo_revision_output.txt"},
                             pip=["mannks==0.8.0"])}),
+    "R17": dict(title="Comparing two sites", section="§22", data="usgs", smoke_env=SMOKE_SITES, methods={
+        "fgta_wq": _r("10_fgta_wq/R17_site_comparison.ipynb", "fgta_wq: comparing two sites (persistence, flow, memory)",
+                      "`site_comparison.py`: the three two-site tests of `fgta_wq.compare_sites` (β, C-Q elasticity, "
+                      "flow-memory timescale). Simulation cells for level, power and interval coverage, then the "
+                      "level on the real designs of the 273 within-species pairs of the 9 Chesapeake rivers (10 null "
+                      "datasets each) and the observed comparisons. B = 199. Protocol: "
+                      "validation/simulation/SITE_COMPARISON_PROTOCOL.md.",
+                      [dict(args=[SIM + "site_comparison.py", "sim", "{workers}"], cache=True,
+                            smoke_args=[SIM + "site_comparison.py", "sim", "{workers}", "--smoke"]),
+                       dict(args=[SIM + "site_comparison.py", "real", "{data}/cache", "{workers}"], cache=True,
+                            smoke_args=[SIM + "site_comparison.py", "real", "{data}/cache", "{workers}", "--smoke"]),
+                       dict(args=[SIM + "site_comparison.py", "report"],
+                            smoke_args=[SIM + "site_comparison.py", "report", "--smoke"],
+                            stdout="site_comparison_output.txt")],
+                      {"site_comparison_output.txt": SIM + "site_comparison_output.txt"},
+                      files=[SIM + "site_comparison_rows.csv", SIM + "site_comparison_real_rows.csv",
+                             SIM + "site_comparison_rows_smoke.csv", SIM + "site_comparison_real_rows_smoke.csv"])}),
 })
 
 COPY = "import shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)"

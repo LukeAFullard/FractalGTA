@@ -4,7 +4,8 @@ real Chesapeake designs. Protocol: SITE_COMPARISON_PROTOCOL.md (written before t
 Usage:  python site_comparison.py sim  [workers]      simulation cells -> site_comparison_rows.csv
         python site_comparison.py real CACHE [workers] real designs  -> site_comparison_real_rows.csv
         python site_comparison.py report              scores both    -> site_comparison_output.txt (stdout)
-Set CACHE_DIR=DIR to make a run resumable (one small JSON per pair). SMOKE=1 runs 4 pairs per cell.
+Set CACHE=DIR (or CACHE_DIR=DIR) to make a run resumable (one small JSON per pair). --smoke (or SMOKE=1) runs 4 pairs
+per cell and 3 real pairs; its outputs carry the suffix _smoke.
 """
 from __future__ import annotations
 
@@ -36,8 +37,11 @@ B = 199
 B_DETECT = 99
 BURN = 10
 VAR = 0.34
-SMOKE = os.environ.get("SMOKE") == "1"
-CACHE_DIR = Path(os.environ["CACHE_DIR"]) if os.environ.get("CACHE_DIR") else None
+SMOKE = os.environ.get("SMOKE") == "1" or "--smoke" in sys.argv
+if "--smoke" in sys.argv:
+    sys.argv.remove("--smoke")
+_c = os.environ.get("CACHE_DIR") or os.environ.get("CACHE")
+CACHE_DIR = Path(_c) / "site_comparison" if os.environ.get("CACHE") and not os.environ.get("CACHE_DIR") else (Path(_c) if _c else None)
 LN10 = np.log(10.0)
 
 # ----------------------------------------------------------------------------- cells (protocol, "Simulation")
