@@ -876,7 +876,7 @@ STUDIES.update({
                                  "`loads_and_flow_normalisation.py` on W01's work folder (run W01 first): EGRET annual "
                                  "fluxes, fgta_wq load bands (rich and plain flow terms), flow-normalised change, and "
                                  "generalised flow normalisation (15-year moving flow window). " + EGRET_NOTE,
-                                 [dict(code=COPY, args=[W01_WORK, "{out}/w"]),
+                                 [dict(code=COPY, args=[W01_WORK, "{out}/w"], smoke="skip_if_missing"),
                                   dict(args=[WR + "loads_and_flow_normalisation.py", "egret", "{out}/w", "Rscript",
                                              "{workers}"], smoke="import"),
                                   dict(args=[WR + "loads_and_flow_normalisation.py", "fgta", "{out}/w", "{data}/cache",
@@ -902,7 +902,7 @@ STUDIES.update({
                        "fgta_wq: prediction with richer flow terms",
                        "`prediction_flow_terms.py run`, `ablate` and `score` on W01's work folder (run W01 first; "
                        "the scores compare with W01's WRTDS and fgta_wq predictions).",
-                       [dict(code=COPY, args=[W01_WORK, "{out}/w"]),
+                       [dict(code=COPY, args=[W01_WORK, "{out}/w"], smoke="skip_if_missing"),
                         dict(args=[WR + "prediction_flow_terms.py", "run", "{out}/w", "{data}/cache", "{workers}"],
                              smoke="import"),
                         dict(args=[WR + "prediction_flow_terms.py", "ablate", "{out}/w", "{data}/cache", "{workers}"],

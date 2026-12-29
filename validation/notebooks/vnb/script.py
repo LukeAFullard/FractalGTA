@@ -136,6 +136,9 @@ def _run_command(c, ctx, smoke, logdir, tag):
     args = [_subst(a, ctx) for a in args]
     if "code" in c:                                     # a short driver that calls the original functions
         args = ["-c"] + args
+    if smoke and c.get("smoke") == "skip_if_missing" and not Path(args[1]).exists():
+        print(f"(smoke test: skipped; {args[1]} comes from another study's full run)")
+        return 0.0
     script = Path(ctx["V"]) / args[0]
     # -E -s: no PYTHON* variables and no user site-packages; unlike -I, the script's own folder stays on sys.path,
     # as in the documented runs (several scripts import their neighbours). Downloaded data never sit in that folder.
