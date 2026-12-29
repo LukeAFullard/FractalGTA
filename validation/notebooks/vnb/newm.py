@@ -22,11 +22,12 @@ from . import core
 R_SCRIPT = Path(__file__).resolve().parent / "r" / "new_tests.R"
 R_METHODS = {"hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue",
              "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk", "pettitt", "buishand_range", "buishand_u",
-             "envcpt"}
+             "envcpt", "regional_kendall", "multisite_mk"}
 R_PACKAGES = {"hirsch_slack_sk": ["rkt"], "yue_wang": ["modifiedmk"], "prewhitening_pw": ["modifiedmk"],
               "prewhitening_bcpw": ["modifiedmk"], "tfpw_yue": ["modifiedmk"], "block_bootstrap_mk": ["modifiedmk"],
               "sieve_t": ["funtimes"], "sieve_mk": ["funtimes"], "partial_mk": ["trend"], "pettitt": ["trend"],
-              "buishand_range": ["trend"], "buishand_u": ["trend"], "envcpt": ["EnvCpt"]}
+              "buishand_range": ["trend"], "buishand_u": ["trend"], "envcpt": ["EnvCpt"],
+              "regional_kendall": ["rkt"], "multisite_mk": ["trend"]}
 PIP = {"tfpw_ws": "mannkendall==1.1.1", "vctfpw": "mannkendall==1.1.1", "three_pw": "mannkendall==1.1.1",
        "correlated_sk_hm": "pymannkendall==1.4.3", "arma_errors": "statsmodels==0.15.0"}
 DECISION_ONLY = {"block_bootstrap_mk", "envcpt"}     # the software gives a decision, not a p-value: extra["reject"] is counted
@@ -77,6 +78,11 @@ def r_method(method, t, r, y=None, flow=None, seed=0):
     year, month = calendar(t)
     d = pd.DataFrame(dict(r=r, y=y if y is not None else r, flow=flow if flow is not None else 0.0,
                           year=year, month=month))
+    return r_frame(method, d, seed)
+
+
+def r_frame(method, d, seed=0):
+    """Run one method of vnb/r/new_tests.R on the table d (its columns are the script's input)."""
     with tempfile.TemporaryDirectory() as tmp:
         fin, fout = os.path.join(tmp, "in.csv"), os.path.join(tmp, "out.csv")
         d.to_csv(fin, index=False, float_format="%.17g")
@@ -186,3 +192,39 @@ def hlt_test(t, r):
     from . import gated
     o = gated.hlt(r, t)
     return dict(p=o["p"], extra={k: o[k] for k in ("z", "z0", "z1", "lam", "dfgls", "kpss", "lags", "estimate")})
+
+
+# ---------------------------------------------------------------------------- regional tests (S09, R05)
+def regional_inputs(sites):
+    """sites: {name: (t, r)} with r each site's residuals of its mean model without the trend.
+    Regional Kendall: one row per sample, block = site x calendar month (rkt's documented code for sites and
+    seasons), date = year. Multisite Mann-Kendall: the monthly grid of every site (sample nearest the 15th), keeping
+    only the months in which every site has a value, because trend::mult.mk.test refuses missing values."""
+    long, grids = [], {}
+    for i, (name, (t, r)) in enumerate(sites.items()):
+        year, month = calendar(np.asarray(t, float))
+        long.append(pd.DataFrame(dict(r=r, year=year, month=month, block=i * 12 + month)))
+        t = np.asarray(t, float)
+        mm = np.floor(t / MONTH).astype(int)          # the monthly grid's rule (monthly_grid)
+        mid = (mm + 0.5) * MONTH
+        order = np.lexsort((np.abs(t - mid), mm))
+        first = np.r_[True, mm[order][1:] != mm[order][:-1]]
+        keep = order[first]
+        grids[name] = pd.Series(np.asarray(r, float)[keep], index=mm[keep])
+    wide = pd.DataFrame(grids).sort_index()
+    complete = wide.dropna()
+    return pd.concat(long, ignore_index=True), complete, len(wide)
+
+
+def regional_test(method, sites, seed=0):
+    long, complete, months = regional_inputs(sites)
+    if method == "regional_kendall":
+        out = r_frame(method, long, seed)
+    else:
+        if len(complete) < 3:
+            raise RuntimeError(f"only {len(complete)} months with every site sampled")
+        d = complete.copy()
+        d.columns = [f"s{i}" for i in range(d.shape[1])]
+        out = r_frame(method, d, seed)
+        out["extra"].update(complete_months=len(complete), months=months)
+    return out

@@ -410,6 +410,20 @@ R01_NEW = {
             R01_HOW.format(what="z_λ, written here (`vnb/gated.py`; gate in `40_regression/GATES_written_here.ipynb`)")),
 }
 
+S09_ABOUT = ("Study S09 (docs/validation.md §8): simulated regions of 8 sites sampled on different days, with noise "
+             "correlated across sites, rebuilt in the notebook with `regional_pooling.py`'s own generator, seeds and "
+             "rows (200 regions per row). Each site's residuals of its mean model without the trend go to the test.")
+S09_NEW = {
+    "regional_kendall": ("20_mann_kendall", "Regional Kendall test (Helsel and Frans 2006)",
+                         "`rkt::rkt(year, r, block, correct = TRUE)` (rkt 1.9) with block = site × calendar month, "
+                         "the package's documented code for sites and seasons; the correction allows for "
+                         "correlation between blocks."),
+    "multisite_mk": ("20_mann_kendall", "Multisite Mann–Kendall test (Lettenmaier 1988)",
+                     "`trend::mult.mk.test` (trend 1.1.10) on the monthly grid of every site. The function refuses "
+                     "missing values, so only the months in which every site has a sample are kept (recorded in "
+                     "`extra`: about 80 of 300)."),
+}
+
 S08_ABOUT = ("Study S08 (docs/validation.md §7): records of the unknown-date step scan, rebuilt in the notebook with "
              "`step_scan.py`'s own generator, seeds and change rules (300 records per scenario): step-free "
              "scenarios, smooth trends and steps of 1 or 2 SD. Each change-point test gets the residuals of the "
@@ -622,6 +636,13 @@ def build():
                                    "read directly. The 95% interval resamples whole records, as the script does. The "
                                    "seasonal tests are not applicable here: they pair seasons by year, which a placebo "
                                    "axis does not have (S02 and N07 carry them).")
+    written += new_study_notebooks("S09", S09_ABOUT, S09_NEW, "regional tests",
+                                   S09_ABOUT + " Reads both regional tests' rows and puts them beside fgta_wq's "
+                                   "documented common and random-effects tests and the naive pooled test.",
+                                   "## Rejection rates at 5%\n\nOn the rows without a trend, and on the "
+                                   "heterogeneous row (regional mean zero), this is the false-positive rate; "
+                                   "calibrated if 2.5–7.5%. On the rows with a common trend, power (raw: the "
+                                   "methods are not calibrated alike, so read power only beside the null rows).")
     written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
                                    S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
                                    "documented step scan.",

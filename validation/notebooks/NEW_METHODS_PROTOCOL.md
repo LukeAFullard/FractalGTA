@@ -261,3 +261,12 @@ one follows from how the published software works, not from a choice made here.
      the TUHH repository record holds no full text. Its gate, and therefore the method, waits for a copy of the
      paper. It is not written until then, and the design for its gate will still be chosen before anything runs.
    - *MIDAS.* Its gate (the Nevada Geodetic Laboratory's published velocities) is built with study S19.
+9. **S09 and R05: how the regional software gets the data (29 December 2026, before any full run).**
+   - *Regional Kendall.* `rkt`'s documentation says the block can be "a code combining both sites and
+     seasons/months", and its correction truncates dates to the year with at most one value per block per year.
+     The blocks are therefore site × calendar month and the date is the year. A block-year with two samples is
+     an error under `rkt`'s default, and is counted as a failure.
+   - *Multisite Mann–Kendall.* `trend::mult.mk.test` needs one matrix with a value for every site at every time,
+     and refuses missing values. Sites are sampled on different days, so each site goes on the monthly grid and
+     only the months in which every site has a sample are kept. On S09 that is 66 to 102 of 300 months in the
+     smoke regions; the number is recorded with each result. This is what the function requires, not a choice.

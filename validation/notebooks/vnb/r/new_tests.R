@@ -51,6 +51,14 @@ if (method == "hirsch_slack_sk") {
   twin <- sub("cpt$", "", best)
   rej <- grepl("cpt$", best) && (aic[[best]] < aic[[twin]] - 1e-8)
   res <- list(reject = as.numeric(rej), best_model = match(best, names(aic)), aic_best = min(aic))
+} else if (method == "regional_kendall") {
+  # Helsel and Frans (2006): blocks are site x calendar month; correct = TRUE allows for correlation between blocks
+  k <- rkt::rkt(d$year, d$r, d$block, correct = TRUE)
+  res <- list(p = k$sl.corrected, p_uncorrected = k$sl, S = k$S, varS_corrected = k$varS.corrected,
+              tau = k$tau, slope = k$B)
+} else if (method == "multisite_mk") {
+  k <- trend::mult.mk.test(ts(as.matrix(d)))
+  res <- list(p = as.numeric(k$p.value), z = as.numeric(k$statistic))
 } else if (method == "check_hirsch_slack") {
   # protocol, order step 1: rkt's inter-season covariance correction against trend::csmk.test on complete monthly
   # records (csmk.test refuses missing months). rkt applies the continuity correction (|S| - 1), csmk.test does
