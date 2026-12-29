@@ -164,7 +164,9 @@ STORAGE = ("storage_dom", "storage_mod")
 FLOW_COLUMN = 5                       # same-day flow in the storage scenarios' design: 1, 4 harmonics, flow, ...
 NEW_R = ["hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "block_bootstrap_mk",
          "sieve_t", "sieve_mk", "partial_mk"]
-NEW_PY = ["tfpw_ws", "vctfpw", "three_pw", "correlated_sk_hm", "arma_errors", "fixed_b", "hlt", "estrend_sk"]
+NEW_PY = ["tfpw_ws", "vctfpw", "three_pw", "correlated_sk_hm", "arma_errors", "fixed_b", "hlt", "estrend_sk",
+          "inla_fgn"]
+INLA_RANGE = {"pure_b05"}      # fGn covers 0 < beta < 1: the only S02 noise inside it (the rest: reported, no verdict)
 NEW_METHODS = NEW_R + NEW_PY
 ONLY_STORAGE = {"partial_mk", "estrend_sk"}         # needs flow: the two storage scenarios only (protocol)
 
@@ -191,6 +193,9 @@ def _new(method, p):
         return newm.fixed_b_test(X, p["y"], j, p["seed"])
     if method == "hlt":
         return newm.hlt_test(t, _residuals(p))
+    if method == "inla_fgn":
+        X, j = _design(p)
+        return newm.inla_fgn(t, p["y"], X, j, p["seed"])
     raise KeyError(method)
 
 
@@ -366,6 +371,10 @@ def counts_against_fgta(cal, pw):
     fg = set(cal[(cal.method == "fgta_wq") & cal.calibrated].scenario)
     out = []
     for m in sorted(set(cal.method) - {"fgta_wq"}):
+        if m == "inla_fgn":          # both power scenarios have beta = 1, outside fGn's range: no verdict (protocol)
+            out.append(dict(method=m, calibrated_where_fgta_is=np.nan, significantly_higher=np.nan,
+                            significantly_lower=np.nan, counts_against_fgta=False))
+            continue
         c = cal[cal.method == m].set_index("scenario")
         cal_ok = all(s in c.index and bool(c.loc[s, "calibrated"]) for s in fg)
         p = pw[pw.method == m].merge(pw[pw.method == "fgta_wq"][["scenario", "size_adjusted_power"]],

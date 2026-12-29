@@ -112,6 +112,8 @@ def _rows(p, which):
         r = dict(record_suffix=f"_wy{u['wy']}", truth=u["truth"], extra=dict(extra, days=u["days"]))
         if which == "fgta":
             r.update(estimate=u["fgta"], lo90=u["lo"], hi90=u["hi"])
+            m = (P["wy"] == u["wy"]) & P["obs"]       # the 95% band too, for NEW_METHODS_PROTOCOL.md's coverage
+            r["lo95"], r["hi95"] = (float(v) for v in np.quantile(L[m].sum(axis=0).to_numpy(), [0.025, 0.975]))
         else:
             r.update(estimate=u[which])
         rows.append(r)
@@ -130,11 +132,72 @@ def m_fgta_wq_loads(p):
     return _rows(p, "fgta")
 
 
+def run_loads_r(rd, method, flow_units, daily, sample):
+    """vnb/r/loads.R on one run (daily: date, q, grp, scored; sample: date, value, q). Returns the per-period
+    table indexed by grp ("record" for every scored day) and the LOADEST model number chosen."""
+    import subprocess
+    from pathlib import Path
+    rd = Path(rd)
+    rd.mkdir(parents=True, exist_ok=True)
+    daily.to_csv(rd / "daily.csv", index=False)
+    sample.to_csv(rd / "sample.csv", index=False)
+    r = subprocess.run(["Rscript", str(Path(__file__).resolve().parent / "r" / "loads.R"), method, flow_units,
+                        str(rd / "daily.csv"), str(rd / "sample.csv"), str(rd / "loads.csv")],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        core.check_environment_fault(r.stdout + r.stderr)
+        raise RuntimeError((r.stdout + r.stderr)[-400:])
+    model = int(r.stdout.split("MODEL")[1].split()[0])
+    return pd.read_csv(rd / "loads.csv", dtype={"grp": str}).set_index("grp"), model
+
+
+def _rows_new(p, method):
+    """LOADEST or the loadflex composite method (NEW_METHODS_PROTOCOL.md) on one run: the grabs with their daily
+    discharge, and every day of the run's window. Water-year loads are summed over the same days as the truth (days
+    with both measured values); LOADEST's with its 95% interval, loadflex's without (loadflex 1.9.5 gives none)."""
+    from pathlib import Path
+    import sensor_loads as sl
+    P = sl.prepare(Path(p["W"]), p["s"], p["scheme"], p["k"])
+    sl.check_grabs(P)
+    scored = np.isin(P["wy"], P["comp"]) & P["obs"]
+    daily = pd.DataFrame({"date": P["win"].strftime("%Y-%m-%d"), "q": P["q"].reindex(P["win"]).to_numpy(),
+                          "grp": np.where(scored, P["wy"].astype(str), ""), "scored": scored.astype(int)})
+    g = P["g"]
+    sample = pd.DataFrame({"date": g.date.dt.strftime("%Y-%m-%d"), "value": g.value,
+                           "q": P["q"].reindex(g.date).to_numpy()})
+    A, model = run_loads_r(Path(p["W"]) / "tmp" / f"{P['name']}_{method}", method, "cfs", daily, sample)
+    rows = []
+    for yv in P["comp"]:
+        m = (P["wy"] == yv) & P["obs"]
+        a = A.loc[str(yv)]
+        row = dict(record_suffix=f"_wy{yv}", truth=float(P["truth"][m].sum()), estimate=float(a.load),
+                   extra=dict(n=len(g), days=int(m.sum()), model=model, days_predicted=int(a.days)))
+        if "lo95" in A:
+            row.update(lo95=float(a.lo95), hi95=float(a.hi95))
+        rows.append(row)
+    return dict(rows=rows)
+
+
+def m_loadest_loads(p):
+    return _rows_new(p, "loadest")
+
+
+def m_loadflex_loads(p):
+    return _rows_new(p, "loadflex_composite")
+
+
+NEW = {"loadest_loads": m_loadest_loads, "loadflex_loads": m_loadflex_loads}
+
 METHODS = {"wrtds_loads": dict(fn=m_wrtds_loads, r=True), "wrtds_k_loads": dict(fn=m_wrtds_k_loads, r=True),
            "fgta_wq_loads": dict(fn=m_fgta_wq_loads, r=False)}
 
 
 def run(method, smoke=False, workers=None, shard=0, nshard=1):
+    if method in NEW:
+        from . import newm
+        core.ensure_r([], sources=newm.LOADS_R)
+        return core.run_records(STUDY, method, _items(method, smoke, shard), NEW[method], chunk=2, workers=workers,
+                                smoke=smoke, shard=shard, nshard=nshard)
     spec = METHODS[method]
     if spec["r"]:
         core.ensure_r(R_PACKAGES)
@@ -209,3 +272,33 @@ def write_runs(W, smoke):
         written += 1
     return written, incomplete
 
+
+
+def compare(smoke=False):
+    """NEW_METHODS_PROTOCOL.md's load scores, per grab design: each method's median error and median absolute error
+    of the scored water-year loads against the sensor's measured load, and the coverage of its 95% interval, on
+    the site-years every method has. A new method counts against fgta_wq if its median absolute error is more than
+    10% (relative) below fgta_wq's and its 95% interval covers the measured load at least as often."""
+    got = {m: core.collect(STUDY, m, smoke) for m in list(METHODS) + list(NEW)}
+    got = {m: d[d.error.fillna("") == ""].set_index("record_id") for m, d in got.items() if not d.empty}
+    if not got:
+        return pd.DataFrame()
+    common = sorted(set.intersection(*(set(d.index) for d in got.values())))
+    out = []
+    for m, d in got.items():
+        x = d.loc[common]
+        e = 100 * (x.estimate / x.truth - 1)
+        for scheme, ee in e.groupby(x.scenario):
+            xx = x[x.scenario == scheme]
+            cov = ((xx.truth >= xx.lo95) & (xx.truth <= xx.hi95)).mean() if xx.lo95.notna().all() else np.nan
+            out.append(dict(design=scheme, method=m, site_years=len(ee), median_error_pct=ee.median(),
+                            median_abs_error_pct=ee.abs().median(), coverage95=cov))
+    tab = pd.DataFrame(out)
+    if tab.empty or "fgta_wq_loads" not in set(tab.method):
+        return tab
+    ref = tab[tab.method == "fgta_wq_loads"].set_index("design")
+    tab["mae_vs_fgta_wq"] = tab.median_abs_error_pct / tab.design.map(ref.median_abs_error_pct)
+    tab["counts_against_fgta_wq"] = [
+        (r.method in NEW) and (r.mae_vs_fgta_wq < 0.9) and (r.coverage95 >= ref.coverage95.get(r.design, np.inf))
+        for r in tab.itertuples()]
+    return tab

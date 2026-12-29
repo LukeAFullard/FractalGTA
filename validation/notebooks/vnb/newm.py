@@ -49,7 +49,8 @@ def setup(method):
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", PIP[method]], check=True)
     if method in R_PACKAGES:
         core.ensure_r(R_PACKAGES[method] + (["trend"] if method == "hirsch_slack_sk" else []),
-                      sources=R_SOURCES.get(method, ()))
+                      sources=R_SOURCES.get(method, ()),
+                      extra_repos={"INLA": INLA_REPO} if method == "inla_fgn" else None)
     if method == "hirsch_slack_sk":
         check_hirsch_slack()
 
@@ -246,9 +247,43 @@ USGS_R = [dict(package=n, kind="git", url=_GH + n, commit=c, deps=_SMWR_DEPS) fo
 CARX = dict(package="carx", kind="tarball", url="https://cran.r-project.org/src/contrib/Archive/carx/carx_0.7.1.tar.gz",
             sha256="70bf82a7e35980faa232cb756d286584c21ad9dbdf1c60a4f2f87f778dd4d8e3",
             deps=["tmvtnorm", "xts", "zoo", "Formula"])
+# LOADEST and loadflex (W04C, N01): the smwr packages above, rloadest, smwrData and unitted, at pinned commits
+_LOAD_DEPS = _SMWR_DEPS + ["segmented", "dplyr", "ggplot2", "EGRET", "MASS", "lazyeval", "tibble", "tidyselect",
+                           "rlang", "Matrix"]
+LOADS_R = [dict(s, deps=_LOAD_DEPS) for s in USGS_R[:4]] + [
+    dict(package=n, kind="git", url=u, commit=c, deps=_LOAD_DEPS) for n, u, c in [
+        ("rloadest", _GH + "rloadest", "8a8119f0b34264fab3b4d32af1f497b4f7d521d2"),
+        ("smwrData", _GH + "smwrData", "dd3af58d47e8550cef021edb06198fe3db7aa27d"),
+        ("unitted", "https://github.com/appling/unitted", "0585684dad309ee3ce4239b38366cba5631be18c"),
+        ("loadflex", _GH + "loadflex", "1cb86c889e695002282540eac4f4192d4515b483")]]
+# R-INLA is not on CRAN: its own repository (stable build). Its version is recorded with every row.
+INLA_REPO = "https://inla.r-inla-download.org/R/stable"
+
+
+def inla_fgn(t, y, X, j, seed):
+    """Bayesian regression with fractional Gaussian noise (R-INLA) on the monthly grid: the design X with the
+    trend in column j. Returns the posterior mean, sd and equal-tailed intervals of the trend coefficient, and its
+    two-sided posterior tail probability as p (p < 0.05 iff the 95% credible interval excludes zero)."""
+    _, cols, _ = monthly_grid(t, y, *X.T)
+    i = np.arange(len(cols[0])) + 1
+    d = pd.DataFrame({"y": cols[0], "i": i, "trend": cols[1 + j]})
+    k = 0
+    for c in range(X.shape[1]):
+        if c != j:
+            k += 1
+            d[f"x{k}"] = cols[1 + c]
+    ok = np.isfinite(d.trend)                       # design columns are known only in sampled months
+    d.loc[~ok, [c for c in d.columns if c not in ("y", "i")]] = 0.0     # rows with y = NA carry no information
+    out = r_frame("inla_fgn", d, seed)
+    e = out["extra"]
+    return dict(p=out["p"], estimate=e.pop("estimate"), se=e.pop("se"), lo90=e.pop("lo90"), hi90=e.pop("hi90"),
+                lo95=e.pop("lo95"), hi95=e.pop("hi95"), extra=dict(e, months=int(ok.sum()), grid=int(len(d))))
+
+
 R_SOURCES = {m: USGS_R for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "estrend_sk")}
 R_SOURCES["carx"] = [CARX]
 R_METHODS |= {"estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "nada2_cenken", "nada2_censeaken", "carx",
-              "estrend_sk"}
+              "estrend_sk", "inla_fgn"}
+R_PACKAGES["inla_fgn"] = ["INLA"]
 R_PACKAGES.update({m: [] for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "carx", "estrend_sk")})
 R_PACKAGES.update({"nada2_cenken": ["NADA2"], "nada2_censeaken": ["NADA2"]})

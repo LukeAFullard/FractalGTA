@@ -289,10 +289,12 @@ def _install_pinned_sources(sources, lib, repo_opts):
     return done
 
 
-def ensure_r(packages, snapshot=R_SNAPSHOT, sources=()):
+def ensure_r(packages, snapshot=R_SNAPSHOT, sources=(), extra_repos=None):
     """Install R packages from a dated CRAN snapshot (Linux binaries from Posit Package Manager, so every package
     and dependency has the version of that day) into r_lib(), and make Rscript subprocesses use that library.
     `sources` lists packages that are not on CRAN, pinned by commit or checksum (_install_pinned_sources).
+    `extra_repos` ({name: url}) adds a package repository besides the snapshot (R-INLA's, which is not on CRAN and
+    has no dated snapshot; the installed version is recorded).
     Returns the installed versions, for the manifest."""
     import shutil
     if shutil.which("Rscript") is None and in_colab():
@@ -309,9 +311,10 @@ def ensure_r(packages, snapshot=R_SNAPSHOT, sources=()):
     except OSError:
         pass
     repo = f"https://packagemanager.posit.co/cran/__linux__/{codename}/{snapshot}"
+    repos = f'CRAN = "{repo}"' + "".join(f', {k} = "{v}"' for k, v in (extra_repos or {}).items())
     pk = ", ".join(f'"{p}"' for p in packages)
     code = (f'.libPaths(c("{lib}", .libPaths())); '
-            f'options(repos = c(CRAN = "{repo}"), Ncpus = {os.cpu_count() or 1}, HTTPUserAgent = sprintf('
+            f'options(repos = c({repos}), Ncpus = {os.cpu_count() or 1}, HTTPUserAgent = sprintf('
             '"R/%s R (%s)", getRversion(), paste(getRversion(), R.version["platform"], R.version["arch"], '
             'R.version["os"]))); '
             f'need <- setdiff(c({pk}), rownames(installed.packages(lib.loc = "{lib}"))); '

@@ -449,6 +449,26 @@ S05_NEW = {
              "resamples). **Slow:** about 4 minutes a record; shard it (NSHARD) on several runtimes."),
 }
 
+N01_ABOUT = ("Study N01 (docs/validation.md §19): annual and whole-record loads at the McDowell et al. (2025) New "
+             "Zealand sensor sites (nitrate-N; total P from turbidity), from grab samples drawn out of the sensor "
+             "records with `high_frequency_loads.py`'s own designs and truth. Needs the N01 data notebook first.")
+
+
+def LOADS_NEW(study):
+    unit = "cfs" if study == "W04C" else "m³/s"
+    return {
+        "loadest_loads": ("30_usgs", "LOADEST",
+                          f"`rloadest` 0.4.5 (USGS GitHub, commit 8a8119f): the best of its nine models by AIC "
+                          f"(`selBestModel`), AMLE, calibrated on the grabs with the day's mean discharge ({unit}); "
+                          "`predLoad` over each period's scored days gives the load and its 95% interval "
+                          "(`vnb/r/loads.R`)."),
+        "loadflex_loads": ("30_usgs", "loadflex composite method (Aulenbach and Hooper 2006)",
+                           "`loadflex` 1.9.5 (USGS GitHub, commit 1cb86c8): `loadComp` with the LOADEST model chosen "
+                           "above, its defaults otherwise (flux residuals, linear interpolation); daily fluxes summed "
+                           "over the scored days. No interval (`aggregateSolute` gives none)."),
+    }
+
+
 S03W_ABOUT = ("Weatherhead et al. (1998) beside studies S03 and S04 (docs/validation.md §4): the trend the published "
               "formula says a record can detect, from the AR(1) coefficient and standard deviation of its monthly "
               "residuals and its length, for every record of S03's scenarios and S04's designs (rebuilt with their "
@@ -519,6 +539,12 @@ S02_NEW = [
      "with the record and its same-day flow, `flowAdjust` (LOWESS of concentration on flow, its default span), "
      "then `SKTrends` on the flow-adjusted values with its own choice of seasons. `use.logs = FALSE`: the record "
      "and the flow are already logarithms. The two storage scenarios only, as they are the ones with flow."),
+    ("40_regression/S02_inla_fgn.ipynb", "inla_fgn", "Bayesian trend with fractional Gaussian noise (R-INLA)",
+     "R-INLA (stable repository; version recorded in each row) on the monthly grid: Gaussian observations around "
+     "the script's design plus the trend, with `f(month, model = \"fgn\")` and INLA's default priors. A trend is "
+     "reported when the 95% credible interval of the trend coefficient excludes zero; the row's p is the two-sided "
+     "posterior tail probability, which is below 0.05 exactly then. fGn covers 0 < β < 1, so only the β = 0.5 "
+     "scenario is inside its range; it enters no verdict (both power scenarios have β = 1). About 4 s per record."),
     ("20_mann_kendall/S02_correlated_seasonal_kendall.ipynb", "correlated_sk_hm",
      "Correlated Seasonal Kendall (Hipel and McLeod 1994)",
      "`pymannkendall.correlated_seasonal_test(period=12)` (pyMannKendall 1.4.3) on the monthly grid of the "
@@ -712,6 +738,19 @@ def build():
                                    "in standard deviations of the record over its length, S04 rows in % per decade. "
                                    "A table, not a verdict: the formula assumes AR(1) noise, and where the noise "
                                    "persists longer the two columns part.")
+    LOAD_MD = ("## Annual loads against the sensor\n\nPer grab design: each method's median error and median "
+               "absolute error of the scored loads (% of the sensor's load), on the cases every method has, and the "
+               "coverage of its 95% interval. A new method counts against fgta_wq if its median absolute error is "
+               "more than 10% (relative) below fgta_wq's and its 95% interval covers the measured load at least as "
+               "often. loadflex 1.9.5 gives no interval for a summed load, so it cannot meet the second condition: "
+               "its error is reported.")
+    written += new_study_notebooks("W04C", W04C_ABOUT, LOADS_NEW("W04C"), "LOADEST and loadflex against the sensor loads",
+                                   W04C_ABOUT + " This notebook adds LOADEST and the loadflex composite method "
+                                   "(NEW_METHODS_PROTOCOL.md) to the three methods of the documented arena.", LOAD_MD)
+    written += new_study_notebooks("N01", N01_ABOUT, LOADS_NEW("N01"), "LOADEST and loadflex against the NZ sensor loads",
+                                   N01_ABOUT, LOAD_MD.replace("Per grab design", "Per constituent, grab design and "
+                                   "unit (water year, whole record)") + " fgta_wq's row is the documented run's, "
+                                   "with its 90% band (the script keeps no draws for a 95% band).")
     written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
                                    S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
                                    "documented step scan.",

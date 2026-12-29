@@ -306,3 +306,21 @@ one follows from how the published software works, not from a choice made here.
       a 3-day jitter moved about half of them into the previous month and only 69% of months were filled; the grid
       is shifted by half a month for S04, which fills 90% (its 10% missing samples). Found in the smoke run, which
       printed the table; no verdict depends on it.
+12. **R-INLA, LOADEST and loadflex (29 December 2026, before any full run).**
+    - *R-INLA* is installed from its own repository (`inla.r-inla-download.org/R/stable`), which has no dated
+      snapshot; the version (26.08.07 in the smoke run) is written into every row. Months without a sample have a
+      missing response (their design values are set to zero, which carries no information when the response is
+      missing). The row's p is the two-sided posterior tail probability of the trend coefficient, below 0.05
+      exactly when the equal-tailed 95% credible interval excludes zero, so the protocol's decision is unchanged
+      and the size-adjusted power can be computed. Only the β = 0.5 scenario lies in fGn's range, and both S02
+      power scenarios have β = 1, so R-INLA enters no S02 verdict: it is reported.
+    - *LOADEST* is calibrated on each grab with that day's mean discharge, as it is used with daily flow. Its
+      `predLoad` documents grouping by a column of the prediction data, but in rloadest 0.4.5 a `match.arg` check
+      rejects any such name before the code that handles it; the loads are therefore computed with `by = "total"`
+      on each period's scored days separately, which is the same computation.
+    - *loadflex* 1.9.5's `aggregateSolute` returns a summed load without an interval, so loadflex cannot meet the
+      coverage condition of the loads verdict and its error is reported only.
+    - *Coverage of fgta_wq.* The W04C fgta_wq notebook now also writes the 95% band, from the same 200 draws that
+      give the documented 90% band (which is unchanged). N01's fgta_wq rows come from the documented run, which
+      keeps only the 90% band; there LOADEST's 95% coverage is set beside fgta_wq's 90% coverage. A wider interval
+      covers more often, so this comparison favours LOADEST, which is the safe direction for the verdict.

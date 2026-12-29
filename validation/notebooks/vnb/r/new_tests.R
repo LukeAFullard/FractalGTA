@@ -89,6 +89,23 @@ if (method == "hirsch_slack_sk") {
     g <- restrend::getTrends()
     res <- list(p = as.numeric(g$P.value[1]), slope = as.numeric(g$Trend[1]), nobs = as.numeric(g$Nobs[1]))
   }
+} else if (method == "inla_fgn") {
+  # R-INLA: Gaussian observations (their own iid noise, the nugget) around the design columns x1..xk (the trend is
+  # column "trend") plus fractional Gaussian noise on the monthly grid, f(i, model = "fgn"), default priors.
+  # p is the two-sided posterior tail probability of the trend coefficient, 2 min(P(b < 0), P(b > 0)): p < 0.05
+  # exactly when the equal-tailed 95% credible interval excludes zero, the protocol's decision.
+  suppressPackageStartupMessages(library(INLA))
+  inla.setOption(num.threads = "1:1")
+  xs <- grep("^x[0-9]+$", names(d), value = TRUE)
+  f <- as.formula(paste("y ~ -1 +", paste(c(xs, "trend"), collapse = " + "), "+ f(i, model = \"fgn\")"))
+  r <- inla(f, data = d, quantiles = c(0.025, 0.05, 0.5, 0.95, 0.975))
+  fx <- r$summary.fixed["trend", ]
+  pm <- inla.pmarginal(0, r$marginals.fixed$trend)
+  hy <- r$summary.hyperpar
+  H <- hy[grep("^H ", rownames(hy)), "mean"]
+  res <- list(p = 2 * min(pm, 1 - pm), estimate = fx$mean, se = fx$sd, lo95 = fx$`0.025quant`,
+              hi95 = fx$`0.975quant`, lo90 = fx$`0.05quant`, hi90 = fx$`0.95quant`,
+              H = if (length(H)) H else NA, inla_version = sum(unlist(packageVersion("INLA")) * c(10000, 100, 1)))   # 26.8.7 -> 260807
 } else if (method == "estrend_sk") {
   # ESTREND's uncensored route: a seasonal restrend project, flow adjustment by LOWESS (flowAdjust, its default
   # span), then the Seasonal Kendall test on the flow-adjusted values (SKTrends). use.logs = FALSE: the records and
