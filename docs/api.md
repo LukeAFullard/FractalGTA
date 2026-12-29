@@ -274,6 +274,20 @@ site confidences ignore persistence or sites share noise (validation §8).
 
 ---
 
+### `compare_sites(a, b, B=199, rng=None, names=("A", "B"), memory=True, B_memory=99, design=None, alpha=0.05) -> SiteComparison`
+
+Compares two sites that measure the same variable. `a` and `b` are dicts with `t_days`, `y` (log10 concentration)
+and, for the flow and memory comparisons, `q_day` and `q` (daily discharge, starting years before the samples).
+`alpha` is the level of every test and of each site's store detection; every interval is at 1 − `alpha`.
+Validation: [§22](validation.md#22-comparing-two-sites).
+
+| Member of `SiteComparison` | Meaning |
+| :--- | :--- |
+| `flow` | `FlowDifference`: `elasticity` and `elasticity_sd` at each site, `delta` (A − B), `delta_ci`, `p_value`, `interval(level)`, `variance_share` (descriptive) |
+| `memory` | `MemoryDifference`: each site's `FlowMemory`, `tested` (both sites show a store), `p_value` |
+| `persistence` | `PersistenceSideBySide`: each site's `beta` and `beta_ci`, `interval(level)`. **Not a test**: the test of a difference in β failed its validation |
+| `statement()` | plain-language summary |
+
 ## Monitoring design
 
 ### `detectable_trend(t_days, noise, X0=None, power=0.8, alpha=0.05, calibrate=False, n_records=100, B=199, log10=True, rng=None, **engine_kw) -> DesignResult`

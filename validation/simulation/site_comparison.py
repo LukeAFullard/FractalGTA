@@ -156,7 +156,7 @@ def run_t12(a, b, rng, engs=None):
         for s in (a, b):
             t, X0, xc = cm._design(s, True)
             engs.append(FractalEngine(t, s["y"], X0, xc[:, None]))
-    p1 = cm.persistence_difference(engs[0], engs[1], B, rng)
+    p1 = cm._persistence_difference(engs[0], engs[1], B, rng)
     p2 = cm.flow_difference(engs[0], engs[1], B, rng)
     return dict(t1_p=p1.p_value, t1_lr=p1.lr, t1_delta=p1.delta, t1_lo=p1.delta_ci[0], t1_hi=p1.delta_ci[1],
                 t1_open_lo=p1.ci_open[0], t1_open_hi=p1.ci_open[1], betaA_hat=p1.beta[0], betaB_hat=p1.beta[1],
@@ -464,5 +464,6 @@ if __name__ == "__main__":
             out += report_sim(pd.read_csv(f))
         f = HERE / f"site_comparison_real_rows{sfx}.csv"
         if f.exists():
-            out += report_real(pd.read_csv(f))
+            # "null" is a value of `kind` here, not a missing value (pandas would read it as NaN)
+            out += report_real(pd.read_csv(f, keep_default_na=False, na_values=["", "nan", "NaN"]))
         print("\n".join(out))

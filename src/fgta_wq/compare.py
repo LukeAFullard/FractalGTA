@@ -3,9 +3,11 @@
 Tests and their validation: validation/simulation/SITE_COMPARISON_PROTOCOL.md and docs/validation.md.
 
 compare_sites(a, b)
-    T1  persistence, H0 beta_A = beta_B: likelihood ratio of the two sites' REML profile likelihoods of beta, with a
-        parametric-bootstrap null at the common beta (the nugget can sit on its boundary, so chi-square(1) is not
-        used). Interval for beta_A - beta_B by inverting the same test.
+    Persistence: each site's beta and profile interval, side by side, NOT tested for a difference. The test of a
+        difference (T1: likelihood ratio of the two REML profiles, bootstrap null) failed its pre-specified validation:
+        it rejected 0.5-0.7% of true nulls at beta = 0.5 against 5%, and found a difference of 0.5 in beta in only
+        6-11% of records (docs/validation.md section 22). `_persistence_difference` keeps it for the validation
+        script only; it is not part of the package.
     T2  flow effect, H0 b_A = b_B: b is the C-Q elasticity at the site's mean flow (log-log slope). Studentised
         difference of the sites' posterior-averaged GLS estimates, bootstrap-t null and interval.
     T3  flow-memory timescale, H0 tau_A = tau_B: likelihood ratio of the two sites' flow-memory profiles, with a
@@ -177,9 +179,30 @@ class MemoryDifference:
 
 
 @dataclass
+class PersistenceSideBySide:
+    """Each site's beta and profile interval. Not a test of a difference (see the module notes)."""
+    beta: tuple                      # each site's beta (posterior median)
+    beta_ci: tuple                   # each site's profile interval at `level`
+    level: float
+    design: str                      # "flow" or "measured"
+    fits: tuple = field(default=None, repr=False)
+
+    def interval(self, level: float) -> tuple:
+        """Each site's profile interval for beta at any level."""
+        return tuple(f.beta_ci(level) for f in self.fits)
+
+    def statement(self, names=("A", "B")):
+        a, b = names
+        (ba, bb), (ca, cb) = self.beta, self.beta_ci
+        return (f"Persistence (beta; {self.design} design): {a} {ba:.2f} ({_pct(self.level)} interval {ca[0]:.2f} to "
+                f"{ca[1]:.2f}), {b} {bb:.2f} ({cb[0]:.2f} to {cb[1]:.2f}). Not tested for a difference: no test of a "
+                f"difference in beta passed validation, and overlap or separation of these intervals is not a test.")
+
+
+@dataclass
 class SiteComparison:
     names: tuple
-    persistence: PersistenceDifference
+    persistence: PersistenceSideBySide
     flow: FlowDifference | None
     memory: MemoryDifference | None
 
@@ -193,9 +216,10 @@ class SiteComparison:
 
 
 # ----------------------------------------------------------------------------- the three tests
-def persistence_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rng=None,
-                           design: str = "flow", alpha: float = 0.05) -> PersistenceDifference:
-    """T1 on two engines built on the same beta grid (the signal column, if any, stays in each model).
+def _persistence_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rng=None,
+                            design: str = "flow", alpha: float = 0.05) -> PersistenceDifference:
+    """T1 on two engines built on the same beta grid (the signal column, if any, stays in each model). It FAILED its
+    validation (too conservative at low beta, little power) and is kept only to reproduce that study.
     alpha : test level; the intervals (difference and each site's beta) are at 1 - alpha."""
     _check_level(alpha)
     rng = np.random.default_rng(rng)
@@ -315,10 +339,11 @@ def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), me
     a, b : dicts with t_days (sample days), y (log10 concentration) and, for the flow and memory comparisons,
         q_day (integer days of the daily flow record) and q (daily discharge, > 0). The flow record should start
         several years before the first sample (flow memory).
-    design : "flow" (default when both sites have flow) or "measured" (season + trend only) for the persistence test.
+    design : "flow" (default when both sites have flow) or "measured" (season + trend only) for the beta estimates.
     B : bootstrap replicates of each test; B_memory : replicates of each site's flow-memory detection test.
     alpha : level of every test (and of store detection); every interval is at 1 - alpha. Each result's
         interval(level) method gives other levels.
+    Tests: the flow effect (C-Q elasticity) and the flow-memory timescale. Persistence is shown side by side only.
     Returns a SiteComparison; .statement() gives the plain-language summary.
     """
     rng = np.random.default_rng(rng)
@@ -335,7 +360,10 @@ def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), me
         else:
             engs.append(FractalEngine(t, y, X0, xc[:, None]))
             shares.append(_ols_share(y, X0, xc, [X0.shape[1] - 1, X0.shape[1]]))
-    pers = persistence_difference(engs[0], engs[1], B, rng, design, alpha)
+    _check_level(alpha)
+    fits = tuple(e.fit(e.k > 0) for e in engs)
+    pers = PersistenceSideBySide(beta=tuple(f.beta for f in fits), beta_ci=tuple(f.beta_ci(1.0 - alpha) for f in fits),
+                                 level=1.0 - alpha, design=design, fits=fits)
     flow = flow_difference(engs[0], engs[1], B, rng, tuple(shares), alpha) if design == "flow" else None
     mem = None
     if memory and have_flow:

@@ -176,8 +176,7 @@ def test_compare_alpha_sets_every_level():
     r = compare_sites(a, b, B=39, rng=1, memory=False)
     r10 = compare_sites(a, b, B=39, rng=1, memory=False, alpha=0.10)
     pr, fl = r.persistence, r.flow
-    assert pr.interval(0.95)[0] == pytest.approx(pr.delta_ci) and fl.interval(0.95) == pytest.approx(fl.delta_ci)
-    assert r10.persistence.delta_ci == pytest.approx(pr.interval(0.90)[0])
+    assert np.allclose(pr.interval(0.95), pr.beta_ci) and fl.interval(0.95) == pytest.approx(fl.delta_ci)
+    assert np.allclose(r10.persistence.beta_ci, pr.interval(0.90))
     assert r10.flow.delta_ci == pytest.approx(fl.interval(0.90))
     assert "90% interval" in r10.statement() and "95% interval" in r.statement()
-    assert r10.persistence.p_value == pr.p_value         # the p-value does not depend on alpha

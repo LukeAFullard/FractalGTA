@@ -37,6 +37,8 @@ except PackageNotFoundError:  # running from a source tree that is not installed
 from .bands import DecompositionBands, decompose_bands
 from .censor import censored_signal_test, impute_censored
 from .sen import censored_sen_slope, sen_slope
+from .compare import (FlowDifference, MemoryDifference, PersistenceSideBySide, SiteComparison,
+                      compare_sites)
 from .changes import (ChangeTable, change_tests, cq_drift, cq_step, driver_column, ramp_column,
                       step_column)
 from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
@@ -65,7 +67,8 @@ def estimate_beta(t_days, y, X, nugget_prior=None, **engine_kw) -> FitResult:
 
 
 __all__ = [
-    "DecompositionBands", "decompose_bands", "sen_slope", "censored_sen_slope",
+    "DecompositionBands", "decompose_bands", "compare_sites", "SiteComparison", "FlowDifference", "MemoryDifference",
+    "PersistenceSideBySide", "sen_slope", "censored_sen_slope",
     "BETA_GRID_DEFAULT", "M_DEFAULT", "acf_row", "simulate_daily", "Decomposition", "decompose", "ewma",
     "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine",
     "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "monthly_signal_test",

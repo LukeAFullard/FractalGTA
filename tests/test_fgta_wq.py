@@ -757,6 +757,17 @@ def _site(beta, seed, years=15, b=0.3, nug=0.25):
     return dict(t_days=t.astype(float), y=y, q_day=np.arange(nd), q=np.exp(lq))
 
 
+def test_failed_persistence_test_still_reproducible_for_validation():
+    from fgta_wq.compare import _design, _persistence_difference
+    a, b = _site(0.2, 2, years=25, b=0.0), _site(1.6, 3, years=25, b=0.6)
+    engs = []
+    for s in (a, b):
+        t, X0, xc = _design(s, True)
+        engs.append(FractalEngine(t, np.asarray(s["y"], float), X0, xc[:, None]))
+    pr = _persistence_difference(engs[0], engs[1], B=49, rng=1)
+    assert pr.delta < 0 and pr.delta_ci[0] <= pr.delta <= pr.delta_ci[1]
+
+
 def test_shift_profile_matches_brute_force():
     from fgta_wq.compare import _shift_profile
     rng = np.random.default_rng(3)
@@ -771,9 +782,8 @@ def test_compare_sites_identical_sites_show_no_difference():
     from fgta_wq.compare import compare_sites
     a = _site(1.0, 1)
     r = compare_sites(a, dict(a), B=49, rng=0, memory=False)
-    assert r.persistence.lr == pytest.approx(0.0, abs=1e-9) and r.persistence.delta == 0.0
-    assert r.persistence.p_value == 1.0
-    assert r.persistence.delta_ci[0] <= 0.0 <= r.persistence.delta_ci[1]
+    assert r.persistence.beta[0] == r.persistence.beta[1] and r.persistence.beta_ci[0] == r.persistence.beta_ci[1]
+    assert "Not tested for a difference" in r.persistence.statement()
     assert r.flow.delta == pytest.approx(0.0, abs=1e-12) and r.flow.p_value == 1.0
     assert "No difference" in r.statement()
 
@@ -782,8 +792,8 @@ def test_compare_sites_detects_clear_differences_and_interval_agrees_with_test()
     from fgta_wq.compare import compare_sites
     a, b = _site(0.2, 2, years=25, b=0.0), _site(1.6, 3, years=25, b=0.6)
     r = compare_sites(a, b, B=99, rng=1, memory=False)
-    pr, fl = r.persistence, r.flow
-    assert pr.p_value <= 0.05 and pr.delta < 0 and pr.delta_ci[1] < 0
+    fl = r.flow
+    assert not hasattr(r.persistence, "p_value")                    # beta is shown side by side, not tested
     assert fl.p_value <= 0.05 and fl.delta < 0 and fl.delta_ci[1] < 0
     assert abs(fl.elasticity[1] - 0.6) < 0.25 and abs(fl.elasticity[0]) < 0.25
 

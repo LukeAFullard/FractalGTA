@@ -12,7 +12,7 @@ Contents:
 6. [Values below a reporting limit](#6-values-below-a-reporting-limit)
 7. [A change at a known date](#7-a-change-at-a-known-date)
 8. [A step at an unknown date](#8-a-step-at-an-unknown-date)
-9. [Regional pooling](#9-regional-pooling)
+9. [Regional pooling](#9-regional-pooling), and [comparing two sites](#comparing-two-sites)
 10. [Decomposition, loads and flow-normalised change](#10-decomposition-loads-and-flow-normalised-change)
 11. [Catchment memory](#11-catchment-memory)
 12. [Persistence, prediction and gap filling](#12-persistence-prediction-and-gap-filling)
@@ -460,6 +460,32 @@ The table also gives the share of site estimates in the modal direction. It does
 sites truly change that way (Snelder et al.'s C_T, used in New Zealand regional summaries): no version of it,
 including the version built from `fgta_wq`'s own site results, was calibrated in simulation when sites share
 noise ([validation §8](validation.md#8-regional-pooling)). Use the pooled estimates for regional statements.
+
+### Comparing two sites
+
+Two sites, one variable: does one respond to flow more strongly, or keep flow's effect for longer?
+
+```python
+a = dict(t_days=tA, y=yA, q_day=qdA, q=qA)       # y log10 concentration; daily flow from years before the samples
+b = dict(t_days=tB, y=yB, q_day=qdB, q=qB)
+r = fw.compare_sites(a, b, names=("Upper", "Lower"), alpha=0.05, B=199)
+print(r.statement())
+r.flow.delta, r.flow.delta_ci, r.flow.p_value     # difference in C-Q elasticity, A - B
+r.memory.tested, r.memory.p_value                 # flow-memory timescales (only if both sites show a store)
+r.persistence.beta, r.persistence.beta_ci         # each site's beta, side by side
+```
+
+- **Flow effect:** the concentration–discharge elasticity at each site's mean flow (log-log slope) and a test of
+  their difference. Calibrated in simulation and on 273 real pairs (4.7% false positives at 5%), but power is
+  low: with 20 years of monthly samples a difference of 0.2 in elasticity is found about one time in four.
+- **Flow-memory timescale:** compared only when both sites show a flow memory (each site's own test at `alpha`).
+  Calibrated in simulation at α = 0.05; at α = 0.10 it rejected up to 17% of true nulls, so use 0.05.
+- **Persistence:** each site's β and interval, **not tested for a difference**. The test built for it was far too
+  conservative at low β and almost powerless, so it is not in the package. Two intervals that do not overlap are not
+  a test.
+
+Sites that share weather make both tests conservative (fewer differences found), not liberal. Details:
+[validation §22](validation.md#22-comparing-two-sites).
 
 ## 10. Decomposition, loads and flow-normalised change
 

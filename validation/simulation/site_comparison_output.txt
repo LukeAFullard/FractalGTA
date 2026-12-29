@@ -1,0 +1,100 @@
+Two-site comparison tests: simulation and real designs (SITE_COMPARISON_PROTOCOL.md)
+B = 199; flow-memory detection B = 99.
+
+## T1: rejection rate at 5% (null cells) or power, and interval coverage
+Level rule: exact binomial at 0.05/18 (model cells two-sided; correlated cells too-high only); robustness cells reported with the same rule, not deciding.
+Interval rule: coverage too low by the exact binomial test of 95% at 0.05/28, one-sided.
+cell                     role           n  reject          95% CI  verdict  cover  verdict
+base-b0.5-y10            model        400   0.007     0.003-0.022     FAIL  0.990       ok
+base-b0.5-y20            model        400   0.005     0.001-0.018     FAIL  0.993       ok
+base-b1.0-y10            model        400   0.033     0.019-0.055       ok  0.965       ok
+base-b1.0-y20            model        400   0.045     0.029-0.070       ok  0.953       ok
+base-b1.5-y10            model        400   0.045     0.029-0.070       ok  0.950       ok
+base-b1.5-y20            model        400   0.070     0.049-0.099       ok  0.922       ok
+nugget                   model        400   0.033     0.019-0.055       ok  0.958       ok
+quarterly                model        400   0.033     0.019-0.055       ok  0.965       ok
+shorter                  model        400   0.025     0.014-0.045       ok  0.970       ok
+scale                    model        400   0.025     0.014-0.045       ok  0.973       ok
+coh0.5                   correlated   400   0.022     0.012-0.042       ok  0.965       ok
+coh0.9                   correlated   400   0.018     0.009-0.036       ok  0.983       ok
+t3                       robustness   400   0.037     0.023-0.061       ok  0.963       ok
+bpl                      robustness   400   0.068     0.047-0.096       ok  0.925       ok
+t1pow-bA0.25-y10         power        200   0.095     0.062-0.144           0.985       ok
+t1pow-bA0.25-y20         power        200   0.245     0.191-0.309           0.980       ok
+t1pow-bA0.5-y10          power        200   0.055     0.031-0.096           0.975       ok
+t1pow-bA0.5-y20          power        200   0.105     0.070-0.155           0.980       ok
+t1pow-bA0.75-y10         power        200   0.025     0.011-0.057           0.980       ok
+t1pow-bA0.75-y20         power        200   0.025     0.011-0.057           0.960       ok
+t1pow-bA1.5-y10          power        200   0.090     0.058-0.138           0.940       ok
+t1pow-bA1.5-y20          power        200   0.135     0.094-0.189           0.935       ok
+t2pow-bB0.35-y10         model        200   0.020     0.008-0.050       ok  0.980       ok
+t2pow-bB0.35-y20         model        200   0.035     0.017-0.070       ok  0.960       ok
+t2pow-bB0.4-y10          model        200   0.045     0.024-0.083       ok  0.955       ok
+t2pow-bB0.4-y20          model        200   0.020     0.008-0.050       ok  0.975       ok
+t2pow-bB0.5-y10          model        200   0.005     0.001-0.028     FAIL  0.995       ok
+t2pow-bB0.5-y20          model        200   0.040     0.020-0.077       ok  0.955       ok
+T1 decision inputs: failed cells = ['base-b0.5-y10 level', 'base-b0.5-y20 level', 't2pow-bB0.5-y10 level']
+
+## T2: rejection rate at 5% (null cells) or power, and interval coverage
+Level rule: exact binomial at 0.05/20 (model cells two-sided; correlated cells too-high only); robustness cells reported with the same rule, not deciding.
+Interval rule: coverage too low by the exact binomial test of 95% at 0.05/28, one-sided.
+cell                     role           n  reject          95% CI  verdict  cover  verdict
+base-b0.5-y10            model        400   0.058     0.039-0.085       ok  0.925       ok
+base-b0.5-y20            model        400   0.060     0.041-0.088       ok  0.938       ok
+base-b1.0-y10            model        400   0.062     0.043-0.091       ok  0.927       ok
+base-b1.0-y20            model        400   0.035     0.021-0.058       ok  0.945       ok
+base-b1.5-y10            model        400   0.052     0.035-0.079       ok  0.938       ok
+base-b1.5-y20            model        400   0.043     0.027-0.067       ok  0.938       ok
+nugget                   model        400   0.043     0.027-0.067       ok  0.930       ok
+quarterly                model        400   0.055     0.037-0.082       ok  0.938       ok
+shorter                  model        400   0.058     0.039-0.085       ok  0.938       ok
+scale                    model        400   0.058     0.039-0.085       ok  0.930       ok
+coh0.5                   correlated   400   0.058     0.039-0.085       ok  0.943       ok
+coh0.9                   correlated   400   0.030     0.017-0.052       ok  0.965       ok
+t3                       robustness   400   0.050     0.033-0.076       ok  0.945       ok
+bpl                      robustness   400   0.045     0.029-0.070       ok  0.948       ok
+t1pow-bA0.25-y10         model        200   0.045     0.024-0.083       ok  0.935       ok
+t1pow-bA0.25-y20         model        200   0.065     0.038-0.108       ok  0.930       ok
+t1pow-bA0.5-y10          model        200   0.065     0.038-0.108       ok  0.930       ok
+t1pow-bA0.5-y20          model        200   0.070     0.042-0.114       ok  0.920       ok
+t1pow-bA0.75-y10         model        200   0.030     0.014-0.064       ok  0.965       ok
+t1pow-bA0.75-y20         model        200   0.045     0.024-0.083       ok  0.950       ok
+t1pow-bA1.5-y10          model        200   0.045     0.024-0.083       ok  0.935       ok
+t1pow-bA1.5-y20          model        200   0.035     0.017-0.070       ok  0.955       ok
+t2pow-bB0.35-y10         power        200   0.070     0.042-0.114           0.930       ok
+t2pow-bB0.35-y20         power        200   0.080     0.050-0.126           0.925       ok
+t2pow-bB0.4-y10          power        200   0.080     0.050-0.126           0.950       ok
+t2pow-bB0.4-y20          power        200   0.120     0.082-0.172           0.915       ok
+t2pow-bB0.5-y10          power        200   0.190     0.142-0.250           0.910       ok
+t2pow-bB0.5-y20          power        200   0.270     0.213-0.335           0.930       ok
+T2 decision inputs: failed cells = none
+
+## T3: rejection rate at 5% (null cells) or power, and interval coverage
+Level rule: exact binomial at 0.05/5 (model cells two-sided; correlated cells too-high only); robustness cells reported with the same rule, not deciding.
+cell                     role           n  reject          95% CI  verdict  cover  verdict
+t3null-tau7-y15          model        291   0.052     0.031-0.083       ok                   (both detect 0.73)
+t3null-tau7-y25          model        376   0.037     0.022-0.062       ok                   (both detect 0.94)
+t3null-tau60-y15         model        288   0.062     0.040-0.097       ok                   (both detect 0.72)
+t3null-tau60-y25         model        375   0.061     0.041-0.090       ok                   (both detect 0.94)
+t3null-tau60-g0.15       model        182   0.088     0.055-0.138       ok                   (both detect 0.46)
+t3pow-7v60               power        193   0.772     0.708-0.826                            (both detect 0.96)
+t3pow-15v135             power        188   0.787     0.723-0.840                            (both detect 0.94)
+t3pow-60v365             power        148   0.581     0.501-0.658                            (both detect 0.74)
+T3 decision inputs: failed cells = none
+
+## R1: level on the real Chesapeake designs (273 pairs, 2730 null datasets; pass band 2.5-7.5%)
+T1: 117/2730 = 0.043 (95% CI 0.036-0.051): PASS
+T2: 129/2730 = 0.047 (95% CI 0.040-0.056): PASS
+By species (T1 / T2 rejection):
+  DO    n= 360  T1 0.036  T2 0.058  median coherence 0.39
+  DOC   n= 360  T1 0.050  T2 0.036  median coherence 0.35
+  NH4   n= 360  T1 0.050  T2 0.033  median coherence 0.18
+  NO3   n= 360  T1 0.053  T2 0.053  median coherence 0.35
+  SRP   n= 360  T1 0.042  T2 0.044  median coherence 0.26
+  SSC   n= 360  T1 0.044  T2 0.053  median coherence 0.32
+  TP    n= 360  T1 0.031  T2 0.044  median coherence 0.38
+  TURB  n= 210  T1 0.033  T2 0.062  median coherence 0.27
+
+## R2: observed comparisons (273 pairs; exploratory)
+T1 p <= 0.05 in 0.39 of pairs; T2 p <= 0.05 in 0.86; T3 tested (both stores detected) in 0.75, of which p <= 0.05 in 0.64
+Half-split diagnostic (first vs second half of each record, 70 records): T1 p <= 0.05 in 0.086 (not a false-positive rate: beta can change over a record).

@@ -232,3 +232,7 @@ test or a rule):
   - The coherence is the annual-mean correlation of those OLS residuals, from `regional._rho_from_resid` with its
     defaults (years with at least 4 samples, at least 8 years in common). It is not bias-corrected, and it is
     clipped to 0–0.9.
+
+**2. A reading error in the report, found after the runs** (no method, rule or row changed): the report read the
+value "null" of the `kind` column as a missing value, so its first R1 tally counted no null datasets. The reader now
+keeps "null" as text, and R1 is scored on all 2,730 null datasets. The rows file is unchanged.

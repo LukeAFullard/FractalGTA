@@ -52,6 +52,7 @@ Contents:
 19. [Real loads: against high-frequency sensor records](#19-real-loads-against-high-frequency-sensor-records)
 20. [Real rivers: New Zealand](#20-real-rivers-new-zealand)
 21. [What has not been tested](#21-what-has-not-been-tested)
+22. [Comparing two sites](#22-comparing-two-sites)
 
 Monte Carlo error: a rejection rate from 300 records has a standard error of about 1.3 points at 5%; from 200
 records, about 1.5 points.
@@ -2037,3 +2038,114 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
   sub-daily data have not been tested.
 - **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
   record itself nor the real-river placebo test can show whether a river has it.
+
+## 22. Comparing two sites
+
+Two sites measure the same variable: which is more affected by flow, which is more persistent, and does flow keep
+acting for longer at one of them? Three tests of a difference were written down, with their pass rules, before any
+code or result ([protocol](../validation/simulation/SITE_COMPARISON_PROTOCOL.md); one amendment of clarifications,
+made before any run). Script: [`site_comparison.py`](../validation/simulation/site_comparison.py); rows:
+`site_comparison_rows.csv` (simulation) and `site_comparison_real_rows.csv` (real designs); full scoring:
+`site_comparison_output.txt`. B = 199 bootstrap replicates per test, α = 0.05.
+
+- **T1, persistence (β_A = β_B):** likelihood ratio of the two sites' REML profiles of β, with a parametric-bootstrap
+  null.
+- **T2, flow effect (b_A = b_B):** the difference in concentration–discharge elasticity at each site's mean flow,
+  studentised, with a bootstrap-t null and interval.
+- **T3, flow-memory timescale (τ_A = τ_B):** likelihood ratio of the two sites' flow-memory profiles, run only when
+  both sites show a store.
+
+**Outcome, by the rules fixed in advance:** T2 and T3 pass and are in `compare_sites`. T1 fails. β is still
+reported for each site, side by side, labelled "not tested for a difference".
+
+### Level in simulation (rejection rate of true nulls; 5% is nominal)
+
+Pairs were simulated independently under each null: 400 pairs per null cell, 200 per power cell. A cell fails if
+the exact binomial test rejects 5% at 0.05 divided by the number of cells (two-sided for model cells; only too high
+for the cells with shared weather, which theory predicts to be conservative).
+
+| Cell | T1 | T2 |
+| :--- | ---: | ---: |
+| β 0.5, 10 / 20 yr | **0.7% / 0.5% (fail)** | 5.8% / 6.0% |
+| β 1.0, 10 / 20 yr | 3.3% / 4.5% | 6.2% / 3.5% |
+| β 1.5, 10 / 20 yr | 4.5% / 7.0% | 5.2% / 4.3% |
+| Different nugget fractions (0.10 and 0.50) | 3.3% | 4.3% |
+| One site sampled quarterly | 3.3% | 5.5% |
+| One record half as long | 2.5% | 5.8% |
+| Noise twice as large, flow half as variable at one site | 2.5% | 5.8% |
+| Shared weather, coherence 0.5 / 0.9 | 2.2% / 1.8% | 5.8% / 3.0% |
+| Robustness: t(3) nugget | 3.7% | 5.0% |
+| Robustness: broken power law at both sites | 6.8% | 4.5% |
+| T2's power cells (T1 null), range over 6 cells | 0.5% (**fail** at 10 yr, b_B 0.5) to 4.5% | — |
+| T1's power cells (T2 null), range over 8 cells | — | 3.0–7.0% |
+
+Interval coverage of the true difference was 92–99% for T1 and 91–97% for T2 in every cell (no cell failed).
+
+| T3 null cell | Both sites detect a store | Rejection among those pairs |
+| :--- | ---: | ---: |
+| τ 7 d, 15 yr | 73% | 5.2% |
+| τ 7 d, 25 yr | 94% | 3.7% |
+| τ 60 d, 15 yr | 72% | 6.2% |
+| τ 60 d, 25 yr | 94% | 6.1% |
+| τ 60 d, 25 yr, store twice as strong at one site | 46% | 8.8% |
+
+### Power in simulation (monthly sampling)
+
+| Difference | 10 yr | 20 yr |
+| :--- | ---: | ---: |
+| T2: elasticity 0.30 vs 0.35 | 7.0% | 8.0% |
+| T2: elasticity 0.30 vs 0.40 | 8.0% | 12.0% |
+| T2: elasticity 0.30 vs 0.50 | 19.0% | 27.0% |
+| T1 (failed): β 1.0 vs 0.25 | 9.5% | 24.5% |
+| T1 (failed): β 1.0 vs 0.5 | 5.5% | 10.5% |
+| T1 (failed): β 1.0 vs 0.75 | 2.5% | 2.5% |
+| T1 (failed): β 1.0 vs 1.5 | 9.0% | 13.5% |
+
+80% power was not reached in any cell, so the difference detectable with 80% power is larger than the largest
+difference simulated (0.2 in elasticity, 0.75 in β) and is not interpolated.
+
+| T3: τ_A vs τ_B, 25 yr | Both detect a store | Power among those pairs |
+| :--- | ---: | ---: |
+| 7 vs 60 days | 96% | 77% |
+| 15 vs 135 days | 94% | 79% |
+| 60 vs 365 days | 74% | 58% |
+
+### Level on real designs (R1)
+
+273 pairs of Chesapeake records of the same constituent (NO3, NH4, TP, SRP, SSC, DO, DOC, turbidity), with each
+site's real sample dates, flows and fitted noise, and the cross-site coherence estimated from the pair. Ten null
+datasets per pair, simulated with no difference: 2,730 in all. Pass band 2.5–7.5%.
+
+| Test | Rejected | Rate (95% interval) | By constituent | Verdict |
+| :--- | ---: | ---: | :--- | :--- |
+| T1 | 117 / 2,730 | 4.3% (3.6–5.1%) | 3.1–5.3% | pass |
+| T2 | 129 / 2,730 | 4.7% (4.0–5.6%) | 3.3–6.2% | pass |
+
+T3 has no real-data level check in the protocol: its validation is the simulation above.
+
+### What the real pairs show (R2, exploratory)
+
+Among the 273 observed pairs, the elasticities differed at p ≤ 0.05 in 86%; both sites showed a flow memory in 75%,
+and of those the timescales differed in 64%. Real catchments differ in their response to flow far more than the
+small differences simulated in the power cells. These rates are descriptive, not a validation.
+
+### Why T1 failed, and what it means
+
+At β = 0.5 the likelihood ratio rejected 0.5–0.7% of true nulls instead of 5%. It also detected a difference in β
+of 0.5 in only 6–11% of records, and a difference of 0.25 less often than a true null, at 2.5%. The single-site β
+intervals are honest (§3), but they are wide: a 10–20-year monthly record does not pin β down well enough to compare
+two sites. A remedy would need its own protocol and fresh seeds. Until then the package does not offer a test of a
+difference in persistence, and two β intervals that do not overlap should not be read as one.
+
+### Limits
+
+- **Conservative under shared weather.** Pairs are simulated as independent. With shared weather the rates fell to
+  1.8–5.8% (coherence 0.5–0.9), as theory predicts: some real differences will be missed, not invented.
+- **α = 0.10 was not part of the protocol.** From the saved p-values, T2 stays within 6.5–12% of true nulls at 10%,
+  but T3 rejected 15–17% of true nulls at 10% in two cells (τ 60 d over 15 yr, and unequal store strengths). T3 is
+  validated at α = 0.05 only.
+- **T3 needs a detected store at both sites.** Each site's own flow-memory test (p ≤ α, 99 replicates) decides
+  this; otherwise the timescales are reported but not compared.
+- **Not covered:** different variables, more than two sites (see `regional_test`), records with more than 40% of
+  values censored.
+
