@@ -122,6 +122,12 @@ def run(ref, where="colab", smoke=False, workers=None, only=None, stop_after_hou
         if not compare and is_done(smoke, path):
             summary.append((path, "done before"))
             continue
+        base = (r["study"] or "").replace("_new_methods", "")
+        absent = [st for st in runplan.data_needs(base) if st in runplan.INPUTS_STUDIES and "actions" not in where
+                  and not (core.data_dir(st, smoke) / "CHECKSUMS.json").exists()]
+        if absent and not path.startswith("01_data/"):
+            summary.append((path, f"waiting for the inputs of {'+'.join(absent)} (the Actions inputs run)"))
+            continue
         if compare:
             need = _waiting(smoke, r, rows_all)
             if need:
@@ -176,14 +182,26 @@ def _data_studies(paths):
     return [runplan.study_kind(p)[0] for p in paths]
 
 
+INPUTS_INFO = "INPUTS.json"
+
+
 def actions_data(ref, path, smoke=False):
-    """On the runner: run the data notebooks that `path` needs (raises if one fails)."""
-    for nb in runplan.actions_matrix(path)["data"]:
+    """On the runner: run the data notebooks that `path` needs (raises if one fails), and write INPUTS.json: the
+    record that lets the Colab queue import these inputs (vnb/runplan.py, INPUTS_RUN)."""
+    nbs = runplan.actions_matrix(path)["data"]
+    for nb in nbs:
         print(f"data notebook {nb}", flush=True)
         status, err, out = run_one(nb, ref, smoke)
         print(f"    {status}{(': ' + err) if err else ''}  ({out})", flush=True)
         if status != "ok":
             raise SystemExit(f"{nb} failed: {err}")
+    studies = _data_studies(nbs)
+    info = dict(kind="inputs", notebooks=nbs, studies=studies, smoke=bool(smoke), ref=ref,
+                commit=core.environment()["git_commit"], made=core._stamp(),
+                run_url=os.environ.get("VNB_RUN_URL", ""),
+                checksums={st: core.input_checksums(st, smoke) for st in studies})
+    core.root().mkdir(parents=True, exist_ok=True)
+    (core.root() / INPUTS_INFO).write_text(json.dumps(info, indent=1))
 
 
 def actions_shard(ref, path, shard, nshard, smoke=False):
@@ -320,8 +338,12 @@ def merge_incoming(smoke=False, allow_other_commit=False):
         arc = _Archive(zf)
         try:
             names = arc.names()
-            if ARCHIVE_INFO not in names:
-                print(f"{zf.name}: not an archive of an Actions run (no {ARCHIVE_INFO}); left in place")
+            if ARCHIVE_INFO not in names and INPUTS_INFO not in names:
+                print(f"{zf.name}: not an archive of an Actions run (no {ARCHIVE_INFO} or {INPUTS_INFO}); left "
+                      "in place")
+                continue
+            if INPUTS_INFO in names:
+                _merge_inputs(arc, names, zf, smoke, commit, allow_other_commit, inc)
                 continue
             info = json.loads(arc.read(ARCHIVE_INFO))
             tag = f"{zf.name} ({info['notebook']})"
@@ -372,6 +394,51 @@ def merge_incoming(smoke=False, allow_other_commit=False):
         print(f"{tag}: merged {added} new chunks into {d}; {info['chunks_present']} of {info['chunks_expected']} "
               f"chunks{'; done' if info['complete'] else '; incomplete: rerun the workflow with resume_run'}")
         shutil.move(str(zf), str(inc / "merged" / f"{core._stamp()}_{zf.name}"))
+
+
+def _merge_inputs(arc, names, zf, smoke, commit, allow_other_commit, inc):
+    """Import the inputs that the Actions inputs run built (W04, W04C, C02), so that the queue's notebooks and
+    the long runs on Actions use the same files. A study whose inputs are already in the shared folder must have
+    exactly these checksums; nothing is copied unless every study passes."""
+    import shutil
+    info = json.loads(arc.read(INPUTS_INFO))
+    tag = f"{zf.name} (inputs of {', '.join(info['studies'])})"
+    if info["smoke"] != bool(smoke):
+        print(f"{tag}: smoke={info['smoke']}, the queue runs smoke={bool(smoke)}; left in place")
+        return
+    if info["commit"] != commit and not allow_other_commit:
+        print(f"{tag}: built by code {info['commit']}, the queue runs {commit}; not imported")
+        return
+    pre = ("smoke/" if smoke else "") + "data/"
+    for st in info["studies"]:
+        f = core.data_dir(st, smoke) / "CHECKSUMS.json"
+        if f.exists() and json.loads(f.read_text()) != info["checksums"][st]:
+            print(f"{tag}: the shared folder already holds {st} inputs with other checksums ({f.parent}); not "
+                  "imported. Those inputs were built elsewhere: move that folder aside and run the queue again")
+            return
+        files = {n[len(pre) + len(st) + 1:] for n in names if n.startswith(f"{pre}{st}/")}
+        if not set(info["checksums"][st]) <= files:
+            print(f"{tag}: the archive lacks some {st} input files; not imported")
+            return
+        for name, h in info["checksums"][st].items():
+            if hashlib.sha256(arc.read(f"{pre}{st}/{name}")).hexdigest() != h:
+                print(f"{tag}: {st}/{name} does not have the checksum the inputs run recorded; not imported")
+                return
+    for st in info["studies"]:
+        d = core.data_dir(st, smoke)
+        for n in names:
+            if n.startswith(f"{pre}{st}/"):
+                target = d / n[len(pre) + len(st) + 1:]
+                if not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(arc.read(n))
+        (d / f"inputs_run_{info['made']}.json").write_text(json.dumps(info, indent=1))
+    for nb in info["notebooks"]:
+        mark_done(smoke, nb, commit=info["commit"], where="actions (inputs run)", run_url=info.get("run_url", ""),
+                  archive=zf.name)
+    print(f"{tag}: imported into {core.tree(smoke) / 'data'}")
+    arc.close()
+    shutil.move(str(zf), str(inc / "merged" / f"{core._stamp()}_{zf.name}"))
 
 
 def unpack_archive(zf, smoke=False):

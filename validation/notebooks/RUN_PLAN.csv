@@ -2,11 +2,11 @@ order,path,study,kind,where,cpu_hours,nshard,basis
 1,01_data/S02_simulated_trend_records.ipynb,S02,data,colab,,,
 2,01_data/R01_usgs_records.ipynb,R01,data,colab,,,
 3,01_data/R14_national_trends_records.ipynb,R14,data,colab,,,
-4,01_data/W04_head_to_head_records.ipynb,W04,data,colab,,,
-5,01_data/W04C_sensor_records.ipynb,W04C,data,colab,,,
+4,01_data/W04_head_to_head_records.ipynb,W04,data,actions,,,built once by the inputs run of the Actions workflow; the queue imports them
+5,01_data/W04C_sensor_records.ipynb,W04C,data,actions,,,built once by the inputs run of the Actions workflow; the queue imports them
 6,01_data/N01_sensor_records.ipynb,N01,data,colab,,,
 7,01_data/N04_nz_records.ipynb,N04,data,colab,,,
-8,01_data/C02_antecedent_flow.ipynb,C02,data,colab,,,
+8,01_data/C02_antecedent_flow.ipynb,C02,data,actions,,,built once by the inputs run of the Actions workflow; the queue imports them
 9,01_data/C03_qwtrend_inputs.ipynb,C03,data,colab,,,
 10,40_regression/GATES_written_here.ipynb,GATES,compare,colab,,,
 11,10_fgta_wq/C02_fgta_wq_ltfa_test.ipynb,C02,fgta_wq_ltfa_test,colab,,,

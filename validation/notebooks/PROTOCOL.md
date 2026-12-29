@@ -123,10 +123,13 @@ chunks whose number is `SHARD` modulo `NSHARD`. Every session writes its own man
 `actions` run on GitHub's Linux runners (`.github/workflows/validation-long.yml`), the others in Colab (README.md,
 "How to run them all"). Either way the notebook is the same, unchanged, and so are its code (`REF`) and inputs.
 
-- **Inputs.** On a runner, the data notebooks are rerun.
+- **Inputs.** The inputs of W04, W04C and C02 are built once, by the workflow's inputs run. The Colab queue
+  imports those same files, and every long run downloads them. Two clean builds on different machines agree to
+  about 15 significant digits but not bit for bit, so the inputs are made in one place rather than compared with a
+  tolerance.
 - **Merge checks.** The rows join the shared folder only if:
   - the runner's code commit is the queue's;
-  - the checksums of the runner's inputs equal the shared folder's;
+  - the checksums of the inputs it used equal the shared folder's;
   - the plan matches;
   - no chunk differs from one already there.
 - **Records.** Each runner job keeps its own manifest (its machine, R and package versions) and its executed
