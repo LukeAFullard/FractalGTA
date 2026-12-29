@@ -409,6 +409,13 @@ def _run_chunk(fn, study, method, items):
     return out
 
 
+def as_dict(extra):
+    """A row's `extra` column (JSON text, or empty) as a dict."""
+    if isinstance(extra, dict):
+        return extra
+    return json.loads(extra) if isinstance(extra, str) and extra.strip() else {}
+
+
 def results_dir(study, method, smoke=False):
     return tree(smoke) / "results" / study / method
 

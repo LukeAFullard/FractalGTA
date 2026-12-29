@@ -203,7 +203,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 
 1. Done: every study of the tables above has its notebooks (W04, W04C, C02 and C03 with their own modules; the
    others through the generic runner `vnb/script.py`, which reruns the original scripts unchanged).
-2. Next: [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) (a draft, for review), then the new methods (status **new**), first in S02 and R01: the Mann–Kendall
+2. Next: [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) (approved 29 December 2026), then the new methods (status **new**), first in S02 and R01: the Mann–Kendall
    family and the USGS tests on real and simulated records.
 
 Each new method runs only after NEW_METHODS_PROTOCOL.md states its settings and pass criteria.

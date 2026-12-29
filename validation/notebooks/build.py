@@ -141,6 +141,28 @@ def compare_notebook(path, study, title, about):
                  'print(w.round(3).to_string())\n'
                  'print()\n'
                  'print("largest |rerun - documented|:", j.reject_minus_doc.abs().max().round(3))'),
+        ("md", "## Verdicts of NEW_METHODS_PROTOCOL.md\n\nFixed before any new method ran, and applied to every "
+               "method, `fgta_wq` included. **Calibrated** in a scenario: a trend-free rejection rate between "
+               "2.5% and 7.5%. **Size-adjusted power**: power at the method's own empirical 5% critical value "
+               "from the same noise's trend-free records (a test that over-rejects no longer looks powerful). "
+               "**Against fgta_wq**: McNemar's test on the paired records. A new method counts against `fgta_wq` "
+               "only if it is calibrated wherever `fgta_wq` is and significantly more powerful (size-adjusted) in "
+               "one power scenario without being significantly less powerful in the other."),
+        ("code", 'if hasattr(S, "verdicts"):\n'
+                 '    cal, pw = S.verdicts(smoke=SMOKE)\n'
+                 '    print(cal.pivot_table(index="scenario", columns="method", values="reject", sort=False)'
+                 '.round(3).to_string())\n'
+                 '    print("\\ncalibrated (2.5-7.5%):")\n'
+                 '    print(cal.pivot_table(index="scenario", columns="method", values="calibrated", sort=False)'
+                 '.to_string())\n'
+                 '    print("\\npower and size-adjusted power:")\n'
+                 '    print(pw.round(3).to_string(index=False))\n'
+                 '    v = S.counts_against_fgta(cal, pw)\n'
+                 '    print("\\nthe protocol rule:")\n'
+                 '    print(v.to_string(index=False))\n'
+                 '    cal.to_csv(out / "calibration.csv", index=False)\n'
+                 '    pw.to_csv(out / "power.csv", index=False)\n'
+                 '    v.to_csv(out / "verdicts.csv", index=False)'),
         ("code", SAVE),
     ])
 
@@ -331,6 +353,86 @@ S02_METHODS = [
      "trend tools (`baselines.car1`)."),
 ]
 
+R01_ABOUT = ("Study R01 (docs/validation.md §13): the real-river placebo test. Each of the 77 real USGS records "
+             "of the development set is tested against 6 synthetic 1/f^b placebo series (b = 0.5, 1, 1.5; 2 draws) "
+             "sampled on its own dates: 924 pairs, rebuilt with `placebo_calibration.py`'s own code and seeds from "
+             "R01's frozen download (run the R01 data notebook first). A placebo has no relation to the river, so "
+             "every rejection is a false positive.")
+R01_HOW = ("{what}, on the residuals of the script's design (level, two harmonics, flow, storage, linear trend) "
+           "**ordered by the placebo**, so the method sees the placebo as its time axis (protocol: a lower bound on "
+           "its over-reporting against time).")
+R01_NEW = {
+    "yue_wang": ("20_mann_kendall", "Yue and Wang (2004) Mann–Kendall", R01_HOW.format(what="`modifiedmk::mmky`")),
+    "prewhitening_pw": ("20_mann_kendall", "Pre-whitened Mann–Kendall", R01_HOW.format(what="`modifiedmk::pwmk`")),
+    "prewhitening_bcpw": ("20_mann_kendall", "Bias-corrected pre-whitening", R01_HOW.format(what="`modifiedmk::bcpw`")),
+    "tfpw_yue": ("20_mann_kendall", "Trend-free pre-whitening (Yue et al. 2002)",
+                 R01_HOW.format(what="`modifiedmk::tfpwmk`")),
+    "tfpw_ws": ("20_mann_kendall", "Trend-free pre-whitening (Wang and Swail 2001)",
+                R01_HOW.format(what="`mannkendall` 1.1.1, `tfpw_ws`")),
+    "vctfpw": ("20_mann_kendall", "Variance-corrected TFPW", R01_HOW.format(what="`mannkendall` 1.1.1, `vctfpw`")),
+    "three_pw": ("20_mann_kendall", "3PW", R01_HOW.format(what="`mannkendall` 1.1.1, `3pw`")),
+    "block_bootstrap_mk": ("20_mann_kendall", "Block-bootstrap Mann–Kendall",
+                           R01_HOW.format(what="`modifiedmk::bbsmk` (its own decision is counted)")),
+    "sieve_t": ("20_mann_kendall", "Sieve-bootstrap t-test", R01_HOW.format(what="`funtimes::notrend_test(test = \"t\")`")),
+    "sieve_mk": ("20_mann_kendall", "Sieve-bootstrap Mann–Kendall",
+                 R01_HOW.format(what="`funtimes::notrend_test(test = \"MK\")`")),
+    "partial_mk": ("20_mann_kendall", "Partial Mann–Kendall with flow",
+                   "`trend::partial.mk.test(y, flow)` on the record and its same-day log flow, **ordered by the "
+                   "placebo** (a lower bound, as for the other Kendall-type tests)."),
+    "arma_errors": ("40_regression", "Regression with ARMA errors",
+                    "statsmodels `SARIMAX` on the monthly grid, the script's design plus the placebo as exogenous "
+                    "columns, ARMA(p, q) with p, q ≤ 2 by AIC; the z-test of the placebo's coefficient (read "
+                    "directly, like the script's own regression tests)."),
+}
+
+NEW_NOTE = ("**A new method** ([NEW_METHODS_PROTOCOL.md](../NEW_METHODS_PROTOCOL.md), approved 29 December 2026, "
+            "before any of these methods ran): its software, version and settings, the records and the verdicts "
+            "were fixed there. The code is `vnb/newm.py` (and `vnb/r/new_tests.R` for R packages, run unchanged "
+            "with their documented defaults). Tests without covariates get the residuals of the mean model "
+            "without the trend, samples in time order, as the existing Mann–Kendall rows do.")
+RES = "on the residuals of the mean model without the trend"
+S02_NEW = [
+    ("20_mann_kendall/S02_hirsch_slack_seasonal_kendall.ipynb", "hirsch_slack_sk",
+     "Seasonal Kendall with the Hirsch–Slack (1984) correction",
+     f"`rkt::rkt(year, r, month, correct = TRUE)` (rkt 1.9), {RES}; the corrected p-value. Before it runs, the "
+     "notebook checks rkt's correction against `trend::csmk.test` on complete records (S and the corrected "
+     "variance must agree; csmk.test omits the continuity correction that rkt applies)."),
+    ("20_mann_kendall/S02_yue_wang.ipynb", "yue_wang", "Yue and Wang (2004) effective-sample-size Mann–Kendall",
+     f"`modifiedmk::mmky` (modifiedmk 1.6), {RES}."),
+    ("20_mann_kendall/S02_prewhitening.ipynb", "prewhitening_pw", "Pre-whitened Mann–Kendall (Kulkarni and von Storch 1995)",
+     f"`modifiedmk::pwmk`, {RES}."),
+    ("20_mann_kendall/S02_bias_corrected_prewhitening.ipynb", "prewhitening_bcpw",
+     "Bias-corrected pre-whitening (Hamed 2009)", f"`modifiedmk::bcpw`, {RES}."),
+    ("20_mann_kendall/S02_tfpw_yue.ipynb", "tfpw_yue", "Trend-free pre-whitening (Yue et al. 2002)",
+     f"`modifiedmk::tfpwmk`, {RES}."),
+    ("20_mann_kendall/S02_tfpw_wang_swail.ipynb", "tfpw_ws", "Trend-free pre-whitening (Wang and Swail 2001)",
+     f"`mannkendall` 1.1.1 (the 3PW authors' code), `pw_method='tfpw_ws'`, {RES}, one series, its defaults."),
+    ("20_mann_kendall/S02_vctfpw.ipynb", "vctfpw", "Variance-corrected TFPW (Wang et al. 2015)",
+     f"`mannkendall` 1.1.1, `pw_method='vctfpw'`, {RES}."),
+    ("20_mann_kendall/S02_3pw.ipynb", "three_pw", "3PW (Collaud Coen et al. 2020)",
+     f"`mannkendall` 1.1.1, `pw_method='3pw'` (the larger of the PW and TFPW-Y p-values), {RES}."),
+    ("20_mann_kendall/S02_block_bootstrap_mk.ipynb", "block_bootstrap_mk",
+     "Block-bootstrap Mann–Kendall (Önöz and Bayazit 2012)",
+     f"`modifiedmk::bbsmk` with its defaults, {RES}. The package gives a decision, not a p-value: a trend when "
+     "the observed Z lies outside the bootstrapped 95% interval of Z, and that decision is counted. Its size-"
+     "adjusted power is therefore not computable. About 25 s per record."),
+    ("20_mann_kendall/S02_sieve_bootstrap_t.ipynb", "sieve_t", "Sieve-bootstrap t-test (Noguchi, Gel and Duguay 2011)",
+     f"`funtimes::notrend_test(test = \"t\")` (funtimes 10.0), {RES}."),
+    ("20_mann_kendall/S02_sieve_bootstrap_mk.ipynb", "sieve_mk", "Sieve-bootstrap Mann–Kendall (Noguchi, Gel and Duguay 2011)",
+     f"`funtimes::notrend_test(test = \"MK\")`, {RES}."),
+    ("20_mann_kendall/S02_partial_mk.ipynb", "partial_mk", "Partial Mann–Kendall with flow (Libiseller and Grimvall 2002)",
+     "`trend::partial.mk.test(y, flow)` (trend 1.1.10) on the record itself with same-day flow as the covariate; "
+     "the two storage scenarios only, as they are the ones with flow."),
+    ("20_mann_kendall/S02_correlated_seasonal_kendall.ipynb", "correlated_sk_hm",
+     "Correlated Seasonal Kendall (Hipel and McLeod 1994)",
+     "`pymannkendall.correlated_seasonal_test(period=12)` (pyMannKendall 1.4.3) on the monthly grid of the "
+     "residuals. The package drops every year with a missing month, as a user would meet it; the years it used "
+     "are recorded in `extra`."),
+    ("40_regression/S02_arma_errors.ipynb", "arma_errors", "Regression with ARMA errors (Abaurrea et al. 2011)",
+     "statsmodels 0.15.0 `SARIMAX` on the monthly grid with the full design as exogenous columns, ARMA(p, q) with "
+     "p, q ≤ 2 by AIC, and the z-test of the trend coefficient."),
+]
+
 
 # ---------------------------------------------------------------- studies that rerun an original script (vnb/script.py)
 
@@ -441,6 +543,27 @@ def build():
                              "S02 inputs: simulated records for the trend test", S02_ABOUT)]
     for path, method, title, about in S02_METHODS:
         written.append(method_notebook(path, "S02", method, f"S02 · {title}", f"{S02_ABOUT}\n\n**Method.** {about}"))
+    for method, (folder, title, how) in R01_NEW.items():
+        written.append(method_notebook(f"{folder}/R01_{method}.ipynb", "R01", method, f"R01 · {title}",
+                                       f"{R01_ABOUT}\n\n{NEW_NOTE}\n\n**Method.** {how}"))
+    written.append(notebook("90_compare/R01_new_methods_compare.ipynb", "R01 · new methods against the placebo",
+                            R01_ABOUT + " Reads every new method's rows and puts them beside the documented rows of "
+                            "the R01 script (fgta_wq, OLS, the block bootstrap, GLS CAR(1)).", [
+        ("md", "## Rejection rates on real-river placebos\n\nTarget 5%. **Kendall-type rows are lower bounds** "
+               "on each test's over-reporting against time (the placebo is its time axis; time is the smoothest "
+               "regressor) and enter no verdict. Regression rows are read directly. The 95% interval resamples "
+               "whole records, as the script does. The seasonal tests are not applicable here: they pair seasons "
+               "by year, which a placebo axis does not have (S02 and N07 carry them)."),
+        ("code", 'import pandas as pd\npd.set_option("display.width", 200)\nS = vnb.study("R01")\n'
+                 'tab = S.compare(smoke=SMOKE)\n'
+                 'out = vnb.core.tree(SMOKE) / "compare" / "R01_new_methods"\n'
+                 'out.mkdir(parents=True, exist_ok=True)\n'
+                 'tab.to_csv(out / "rates.csv", index=False)\n'
+                 'print(tab.round(3).to_string(index=False))'),
+        ("code", SAVE)]))
+    for path, method, title, about in S02_NEW:
+        written.append(method_notebook(path, "S02", method, f"S02 · {title}",
+                                       f"{S02_ABOUT}\n\n{NEW_NOTE}\n\n**Method.** {about}"))
     written.append(compare_notebook("90_compare/S02_compare.ipynb", "S02", "S02 · comparison of every method",
                                     S02_ABOUT + " Reads every method's results and scores them against the "
                                     "documented numbers."))

@@ -157,10 +157,63 @@ def m_gls_car1(p):
 FUNCS = {m: globals()[f"m_{m}"] for m in METHODS}
 
 
+# ---------------------------------------------------------------- new methods (NEW_METHODS_PROTOCOL.md)
+# Settings, records and verdicts were fixed by that protocol before any of these ran. vnb/newm.py has the code.
+
+STORAGE = ("storage_dom", "storage_mod")
+FLOW_COLUMN = 5                       # same-day flow in the storage scenarios' design: 1, 4 harmonics, flow, ...
+NEW_R = ["hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "block_bootstrap_mk",
+         "sieve_t", "sieve_mk", "partial_mk"]
+NEW_PY = ["tfpw_ws", "vctfpw", "three_pw", "correlated_sk_hm", "arma_errors"]
+NEW_METHODS = NEW_R + NEW_PY
+ONLY_STORAGE = {"partial_mk"}         # needs flow: the two storage scenarios only (protocol)
+
+
+def _new(method, p):
+    from . import newm
+    t = p["t"]
+    if method in NEW_R:
+        flow = p["X0"][:, FLOW_COLUMN] if method == "partial_mk" else None
+        return newm.r_method(method, t, _residuals(p), y=p["y"], flow=flow, seed=p["seed"])
+    if method in ("tfpw_ws", "vctfpw", "three_pw"):
+        return newm.mannkendall_test(method, t, _residuals(p))
+    if method == "correlated_sk_hm":
+        return newm.correlated_sk_hm(t, _residuals(p))
+    if method == "arma_errors":
+        X, j = _design(p)
+        return newm.arma_errors(t, p["y"], X, j)
+    raise KeyError(method)
+
+
+for _m in NEW_METHODS:
+    FUNCS[_m] = globals()[f"m_{_m}"] = (lambda m: (lambda p: _new(m, p)))(_m)
+
+
+def m_new(p):
+    """Module-level entry for the process pool (lambdas cannot be pickled): p carries the method's name."""
+    return _new(p["method"], p)
+
+
 def run(method, smoke=False, workers=None):
     items = load_items(smoke)
+    if method in NEW_METHODS:
+        from . import newm
+        newm.setup(method)
+        if method in ONLY_STORAGE:
+            items = [it for it in items if it[1]["scenario"] in STORAGE]
+        items = [(rid, meta, dict(pl, method=method)) for rid, meta, pl in items]
+        chunk = 5
+        return core.run_records(STUDY, method, items, m_new, chunk=chunk, workers=workers, smoke=smoke)
     chunk = 2 if method == "fgta_wq" else 10
     return core.run_records(STUDY, method, items, FUNCS[method], chunk=chunk, workers=workers, smoke=smoke)
+
+
+def _decisions(g, method):
+    """p <= 0.05, or the software's own decision for methods that give no p-value (block-bootstrap MK)."""
+    from . import newm
+    if method in newm.DECISION_ONLY:
+        return g.extra.map(lambda e: bool(core.as_dict(e).get("reject", np.nan) == 1.0))
+    return g.p <= 0.05
 
 
 # ---------------------------------------------------------------- comparison
@@ -178,7 +231,7 @@ def compare(smoke=False):
         for (scen, tr), g in d.groupby(["scenario", "trend_sd"], sort=False):
             ok = g[g.error.fillna("") == ""]
             for subset, gg in (("all", ok), (f"first {N_DOCUMENTED_STANDARD}", ok[ok.i < N_DOCUMENTED_STANDARD])):
-                rej, lo, hi, n = core.rate_ci(gg.p <= 0.05)
+                rej, lo, hi, n = core.rate_ci(_decisions(gg, m))
                 row = dict(method=m, scenario=scen, trend_sd=tr, subset=subset, n=n, failed=len(g) - len(ok),
                            reject=rej, reject_lo=lo, reject_hi=hi)
                 for lev in ("90", "95"):
@@ -223,3 +276,105 @@ def compare_with_documented(tab):
     if "cover95" in j:
         j["cover95_minus_doc"] = j.cover95 - j.doc_cover95
     return j
+
+
+# ---------------------------------------------------------------- verdicts of NEW_METHODS_PROTOCOL.md
+
+CAL_LO, CAL_HI = 0.025, 0.075
+POWER_NULL = {"pure_b10": "pure_b10", "storage_mod": "storage_mod"}   # power scenario -> its trend-free scenario
+
+
+def _all_rows(smoke):
+    out = {}
+    for m in core.methods_with_results(STUDY, smoke):
+        d = core.collect(STUDY, m, smoke)
+        if d.empty:
+            continue
+        d = d[d.error.fillna("") == ""].copy()
+        d["i"] = d.record_id.str.rsplit("_", n=1).str[1].astype(int)
+        d["trend_sd"] = d.record_id.str.extract(r"_tr([0-9.]+)_")[0].astype(float)
+        d["decision"] = _decisions(d, m).astype(bool)
+        out[m] = d
+    return out
+
+
+def verdicts(smoke=False):
+    """The protocol's scores, for every method with results (fgta_wq included, by the same rules):
+      - calibrated in a scenario: trend-free rejection rate between 2.5% and 7.5%;
+      - size-adjusted power: power at the method's own empirical 5% critical value, taken from its p-values on the
+        same noise's trend-free records (not computable for methods that give only a decision);
+      - against fgta_wq: McNemar's test on the paired records of size-adjusted decisions.
+    Returns (calibration table, power table)."""
+    from scipy.stats import binomtest
+    rows = _all_rows(smoke)
+    cal = []
+    for m, d in rows.items():
+        for scen in TREND_FREE:
+            g = d[(d.scenario == scen) & (d.trend_sd == 0)]
+            if len(g):
+                r = float(g.decision.mean())
+                cal.append(dict(method=m, scenario=scen, n=len(g), reject=r, calibrated=CAL_LO <= r <= CAL_HI))
+    cal = pd.DataFrame(cal)
+    pw, adj = [], {}
+    for m, d in rows.items():
+        for scen, null in POWER_NULL.items():
+            g1 = d[(d.scenario == scen) & (d.trend_sd > 0)].set_index("i")
+            g0 = d[(d.scenario == null) & (d.trend_sd == 0)]
+            if not len(g1):
+                continue
+            row = dict(method=m, scenario=scen, n=len(g1), power=float(g1.decision.mean()))
+            if g0.p.notna().all() and len(g0):
+                crit = float(np.quantile(g0.p, 0.05, method="lower"))
+                dec = g1.p <= crit
+                adj[(m, scen)] = dec
+                row.update(critical_p=crit, size_adjusted_power=float(dec.mean()))
+            else:
+                row.update(critical_p=np.nan, size_adjusted_power=np.nan)
+            pw.append(row)
+    pw = pd.DataFrame(pw)
+    if len(pw):
+        mc = []
+        for r in pw.itertuples():
+            a, b = adj.get((r.method, r.scenario)), adj.get(("fgta_wq", r.scenario))
+            if a is None or b is None or r.method == "fgta_wq":
+                mc.append((np.nan, np.nan, np.nan))
+                continue
+            j = a.index.intersection(b.index)
+            n10 = int((a[j] & ~b[j]).sum())          # the method detects, fgta_wq does not
+            n01 = int((~a[j] & b[j]).sum())
+            p = binomtest(n10, n10 + n01, 0.5).pvalue if n10 + n01 else 1.0
+            mc.append((n10, n01, p))
+        pw["only_method"], pw["only_fgta_wq"], pw["mcnemar_p"] = zip(*mc)
+    return cal, pw
+
+
+def counts_against_fgta(cal, pw):
+    """The protocol's rule: a new method counts against fgta_wq if it is calibrated in every S02 trend-free scenario
+    where fgta_wq is, and its size-adjusted power is significantly higher (McNemar p < 0.05) in at least one power
+    scenario and not significantly lower in the other."""
+    if cal.empty or pw.empty or "fgta_wq" not in set(cal.method):
+        return pd.DataFrame()
+    fg = set(cal[(cal.method == "fgta_wq") & cal.calibrated].scenario)
+    out = []
+    for m in sorted(set(cal.method) - {"fgta_wq"}):
+        c = cal[cal.method == m].set_index("scenario")
+        cal_ok = all(s in c.index and bool(c.loc[s, "calibrated"]) for s in fg)
+        p = pw[pw.method == m].merge(pw[pw.method == "fgta_wq"][["scenario", "size_adjusted_power"]],
+                                     on="scenario", suffixes=("", "_fgta"))
+        higher = ((p.size_adjusted_power > p.size_adjusted_power_fgta) & (p.mcnemar_p < 0.05)).any()
+        lower = ((p.size_adjusted_power < p.size_adjusted_power_fgta) & (p.mcnemar_p < 0.05)).any()
+        out.append(dict(method=m, calibrated_where_fgta_is=cal_ok, significantly_higher=bool(higher),
+                        significantly_lower=bool(lower), counts_against_fgta=bool(cal_ok and higher and not lower)))
+    return pd.DataFrame(out)
+
+
+def first_look(rows):
+    """By scenario: the share of records where the method reports a trend (its own decision for decision-only
+    methods), and the median seconds."""
+    ok = rows[rows.error.fillna("") == ""].copy()
+    m = str(ok.method.iloc[0]) if len(ok) else ""
+    ok["reject"] = _decisions(ok, m).astype(float) if len(ok) else []
+    ok["trend_sd"] = ok.record_id.str.extract(r"_tr([0-9.]+)_")[0].astype(float)
+    return ok.groupby(["scenario", "trend_sd"], sort=False).agg(records=("reject", "size"),
+                                                               reject_at_5pct=("reject", "mean"),
+                                                               median_seconds=("seconds", "median"))

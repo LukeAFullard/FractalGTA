@@ -1,0 +1,169 @@
+"""The new methods of NEW_METHODS_PROTOCOL.md (approved 29 December 2026), as record-level functions shared by the
+studies they join (S02 now; R01 and the others follow the same rules).
+
+Each method gets the data as the protocol fixes it:
+  - tests without covariates: the residuals of the study's mean model without the trend, samples in time order;
+  - pyMannKendall's seasonal test and the ARMA regression: a monthly grid (the sample nearest the 15th; months
+    without a sample are missing);
+  - rkt: the sample's year and calendar month (the season definition of the existing Seasonal Kendall row);
+  - partial Mann-Kendall: the record itself, with same-day flow as the covariate.
+R packages run through vnb/r/new_tests.R, one record per call, unchanged, with their documented defaults.
+"""
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import core
+
+R_SCRIPT = Path(__file__).resolve().parent / "r" / "new_tests.R"
+R_METHODS = {"hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue",
+             "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk"}
+R_PACKAGES = {"hirsch_slack_sk": ["rkt"], "yue_wang": ["modifiedmk"], "prewhitening_pw": ["modifiedmk"],
+              "prewhitening_bcpw": ["modifiedmk"], "tfpw_yue": ["modifiedmk"], "block_bootstrap_mk": ["modifiedmk"],
+              "sieve_t": ["funtimes"], "sieve_mk": ["funtimes"], "partial_mk": ["trend"]}
+PIP = {"tfpw_ws": "mannkendall==1.1.1", "vctfpw": "mannkendall==1.1.1", "three_pw": "mannkendall==1.1.1",
+       "correlated_sk_hm": "pymannkendall==1.4.3", "arma_errors": "statsmodels==0.15.0"}
+DECISION_ONLY = {"block_bootstrap_mk"}     # the software gives a decision, not a p-value: extra["reject"] is counted
+YEAR = 365.25
+MONTH = YEAR / 12
+
+
+def setup(method):
+    """Install what one method needs: pinned PyPI packages, or R packages from the dated CRAN snapshot."""
+    if method in PIP:
+        import importlib.metadata as md
+        name, ver = PIP[method].split("==")
+        try:
+            ok = md.version(name) == ver
+        except md.PackageNotFoundError:
+            ok = False
+        if not ok:
+            import sys
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", PIP[method]], check=True)
+    if method in R_PACKAGES:
+        core.ensure_r(R_PACKAGES[method] + (["trend"] if method == "hirsch_slack_sk" else []))
+    if method == "hirsch_slack_sk":
+        check_hirsch_slack()
+
+
+def check_hirsch_slack():
+    """The protocol's check of rkt's Hirsch-Slack correction against trend::csmk.test (complete records). S and
+    the corrected variance must agree (to 1e-10); the p-values differ only by rkt's continuity correction."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fin, fout = os.path.join(tmp, "in.csv"), os.path.join(tmp, "out.csv")
+        pd.DataFrame(dict(r=[0.0], y=[0.0], flow=[0.0], year=[0], month=[1])).to_csv(fin, index=False)
+        q = subprocess.run(["Rscript", str(R_SCRIPT), "check_hirsch_slack", fin, fout, "1"], capture_output=True,
+                           text=True)
+        if q.returncode != 0:
+            raise RuntimeError(q.stderr.strip()[-500:])
+        o = dict(zip(*pd.read_csv(fout).T.values))
+    print("Hirsch-Slack check, rkt against trend::csmk.test on 20 complete records:", o)
+    if o["max_abs_S_diff"] != 0 or o["max_abs_var_rel_diff"] > 1e-10:
+        raise RuntimeError("rkt and trend::csmk.test disagree on the Hirsch-Slack correction: not run")
+
+
+def calendar(t):
+    """Year and calendar month (1-12) of sample days t, as baselines.seasonal_kendall defines the seasons."""
+    return np.floor(t / YEAR).astype(int), np.floor((t % YEAR) / YEAR * 12).astype(int) + 1
+
+
+def r_method(method, t, r, y=None, flow=None, seed=0):
+    year, month = calendar(t)
+    d = pd.DataFrame(dict(r=r, y=y if y is not None else r, flow=flow if flow is not None else 0.0,
+                          year=year, month=month))
+    with tempfile.TemporaryDirectory() as tmp:
+        fin, fout = os.path.join(tmp, "in.csv"), os.path.join(tmp, "out.csv")
+        d.to_csv(fin, index=False, float_format="%.17g")
+        env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+        q = subprocess.run(["Rscript", str(R_SCRIPT), method, fin, fout, str(int(seed) % 2147483647)],
+                           capture_output=True, text=True, env=env)
+        if q.returncode != 0:
+            raise RuntimeError(q.stderr.strip()[-500:])
+        o = pd.read_csv(fout)
+    vals = dict(zip(o.name, o.value.astype(float)))
+    if method in DECISION_ONLY:
+        return dict(p=np.nan, extra=vals)
+    p = vals.pop("p")
+    return dict(p=p, extra=vals)
+
+
+def monthly_grid(t, *cols):
+    """One value per calendar month: the sample nearest the 15th; months without a sample are NaN. Returns the
+    grid's month index (from a January) and each column on the grid, plus the index of the kept samples."""
+    m = np.floor(t / MONTH).astype(int)
+    mid = (m + 0.5) * MONTH
+    order = np.lexsort((np.abs(t - mid), m))
+    first = np.r_[True, m[order][1:] != m[order][:-1]]
+    keep = np.sort(order[first])
+    m0 = (m.min() // 12) * 12
+    n = m.max() - m0 + 1
+    out = []
+    for c in cols:
+        g = np.full(n, np.nan)
+        g[m[keep] - m0] = c[keep]
+        out.append(g)
+    return np.arange(m0, m0 + n), out, keep
+
+
+def mannkendall_test(method, t, r):
+    """The 3PW authors' package (Collaud Coen et al. 2020): one series (one 'season'), its defaults. Its
+    'resolution' is the measurement resolution used to count ties, not a time step, and the package counts ties by
+    binning the values at that resolution (range / resolution bins). The values here are continuous residuals, so it
+    is set to 10^-5 of the record's range: 100,000 bins, which bounds the memory, and only values closer than that
+    count as tied, which changes Var(S) negligibly."""
+    import datetime as dt
+    import mannkendall as mk
+    base = dt.datetime(2000, 1, 1)
+    dts = np.array([base + dt.timedelta(days=float(x)) for x in t])
+    r = np.asarray(r, float)
+    res = mk.mk_temp_aggr([dts], [r], 1e-5 * float(np.ptp(r)),
+                          pw_method={"tfpw_ws": "tfpw_ws", "vctfpw": "vctfpw", "three_pw": "3pw"}[method])
+    k = list(res.keys())[-1]
+    o = res[k]
+    return dict(p=float(o["p"]), extra=dict(ss=float(o["ss"]), slope_per_year=float(o["slope"])))
+
+
+def correlated_sk_hm(t, r):
+    """pyMannKendall's correlated seasonal test (Hipel and McLeod 1994) on the monthly grid. The package drops every
+    year with a missing month (listwise deletion), as a user would meet it; the years used are recorded."""
+    import pymannkendall as pm
+    _, (g,), _ = monthly_grid(t, r)
+    k = pm.correlated_seasonal_test(g, period=12)
+    years = int((~np.isnan(np.pad(g, (0, (-len(g)) % 12), constant_values=np.nan).reshape(-1, 12)).any(1)).sum())
+    return dict(p=float(k.p), extra=dict(complete_years=years, total_years=int(np.ceil(len(g) / 12))))
+
+
+def arma_errors(t, y, X, j):
+    """Regression with ARMA(p, q) errors (Abaurrea et al. 2011): statsmodels SARIMAX on the monthly grid, the design
+    as exogenous columns, p and q from 0 to 2 by AIC, the z-test of column j from the ML standard error. Months
+    without a sample are missing in y; their exogenous values are not used by the likelihood (set to 0)."""
+    import warnings
+    from statsmodels.tsa.statespace.sarimax import SARIMAX
+    _, grids, keep = monthly_grid(t, y, *X.T)
+    yg = grids[0]
+    Xg = np.column_stack([np.nan_to_num(g) for g in grids[1:]])
+    const = [c for c in range(X.shape[1]) if np.allclose(X[:, c], X[0, c])]
+    best = None
+    for p in range(3):
+        for q in range(3):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                try:
+                    f = SARIMAX(yg, exog=Xg, order=(p, 0, q), trend="n").fit(disp=False, maxiter=200)
+                except Exception:        # noqa: BLE001  (a non-converging order is skipped, as AIC selection does)
+                    continue
+            if np.isfinite(f.aic) and (best is None or f.aic < best[0]):
+                best = (f.aic, p, q, f)
+    if best is None:
+        raise RuntimeError("no ARMA order could be fitted")
+    _, p, q, f = best
+    est, se = float(f.params[j]), float(f.bse[j])
+    from scipy import stats
+    return dict(p=float(2 * stats.norm.sf(abs(est / se))), estimate=est, se=se,
+                lo95=est - 1.959963984540054 * se, hi95=est + 1.959963984540054 * se,
+                extra=dict(order_p=p, order_q=q, aic=float(best[0]), n_used=int(len(keep)),
+                           constant_columns=len(const)))

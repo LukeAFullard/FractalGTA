@@ -1,8 +1,9 @@
 # Protocol: methods not yet compared
 
-**Status: draft for review, 29 December 2026.** Written before any code for these methods and before any result.
-Nothing in it runs until it is approved. Changes after approval are added at the end, with their date and whether
-any result had been seen.
+Written on 29 December 2026, before any code for these methods and before any result. **Approved on
+29 December 2026** with the default answer to each of the four review questions at the end: yes to all four. No result
+of any of these methods had been seen. Changes after approval are added at the end, with their date and whether any
+result had been seen.
 
 ## Why
 
@@ -193,7 +194,7 @@ These rules are the same for all methods and keep the comparison like for like.
 Each step's notebooks follow the layout of [PROTOCOL.md](PROTOCOL.md): one notebook per method, results in the
 shared folder, and comparison notebooks last.
 
-## Questions for review before approval
+## Questions for review before approval (answered: yes to all four)
 
 1. **R01 for the Kendall-type methods:** run them with the placebo in place of time and report the rates as lower
    bounds outside the verdicts (above)? The alternative is to leave them out of R01; S02 and N07 then carry their
@@ -202,3 +203,41 @@ shared folder, and comparison notebooks last.
 3. **Methods without published code** (TFPWcu, fixed-b, Harvey–Leybourne–Taylor, MIDAS, PSRESP): write them here
    behind the gates above, or leave them out and say why?
 4. **SEAWAVE-Q,** built for pesticides, run on nutrient and sediment records after its applicability count?
+
+## Amendments
+
+**29 December 2026, clarifications while writing the S02 code; no result of any new method had been seen.** Each
+one follows from how the published software works, not from a choice made here.
+
+1. **`mannkendall`'s `resolution` argument is the measurement resolution used to count ties, not a time step.** The
+   table above wrongly said "monthly resolution". The package counts ties by binning the values at that resolution,
+   so the number of bins is the range divided by the resolution. The values are continuous residuals, so it is set
+   to 10⁻⁵ of each record's range (100,000 bins). Only values closer than that count as tied, which changes Var(S)
+   negligibly. Each record is passed as one series. A first setting, 10⁻⁸ of the standard deviation, made several
+   hundred million bins and ran out of memory in the smoke test before producing any result.
+2. **`modifiedmk::bbsmk` returns the ordinary Mann–Kendall p-value under the name "P-value".** Its block-bootstrap
+   result is an interval for Z. Its documented decision is a trend when the observed Z lies outside that 95%
+   interval, and that decision is what is counted. It gives no p-value, so its size-adjusted power is not computable.
+3. **The check of `rkt` against `trend::csmk.test` (Order, step 1).** S and the corrected variance agree to 7×10⁻¹⁵
+   (relative) on 20 complete records. The p-values differ by up to 0.005 because `rkt` applies the continuity
+   correction (|S| − 1) and `csmk.test` does not; the existing Seasonal Kendall row applies it too. The rule "agree
+   to 1e-8" is therefore applied to S and the variance, and `rkt` is used as it is. The check runs again in the
+   method's notebook before every run.
+4. **`pymannkendall.correlated_seasonal_test` drops every year that has a missing month** (listwise deletion). With
+   15% of months missing, most years of an S02 record are dropped. This is how the package behaves for a user, so
+   it runs unchanged, and the number of years it used is recorded with each result.
+5. **R01: how the Kendall-type software meets the placebo.** Those functions take one series and treat its order
+   as time. The residuals of the R01 script's design are therefore passed **ordered by the placebo**, so each method
+   sees the placebo as its time axis. Kendall's S of the residuals against the placebo is then exactly the
+   function's S, and its serial-dependence correction is estimated along that axis, which is the axis that sets
+   Var(S). Partial Mann–Kendall gets the record and its same-day flow in the same order. As approved, these rates are
+   lower bounds and enter no verdict.
+6. **R01: the seasonal tests are not applicable.** `rkt`'s Hirsch–Slack correction and the correlated Seasonal
+   Kendall test pair the seasons by year, and a placebo axis has no years. Running them would mean changing the
+   methods, which the rules forbid. S02 and N07 carry their evidence.
+7. **Seen in the smoke tests (27 S02 records; 90 R01 pairs on 3 sites), with no change made because of it:**
+   `modifiedmk::mmky` (Yue and Wang) rejected 58% of the R01 smoke pairs. A check on simulated series showed why,
+   in the package itself: it rejects 54% of white-noise series of length 300 at the 5% level. Its effective sample
+   size sums (1 − k/n)·ρ̂ₖ over every lag from 1 to n − 1, and the sample autocorrelations of any series sum to
+   exactly −1/2, so its variance factor comes out near zero. Under the rules it runs unchanged, and its rows will
+   say this.
