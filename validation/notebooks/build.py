@@ -98,8 +98,11 @@ if "google.colab" in sys.modules:
     subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin", REF], check=True)
     subprocess.run(["git", "-C", REPO, "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", REPO + "[validation]", "nbclient"], check=True)
+    # a plain IPython kernel for the notebooks (Colab's own kernel expects a browser on the other end)
+    subprocess.run([sys.executable, "-m", "ipykernel", "install", "--user", "--name", "vnb-python3"], check=True,
+                   capture_output=True)
     os.environ.update(VNB_QUEUE="colab", VNB_ROOT="/content/drive/MyDrive/FractalGTA_validation",
-                      VNB_WORK="/content/vnb_work")
+                      VNB_WORK="/content/vnb_work", VNB_KERNEL="vnb-python3")
 else:
     REPO = os.environ.get("VNB_REPO") or os.path.abspath("../../..")
     os.environ.setdefault("VNB_QUEUE", "local")
@@ -128,7 +131,8 @@ def queue_notebook():
             "saved next to its results in `MyDrive/FractalGTA_validation/`, exactly as when it is run by hand.\n\n"
             "**How to run.** Open in Colab, choose a CPU runtime, then Runtime > Run all. If the runtime stops "
             "(time limit, disconnect), open it again and Run all: finished notebooks are skipped "
-            "(`queue/done/`), and a notebook that was interrupted resumes from its finished chunks. A comparison "
+            "(`queue/done/`), and a notebook that was interrupted resumes from its finished chunks. Keep the "
+            "browser tab open unless your Colab plan runs notebooks in the background. A comparison "
             "notebook runs only when every method notebook of its study is done, wherever it ran (the long runs "
             "on GitHub Actions write their done markers when their results are merged). `queue/log.csv` records "
             "each notebook's run time, status and code commit.\n\n"

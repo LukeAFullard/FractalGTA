@@ -68,7 +68,7 @@ def run_one(path, ref, smoke=False, workers=None, shard=0, nshard=1, timeout=Non
         os.environ["VNB_QUEUE_SAVE"] = str(where)
         status, err = "ok", ""
         try:
-            NotebookClient(nb, timeout=timeout, kernel_name="python3",
+            NotebookClient(nb, timeout=timeout, kernel_name=os.environ.get("VNB_KERNEL", "python3"),
                            resources={"metadata": {"path": str((NB_DIR / path).parent)}}).execute()
         except CellExecutionError as e:
             status, err = "failed", str(e).strip().splitlines()[-1][:500] if str(e).strip() else repr(e)
