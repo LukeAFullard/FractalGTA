@@ -374,3 +374,33 @@ one follows from how the published software works, not from a choice made here.
       those tests. This was fixed before any run.
     - Rejection is p < 0.05, the documented study's rule; rates carry a 95% interval from resampling sites.
       Reported without a verdict, as the protocol says for N08.
+16. **rkt is not run on N07 (29 December 2026, before any run).**
+    - N07 tests each record against a real discharge segment in the place of time. `rkt` takes only time: its
+      first argument must be a positive year (or year plus fraction), and with `correct = TRUE` it truncates that
+      argument to whole years and pairs the seasons by year to estimate the Hirsch–Slack covariances (rkt 1.9
+      source). A placebo cannot stand in for it, and a version adapted to a placebo would be a new method, not
+      rkt. The Hirsch–Slack test's evidence is S02 (and R01, read as a lower bound), as the table already allows.
+17. **C01: E7 Pioran and E8 PSRESP settings (29 December 2026, before any run of E7 and before E8's smoke run).**
+    - Both run on study 1's design S2 (2,160 series, the script's generator and seeds), the design of the verdict.
+      Design S1 (7,200 series) and the real design R are not run: E7 costs tens of seconds per series.
+    - **E7.** Pioran 1.2.0 from the Julia General registry, with Turing and AdvancedHMC, in a Julia 1.11.9
+      environment whose resolved versions are committed (vnb/jl/Manifest.toml). Pioran's documentation gives
+      different priors on different pages; its only complete inference script is
+      `examples/turing_distributed/single_pl.jl`, and E7 follows it: a single bending power law approximated by 20
+      SHO basis functions, frequency limits from the record (f_min = 1/T, f_max = 1/(2 min Δt), bend between
+      f_min/5 and 5 f_max), NUTS with target acceptance 0.8, 500 adaptation steps, 1,000 draws, one chain per
+      series. Pioran's model set has no plain power law in its examples, so the bending law is used and β is the
+      posterior median of α₁ (the slope below the bend), as the protocol says for that case.
+    - Three settings had to be chosen. (1) The series have no measurement errors, so every sample gets σ = 1 after
+      standardising; ν then is the white-noise variance in units of the series' variance, with the script's
+      Gamma(2, 0.5) prior. (2) The script's log transform of fluxes is left out: the series are Gaussian.
+      (3) The script's prior on α₁ is Uniform(0, 1.25), which excludes β = 1.5, a cell of the verdict; E7 uses
+      Uniform(0, 2), so that every design β lies inside it. All other priors are the script's.
+    - **E8.** PSRESP written here (vnb/psresp.py): the binned Lomb–Scargle periodogram (0.2-decade bins), a grid of
+      β (0 to 2 by 0.1) and white-noise share (0 to 0.6 by 0.1), 100 Timmer–König simulations per grid point on a
+      daily grid 4 times the record span, and the success fraction of Uttley et al. (2002); β is read at the
+      largest success fraction. These settings were written before the 9-series smoke run (which showed estimates
+      far noisier than E1's) and were not changed after it. E8 is reported, not gated, and kept out of the verdict.
+    - The verdict is study 1's, paired: each competitor against E1 on the series both have, over the cells with a
+      25% or 50% nugget and β 0.5 to 1.5. The comparison notebook's scoring reproduces study 1's published ratios
+      for E2, E3, E4 and E5 to three digits.

@@ -469,6 +469,22 @@ def LOADS_NEW(study):
     }
 
 
+C01_ABOUT = ("Study C01 (docs/validation.md §3; `validation/competitors/COMPETITORS_PROTOCOL.md`, study 1): design "
+             "S2, the real sample days of the 120 head-to-head templates with daily 1/f^β noise (β 0.25–1.5) and a "
+             "nugget of 0, 25 or 50% (2,160 series), rebuilt with `beta_estimators.py`'s generator and seeds. "
+             "Needs W04's data notebook first.")
+C01_NEW = {"pioran": ("60_beta", "E7 Pioran (Lefkir et al. 2025)",
+                      "Pioran 1.2.0 in Julia 1.11.9 (checksum checked; the environment's versions are pinned in "
+                      "`vnb/jl/Manifest.toml`). The model, priors and sampler of the authors' example script "
+                      "`single_pl.jl` (single bending power law, 20 SHO basis functions, NUTS 0.8, 500 adaptation "
+                      "steps, 1,000 draws), with the prior of α₁ widened to Uniform(0, 2) so that it contains every "
+                      "design β (amendment 17). β = posterior median of α₁. The first notebook run installs and "
+                      "precompiles Julia packages, which takes a while."),
+           "psresp": ("60_beta", "E8 PSRESP (Uttley et al. 2002), written here",
+                      "`vnb/psresp.py`: binned Lomb–Scargle periodogram, a grid of β and white-noise share, 100 "
+                      "Timmer–König simulations per grid point, β at the largest success fraction. Written here, "
+                      "not gated, kept out of the verdict.")}
+
 N08_ABOUT = ("Study N08 (docs/validation.md §20; protocol `validation/nz/CENSORED_PLACEBO_PROTOCOL.md`): every "
              "LAWA record with a censored value, tested against the same 4 segments of real US river discharge as "
              "the documented run (gauge and start month read from `censored_placebo_rows.csv`), so every placebo "
@@ -788,6 +804,13 @@ def build():
                                    N01_ABOUT, LOAD_MD.replace("Per grab design", "Per constituent, grab design and "
                                    "unit (water year, whole record)") + " fgta_wq's row is the documented run's, "
                                    "with its 90% band (the script keeps no draws for a 95% band).")
+    written += new_study_notebooks("C01", C01_ABOUT, C01_NEW, "Pioran and PSRESP against study 1's estimators",
+                                   C01_ABOUT, "## Bias, SD and RMSE of β per cell, and study 1's verdict\n\nPer "
+                                   "cell (β, nugget) over the templates: bias, standard deviation and RMSE of each "
+                                   "estimator (E1-E5 from study 1's documented rows). The `verdict` rows are paired: "
+                                   "E1's and the competitor's median RMSE over the cells with a 25% or 50% nugget "
+                                   "and β 0.5–1.5 (in `bias` and `sd`), and their ratio (`rmse`). E1 holds up if "
+                                   "the ratio is at most 1.10 against every competitor. E8 is kept out of it.")
     written += new_study_notebooks("N08", N08_ABOUT, N08_NEW, "Censored tests on the LAWA placebos", N08_ABOUT,
                                    "## False positives on real placebos\n\n`rate`: share of placebo tests with "
                                    "p < 0.05 (the documented study's rule), with a 95% interval from resampling "
