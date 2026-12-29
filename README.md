@@ -295,6 +295,7 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 | [Validation](docs/validation.md) | The evidence: simulation studies, real-river calibration, comparisons with WRTDS and standard tests |
 | [Related methods](docs/literature_review.md) | What else exists (WRTDS extensions, antecedent-flow models, estimators of persistence), and which have been compared with `fgta_wq` |
 | [API reference](docs/api.md) | Every public function and result object |
+| [Contributing](CONTRIBUTING.md) | The rules every change follows: no hard-coded levels, a reason and a protocol before any method change |
 
 ## Repository layout
 

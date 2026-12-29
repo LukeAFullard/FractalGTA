@@ -310,15 +310,32 @@ class RegionalResult:
     rho_raw: float                       # exchangeable annual-mean correlation before bias correction
     rho_exchangeable: float              # after bias correction
     beta_mu: float
-    beta_mu_ci95: tuple
+    beta_mu_ci95: tuple                  # profile interval for mu at 0.95, widened for correlated errors
     beta_tau: float
     beta_inflation: float                # widening of the beta_mu interval for correlated errors
     sigma_theta: np.ndarray = field(repr=False, default=None)   # covariance of the site estimates (se_i se_j R_t)
     theta_star: np.ndarray = field(repr=False, default=None)    # (B, K) null draws of site estimates
     B: int = 0
     direction: AggregateDirection = None  # modal direction of the site estimates (C_T not calibrated)
+    beta_pool_detail: dict = field(repr=False, default=None)   # profile of mu and per-site posteriors (any level)
 
-    def table(self, units: str = "per yr") -> str:
+    def beta_mu_ci(self, level: float = 0.95) -> tuple:
+        """Interval for the regional beta mu at any level: profile likelihood over mu (cut chi2_1(level) / 2),
+        widened by beta_inflation for the correlation of beta errors across sites."""
+        d = self.beta_pool_detail
+        lo, hi = _profile_range(d["mus"], d["prof_mu"], level)
+        m = self.beta_mu
+        return (m - self.beta_inflation * (m - lo), m + self.beta_inflation * (hi - m))
+
+    def beta_pooled_ci(self, level: float = 0.90) -> np.ndarray:
+        """(K, 2) central posterior intervals of each site's pooled (shrunken) beta at any level."""
+        d = self.beta_pool_detail
+        a = (1.0 - level) / 2.0
+        if not 0 < level < 1:
+            raise ValueError("level must be between 0 and 1")
+        return np.array([[np.interp(a, c, d["edges"]), np.interp(1.0 - a, c, d["edges"])] for c in d["cdf"]])
+
+    def table(self, units: str = "per yr", level: float = 0.95) -> str:
         L = [f"{'site':16s} {'n':>5s} {'estimate':>10s} {'se':>8s} {'p_boot':>7s} {'shrunken':>10s} "
              f"{'beta':>5s} {'beta_pool':>9s} {'nug':>5s} {'w_common':>8s}"]
         for s in self.sites:
@@ -326,11 +343,14 @@ class RegionalResult:
                      f"{s.beta:5.2f} {s.beta_pooled:9.2f} {s.nugget_fraction:5.2f} {s.weight_common:8.2f}")
         L.append(f"cross-site coherence of the fractal noise: rho = {self.rho_exchangeable:.2f} "
                  f"(raw annual-mean correlation {self.rho_raw:.2f})")
-        L.append(f"regional beta: mu = {self.beta_mu:.2f} (95% CI {self.beta_mu_ci95[0]:.2f}-{self.beta_mu_ci95[1]:.2f}), "
+        bl, bh = self.beta_mu_ci(level)
+        pc = f"{100 * level:g}%"
+        L.append(f"regional beta: mu = {self.beta_mu:.2f} ({pc} CI {bl:.2f}-{bh:.2f}), "
                  f"between-site SD tau = {self.beta_tau:.2f}")
         for e in (self.common, self.random, self.naive):
             extra = f", tau = {e.tau:.3g}" if e.name == "random" else ""
-            L.append(f"{e.name:7s} pooled {e.estimate:+.4g} {units} (95% CI {e.ci95[0]:+.4g} to {e.ci95[1]:+.4g}), "
+            lo, hi = e.ci(level)
+            L.append(f"{e.name:7s} pooled {e.estimate:+.4g} {units} ({pc} CI {lo:+.4g} to {hi:+.4g}), "
                      f"p = {e.p:.4f}{extra}" + ("" if e.name == "naive" else f", {e.category} "
                      f"{'increase' if e.p_increase >= 0.5 else 'decrease'}"))
         if self.direction is not None:
@@ -338,11 +358,28 @@ class RegionalResult:
         return "\n".join(L)
 
 
+# Numerical safeguards on the estimated coherence (not tuning constants): a coherence matrix must stay positive
+# definite, so estimates are kept inside (-1/(K-1) + RHO_MARGIN, RHO_MAX), and pairwise ones inside (RHO_PAIR_MIN,
+# RHO_MAX), before projection to the nearest correlation matrix.
+RHO_MAX, RHO_PAIR_MIN, RHO_MARGIN = 0.97, -0.95, 0.02
+CI_LEVEL = 0.95          # level of the stored *_ci95 fields (by their name); any level via the ci / beta_mu_ci methods
+SITE_BETA_LEVEL = 0.90   # level of SiteRow.beta_pooled_ci90 (by its name); any level via beta_pooled_ci
+
+
+def _profile_range(grid, prof, level):
+    """Grid values whose profile lies within chi2_1(level) / 2 of its maximum (grid ends, not interpolated)."""
+    from scipy.stats import chi2
+    if not 0 < level < 1:
+        raise ValueError("level must be between 0 and 1")
+    ok = grid[prof >= prof.max() - 0.5 * chi2.ppf(level, 1)]
+    return (float(ok.min()), float(ok.max()))
+
+
 def _beta_pool(logL, betas):
     """Empirical-Bayes normal pooling of per-site beta likelihoods on a grid. logL: (K, nb)."""
     h = betas[1] - betas[0]
     mus = np.arange(betas[0], betas[-1] + 1e-9, h / 2)
-    taus = np.concatenate([[0.01], np.logspace(-1.7, 0.0, 40)])
+    taus = np.concatenate([[0.01], np.logspace(-1.7, 0.0, 40)])  # level-ok: search grid
     best = (-np.inf, None, None)
     prof_mu = np.full(mus.size, -np.inf)
     for a, mu in enumerate(mus):
@@ -354,7 +391,7 @@ def _beta_pool(logL, betas):
             if ll > best[0]:
                 best = (ll, mu, tau)
     _, mu, tau = best
-    ok = mus[prof_mu >= best[0] - 1.92]
+    lo_mu, hi_mu = _profile_range(mus, prof_mu, CI_LEVEL)
     lp = -0.5 * ((betas - mu) / tau) ** 2
     post = logL + (lp - logsumexp(lp))[None, :]
     post = np.exp(post - post.max(1, keepdims=True))
@@ -362,7 +399,9 @@ def _beta_pool(logL, betas):
     cdf = np.concatenate([np.zeros((post.shape[0], 1)), np.cumsum(post, 1)], 1)
     edges = np.concatenate([betas - h / 2, [betas[-1] + h / 2]])
     q = lambda p: np.array([np.interp(p, c, edges) for c in cdf])
-    return mu, (float(ok.min()), float(ok.max())), tau, q(0.5), q(0.05), q(0.95)
+    a = (1.0 - SITE_BETA_LEVEL) / 2.0
+    detail = dict(mus=mus, prof_mu=prof_mu, cdf=cdf, edges=edges)
+    return mu, (lo_mu, hi_mu), tau, q(0.5), q(a), q(1.0 - a), detail
 
 
 def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_correct: bool = True,
@@ -405,7 +444,7 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
         grids.append((ll[..., 0], s2[..., 0]))
         logL.append(logsumexp(ll[..., 0] + e.log_w_eta[None, :], axis=1))
     logL = np.array(logL)
-    bmu, bci, btau, bmed, b05, b95 = _beta_pool(logL, engs[0].betas)
+    bmu, bci, btau, bmed, b05, b95, bdetail = _beta_pool(logL, engs[0].betas)
 
     # ---- noise parameters for the joint null. Default: each site at its POOLED beta (with the REML nugget and
     # scale at that beta). Single-site beta estimates scatter more than the true betas (+-0.2), and that extra
@@ -442,23 +481,23 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
         if rho == "exchangeable":
             r_hat = rho_raw
             if bias_correct:
-                lo = -1.0 / (K - 1) + 0.02
+                lo = -1.0 / (K - 1) + RHO_MARGIN
                 for _ in range(2):
-                    R_in = np.full((K, K), np.clip(r_hat, lo, 0.97)); np.fill_diagonal(R_in, 1.0)
+                    R_in = np.full((K, K), np.clip(r_hat, lo, RHO_MAX)); np.fill_diagonal(R_in, 1.0)
                     rs = pilot_bias(R_in)
-                    bias = float(np.mean(_exchangeable(rs, nn))) - float(np.clip(r_hat, lo, 0.97))
+                    bias = float(np.mean(_exchangeable(rs, nn))) - float(np.clip(r_hat, lo, RHO_MAX))
                     r_hat = rho_raw - bias
-            r_hat = float(np.clip(r_hat, -1.0 / (K - 1) + 0.02, 0.97))
+            r_hat = float(np.clip(r_hat, -1.0 / (K - 1) + RHO_MARGIN, RHO_MAX))
             R = np.full((K, K), r_hat); np.fill_diagonal(R, 1.0)
         elif rho == "pairwise":
             Rr = np.where(np.isfinite(r_obs), r_obs, rho_raw)
             R = Rr.copy()
             if bias_correct:
                 for _ in range(2):
-                    Rin = _nearest_corr(np.clip(R, -0.95, 0.97))
+                    Rin = _nearest_corr(np.clip(R, RHO_PAIR_MIN, RHO_MAX))
                     rs = np.nanmean(pilot_bias(Rin), axis=2)
                     R = Rr - (np.where(np.isfinite(rs), rs, Rin) - Rin)
-            R = _nearest_corr(np.clip(R, -0.95, 0.97))
+            R = _nearest_corr(np.clip(R, RHO_PAIR_MIN, RHO_MAX))
             r_hat = float(np.mean(R[np.triu_indices(K, 1)]))
         else:
             raise ValueError("rho must be 'exchangeable', 'pairwise', a float or a K x K matrix")
@@ -478,13 +517,13 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
         pick = rng.integers(0, rs.shape[2], B)
         if rho == "exchangeable":
             ex = _exchangeable(rs, nn)
-            lo = -1.0 / (K - 1) + 0.02
-            rb = np.clip(r_hat - (ex - ex.mean())[pick], lo, 0.97)
+            lo = -1.0 / (K - 1) + RHO_MARGIN
+            rb = np.clip(r_hat - (ex - ex.mean())[pick], lo, RHO_MAX)
             R_draws = np.repeat(rb[:, None, None], K, 1).repeat(K, 2)
             R_draws[:, np.arange(K), np.arange(K)] = 1.0
         else:
             dev = np.nan_to_num(rs - np.nanmean(rs, axis=2, keepdims=True))
-            R_draws = np.stack([_nearest_corr(np.clip(R - dev[..., j], -0.95, 0.97)) for j in pick])
+            R_draws = np.stack([_nearest_corr(np.clip(R - dev[..., j], RHO_PAIR_MIN, RHO_MAX)) for j in pick])
 
     # ---- joint null draws, refitted site by site
     E = simulate_joint_noise(T, betas_fit, scale, sdn, R_draws, B, rng, M)
@@ -512,10 +551,11 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     def summarise(name, val, se, T_obs, T_null, w=None, tau=0.0):
         p = (1 + np.sum(np.abs(T_null) >= abs(T_obs))) / (B + 1)
         # the test inverted, as in signal_test: the pooled values it does not reject, so the interval excludes 0
-        # exactly when p <= 0.05
-        c = _critical(T_null, 0.05)
-        return PooledEstimate(name, float(val), float(se), float(p), (float(val - c * se), float(val + c * se)),
-                              _p_increase(T_null, T_obs), w, tau, t_null=np.asarray(T_null, float))
+        # exactly when p <= 1 - CI_LEVEL
+        pe = PooledEstimate(name, float(val), float(se), float(p), (np.nan, np.nan), _p_increase(T_null, T_obs), w,
+                            tau, t_null=np.asarray(T_null, float))
+        pe.ci95 = pe.ci(CI_LEVEL)
+        return pe
 
     T_c, den = pooled_t(est[:, 2], 1.0 / se_obs)
     se_c = 1.0 / den
@@ -545,8 +585,8 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     est_n, se_n = float(w_n @ theta), float(1 / np.sqrt(np.sum(1 / se_obs ** 2)))
     from scipy.stats import norm
     zn = est_n / se_n
-    naive = PooledEstimate("naive", est_n, se_n, float(2 * norm.sf(abs(zn))),
-                           (est_n - 1.96 * se_n, est_n + 1.96 * se_n), float(norm.cdf(zn)), w_n)
+    naive = PooledEstimate("naive", est_n, se_n, float(2 * norm.sf(abs(zn))), (np.nan, np.nan), float(norm.cdf(zn)), w_n)
+    naive.ci95 = naive.ci(CI_LEVEL)
 
     # BLUP shrinkage of site estimates under the random-effects model
     V = Sigma + tau2 * np.eye(K)
@@ -579,4 +619,4 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
         _, _, C_cor = aggregate_direction(p_inc_site, Rt)
         agg = AggregateDirection(D, float(np.mean(np.sign(est[:, 2]) == D)), T_hat, C_T, C_ind, C_cor)
     return RegionalResult(rows, common, random, naive, R, rho_raw, r_hat, float(bmu), bci, float(btau), infl,
-                          Sigma, th_star, B, agg)
+                          Sigma, th_star, B, agg, beta_pool_detail=bdetail)

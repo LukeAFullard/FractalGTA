@@ -35,7 +35,8 @@ from .engine import FractalEngine
 from .plan import NoiseModel, sampling_days
 from .trend import _critical, signal_test
 
-MAX_AT_LIMIT, MIN_MONTHS, HORIZONS = 0.30, 36, (2, 4, 6, 8, 10)
+MAX_AT_LIMIT, MIN_MONTHS, HORIZONS = 0.30, 36, (2, 4, 6, 8, 10)     # defaults of check(); each is an argument there
+LIMIT_QUANTILE = 0.95     # default "usual highest limit": this quantile of the below-limit values (an argument)
 # Multiplies the fall on the log scale. Set on North Island records, then checked on South Island ones
 # (docs/validation.md, section 20).
 MARGIN = 1.26
@@ -50,13 +51,14 @@ def _number(v):
     return x.to_numpy(float), s.str.startswith("<").to_numpy()
 
 
-def _log10(v):
-    """log10 values with everything at or below the usual highest limit set to half that limit, so that limits that
-    improved over the years do not look like a change in the river."""
+def _log10(v, limit_quantile=LIMIT_QUANTILE):
+    """log10 values with everything at or below the usual highest limit (the limit_quantile quantile of the reported
+    limits) set to half that limit, so that limits that improved over the years do not look like a change in the
+    river."""
     x, lt = _number(v)
     x = np.where(x > 0, x, np.nan)
     if (lt & np.isfinite(x)).any():
-        lim = np.nanquantile(x[lt], 0.95)
+        lim = np.nanquantile(x[lt], limit_quantile)
         lt = lt | (x <= lim)
         x = np.where(lt & np.isfinite(x), lim / 2, x)
     return np.log10(x), lt
@@ -74,11 +76,12 @@ def _dates(v):
     return d.dt.normalize()
 
 
-def monthly_pairs(date, upstream, downstream) -> pd.DataFrame:
-    """Same-day pairs, one a month (the day nearest the 15th): day, t (day number), up, down (log10), at_limit."""
+def monthly_pairs(date, upstream, downstream, limit_quantile=LIMIT_QUANTILE) -> pd.DataFrame:
+    """Same-day pairs, one a month (the day nearest the 15th): day, t (day number), up, down (log10), at_limit.
+    limit_quantile: which quantile of the reported limits counts as the usual highest limit."""
     d = pd.DataFrame({"day": _dates(date)})
-    d["up"], _ = _log10(list(upstream))
-    d["down"], ld = _log10(list(downstream))
+    d["up"], _ = _log10(list(upstream), limit_quantile)
+    d["down"], ld = _log10(list(downstream), limit_quantile)
     d["at_limit"] = ld
     d = d.dropna().assign(month=lambda q: q.day.dt.to_period("M"), off=lambda q: (q.day.dt.day - 15).abs())
     d = d.sort_values(["month", "off"]).drop_duplicates("month").sort_values("day").reset_index(drop=True)
@@ -139,39 +142,43 @@ def _pct(log_fall):
 
 
 def check(date, upstream, downstream, years=4, years_before=8, per_year=12, higher_is_better=False, power=0.8, B=499,
-          find_years=True) -> dict:
+          find_years=True, alpha=0.05, level=0.95, margin=MARGIN, max_at_limit=MAX_AT_LIMIT, min_months=MIN_MONTHS,
+          horizons=HORIZONS, limit_quantile=LIMIT_QUANTILE) -> dict:
     """One discharge, one indicator. Falls are % falls downstream (for clarity and the like: % falls in 1 / clarity).
 
     years: years of samples after the fix. years_before: how much of the existing record is used. find_years=False
     skips the search for the shortest wait that would show a complete fix (years_for_whole).
+    alpha: level of the planned step test. level: level of the ratio interval (ratio_low, ratio_high). margin: the
+    validated multiplier of the planned fall (section 20; changing it leaves the validated setting). max_at_limit,
+    min_months: when to answer "can't tell". horizons: waits (years) searched. limit_quantile: see monthly_pairs.
     """
-    x = monthly_pairs(date, upstream, downstream)
+    x = monthly_pairs(date, upstream, downstream, limit_quantile)
     x = x[x.day > x.day.max() - pd.DateOffset(years=years_before)] if len(x) else x
     out = dict(months=len(x), last=str(x.day.max())[:7] if len(x) else "",
                at_limit=float(x.at_limit.mean()) if len(x) else np.nan)
-    if len(x) < MIN_MONTHS:
+    if len(x) < min_months:
         return out | dict(verdict="Can't tell: too few same-day samples")
-    if x.at_limit.mean() >= MAX_AT_LIMIT:
+    if x.at_limit.mean() >= max_at_limit:
         return out | dict(verdict="Can't tell: too many values below the limit")
     s = -1.0 if higher_is_better else 1.0
     diff = s * (x.down - x.up).to_numpy()
     if diff.std() < 1e-6:
         return out | dict(verdict="Can't tell: upstream and downstream are identical")
     yr = pd.Series(diff).groupby(x.day.dt.year.to_numpy()).mean()
-    half = stats.t.ppf(.975, len(yr) - 1) * yr.std() / np.sqrt(len(yr)) if len(yr) > 2 else np.nan
+    half = stats.t.ppf(0.5 + level / 2, len(yr) - 1) * yr.std() / np.sqrt(len(yr)) if len(yr) > 2 else np.nan
     effect = diff.mean()
     whole = max(_pct(effect), 0.0)
 
     def need_in(n):
         planned = sampling_days(n, per_year, start_day=int(x.t.max()) + 30)
-        return _pct(MARGIN * smallest_fall(x.t, diff, planned, power, B=B))
+        return _pct(margin * smallest_fall(x.t, diff, planned, power, alpha=alpha, B=B))
 
     need = need_in(years)
     share = need / whole if whole > 0 else np.inf
     wait = None
     if whole > 0 and find_years:
-        n = next((n for n in HORIZONS if (need if n == years else need_in(n)) <= whole), None)
-        wait = n if n else f">{HORIZONS[-1]}"
+        n = next((n for n in horizons if (need if n == years else need_in(n)) <= whole), None)
+        wait = n if n else f">{horizons[-1]}"
     if whole <= 0:
         verdict = "No: no effect on the river to remove"
     elif share <= 0.5:
@@ -219,11 +226,15 @@ def main():
     a.add_argument("--years-before", type=int, default=8, help="years of the existing record used (default 8)")
     a.add_argument("--per-year", type=float, default=12,
                    help="samples a year after the fix (default 12, the only rate that has been checked)")
+    a.add_argument("--alpha", type=float, default=0.05, help="level of the planned step test (default 0.05)")
+    a.add_argument("--power", type=float, default=0.8, help="power of the planned step test (default 0.8)")
+    a.add_argument("--level", type=float, default=0.95, help="level of the ratio interval (default 0.95)")
     a.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     a.add_argument("--out", help="write the full table here")
     k = a.parse_args()
     R = check_table(pd.read_csv(k.csv, dtype={"upstream": str, "downstream": str}), workers=k.workers,
-                    years=k.years, years_before=k.years_before, per_year=k.per_year)
+                    years=k.years, years_before=k.years_before, per_year=k.per_year, alpha=k.alpha, power=k.power,
+                    level=k.level)
     if k.out:
         R.to_csv(k.out, index=False)
     show = pd.DataFrame({"pair": R.pair, "indicator": R.indicator})

@@ -47,8 +47,9 @@ class Decomposition:
     variance_share: dict        # var(component) / var(y)
     daily: dict = field(default=None)   # same components on a daily grid (if requested)
 
-    def table(self) -> str:
-        lines = [f"beta = {self.fit.beta:.2f} (95% CI {self.fit.beta_ci95[0]:.2f}-{self.fit.beta_ci95[1]:.2f}), "
+    def table(self, level: float = 0.95) -> str:
+        lo, hi = self.fit.beta_ci(level)
+        lines = [f"beta = {self.fit.beta:.2f} ({100 * level:g}% CI {lo:.2f}-{hi:.2f}), "
                  f"nugget fraction = {self.fit.nugget_fraction:.2f}"]
         for k, v in self.variance_share.items():
             lines.append(f"  {k:9s} var share {v:6.1%}")

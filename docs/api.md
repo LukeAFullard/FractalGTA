@@ -42,6 +42,10 @@ Runs the standard analysis on one record. Each part is optional and switched off
 | `censored`, `dl` | None | True where the value is "< limit" (y holds the limit), and the limit at every sample. Censoring switches the trend tests to `censored_signal_test` |
 | `storm` | None | mask of storm-targeted samples (β is also reported on routine samples only) |
 | `alpha` | 0.05 | significance level of the verdicts; the trend intervals in the text and the table are (1 − `alpha`) intervals, so they agree with the verdicts (e.g. `alpha=0.10` gives 90% intervals) |
+| `level` | 1 − `alpha` | level of every other interval in the report: β, flow-memory half-life, travel time and washout, flow-independent share (row column `level`) |
+| `band_level` | 0.9 | level of the flow-normalised bands (row columns `fn_conc_lo90` etc.; the number in the name follows the level) |
+| `step_level` | 0.90 | level of the step scan's date and size intervals |
+| `power` | 0.8 | power of the detectable trend (row columns `{model}_mdt80`; the number in the name follows the power) |
 | `margin_pct_per_decade` | 25.0 | "no change" margin for log10 records, % per decade |
 | `margin_per_decade` | None | "no change" margin for natural-unit records, units per decade |
 | `trend_flow` | "drift" | flow terms of the adjusted trend tests: "drift" (log Q, (log Q)², log Q × time), "plain" or "rich" |
@@ -93,7 +97,9 @@ duplicates.
 | Field | Meaning |
 | :--- | :--- |
 | `beta` | posterior-median β |
-| `beta_ci95` | 95% interval for β |
+| `beta_ci95` | 95% profile-likelihood interval for β (cut χ²₁(0.95)/2) |
+| `beta_ci(level)` | the profile-likelihood interval at any level |
+| `beta_post_ci90`, `beta_post_ci(level)` | central posterior interval (0.90, or any level) |
 | `beta_map` | most probable β |
 | `nugget_fraction` | share of variance that is white noise |
 | `sigma2`, `eta` | scale of the 1/f part and the nugget-to-signal ratio |
@@ -250,13 +256,15 @@ that their noise is simulated on one calendar.
 | `naive` | the uncalibrated meta-analysis, for reference |
 
 Each `PooledEstimate` has `estimate`, `se`, `p`, `ci95` and `ci(level)` for any other level (the test inverted, as
-`SignalTest.ci`; normal-theory for `naive`).
+`SignalTest.ci`; normal-theory for `naive`). `beta_mu_ci(level)` and `beta_pooled_ci(level)` give the regional β
+interval and each site's pooled-β interval at any level (`beta_mu_ci95` and `SiteRow.beta_pooled_ci90` are the
+0.95 and 0.90 ones).
 | `sites` | per-site results |
 | `rho` | estimated coherence between sites |
 | `beta_mu`, `beta_tau` | pooled β and its spread across sites |
 | `direction` | `AggregateDirection`: the modal direction of the site estimates and the share of sites in it; also Snelder et al.'s C_T (joint-draw, independent and Douglas-corrected versions), which is **not calibrated when sites share noise** and is not printed (validation §8) |
 
-`table(units)` formats the result. `simulate_joint_noise(...)` draws correlated noise for simulation checks.
+`table(units, level=0.95)` formats the result at the chosen level. `simulate_joint_noise(...)` draws correlated noise for simulation checks.
 
 `aggregate_direction(p_increase, rho=None) -> (direction, T_hat, C_T)` is Snelder, Fraser and Whitehead's (2022)
 formula for the confidence that most sites change in the modal direction, from site confidences that the change
@@ -310,7 +318,7 @@ pandas. Also runs as `python -m fgta_wq.fixcheck samples.csv --years 4 --out res
 
 | Function | Gives |
 | :--- | :--- |
-| `check(date, upstream, downstream, years=4, years_before=8, per_year=12, higher_is_better=False, power=0.8, B=499, find_years=True)` | a dict for one discharge and indicator: `verdict`, `ratio` (downstream / upstream, or the reverse where higher is better, with `ratio_low` and `ratio_high`), `whole_effect` and `need` (% falls), `share_needed`, `years_for_whole`, `months`, `last`, `at_limit` |
+| `check(date, upstream, downstream, years=4, years_before=8, per_year=12, higher_is_better=False, power=0.8, B=499, find_years=True, alpha=0.05, level=0.95, margin=1.26, max_at_limit=0.30, min_months=36, horizons=(2, 4, 6, 8, 10), limit_quantile=0.95)` | `alpha` and `power`: the planned step test; `level`: the ratio interval; `margin`: the validated multiplier of the planned fall (§20; another value leaves the validated setting); `max_at_limit`, `min_months`: when it answers "can't tell"; `horizons`: waits searched (years); `limit_quantile`: which quantile of the reported limits is the usual highest limit. Returns a dict for one discharge and indicator: `verdict`, `ratio` (downstream / upstream, or the reverse where higher is better, with `ratio_low` and `ratio_high`), `whole_effect` and `need` (% falls), `share_needed`, `years_for_whole`, `months`, `last`, `at_limit` |
 | `check_table(samples, workers=1, **kw)` | the same for every pair and indicator of a table with columns `pair, indicator, date, upstream, downstream`. With `workers` above 1, call it under `if __name__ == "__main__":` |
 | `from_lawa(df, pairs)` | that table from LAWA download rows; `pairs` is `{name: (upstream LAWASiteID, downstream LAWASiteID)}` |
 | `monthly_pairs(date, upstream, downstream)` | same-day pairs, one a month: `day`, `t`, `up`, `down` (log10), `at_limit` |
@@ -370,6 +378,9 @@ Flow normalisation:
   and `block_names`, for example `{"flow": f["flow_names"], "sponge": f["sponge_names"]}`.
 - `fn_window=k` uses a moving window of 2k+1 years of flows (for changing flow regimes).
 
+Levels: `band_levels=(0.5, 0.9, 0.95)` are the central bands stored (any others need `keep_draws=True`);
+`coef_level=0.95` is the level of the coefficient intervals in `.coef`.
+
 **`DecompositionBands`** fields and methods:
 
 | Member | Meaning |
@@ -377,8 +388,8 @@ Flow normalisation:
 | `band(name, level=0.9)` | lower and upper daily band of one quantity: 50%, 90% or 95% from the stored quantiles, any other level from the draws (`keep_draws=True`) |
 | `annual` | water-year table |
 | `fn` | flow-normalised results |
-| `table()` | formats the annual table |
-| `fn_table()` | formats the flow-normalised results |
+| `table(level=0.9)` | formats the annual table (the level must be one of `band_levels`) |
+| `fn_table(level=0.9)` | formats the flow-normalised results |
 
 ### `predict(t_days, y, X, t_new, X_new, **engine_kw) -> Prediction`
 
@@ -395,16 +406,18 @@ Kriged prediction of new samples, for gap filling or held-out checks.
 
 ## Catchment memory and sources
 
-### `flow_memory(t_days, y, q_day, q, X0=None, B=199, rng=None, log10=True) -> FlowMemory`
+### `flow_memory(t_days, y, q_day, q, X0=None, B=199, rng=None, log10=True, alpha=0.05, level=None) -> FlowMemory`
 
 How long a wet or dry spell keeps acting on concentration. It profiles the storage time scale and tests it against
-same-day flow alone.
+same-day flow alone. `alpha` is the level of the detection test; `level` (default 1 − `alpha`) is the level of the
+τ interval.
 
 **`FlowMemory`** fields:
 
 | Field | Meaning |
 | :--- | :--- |
-| `tau`, `tau_ci` | best storage time scale and its interval |
+| `tau`, `tau_ci` | best storage time scale and its profile interval at `level` |
+| `interval(level)` | the τ interval at any level |
 | `p_value` | test against same-day flow alone |
 | `slow` | evidence of a slower memory |
 
@@ -418,7 +431,7 @@ same-day flow alone.
 | `effect()` | change for a +1 SD wetter store |
 | `statement()` | plain-English summary |
 
-### `ttd_profile(t_days, y, X0, ...) -> TTDProfile`, `pool_ttd(profiles)`, `washout_envelope(profile, point_share=0.0)`
+### `ttd_profile(t_days, y, X0, ..., level=0.95) -> TTDProfile`, `pool_ttd(profiles, level=None)`, `washout_envelope(profile, point_share=0.0, level=None)`
 
 The zero-input washout thought experiment.
 
@@ -427,11 +440,12 @@ The zero-input washout thought experiment.
 - **`pool_ttd`** combines the profiles of several catchments.
 - **`washout_envelope`** turns a profile into the range of washout curves after all inputs stop.
 
+`level` sets the τ0 interval (and the range of washout curves); `TTDProfile.interval(level)` gives any other level.
 `TTDProfile.to_dict()` and `TTDProfile.from_dict()` store and reload a profile for later pooling.
 `WashoutEnvelope.statement()` gives the plain-English result. `washout(t_years, alpha, tau0_years,
 point_share)` gives one washout curve.
 
-### `load_apportionment(t_days, c, q, B=199, rng=None) -> LoadApportionment`
+### `load_apportionment(t_days, c, q, B=199, rng=None, ci="percentile", level=0.95) -> LoadApportionment`
 
 The share of concentration and load that does not rise with flow: effluent, septic or steady groundwater. It uses
 the Bowes et al. (2008) model on ln C, with season and trend terms. `c` is concentration in natural units.
@@ -442,6 +456,7 @@ the Bowes et al. (2008) model on ln C, with season and trend terms. `c` is conce
 | :--- | :--- |
 | `conc_share`, `conc_share_ci` | flow-independent share of concentration and its interval |
 | `load_share`, `load_share_ci` | flow-independent share of the load and its interval |
+| `interval(level, which="conc")` | either interval at any level |
 | `components(q)` | the two concentration parts at discharge q |
 | `statement()` | plain-English summary |
 

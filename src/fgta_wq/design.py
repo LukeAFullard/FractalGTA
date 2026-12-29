@@ -9,6 +9,8 @@ from scipy.signal import lfilter
 
 DAYS_PER_YEAR = 365.25
 
+BURN_IN_WARN = 0.2   # warn when the flow record's initial condition still carries this weight at the first sample
+
 
 def harmonics(t_days: np.ndarray, n: int = 2, period: float = DAYS_PER_YEAR) -> np.ndarray:
     w = 2.0 * np.pi * np.asarray(t_days, dtype=float) / period
@@ -69,7 +71,7 @@ def flow_features(q_day: np.ndarray, q_values: np.ndarray, sample_day: np.ndarra
     burn = sample_day.min() - full[0]
     init_weight = {f"S{int(tau)}": float(np.exp(-burn / tau)) for tau in taus}
     for k, w in init_weight.items():
-        if w > 0.2:
+        if w > BURN_IN_WARN:
             warnings.warn(f"{k}: only {burn/365.25:.1f} yr of flow burn-in; initial condition still carries "
                           f"{w:.0%} weight at the first sample. Start the flow record earlier.")
     S = np.column_stack([ewma(lq, tau) for tau in taus])

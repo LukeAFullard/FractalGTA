@@ -37,6 +37,7 @@ def draw(rep, path=None, dpi=200):
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.transforms import blended_transform_factory as blend
+    from .report import BETA_MODERATE, BETA_STRONG
 
     from .memory import washout_envelope
 
@@ -107,13 +108,17 @@ def draw(rep, path=None, dpi=200):
     adj = P.get("adj", P["y"])
     have_fn = rep.fn is not None
     q = rep.fn_probs if have_fn else None
+    if have_fn:
+        from .report import _band_idx
+        i_lo, i_md, i_hi = _band_idx(q, rep.band_level)
+    bl, lv = f"{100 * rep.band_level:g}%", f"{100 * rep.level:g}%"
 
     # ---------------------------------------------------------------- A samples + flow-normalised mean
     ax = axs[0, 0]
     if have_fn:
         ch = rep.fn["conc_change_pct"]
-        ans = (f"Flow-normalised mean changed {ch[q.index(0.5)]:+.0f}% from {rep.fn['year'][0]} to "
-               f"{rep.fn['year'][-1]} (90% band {ch[q.index(0.05)]:+.0f} to {ch[q.index(0.95)]:+.0f}%)"
+        ans = (f"Flow-normalised mean changed {ch[i_md]:+.0f}% from {rep.fn['year'][0]} to "
+               f"{rep.fn['year'][-1]} ({bl} band {ch[i_lo]:+.0f} to {ch[i_hi]:+.0f}%)"
                if pct else
                f"Flow-normalised mean, {rep.fn['year'][0]} to {rep.fn['year'][-1]}")
     else:
@@ -127,15 +132,15 @@ def draw(rep, path=None, dpi=200):
     if have_fn:
         x = np.asarray(rep.fn["year"], float) - 0.25
         cc = rep.fn["conc"]
-        ax.fill_between(x, cc[q.index(0.05)], cc[q.index(0.95)], color=BLUE_F, lw=0, alpha=0.9)
-        ax.plot(x, cc[q.index(0.5)], color=BLUE, lw=2.2)
+        ax.fill_between(x, cc[i_lo], cc[i_hi], color=BLUE_F, lw=0, alpha=0.9)
+        ax.plot(x, cc[i_md], color=BLUE, lw=2.2)
     if rep.log10:
         plain_log(ax)
     key = ["grey dots: samples"]
     if cens.any():
         key.append("orange triangles: below the reporting limit (at the limit)")
     if have_fn:
-        key.append("blue: flow-normalised annual mean, 90% band")
+        key.append(f"blue: flow-normalised annual mean, {bl} band")
     ax.text(0.01, 0.99, "\n".join(key), transform=ax.transAxes, va="top", color=INK2, fontsize=8,
             bbox=dict(fc="white", ec="none", alpha=0.8, pad=1))
 
@@ -161,7 +166,7 @@ def draw(rep, path=None, dpi=200):
         c0 = float(np.mean(adj))
         ax.fill_between(tt, nat(c0 + lo * trs), nat(c0 + hi * trs), color=BLUE_F, lw=0, alpha=0.8)
         ax.plot(tt, nat(c0 + r.estimate * trs), color=BLUE, lw=2.2)
-    a_lo, a_hi = np.quantile(np.asarray(adj, float), [0.01, 0.99])
+    a_lo, a_hi = np.quantile(np.asarray(adj, float), [0.01, 0.99])  # level-ok: axis limits
     padv = 0.15 * (a_hi - a_lo)
     ax.set_ylim(nat(a_lo - padv), nat(a_hi + 2.5 * padv))
     if rep.log10:
@@ -185,7 +190,7 @@ def draw(rep, path=None, dpi=200):
     mg = abs(rep.scale(rep.margin)) if rep.margin is not None else 0.0
     ests = [abs(rep.scale(rep.trends[m].estimate)) for m in names]
     lev = 1 - rep.alpha                               # the interval that agrees with the verdicts
-    spans = [abs(rep.scale(v)) for m in names for v in (*rep.trends[m].ci(lev), rep.trends[m].mdt(0.8, rep.alpha))]
+    spans = [abs(rep.scale(v)) for m in names for v in (*rep.trends[m].ci(lev), rep.trends[m].mdt(rep.power, rep.alpha))]
     cap = 1.1 * max(min(max(spans + [1.5 * mg]), max(4 * mg, 1.3 * max(ests))), 1e-12)
     xlo = max(-cap, -100.0) if pct else -cap
     clip = lambda z: float(np.clip(z, xlo, cap))
@@ -194,7 +199,7 @@ def draw(rep, path=None, dpi=200):
         rr = rep.trends[m]
         lo_, hi_ = rr.ci(lev)
         e, (a, b) = rep.scale(rr.estimate), (rep.scale(lo_), rep.scale(hi_))
-        d = rr.mdt(0.8, rep.alpha)
+        d = rr.mdt(rep.power, rep.alpha)
         ax.barh(i, clip(rep.scale(d)) - clip(rep.scale(-d)), left=clip(rep.scale(-d)), height=0.42, color=GRID,
                 lw=0)
         col = BLUE if rr.p_boot <= rep.alpha else INK2
@@ -223,7 +228,7 @@ def draw(rep, path=None, dpi=200):
     ax.set_ylim(-0.55, len(names) + 0.55)
     pad = 0.04 * (cap - xlo)
     ax.set_xlim(xlo - pad, cap + pad)
-    leg = [f"dot, line: estimate, {lev:.0%} CI (blue if p <= {rep.alpha:g})", "grey bar: too small to detect (80% power)"]
+    leg = [f"dot, line: estimate, {lev:.0%} CI (blue if p <= {rep.alpha:g})", f"grey bar: too small to detect ({100 * rep.power:g}% power)"]
     if rep.margin is not None:
         leg.append(f"orange dashes: 'no change' margin {fmt(rep.scale(-rep.margin))} / {fmt(rep.scale(rep.margin))}")
     ax.text(0.5, len(names) + 0.5, "\n".join(leg), transform=tf, ha="center", va="top", color=INK2,
@@ -234,14 +239,14 @@ def draw(rep, path=None, dpi=200):
     if have_fn:
         ch = rep.fn["flux_change_pct"]
         head(ax, "D", "Is the load changing, at average flows?",
-             f"Flow-normalised flux changed {ch[q.index(0.5)]:+.0f}% (90% band {ch[q.index(0.05)]:+.0f} to "
-             f"{ch[q.index(0.95)]:+.0f}%); P(decrease) = {rep.fn['p_flux_decrease']:.2f}",
+             f"Flow-normalised flux changed {ch[i_md]:+.0f}% ({bl} band {ch[i_lo]:+.0f} to "
+             f"{ch[i_hi]:+.0f}%); P(decrease) = {rep.fn['p_flux_decrease']:.2f}",
              xlabel="water year", ylabel=P.get("flux_units", "flux"))
         x = np.asarray(rep.fn["year"], float)
         ff = rep.fn["flux"]
-        ax.fill_between(x, ff[q.index(0.05)], ff[q.index(0.95)], color=BLUE_F, lw=0)
-        ax.plot(x, ff[q.index(0.5)], color=BLUE, lw=2.2)
-        ax.text(0.01, 0.99, "the load expected each year if that year's\nflows had been typical (median, 90% band)",
+        ax.fill_between(x, ff[i_lo], ff[i_hi], color=BLUE_F, lw=0)
+        ax.plot(x, ff[i_md], color=BLUE, lw=2.2)
+        ax.text(0.01, 0.99, "the load expected each year if that year's\nflows had been typical (median, " + bl + " band)",
                 transform=ax.transAxes, va="top", color=INK2, fontsize=8)
     else:
         off_panel(ax, "D", "Is the load changing, at average flows?",
@@ -274,12 +279,12 @@ def draw(rep, path=None, dpi=200):
         ax.plot([when, x1], [nat(la)] * 2, color=col, lw=2.2, ls=ls)
         if s.p_boot < rep.alpha:
             ax.axvspan(yr(s.day_ci[0]), yr(s.day_ci[1]), color=ORANGE_F, alpha=0.5, lw=0)
-        a_lo, a_hi = np.quantile(np.asarray(adj, float), [0.01, 0.99])
+        a_lo, a_hi = np.quantile(np.asarray(adj, float), [0.01, 0.99])  # level-ok: axis limits
         padv = 0.15 * (a_hi - a_lo)
         ax.set_ylim(nat(a_lo - padv), nat(a_hi + 2.5 * padv))
         if rep.log10:
             plain_log(ax)
-        note = ("orange: mean level before / after the step;\nshading: nominal 90% range for its date\n(too narrow: it covered 64-82% in tests)" if s.p_boot < rep.alpha
+        note = (f"orange: mean level before / after the step;\nshading: nominal {100 * s.level:g}% range for its date\n(too narrow: the 90% range covered 64-82% in tests)" if s.p_boot < rep.alpha
                 else "grey dashes: the best-fitting step, which is\nno larger than noise alone often produces")
         ax.text(0.01, 0.99, note, transform=ax.transAxes, va="top", color=INK2, fontsize=8,
                 bbox=dict(fc="white", ec="none", alpha=0.8, pad=1))
@@ -290,21 +295,21 @@ def draw(rep, path=None, dpi=200):
     ax = axs[1, 2]
     off_panel(ax, "F", "Key numbers, in words", "")
     b = rep.beta
-    kind = ("strongly persistent" if b.beta >= 0.7 else "moderately persistent" if b.beta >= 0.3 else
+    kind = ("strongly persistent" if b.beta >= BETA_STRONG else "moderately persistent" if b.beta >= BETA_MODERATE else
             "close to white noise")
     m = "sponge" if "sponge" in rep.trends else names[-1]
-    md = rep.trends[m].mdt(0.8, rep.alpha)
+    md = rep.trends[m].mdt(rep.power, rep.alpha)
     lines = [
         ("Record", f"{rep.n} samples over {rep.years:.0f} years"
-                   + (f"; {max(100 * rep.cens_frac, 1):.0f}%{'' if rep.cens_frac >= 0.005 else ' or less'} below the "
+                   + (f"; {max(100 * rep.cens_frac, 1):.0f}%{'' if rep.cens_frac >= 0.005 else ' or less'} below the "  # level-ok: display rounding
                       f"reporting limit" if rep.cens_frac > 0 else "")
                    + (f"; {100 * rep.storm_frac:.0f}% storm-targeted" if rep.storm_frac > 0 else "")),
-        ("Persistence", f"beta = {b.beta:.2f} (95% CI {b.beta_ci95[0]:.2f} to {b.beta_ci95[1]:.2f}): {kind}. "
+        ("Persistence", f"beta = {b.beta:.2f} ({lv} CI {b.beta_ci(rep.level)[0]:.2f} to {b.beta_ci(rep.level)[1]:.2f}): {kind}. "
                         + ("Slow wanders look like trends; the p-values here are calibrated for that, ordinary "
-                           "trend tests are not." if b.beta >= 0.3 else
+                           "trend tests are not." if b.beta >= BETA_MODERATE else
                            "Little memory, so ordinary trend tests would be close to right here.")),
         ("Detectable", f"a change of {fmt(rep.scale(-md))} / {fmt(rep.scale(md))} per decade would be "
-                       f"found 80% of the time ({MODEL_ROW[m].replace(chr(10), ' ')})."),
+                       f"found {100 * rep.power:g}% of the time ({MODEL_ROW[m].replace(chr(10), ' ')})."),
     ]
     if rep.margin is not None:
         lines.append(("'No change'", f"means the {1 - 2 * rep.alpha:.0%} CI lies inside {fmt(rep.scale(-rep.margin))} / "
@@ -329,7 +334,7 @@ def draw(rep, path=None, dpi=200):
     if fm is not None and fm.detected:
         lo_, hi_ = fm.half_life_ci
         ans = (f"Half of a spell's effect is gone after {_span(fm.half_life / 365.25)} "
-               f"(95% range {_span(max(lo_, 1) / 365.25)} to {_span(hi_ / 365.25)})")
+               f"({lv} range {_span(max(lo_, 1) / 365.25)} to {_span(hi_ / 365.25)})")
         slow = fm.slow is not None and fm.slow.detected
         if slow:
             ans += f"; a slower part, {_span(fm.slow.half_life / 365.25)}"
@@ -352,7 +357,7 @@ def draw(rep, path=None, dpi=200):
             ax.plot([fm.slow.half_life], [50], "o", color=ORANGE, ms=7, mec="white", mew=1.5)
         ax.set_xlim(0, xmax)
         ax.set_ylim(0, 103)
-        ax.text(0.99, 0.97, "blue band: 95% range", transform=ax.transAxes, ha="right", va="top", color=INK2,
+        ax.text(0.99, 0.97, f"blue band: {lv} range", transform=ax.transAxes, ha="right", va="top", color=INK2,
                 fontsize=8)
     elif fm is not None:
         off_panel(ax, "G", "How long does a wet or dry spell keep acting?",
@@ -373,12 +378,12 @@ def draw(rep, path=None, dpi=200):
         elif e.open_fast:
             ans = f"Half gone within at most {_span(t50[2])}"
         else:
-            ans = f"Half gone after about {_span(t50[0])} (95% range {_span(t50[1])} to {_span(t50[2])})"
+            ans = f"Half gone after about {_span(t50[0])} ({lv} range {_span(t50[1])} to {_span(t50[2])})"
         head(ax, "H", f"If all inputs stopped today, how fast would {rep.what} fall?", ans,
              xlabel="time after all inputs stop (log scale)", ylabel=f"{rep.what} left (% of today)")
         ax.fill_between(tt, 100 * e.fast, 100 * e.slow, color=BLUE_F, lw=0)
         ax.plot(tt, 100 * e.fast, color=BLUE, lw=1.6)
-        if e.fast[0] > 0.55:
+        if e.fast[0] > 0.55:  # level-ok: label placement
             k5, xy, ha = int(np.argmin(np.abs(e.fast - 0.5))), (14, -28), "left"
         else:
             k5, xy, ha = int(0.12 * tt.size), (14, 22), "left"
@@ -398,7 +403,7 @@ def draw(rep, path=None, dpi=200):
         key = ["blue band: compatible with this record", "(Kirchner gamma travel times; no tracer)"]
         if "two_speed" in rep.washout and rep.sources is not None:
             key.insert(1, "orange dashes: fastest, if the flow-independent\nshare (panel I) is effluent and stops at once")
-        lower_left = e.fast[0] > 0.6                       # band hugs the top at short times
+        lower_left = e.fast[0] > 0.6                       # band hugs the top at short times (level-ok: layout)
         y_key = 0.03
         if "two_speed" in rep.washout and rep.sources is not None:   # keep clear of the orange line
             y_key = float(np.clip(1.0 - rep.sources.conc_share_ci[1] + 0.06, 0.03, 0.45)) / 1.03
@@ -415,7 +420,7 @@ def draw(rep, path=None, dpi=200):
     if src is not None:
         lo_, hi_ = src.conc_share_ci
         head(ax, "I", "How much comes from sources that don't rise with flow?",
-             f"About {100 * src.conc_share:.0f}% of mean {rep.what} (95% range {100 * lo_:.0f} to {100 * hi_:.0f}%) "
+             f"About {100 * src.conc_share:.0f}% of mean {rep.what} ({lv} range {100 * lo_:.0f} to {100 * hi_:.0f}%) "
              f"and {100 * src.load_share:.0f}% of the load",
              xlabel="share (%)")
         rows = [("share of mean\nconcentration", src.conc_share, src.conc_share_ci),
@@ -430,7 +435,7 @@ def draw(rep, path=None, dpi=200):
         ax.set_xlim(0, 100)
         ax.set_ylim(-0.6, 2.1)
         ax.text(0.0, 1.85, "Effluent, septic or steady groundwater: C and Q alone cannot tell which.\n"
-                "The rest rises with flow (wash-off). Bars: estimate; lines: 95% range.",
+                "The rest rises with flow (wash-off). Bars: estimate; lines: " + lv + " range.",
                 color=INK2, fontsize=8, va="top")
     else:
         off_panel(ax, "I", "How much comes from sources that don't rise with flow?",

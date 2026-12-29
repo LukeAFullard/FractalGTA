@@ -773,7 +773,7 @@ def test_compare_sites_identical_sites_show_no_difference():
     r = compare_sites(a, dict(a), B=49, rng=0, memory=False)
     assert r.persistence.lr == pytest.approx(0.0, abs=1e-9) and r.persistence.delta == 0.0
     assert r.persistence.p_value == 1.0
-    assert r.persistence.delta_ci95[0] <= 0.0 <= r.persistence.delta_ci95[1]
+    assert r.persistence.delta_ci[0] <= 0.0 <= r.persistence.delta_ci[1]
     assert r.flow.delta == pytest.approx(0.0, abs=1e-12) and r.flow.p_value == 1.0
     assert "No difference" in r.statement()
 
@@ -783,8 +783,8 @@ def test_compare_sites_detects_clear_differences_and_interval_agrees_with_test()
     a, b = _site(0.2, 2, years=25, b=0.0), _site(1.6, 3, years=25, b=0.6)
     r = compare_sites(a, b, B=99, rng=1, memory=False)
     pr, fl = r.persistence, r.flow
-    assert pr.p_value <= 0.05 and pr.delta < 0 and pr.delta_ci95[1] < 0
-    assert fl.p_value <= 0.05 and fl.delta < 0 and fl.delta_ci95[1] < 0
+    assert pr.p_value <= 0.05 and pr.delta < 0 and pr.delta_ci[1] < 0
+    assert fl.p_value <= 0.05 and fl.delta < 0 and fl.delta_ci[1] < 0
     assert abs(fl.elasticity[1] - 0.6) < 0.25 and abs(fl.elasticity[0]) < 0.25
 
 

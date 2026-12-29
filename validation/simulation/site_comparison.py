@@ -158,9 +158,9 @@ def run_t12(a, b, rng, engs=None):
             engs.append(FractalEngine(t, s["y"], X0, xc[:, None]))
     p1 = cm.persistence_difference(engs[0], engs[1], B, rng)
     p2 = cm.flow_difference(engs[0], engs[1], B, rng)
-    return dict(t1_p=p1.p_value, t1_lr=p1.lr, t1_delta=p1.delta, t1_lo=p1.delta_ci95[0], t1_hi=p1.delta_ci95[1],
+    return dict(t1_p=p1.p_value, t1_lr=p1.lr, t1_delta=p1.delta, t1_lo=p1.delta_ci[0], t1_hi=p1.delta_ci[1],
                 t1_open_lo=p1.ci_open[0], t1_open_hi=p1.ci_open[1], betaA_hat=p1.beta[0], betaB_hat=p1.beta[1],
-                t2_p=p2.p_value, t2_t=p2.t, t2_delta=p2.delta, t2_lo=p2.delta_ci95[0], t2_hi=p2.delta_ci95[1],
+                t2_p=p2.p_value, t2_t=p2.t, t2_delta=p2.delta, t2_lo=p2.delta_ci[0], t2_hi=p2.delta_ci[1],
                 bA_hat=p2.elasticity[0], bB_hat=p2.elasticity[1], nA=int(a["t_days"].size), nB=int(b["t_days"].size))
 
 

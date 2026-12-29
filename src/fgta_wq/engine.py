@@ -80,6 +80,50 @@ class FitResult:
     profile: np.ndarray = field(repr=False, default=None)  # profile loglik over beta grid
     beta_post_mean: float = float("nan")
     noise_shape: str = ""          # noise shape at the REML optimum (power law, or a robust-family shape)
+    betas: np.ndarray = field(repr=False, default=None)        # the beta grid of `profile`
+    post_weights: np.ndarray = field(repr=False, default=None)  # posterior mass of each grid beta
+
+    def beta_ci(self, level: float = 0.95) -> tuple:
+        """Profile-likelihood interval for beta at any level (beta_ci95 is the 0.95 one): the betas whose profile
+        log-likelihood lies within chi2_1(level) / 2 of its maximum, ends linearly interpolated on the grid."""
+        return _profile_interval(self.betas, self.profile, level)
+
+    def beta_post_ci(self, level: float = 0.90) -> tuple:
+        """Central posterior interval for beta at any level (beta_post_ci90 is the 0.90 one)."""
+        return _posterior_interval(self.betas, self.post_weights, level)
+
+
+def _posterior_median(grid, wb):
+    h = grid[1] - grid[0] if grid.size > 1 else 0.0
+    cdf = np.concatenate([[0.0], np.cumsum(wb)])
+    edges = np.concatenate([grid - h / 2, [grid[-1] + h / 2]])
+    return float(np.interp(0.5, cdf, edges))
+
+
+def _check_level(level):
+    if not 0 < level < 1:
+        raise ValueError("level must be between 0 and 1")
+
+
+def _profile_interval(grid, prof, level):
+    from scipy.stats import chi2
+    _check_level(level)
+    cut = prof.max() - 0.5 * chi2.ppf(level, 1)
+    ok = np.where(prof >= cut)[0]
+    lo_i, hi_i = ok.min(), ok.max()
+    lo = grid[lo_i] if lo_i == 0 else np.interp(cut, [prof[lo_i - 1], prof[lo_i]], grid[lo_i - 1 : lo_i + 1])
+    hi = grid[hi_i] if hi_i == len(grid) - 1 else np.interp(cut, [prof[hi_i + 1], prof[hi_i]], [grid[hi_i + 1], grid[hi_i]])
+    return (float(lo), float(hi))
+
+
+def _posterior_interval(grid, wb, level):
+    """Each grid point's mass spread over its bin, CDF read at bin edges."""
+    _check_level(level)
+    h = grid[1] - grid[0] if grid.size > 1 else 0.0
+    cdf = np.concatenate([[0.0], np.cumsum(wb)])
+    edges = np.concatenate([grid - h / 2, [grid[-1] + h / 2]])
+    a = (1.0 - level) / 2.0
+    return (float(np.interp(a, cdf, edges)), float(np.interp(1.0 - a, cdf, edges)))
 
 
 class FractalEngine:
@@ -288,20 +332,12 @@ class FractalEngine:
             if den < 0:
                 off = 0.5 * (y0 - y2) / den
                 b_hat = self.betas[bp] + np.clip(off, -0.5, 0.5) * (self.betas[1] - self.betas[0])
-        cut = prof.max() - 1.92
-        ok = np.where(prof >= cut)[0]
-        lo_i, hi_i = ok.min(), ok.max()
-        lo = self.betas[lo_i] if lo_i == 0 else np.interp(cut, [prof[lo_i - 1], prof[lo_i]], self.betas[lo_i - 1 : lo_i + 1])
-        hi = self.betas[hi_i] if hi_i == len(self.betas) - 1 else np.interp(cut, [prof[hi_i + 1], prof[hi_i]], [self.betas[hi_i + 1], self.betas[hi_i]])
         Wp = np.exp(llp - llp.max() + self.log_w_eta[None, :])
         wb = Wp.sum(axis=1) / Wp.sum()
         pm = float(np.sum(wb * self.betas))
-        # posterior quantiles: each grid point's mass spread over its bin, CDF read at bin edges
-        h = self.betas[1] - self.betas[0] if self.betas.size > 1 else 0.0
-        cdf = np.concatenate([[0.0], np.cumsum(wb)])
-        bedges = np.concatenate([self.betas - h / 2, [self.betas[-1] + h / 2]])
-        p90 = (float(np.interp(0.05, cdf, bedges)), float(np.interp(0.95, cdf, bedges)))
-        pmed = float(np.interp(0.5, cdf, bedges))
+        lo, hi = _profile_interval(self.betas, prof, 0.95)    # level-ok: beta_ci95 by name; beta_ci(level) for any
+        p90 = _posterior_interval(self.betas, wb, 0.90)       # level-ok: beta_post_ci90 by name; beta_post_ci(level)
+        pmed = _posterior_median(self.betas, wb)
         sig2 = float(s2[bi, ei])
         eta = float(self.etas[ei])
         theta = th[bi, ei, 0] if k else np.zeros(0)
@@ -311,7 +347,7 @@ class FractalEngine:
             beta_at_bound=bool(bp in (0, len(self.betas) - 1)), eta=eta, sigma2=sig2,
             nugget_var=sig2 * eta, nugget_fraction=eta / (1.0 + eta), theta=theta, cov_theta=cov,
             df=self.m0 - k, loglik=float(ll[bi, ei]), bi=int(bi), ei=int(ei), profile=prof, beta_post_mean=pm,
-            noise_shape=self.shape_label(int(bi)),
+            noise_shape=self.shape_label(int(bi)), betas=self.betas, post_weights=wb,
         )
 
     def shape_label(self, i: int) -> str:
@@ -323,7 +359,7 @@ class FractalEngine:
     # ------------------------------------------------------------------ simulation
     def simulate_contrasts(self, bi, eta, sigma2, theta=None, B=1, rng=None):
         """Draw B contrast vectors z* = A theta + V_b diag(sqrt(sigma2 (lam+eta))) eps."""
-        rng = np.random.default_rng() if rng is None else rng
+        rng = np.random.default_rng(rng)
         eps = rng.standard_normal((self.m0, B))
         Z = self.V[bi] @ (np.sqrt(sigma2 * (self.lam[bi] + eta))[:, None] * eps)
         if theta is not None and self.k:
@@ -373,7 +409,7 @@ class FractalEngine:
         uncertainty of the noise shape instead of plugging in one REML point. sigma2 is not drawn: every statistic
         refitted from these replicates (GLS t, REML beta and eta, likelihood ratios) is invariant to the scale. theta: with use_X1=True, the noise parameters come from the fit that
         includes X1 but the signal is set to this fixed value (e.g. [0.0] for an H1-noise null) instead of the fitted one."""
-        rng = np.random.default_rng() if rng is None else rng
+        rng = np.random.default_rng(rng)
         z = self.z if z is None else z
         ll, th, _, s2 = self.loglik_grid(self._rotate(z[:, None]), use_X1)
         w = self.posterior_weights(ll)[..., 0].ravel()

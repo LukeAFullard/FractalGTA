@@ -48,11 +48,21 @@ LN2 = float(np.log(2.0))
 TAUS_DEFAULT = np.array([2, 3, 5, 7, 10, 15, 21, 30, 45, 60, 90, 135, 180, 270, 365, 545, 730, 1095, 1825], float)
 ALPHAS_DEFAULT = np.round(np.arange(0.15, 1.0001, 0.05), 3)
 TAU0_YEARS_DEFAULT = np.array([0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64], float)
-CUT95 = 1.92                         # half the 95% chi-square(1) quantile: profile-likelihood interval cut
+LEVEL_DEFAULT = 0.95                 # default level of the profile intervals (any level can be asked for)
+
+
+def profile_cut(level: float = LEVEL_DEFAULT) -> float:
+    """Log-likelihood drop that bounds a profile-likelihood interval at `level`: chi2_1(level) / 2."""
+    if not 0 < level < 1:
+        raise ValueError("level must be between 0 and 1")
+    return float(0.5 * stats.chi2.ppf(level, 1))
+
+
+CUT95 = profile_cut(LEVEL_DEFAULT)   # kept for scripts that read it; the code below takes the level as an argument
 
 
 # ============================================================================ helpers
-def _grid_interval(grid, prof, log=True, cut=CUT95):
+def _grid_interval(grid, prof, log=True, level=LEVEL_DEFAULT):
     """Point estimate (quadratic interpolation of the profile, on log grid if log) and profile interval with
     open-end flags (interval reaches a grid end, so the true bound may lie beyond it)."""
     g = np.log(grid) if log else np.asarray(grid, float)
@@ -66,13 +76,18 @@ def _grid_interval(grid, prof, log=True, cut=CUT95):
         b = (x2**2 * (y0 - y1) + x1**2 * (y2 - y0) + x0**2 * (y1 - y2)) / den
         if a < 0:
             est = float(np.clip(-b / (2 * a), x0, x2))
-    top = prof.max() - cut
+    top = prof.max() - profile_cut(level)
     ok = np.where(prof >= top)[0]
     lo_i, hi_i = ok.min(), ok.max()
     lo = g[lo_i] if lo_i == 0 else np.interp(top, [prof[lo_i - 1], prof[lo_i]], g[lo_i - 1 : lo_i + 1])
     hi = g[hi_i] if hi_i == len(g) - 1 else np.interp(top, [prof[hi_i + 1], prof[hi_i]], [g[hi_i + 1], g[hi_i]])
     f = np.exp if log else (lambda v: v)
     return float(f(est)), (float(f(lo)), float(f(hi))), (bool(lo_i == 0), bool(hi_i == len(g) - 1))
+
+
+def _pct(level):
+    """'95%' for 0.95, '97.5%' for 0.975."""
+    return f"{100 * level:g}%"
 
 
 def _fmt_range(lo, hi, open_, unit, nd=0):
@@ -100,7 +115,7 @@ class FlowMemory:
     gain: float                       # log-likelihood gain of the best store over no store
     p_value: float                    # parametric-bootstrap p of that gain (tau profiled); nan if B = 0
     tau: float                        # e-folding memory (days), interpolated
-    tau_ci: tuple                     # 95% profile interval (days)
+    tau_ci: tuple                     # profile interval at `level` (days)
     ci_open: tuple                    # (lower bound at grid min, upper bound at grid max)
     coef: float                       # effect on y of +1 SD of the store (at the grid tau nearest the optimum)
     coef_se: float
@@ -108,6 +123,12 @@ class FlowMemory:
     slow: "FlowMemory | None" = None  # second, slower store fitted on top of this one
     null_gains: np.ndarray = field(default=None, repr=False)
     alpha: float = 0.05               # level of `detected` (site_report sets its own alpha)
+    level: float = LEVEL_DEFAULT      # level of tau_ci (flow_memory sets it to 1 - alpha unless asked otherwise)
+
+    def interval(self, level: float | None = None):
+        """((lo, hi), (open lo, open hi)) profile interval for tau (days) at any level."""
+        _, ci, op = _grid_interval(self.taus, self.profile, log=True, level=self.level if level is None else level)
+        return ci, op
 
     @property
     def half_life(self):
@@ -119,7 +140,7 @@ class FlowMemory:
 
     @property
     def detected(self):
-        return bool(self.p_value <= self.alpha) if np.isfinite(self.p_value) else bool(self.gain > CUT95)
+        return bool(self.p_value <= self.alpha) if np.isfinite(self.p_value) else bool(self.gain > profile_cut(1 - self.alpha))
 
     def remaining(self, days):
         """Fraction of a wet/dry-spell effect on concentration still present `days` after the spell ends."""
@@ -138,14 +159,14 @@ class FlowMemory:
         lo, hi = self.half_life_ci
         rng = _fmt_range(lo, hi, self.ci_open, "days")
         s = (f"A wet or dry spell keeps affecting {what} with a half-life of about {_n(self.half_life, 'day')} "
-             f"(95% range {rng}; p = {self.p_value:.3f}): {_n(self.half_life, 'day')} after the spell ends half its "
+             f"({_pct(self.level)} range {rng}; p = {self.p_value:.3f}): {_n(self.half_life, 'day')} after the spell ends half its "
              f"effect remains, after {_n(3 * self.half_life, 'day')} one eighth. Wetter-than-usual antecedent "
              f"conditions (+1 SD) shift {what} by {self.effect()}.")
         if self.slow is not None and self.slow.detected:
             sl = self.slow
             lo2, hi2 = sl.half_life_ci
             s += (f" A second, slower memory is also detected: half-life about {_n(sl.half_life / 30.44, 'month')} "
-                  f"(95% range {_fmt_range(lo2 / 30.44, hi2 / 30.44, sl.ci_open, 'months')}, p = {sl.p_value:.3f}).")
+                  f"({_pct(sl.level)} range {_fmt_range(lo2 / 30.44, hi2 / 30.44, sl.ci_open, 'months')}, p = {sl.p_value:.3f}).")
         return s
 
 
@@ -170,7 +191,7 @@ def _store_loglik(eng, A, Z):
     return ll0, ll
 
 
-def _profile_store(eng, S, taus, log10, B, rng):
+def _profile_store(eng, S, taus, log10, B, rng, level=LEVEL_DEFAULT):
     A = eng.U0.T @ S
     ll0, ll = _store_loglik(eng, A, eng.z[:, None])
     ll0, ll = ll0[0], ll[:, 0]
@@ -183,16 +204,17 @@ def _profile_store(eng, S, taus, log10, B, rng):
         null = n1.max(0) - n0
         p = float((1 + np.sum(null >= gain - 1e-9)) / (B + 1))
     prof = ll - ll.max()
-    tau, ci, op = _grid_interval(taus, prof, log=True)
+    tau, ci, op = _grid_interval(taus, prof, log=True, level=level)
     j = int(np.argmax(prof))
     fit = eng.with_signal(S[:, j]).fit(True)
     return FlowMemory(taus=np.asarray(taus, float), profile=prof, gain=gain, p_value=p, tau=tau, tau_ci=ci,
                       ci_open=op, coef=float(fit.theta[0]), coef_se=float(np.sqrt(fit.cov_theta[0, 0])),
-                      log10=log10, null_gains=null), j
+                      log10=log10, null_gains=null, level=level), j
 
 
 def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slow=True, slow_min_days=90.0,
-                B=199, rng=None, log10=True, n_harmonics=2, alpha: float = 0.05) -> FlowMemory:
+                B=199, rng=None, log10=True, n_harmonics=2, alpha: float = 0.05,
+                level: float | None = None) -> FlowMemory:
     """Profile the memory of the flow-storage effect on concentration.
 
     t_days, y : sample days and (log10) concentration.  q_day, q : the daily flow record (integer days, values);
@@ -201,10 +223,12 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
     taus : candidate e-folding memories in days (half-life = tau ln 2).
     slow : also test a second store with tau >= max(slow_min_days, 4 x the first): best pair vs best single store,
         bootstrapped under the single-store fit; when detected both memories come from the joint profile.
-    B : parametric-bootstrap null replicates for the detection p-value (0: skip; then 'detected' uses gain > 1.92).
+    B : parametric-bootstrap null replicates for the detection p-value (0: skip; then 'detected' uses gain > chi2_1(1 - alpha) / 2).
     alpha : level of the detection test (p <= alpha), for the first and the second store.
+    level : level of the tau intervals; default 1 - alpha, so that the interval and the test agree.
     """
-    rng = np.random.default_rng() if rng is None else rng
+    rng = np.random.default_rng(rng)
+    level = 1.0 - alpha if level is None else level
     t = np.asarray(t_days, float)
     y = np.asarray(y, float)
     taus = np.asarray(taus, float)
@@ -219,7 +243,7 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
             cols.append(trend_column(t)[:, None])
         X0 = np.column_stack(cols)
     eng = FractalEngine(t, y, X0)
-    fm, j = _profile_store(eng, S, taus, log10, B, rng)
+    fm, j = _profile_store(eng, S, taus, log10, B, rng, level)
     fm.alpha = alpha
     valid = taus[None, :] >= np.maximum(slow_min_days, 4.0 * taus[:, None])
     if slow and valid.any():
@@ -242,15 +266,15 @@ def flow_memory(t_days, y, q_day, q, X0=None, taus=TAUS_DEFAULT, trend=True, slo
         cols = valid.any(0)
         ps_ = L.max(0)[cols]
         sp_ = ps_ - ps_.max()
-        tau2, ci2, op2 = _grid_interval(taus[cols], sp_, log=True)
+        tau2, ci2, op2 = _grid_interval(taus[cols], sp_, log=True, level=level)
         fit = eng.with_signal(S[:, [jf, ks]]).fit(True)
         se = np.sqrt(np.diag(fit.cov_theta))
         fm.slow = FlowMemory(taus=taus[cols], profile=sp_, gain=T, p_value=p2, tau=tau2, tau_ci=ci2, ci_open=op2,
-                             coef=float(fit.theta[1]), coef_se=float(se[1]), log10=log10, alpha=alpha)
+                             coef=float(fit.theta[1]), coef_se=float(se[1]), log10=log10, alpha=alpha, level=level)
         if fm.slow.detected:
             pf = np.maximum(ll1, L.max(1))
             fm.profile = pf - pf.max()
-            fm.tau, fm.tau_ci, fm.ci_open = _grid_interval(taus, fm.profile, log=True)
+            fm.tau, fm.tau_ci, fm.ci_open = _grid_interval(taus, fm.profile, log=True, level=level)
             fm.coef, fm.coef_se = float(fit.theta[0]), float(se[0])
     return fm
 
@@ -307,24 +331,29 @@ class TTDProfile:
     alpha_at: np.ndarray              # best alpha at each tau0 (median over sites when pooled)
     alpha: float                      # alpha at the optimum
     tau0: float                       # tau0 at the optimum (years, grid value)
-    tau0_ci: tuple                    # 95% profile interval on the grid (years)
+    tau0_ci: tuple                    # profile interval at `level` on the grid (years)
     ci_open: tuple                    # (lower bound at grid min, upper bound at grid max)
     n_sites: int = 1
     heterogeneity_p: float = float("nan")   # pooled only: LR test of a common tau0 across sites
     ll: np.ndarray = field(default=None, repr=False)   # (n_alpha, n_tau0) for a single site
+    level: float = LEVEL_DEFAULT
+
+    def interval(self, level: float | None = None):
+        """((lo, hi), (open lo, open hi)) of tau0 (years, grid values) at any level."""
+        return _grid_ci(self.tau0_years, self.profile, self.level if level is None else level)
 
     def to_dict(self) -> dict:
         """JSON-ready record of the profile. Store one per catchment and species; pool_ttd(from_dict(...) for each)
         re-pools any set of catchments (new ones included) without refitting the old ones."""
         return {"alphas": list(map(float, self.alphas)), "tau0_years": list(map(float, self.tau0_years)),
                 "profile": list(map(float, self.profile)), "alpha_at": list(map(float, self.alpha_at)),
-                "n_sites": int(self.n_sites), "heterogeneity_p": float(self.heterogeneity_p)}
+                "n_sites": int(self.n_sites), "heterogeneity_p": float(self.heterogeneity_p), "level": float(self.level)}
 
     @classmethod
     def from_dict(cls, d: dict) -> "TTDProfile":
         taus, prof = np.asarray(d["tau0_years"], float), np.asarray(d["profile"], float)
         alpha_at = np.asarray(d["alpha_at"], float)
-        p = _ttd_from_profile(np.asarray(d["alphas"], float), taus, prof, alpha_at)
+        p = _ttd_from_profile(np.asarray(d["alphas"], float), taus, prof, alpha_at, float(d.get("level", LEVEL_DEFAULT)))
         p.n_sites, p.heterogeneity_p = int(d.get("n_sites", 1)), float(d.get("heterogeneity_p", np.nan))
         return p
 
@@ -334,7 +363,7 @@ class TTDProfile:
 
     def summary(self):
         lo, hi = self.tau0_ci
-        s = (f"alpha = {self.alpha:.2f} (spectral slope ~ {2 * self.alpha:.1f}); tau0 = {self.tau0:g} yr, 95% range "
+        s = (f"alpha = {self.alpha:.2f} (spectral slope ~ {2 * self.alpha:.1f}); tau0 = {self.tau0:g} yr, {_pct(self.level)} range "
              f"{'<=' if self.ci_open[0] else ''}{lo:g}-{hi:g}{'+' if self.ci_open[1] else ''} yr")
         if self.n_sites > 1:
             s += f"; pooled over {self.n_sites} sites, heterogeneity p = {self.heterogeneity_p:.2f}"
@@ -342,10 +371,11 @@ class TTDProfile:
 
 
 def ttd_profile(t_days, y, X0, alphas=ALPHAS_DEFAULT, tau0_years=TAU0_YEARS_DEFAULT, eta_grid=None,
-                M: int = M_DEFAULT, nugget_prior: bool = True) -> TTDProfile:
+                M: int = M_DEFAULT, nugget_prior: bool = True, level: float = LEVEL_DEFAULT) -> TTDProfile:
     """REML fit of the gamma travel-time spectrum + nugget to the contrasts of y orthogonal to X0, profiled over
     tau0 (maximised over alpha and the nugget). X0 should hold intercept, season and flow terms; adding a trend
-    column asks how much of the slow variation a straight line could explain instead (a stricter, lower bound)."""
+    column asks how much of the slow variation a straight line could explain instead (a stricter, lower bound).
+    level : level of the tau0 interval."""
     t = np.asarray(t_days, float)
     eng = FractalEngine(t, np.asarray(y, float), X0, betas=np.array([0.0]),
                         **({} if eta_grid is None else {"eta_grid": eta_grid}))
@@ -366,27 +396,31 @@ def ttd_profile(t_days, y, X0, alphas=ALPHAS_DEFAULT, tau0_years=TAU0_YEARS_DEFA
             W = 1.0 / (lam[:, None] + etas[None, :])
             rss = (W * zt[:, None] ** 2).sum(0)
             LL[i, j] = np.max(0.5 * np.log(W).sum(0) - 0.5 * m0 * np.log(rss / m0) + lp)
-    return _ttd_from_ll(alphas, taus, LL)
+    return _ttd_from_ll(alphas, taus, LL, level)
 
 
-def _ttd_from_ll(alphas, taus, LL):
+def _grid_ci(taus, prof, level):
+    """Grid values whose profile lies within chi2_1(level) / 2 of the maximum, and open-end flags."""
+    ok = np.where(prof >= prof.max() - profile_cut(level))[0]
+    return (float(taus[ok.min()]), float(taus[ok.max()])), (bool(ok.min() == 0), bool(ok.max() == taus.size - 1))
+
+
+def _ttd_from_ll(alphas, taus, LL, level=LEVEL_DEFAULT):
     prof = LL.max(0)
     i, j = np.unravel_index(np.argmax(LL), LL.shape)
-    ok = np.where(prof >= prof.max() - CUT95)[0]
+    ci, op = _grid_ci(taus, prof, level)
     return TTDProfile(alphas=alphas, tau0_years=taus, profile=prof - prof.max(), alpha_at=alphas[LL.argmax(0)],
-                      alpha=float(alphas[i]), tau0=float(taus[j]), tau0_ci=(float(taus[ok.min()]), float(taus[ok.max()])),
-                      ci_open=(bool(ok.min() == 0), bool(ok.max() == taus.size - 1)), ll=LL)
+                      alpha=float(alphas[i]), tau0=float(taus[j]), tau0_ci=ci, ci_open=op, ll=LL, level=level)
 
 
-def _ttd_from_profile(alphas, taus, prof, alpha_at):
+def _ttd_from_profile(alphas, taus, prof, alpha_at, level=LEVEL_DEFAULT):
     j = int(np.argmax(prof))
-    ok = np.where(prof >= prof.max() - CUT95)[0]
+    ci, op = _grid_ci(taus, prof, level)
     return TTDProfile(alphas=alphas, tau0_years=taus, profile=prof - prof.max(), alpha_at=alpha_at,
-                      alpha=float(alpha_at[j]), tau0=float(taus[j]), tau0_ci=(float(taus[ok.min()]), float(taus[ok.max()])),
-                      ci_open=(bool(ok.min() == 0), bool(ok.max() == taus.size - 1)))
+                      alpha=float(alpha_at[j]), tau0=float(taus[j]), tau0_ci=ci, ci_open=op, level=level)
 
 
-def pool_ttd(profiles) -> TTDProfile:
+def pool_ttd(profiles, level: float | None = None) -> TTDProfile:
     """Common tau0 across sites (each site keeps its own alpha): sum of the site profiles, for any list of profiles
     (new catchments included: store each with TTDProfile.to_dict and re-pool).
 
@@ -394,8 +428,10 @@ def pool_ttd(profiles) -> TTDProfile:
     (LR, df = sites - 1) can only reject: single-site profiles are so flat that in simulation it rejected 0-5% of
     pools that mixed 1-yr and 16-yr catchments, and the pooled lower limit then exceeded the faster catchments'
     tau0 in 38% of pools. So pool catchments you have physical reasons to group, read a small p as 'do not
-    pool', and use each site's own profile for site-level lower limits (valid in 100% of simulated records)."""
+    pool', and use each site's own profile for site-level lower limits (valid in 100% of simulated records).
+    level : level of the pooled tau0 interval (default: that of the first profile)."""
     profiles = list(profiles)
+    level = profiles[0].level if level is None else level
     taus = profiles[0].tau0_years
     if any(p.tau0_years.shape != taus.shape or not np.allclose(p.tau0_years, taus) for p in profiles):
         raise ValueError("all profiles must use the same tau0 grid")
@@ -404,12 +440,11 @@ def pool_ttd(profiles) -> TTDProfile:
     stat = -2.0 * L.max()                              # each site profile has max 0
     het = float(stats.chi2.sf(stat, len(profiles) - 1)) if len(profiles) > 1 else float("nan")
     j = int(np.argmax(L))
-    ok = np.where(L >= L.max() - CUT95)[0]
+    ci, op = _grid_ci(taus, L, level)
     alpha_at = np.median(np.array([p.alpha_at for p in profiles]), axis=0)
     return TTDProfile(alphas=profiles[0].alphas, tau0_years=taus, profile=L - L.max(), alpha_at=alpha_at,
-                      alpha=float(alpha_at[j]), tau0=float(taus[j]), tau0_ci=(float(taus[ok.min()]), float(taus[ok.max()])),
-                      ci_open=(bool(ok.min() == 0), bool(ok.max() == taus.size - 1)), n_sites=len(profiles),
-                      heterogeneity_p=het)
+                      alpha=float(alpha_at[j]), tau0=float(taus[j]), tau0_ci=ci, ci_open=op, n_sites=len(profiles),
+                      heterogeneity_p=het, level=level)
 
 
 def washout(t_years, alpha, tau0_years, point_share=0.0):
@@ -430,13 +465,14 @@ def _time_to(remaining, alpha, tau0, f):
 class WashoutEnvelope:
     t_years: np.ndarray
     best: np.ndarray                  # remaining fraction at the optimum (tau0, alpha, point share)
-    fast: np.ndarray                  # lower edge of the envelope (fastest curve in the 95% range)
-    slow: np.ndarray                  # upper edge (slowest curve in the 95% range)
+    fast: np.ndarray                  # lower edge of the envelope (fastest curve in the tau0 range at `level`)
+    slow: np.ndarray                  # upper edge (slowest curve in that range)
     times: dict                       # {"t50": (best, fastest, slowest, fastest at the best share), "t90", "t99"}, yr
     open_fast: bool                   # tau0 range reaches the bottom of the grid: could be faster still
     open_slow: bool                   # tau0 range reaches the top of the grid: could be slower still
     point_share: tuple                # (best, low, high) flow-independent share removed at t = 0
     profile: TTDProfile = field(repr=False, default=None)
+    level: float = LEVEL_DEFAULT
 
     def statement(self, what="concentration"):
         def part(k, label):
@@ -450,7 +486,7 @@ class WashoutEnvelope:
                 return f"{label} after at least {_yr(lo)} (longer cannot be ruled out)"
             if self.open_fast:
                 return f"{label} within at most {_yr(hi)}"
-            return f"{label} after about {_yr(b)} (95% range {_yr(lo)} to {_yr(hi)})"
+            return f"{label} after about {_yr(b)} ({_pct(self.level)} range {_yr(lo)} to {_yr(hi)})"
         ps = self.point_share
         s = f"If all inputs stopped, {what} would fall "
         if ps[0] > 0:
@@ -470,12 +506,15 @@ def _yr(v):
     return f"{v:.1f} yr" if v < 10 else f"{v:.0f} yr"
 
 
-def washout_envelope(profile: TTDProfile, t_years=None, point_share=0.0) -> WashoutEnvelope:
-    """Washout after a total input shut-off over the 95% tau0 range of a site or pooled profile (each tau0 with its
-    best alpha). point_share: a number, or (best, low, high) e.g. from LoadApportionment.conc_share_tuple."""
+def washout_envelope(profile: TTDProfile, t_years=None, point_share=0.0, level: float | None = None) -> WashoutEnvelope:
+    """Washout after a total input shut-off over the tau0 range at `level` (default: the profile's own level) of a site
+    or pooled profile (each tau0 with its best alpha). point_share: a number, or (best, low, high) e.g. from
+    LoadApportionment.conc_share_tuple."""
+    level = profile.level if level is None else level
     t = np.linspace(0, 30, 601) if t_years is None else np.asarray(t_years, float)
     ps = (float(point_share),) * 3 if np.isscalar(point_share) else tuple(float(v) for v in point_share)
-    keep = np.where(profile.profile >= -CUT95)[0]
+    keep = np.where(profile.profile >= -profile_cut(level))[0]
+    (_, _), op = _grid_ci(profile.tau0_years, profile.profile, level)
     jb = int(np.argmax(profile.profile))
     a_b, t_b = float(profile.alpha_at[jb]), float(profile.tau0_years[jb])
     best = washout(t, a_b, t_b, ps[0])
@@ -484,17 +523,17 @@ def washout_envelope(profile: TTDProfile, t_years=None, point_share=0.0) -> Wash
         a, tau = float(profile.alpha_at[j]), float(profile.tau0_years[j])
         for f in sorted(set(ps)):
             curves.append(washout(t, a, tau, f))
-            for k, r in (("t50", 0.5), ("t90", 0.1), ("t99", 0.01)):
+            for k, r in (("t50", 0.5), ("t90", 0.1), ("t99", 0.01)):  # level-ok: definitions of t50, t90, t99
                 times[k].append(_time_to(r, a, tau, f))
                 if f == ps[0]:
                     mid[k].append(_time_to(r, a, tau, f))
     C = np.array(curves)
     out = {}
-    for k, r in (("t50", 0.5), ("t90", 0.1), ("t99", 0.01)):
+    for k, r in (("t50", 0.5), ("t90", 0.1), ("t99", 0.01)):  # level-ok: definitions of t50, t90, t99
         v = np.array(times[k])
         out[k] = (_time_to(r, a_b, t_b, ps[0]), float(v.min()), float(v.max()), float(min(mid[k])))
     return WashoutEnvelope(t_years=t, best=best, fast=C.min(0), slow=C.max(0), times=out,
-                           open_fast=profile.ci_open[0], open_slow=profile.ci_open[1], point_share=ps, profile=profile)
+                           open_fast=op[0], open_slow=op[1], point_share=ps, profile=profile, level=level)
 
 
 # ============================================================================ 3. load apportionment
@@ -508,6 +547,14 @@ class LoadApportionment:
     load_share_ci: tuple
     rmse_ln: float                    # residual SD of ln C
     boot: np.ndarray = field(repr=False, default=None)   # (B, 2) bootstrap shares
+    level: float = LEVEL_DEFAULT      # level of the share intervals
+    ci_method: str = "percentile"
+
+    def interval(self, level: float | None = None, which: str = "conc"):
+        """Bootstrap interval of the concentration ("conc") or load ("load") share at any level."""
+        level = self.level if level is None else level
+        j, est = (0, self.conc_share) if which == "conc" else (1, self.load_share)
+        return _boot_ci(est, self.boot[:, j], self.ci_method, level)
 
     @property
     def conc_share_tuple(self):
@@ -523,7 +570,7 @@ class LoadApportionment:
         lo, hi = self.conc_share_ci
         llo, lhi = self.load_share_ci
         return (f"Flow-independent sources (effluent, septic or steady groundwater delivery: the data cannot tell "
-                f"which) supply about {100 * self.conc_share:.0f}% of time-averaged {what} (95% range {100 * lo:.0f}-"
+                f"which) supply about {100 * self.conc_share:.0f}% of time-averaged {what} ({_pct(self.level)} range {100 * lo:.0f}-"
                 f"{100 * hi:.0f}%) and {100 * self.load_share:.0f}% of the load ({100 * llo:.0f}-{100 * lhi:.0f}%); "
                 f"the rest rises with flow (wash-off).")
 
@@ -555,7 +602,7 @@ def _shares(p, xe):
     return float(P.mean() / (P + D).mean()), float((P * Q).sum() / ((P + D) * Q).sum())
 
 
-def _boot_ci(est, boot, method, level=0.95):
+def _boot_ci(est, boot, method, level=LEVEL_DEFAULT):
     a = (1.0 - level) / 2.0
     if method == "percentile":
         lo, hi = np.quantile(boot, [a, 1.0 - a])
@@ -573,7 +620,7 @@ def _boot_ci(est, boot, method, level=0.95):
 
 
 def load_apportionment(t_days, c, q, q_daily=None, B=199, rng=None, n_harmonics=2, trend=True,
-                       ci="percentile") -> LoadApportionment:
+                       ci="percentile", level: float = LEVEL_DEFAULT) -> LoadApportionment:
     """Bowes et al. (2008) load apportionment model fitted to ln C (multiplicative errors), with seasonal harmonics
     (and a log-linear trend) multiplying both source terms so that season and long-term change do not masquerade as
     flow dependence. Shares are those of the model with the nuisance factor at its average.
@@ -582,8 +629,9 @@ def load_apportionment(t_days, c, q, q_daily=None, B=199, rng=None, n_harmonics=
     q_daily : discharge record to average the shares over (default: the sample-day flows).
     B : parametric-bootstrap replicates: the residuals are redrawn from the 1/f^beta + nugget posterior fitted to
         them, so serial dependence in the errors widens the interval.  ci : bootstrap interval type.
+    level : level of the share intervals.
     """
-    rng = np.random.default_rng() if rng is None else rng
+    rng = np.random.default_rng(rng)
     t = np.asarray(t_days, float)
     c, q = np.asarray(c, float), np.asarray(q, float)
     q_ref = float(np.median(q))
@@ -605,11 +653,11 @@ def load_apportionment(t_days, c, q, q_daily=None, B=199, rng=None, n_harmonics=
         Z = eng.simulate_posterior(B, rng)
         boot = np.empty((B, 2))
         g = tuple(p[4:])
-        starts = [tuple(p), (p[0], 0.0, p[2], 2.0, *g), (p[0], 0.6, p[2], 1.2, *g), (p[0], 0.9, p[2], 2.5, *g)]
+        starts = [tuple(p), (p[0], 0.0, p[2], 2.0, *g), (p[0], 0.6, p[2], 1.2, *g), (p[0], 0.9, p[2], 2.5, *g)]  # level-ok: optimiser starts
         for k in range(B):
             pk, _ = _lam_fit(x, fit + keep + eng.U0 @ Z[:, k], N, starts=starts)
             boot[k] = _shares(pk, xe)
-        ci_c = _boot_ci(cs, boot[:, 0], ci)
-        ci_l = _boot_ci(ls, boot[:, 1], ci)
+        ci_c = _boot_ci(cs, boot[:, 0], ci, level)
+        ci_l = _boot_ci(ls, boot[:, 1], ci, level)
     return LoadApportionment(params=p, q_ref=q_ref, conc_share=cs, conc_share_ci=ci_c, load_share=ls,
-                             load_share_ci=ci_l, rmse_ln=rmse, boot=boot)
+                             load_share_ci=ci_l, rmse_ln=rmse, boot=boot, level=level, ci_method=ci)

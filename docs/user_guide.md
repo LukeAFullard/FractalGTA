@@ -84,6 +84,10 @@ Without `q_day` and `q`, only the as-measured trend, the step scan and persisten
 | :--- | :--- | :--- |
 | `log10` | `True` | `y` is log10 concentration; trends in % per decade. `False`: trends in units per decade |
 | `alpha` | 0.05 | significance level for every test and verdict. 0.10 is common in water-quality reporting; choose before looking |
+| `level` | 1 − `alpha` | level of every other interval: β, flow-memory half-life, travel time and washout, flow-independent share |
+| `band_level` | 0.9 | level of the flow-normalised bands |
+| `step_level` | 0.90 | level of the step scan's date and size intervals |
+| `power` | 0.8 | power of the detectable trend |
 | `margin_pct_per_decade` | 25 | the "no change" margin for log constituents, ± % per decade |
 | `margin_per_decade` | `None` | the margin for linear quantities, in units per decade (e.g. 0.25 mg/L for dissolved oxygen) |
 | `trend_flow` | `"drift"` | flow terms in the trend tests: `"drift"` = log Q, (log Q)², log Q × time; `"plain"` = log Q, (log Q)²; `"rich"` = also (log Q)³ and seasonal log Q terms |
@@ -101,6 +105,11 @@ Without `q_day` and `q`, only the as-measured trend, the step scan and persisten
 
 A part that fails (for instance, too few samples for the step scan) is recorded in `rep.errors` and in the summary;
 the other parts still run.
+
+Every level in the package is yours to set: no confidence level, test level, band level, power or threshold is
+fixed in the code. Choose them before looking at the results. Result objects also give intervals at other levels
+without a rerun: `fit.beta_ci(0.99)`, `r.ci(0.90)`, `fm.interval(0.8)`, `profile.interval(0.9)`,
+`regional.beta_mu_ci(0.9)`, `bands.band("slow", 0.8)` (with `keep_draws=True`).
 
 ### The primary trend model
 

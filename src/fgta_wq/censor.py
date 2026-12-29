@@ -155,5 +155,5 @@ def censored_signal_test(t_days, y, censored, dl, X0, x1, B: int = 499, rng=None
     p_dir = max(p_inc, 1.0 - p_inc)
     res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B, t_null=tb, se_null=rb[:, 1])
-    res.ci95 = res.ci(0.95)
+    res.ci95 = res.ci(0.95)  # level-ok: the field named ci95 is the 0.95 interval; ci(level) gives any level
     return res

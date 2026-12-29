@@ -55,7 +55,7 @@ class StepScan:
         """epoch: the date of day 0 of the record's day numbers."""
         d = lambda x: str(np.datetime64(epoch, "D") + np.timedelta64(int(round(x)), "D"))
         u = f" {units}" if units else ""
-        a = int(round(100 * self.level))
+        a = f"{100 * self.level:g}"
         return (f"step of {self.size:+.4g}{u} between {d(self.prev_day)} and {d(self.day)} "
                 f"({a}% CI for the size {self.size_ci[0]:+.4g} to {self.size_ci[1]:+.4g}; date {d(self.day_ci[0])} "
                 f"to {d(self.day_ci[1])}); sup-t p_boot = {self.p_boot:.3f} over {self.candidates.size} candidate dates; "

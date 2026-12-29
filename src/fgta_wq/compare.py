@@ -9,7 +9,10 @@ compare_sites(a, b)
     T2  flow effect, H0 b_A = b_B: b is the C-Q elasticity at the site's mean flow (log-log slope). Studentised
         difference of the sites' posterior-averaged GLS estimates, bootstrap-t null and interval.
     T3  flow-memory timescale, H0 tau_A = tau_B: likelihood ratio of the two sites' flow-memory profiles, with a
-        parametric-bootstrap null at the common tau. Run only when both sites show a store (flow_memory, p <= 0.05).
+        parametric-bootstrap null at the common tau. Run only when both sites show a store (flow_memory, p <= alpha).
+
+alpha (default 0.05) sets every test level and every interval (level 1 - alpha) in one place; each result also
+gives intervals at any other level through its interval(level) method.
 
 The two sites are simulated independently under each null. Nearby sites share weather; their positively correlated
 noise makes these tests conservative, not liberal (checked in the validation).
@@ -24,6 +27,15 @@ import numpy as np
 from .design import flow_features, harmonics, trend_column
 from .engine import FractalEngine
 from .memory import TAUS_DEFAULT, FlowMemory, _profile_store, _store_loglik
+
+
+def _check_level(v):
+    if not 0 < v < 1:
+        raise ValueError("levels and alpha must be between 0 and 1")
+
+
+def _pct(level):
+    return f"{100 * level:g}%"
 
 
 def _log10_flow_at(q_day, q, t):
@@ -68,23 +80,32 @@ def _interval(x, D, c):
 @dataclass
 class PersistenceDifference:
     beta: tuple                      # each site's beta (posterior median, as the single-site fit reports it)
-    beta_ci95: tuple                 # each site's profile 95% interval
+    beta_ci: tuple                   # each site's profile interval at 1 - alpha
     delta: float                     # beta_A - beta_B at the joint profile maximum (grid)
-    delta_ci95: tuple                # interval for beta_A - beta_B (test inversion, bootstrap cut)
+    delta_ci: tuple                  # interval at 1 - alpha for beta_A - beta_B (test inversion, bootstrap cut)
     ci_open: tuple
     lr: float
     p_value: float
     design: str                      # "flow" or "measured"
+    alpha: float = 0.05
     lr_null: np.ndarray = field(default=None, repr=False)
+    _inv: tuple = field(default=None, repr=False)     # (delta grid, LR profile) for intervals at other levels
+
+    def interval(self, level: float):
+        """((lo, hi), (open lo, open hi)) for beta_A - beta_B at any level: test inversion with the bootstrap
+        quantile of the null LR at that level."""
+        _check_level(level)
+        x, D = self._inv
+        return _interval(x, D, max(float(np.quantile(self.lr_null, level)), 0.0))
 
     def statement(self, names=("A", "B")):
         a, b = names
-        (ba, bb), (ca, cb) = self.beta, self.beta_ci95
-        lo, hi = self.delta_ci95
+        (ba, bb), (ca, cb) = self.beta, self.beta_ci
+        lo, hi = self.delta_ci
         s = (f"Persistence (beta; {self.design} design): {a} {ba:.2f} ({ca[0]:.2f} to {ca[1]:.2f}), {b} {bb:.2f} "
-             f"({cb[0]:.2f} to {cb[1]:.2f}). Difference {a} - {b}: {self.delta:+.2f} (95% interval {lo:+.2f} to "
-             f"{hi:+.2f}; p = {self.p_value:.3f}). ")
-        if self.p_value <= 0.05:
+             f"({cb[0]:.2f} to {cb[1]:.2f}). Difference {a} - {b}: {self.delta:+.2f} ({_pct(1 - self.alpha)} interval "
+             f"{lo:+.2f} to {hi:+.2f}; p = {self.p_value:.3f}). ")
+        if self.p_value <= self.alpha:
             more = a if self.delta > 0 else b
             s += f"{more} is the more persistent: its slow wander carries more of the variation beyond flow and season."
         else:
@@ -97,22 +118,30 @@ class FlowDifference:
     elasticity: tuple                # each site's C-Q elasticity at its mean flow (log-log slope)
     elasticity_sd: tuple
     delta: float                     # b_A - b_B
-    delta_ci95: tuple
+    delta_ci: tuple                  # bootstrap-t interval at 1 - alpha
     t: float
     p_value: float
     variance_share: tuple            # descriptive: variance of the fitted flow terms / variance of y (OLS)
+    alpha: float = 0.05
     t_null: np.ndarray = field(default=None, repr=False)
+
+    def interval(self, level: float) -> tuple:
+        """Bootstrap-t interval for b_A - b_B at any level."""
+        _check_level(level)
+        sd = float(np.hypot(*self.elasticity_sd))
+        q_lo, q_hi = np.quantile(self.t_null, [(1 - level) / 2, (1 + level) / 2])
+        return (float(self.delta - q_hi * sd), float(self.delta - q_lo * sd))
 
     def statement(self, names=("A", "B")):
         a, b = names
         (ea, eb), (sa, sb) = self.elasticity, self.elasticity_sd
-        lo, hi = self.delta_ci95
+        lo, hi = self.delta_ci
         va, vb = self.variance_share
         s = (f"Flow effect (C-Q elasticity at mean flow: % change in concentration per % change in flow): {a} "
              f"{ea:+.2f} (SD {sa:.2f}), {b} {eb:+.2f} (SD {sb:.2f}). Difference {a} - {b}: {self.delta:+.2f} "
-             f"(95% interval {lo:+.2f} to {hi:+.2f}; p = {self.p_value:.3f}). Flow terms explain {100 * va:.0f}% of "
-             f"the variance at {a} and {100 * vb:.0f}% at {b} (descriptive). ")
-        if self.p_value <= 0.05:
+             f"({_pct(1 - self.alpha)} interval {lo:+.2f} to {hi:+.2f}; p = {self.p_value:.3f}). Flow terms explain "
+             f"{100 * va:.0f}% of the variance at {a} and {100 * vb:.0f}% at {b} (descriptive). ")
+        if self.p_value <= self.alpha:
             s += "The two sites respond to flow differently."
         else:
             s += "No difference in the response to flow is detected."
@@ -125,6 +154,7 @@ class MemoryDifference:
     tested: bool                     # both sites show a store (p <= alpha)
     lr: float
     p_value: float
+    alpha: float = 0.05
     lr_null: np.ndarray = field(default=None, repr=False)
 
     def statement(self, names=("A", "B")):
@@ -135,11 +165,12 @@ class MemoryDifference:
             if not m.detected:
                 return f"{nm}: no flow memory beyond same-day flow (p = {m.p_value:.2f})"
             lo, hi = m.half_life_ci
-            return f"{nm}: half-life {m.half_life:.0f} d (95% range {lo:.0f}-{hi:.0f} d, p = {m.p_value:.3f})"
+            return (f"{nm}: half-life {m.half_life:.0f} d ({_pct(m.level)} range {lo:.0f}-{hi:.0f} d, "
+                    f"p = {m.p_value:.3f})")
         s = f"Flow memory: {one(a, ma)}; {one(b, mb)}. "
         if not self.tested:
             return s + "The timescales are not compared: both sites need a detected store."
-        if self.p_value <= 0.05:
+        if self.p_value <= self.alpha:
             faster = a if ma.tau < mb.tau else b
             return s + f"The timescales differ (p = {self.p_value:.3f}): {faster} forgets wet and dry spells faster."
         return s + f"No difference in timescale is detected (p = {self.p_value:.3f})."
@@ -163,8 +194,10 @@ class SiteComparison:
 
 # ----------------------------------------------------------------------------- the three tests
 def persistence_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rng=None,
-                           design: str = "flow") -> PersistenceDifference:
-    """T1 on two engines built on the same beta grid (the signal column, if any, stays in each model)."""
+                           design: str = "flow", alpha: float = 0.05) -> PersistenceDifference:
+    """T1 on two engines built on the same beta grid (the signal column, if any, stays in each model).
+    alpha : test level; the intervals (difference and each site's beta) are at 1 - alpha."""
+    _check_level(alpha)
     rng = np.random.default_rng(rng)
     if eng_a.betas.shape != eng_b.betas.shape or not np.allclose(eng_a.betas, eng_b.betas):
         raise ValueError("both sites need the same beta grid")
@@ -188,20 +221,23 @@ def persistence_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 
     na, nb_ = nulls
     lr_null = 2.0 * (na.max(0) + nb_.max(0) - (na + nb_).max(0))
     p = float((1 + np.sum(lr_null >= lr - 1e-9)) / (B + 1))
-    c = float(np.quantile(lr_null, 0.95))
+    c = float(np.quantile(lr_null, 1.0 - alpha))
     ks, prof = _shift_profile(pa, pb)
     h = float(eng_a.betas[1] - eng_a.betas[0])
     dgrid = ks * h
     D = 2.0 * (prof.max() - prof)
     ci, op = _interval(dgrid, D, max(c, 0.0))
-    return PersistenceDifference(beta=(fits[0].beta, fits[1].beta), beta_ci95=(fits[0].beta_ci95, fits[1].beta_ci95),
-                                 delta=float(dgrid[np.argmax(prof)]), delta_ci95=ci, ci_open=op, lr=lr, p_value=p,
-                                 design=design, lr_null=lr_null)
+    return PersistenceDifference(beta=(fits[0].beta, fits[1].beta),
+                                 beta_ci=(fits[0].beta_ci(1.0 - alpha), fits[1].beta_ci(1.0 - alpha)),
+                                 delta=float(dgrid[np.argmax(prof)]), delta_ci=ci, ci_open=op, lr=lr, p_value=p,
+                                 design=design, alpha=alpha, lr_null=lr_null, _inv=(dgrid, D))
 
 
 def flow_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rng=None,
-                    shares=(np.nan, np.nan)) -> FlowDifference:
-    """T2 on two engines whose single signal column is the centred log10 flow (x - mean x)."""
+                    shares=(np.nan, np.nan), alpha: float = 0.05) -> FlowDifference:
+    """T2 on two engines whose single signal column is the centred log10 flow (x - mean x).
+    alpha : test level; the interval is at 1 - alpha."""
+    _check_level(alpha)
     rng = np.random.default_rng(rng)
     obs, nul = [], []
     for e in (eng_a, eng_b):
@@ -216,10 +252,10 @@ def flow_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rn
     t = float(d / sd)
     tn = (nul[0][:, 0] - nul[1][:, 0]) / np.hypot(nul[0][:, 1], nul[1][:, 1])
     p = float((1 + np.sum(np.abs(tn) >= abs(t) - 1e-12)) / (B + 1))
-    q_lo, q_hi = np.quantile(tn, [0.025, 0.975])
+    q_lo, q_hi = np.quantile(tn, [alpha / 2.0, 1.0 - alpha / 2.0])
     return FlowDifference(elasticity=(float(ea), float(eb)), elasticity_sd=(float(sa), float(sb)), delta=float(d),
-                          delta_ci95=(float(d - q_hi * sd), float(d - q_lo * sd)), t=t, p_value=p,
-                          variance_share=tuple(float(v) for v in shares), t_null=tn)
+                          delta_ci=(float(d - q_hi * sd), float(d - q_lo * sd)), t=t, p_value=p,
+                          variance_share=tuple(float(v) for v in shares), alpha=alpha, t_null=tn)
 
 
 def _memory_parts(site, taus, n_harmonics=2):
@@ -236,18 +272,20 @@ def _memory_parts(site, taus, n_harmonics=2):
 
 def memory_difference(parts_a, parts_b, taus=TAUS_DEFAULT, B: int = 199, B_detect: int = 99, rng=None,
                       log10: bool = True, alpha: float = 0.05) -> MemoryDifference:
-    """T3. parts_x = (engine with the flow-memory base design, store matrix S over taus), as _memory_parts builds."""
+    """T3. parts_x = (engine with the flow-memory base design, store matrix S over taus), as _memory_parts builds.
+    alpha : level of each site's store detection and of the timescale test; tau intervals at 1 - alpha."""
+    _check_level(alpha)
     rng = np.random.default_rng(rng)
     taus = np.asarray(taus, float)
     mems, As = [], []
     for eng, S in (parts_a, parts_b):
-        fm, _ = _profile_store(eng, S, taus, log10, B_detect, rng)
+        fm, _ = _profile_store(eng, S, taus, log10, B_detect, rng, level=1.0 - alpha)
         fm.alpha = alpha
         mems.append(fm)
         As.append(eng.U0.T @ S)
     tested = all(m.detected for m in mems)
     if not tested:
-        return MemoryDifference(memory=tuple(mems), tested=False, lr=float("nan"), p_value=float("nan"))
+        return MemoryDifference(memory=tuple(mems), tested=False, lr=float("nan"), p_value=float("nan"), alpha=alpha)
     L = mems[0].profile + mems[1].profile                                 # each relative to its own maximum
     lr = float(-2.0 * L.max())
     j0 = int(np.argmax(L))
@@ -260,7 +298,7 @@ def memory_difference(parts_a, parts_b, taus=TAUS_DEFAULT, B: int = 199, B_detec
         rel.append(ll - ll.max(0))
     lr_null = -2.0 * (rel[0] + rel[1]).max(0)
     p = float((1 + np.sum(lr_null >= lr - 1e-9)) / (B + 1))
-    return MemoryDifference(memory=tuple(mems), tested=True, lr=lr, p_value=p, lr_null=lr_null)
+    return MemoryDifference(memory=tuple(mems), tested=True, lr=lr, p_value=p, alpha=alpha, lr_null=lr_null)
 
 
 def _ols_share(y, X0, x1, flow_cols):
@@ -271,7 +309,7 @@ def _ols_share(y, X0, x1, flow_cols):
 
 
 def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), memory: bool = True,
-                  B_memory: int = 99, design: str | None = None) -> SiteComparison:
+                  B_memory: int = 99, design: str | None = None, alpha: float = 0.05) -> SiteComparison:
     """Compare two sites that measure the same variable.
 
     a, b : dicts with t_days (sample days), y (log10 concentration) and, for the flow and memory comparisons,
@@ -279,6 +317,8 @@ def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), me
         several years before the first sample (flow memory).
     design : "flow" (default when both sites have flow) or "measured" (season + trend only) for the persistence test.
     B : bootstrap replicates of each test; B_memory : replicates of each site's flow-memory detection test.
+    alpha : level of every test (and of store detection); every interval is at 1 - alpha. Each result's
+        interval(level) method gives other levels.
     Returns a SiteComparison; .statement() gives the plain-language summary.
     """
     rng = np.random.default_rng(rng)
@@ -295,10 +335,10 @@ def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), me
         else:
             engs.append(FractalEngine(t, y, X0, xc[:, None]))
             shares.append(_ols_share(y, X0, xc, [X0.shape[1] - 1, X0.shape[1]]))
-    pers = persistence_difference(engs[0], engs[1], B, rng, design)
-    flow = flow_difference(engs[0], engs[1], B, rng, tuple(shares)) if design == "flow" else None
+    pers = persistence_difference(engs[0], engs[1], B, rng, design, alpha)
+    flow = flow_difference(engs[0], engs[1], B, rng, tuple(shares), alpha) if design == "flow" else None
     mem = None
     if memory and have_flow:
         mem = memory_difference(_memory_parts(a, TAUS_DEFAULT), _memory_parts(b, TAUS_DEFAULT), TAUS_DEFAULT, B,
-                                B_memory, rng)
+                                B_memory, rng, alpha=alpha)
     return SiteComparison(names=tuple(names), persistence=pers, flow=flow, memory=mem)

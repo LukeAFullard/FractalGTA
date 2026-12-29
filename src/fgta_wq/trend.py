@@ -179,12 +179,13 @@ class SignalTest:
         return (f"inconclusive: changes from {f(lo)} to {f(hi)} {units} are consistent with the data; "
                 f"{mdt_txt}")
 
-    def summary(self, units: str = "per yr") -> str:
-        lo, hi = self.ci95
-        return (f"estimate {self.estimate:+.4g} {units} (95% CI {lo:+.4g} to {hi:+.4g}), p_boot={self.p_boot:.3f} "
-                f"[plug-in {self.p_plugin:.3f}], {self.category} {'increasing' if self.p_increase >= 0.5 else 'decreasing'} "
-                f"(P={self.p_direction:.2f}); beta={self.fit_h1.beta:.2f} [{self.fit_h1.beta_ci95[0]:.2f}, "
-                f"{self.fit_h1.beta_ci95[1]:.2f}], nugget frac={self.fit_h1.nugget_fraction:.2f}")
+    def summary(self, units: str = "per yr", level: float = 0.95) -> str:
+        lo, hi = self.ci(level)
+        blo, bhi = self.fit_h1.beta_ci(level)
+        return (f"estimate {self.estimate:+.4g} {units} ({100 * level:g}% CI {lo:+.4g} to {hi:+.4g}), "
+                f"p_boot={self.p_boot:.3f} [plug-in {self.p_plugin:.3f}], {self.category} "
+                f"{'increasing' if self.p_increase >= 0.5 else 'decreasing'} (P={self.p_direction:.2f}); "
+                f"beta={self.fit_h1.beta:.2f} [{blo:.2f}, {bhi:.2f}], nugget frac={self.fit_h1.nugget_fraction:.2f}")
 
 
 def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine | None = None,
@@ -220,7 +221,7 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B,
                      t_null=tb, se_null=rb[:, 1])
-    res.ci95 = res.ci(0.95)
+    res.ci95 = res.ci(0.95)  # level-ok: the field named ci95 is the 0.95 interval; ci(level) gives any level
     return res
 
 

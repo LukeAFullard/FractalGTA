@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .bands import decompose_bands
+from .bands import BAND_LEVELS, decompose_bands
 from .censor import censored_signal_test, impute_censored
 from .sen import censored_sen_slope, months, sen_slope
 from .design import flow_features, harmonics, trend_column
@@ -69,6 +69,24 @@ def default_limits(t_days, y, censored):
     j = np.abs(t[:, None] - t[c][None, :]).argmin(axis=1)
     dl = y[c][j]
     return np.where(c, y, np.minimum(dl, y))
+
+
+# Wording only (no test uses them): beta at or above BETA_STRONG is called strongly persistent, at or above
+# BETA_MODERATE moderately persistent (beta = 1 is 1/f noise, beta = 0 white noise).
+BETA_STRONG, BETA_MODERATE = 0.7, 0.3
+
+
+def _pct(level):
+    return f"{100 * level:g}%"
+
+
+def _band_idx(P, level):
+    """Indices (lower, median, upper) of the central band at `level` among stored quantile levels P."""
+    a = round((1.0 - level) / 2.0, 6)
+    lo, hi = a, round(1.0 - a, 6)
+    if lo not in P or hi not in P:
+        raise ValueError(f"no {level:g} band stored (stored quantiles: {P})")
+    return P.index(lo), P.index(0.5), P.index(hi)
 
 
 def washout_row(k, e):
@@ -114,6 +132,9 @@ class SiteReport:
     confidence_scale: str = "lwp"                      # wording of the confidence in direction (CONFIDENCE_SCALES)
     better: str | None = None                          # "increase" / "decrease": which direction is an improvement
     primary: str | None = None                         # model key of the primary trend ("raw", "flow", "sponge")
+    level: float = 0.95                                # level of the beta, memory, travel-time and share intervals
+    band_level: float = 0.9                            # level of the flow-normalised bands
+    power: float = 0.8                                 # power of the minimum detectable trend (mdt columns)
     _plot: dict = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------ helpers
@@ -164,7 +185,7 @@ class SiteReport:
     # ------------------------------------------------------------------ plain words
     def summary(self) -> str:
         L = [f"# {self.name}: {self.what}".rstrip(": ")]
-        cf = f"{100 * self.cens_frac:.0f}%" if self.cens_frac >= 0.005 else "<1%"
+        cf = f"{100 * self.cens_frac:.0f}%" if self.cens_frac >= 0.005 else "<1%"  # level-ok: display rounding
         cens = (f"; {cf} below the reporting limit (censoring-aware tests)"
                 if self.cens_frac > 0 else "")
         storm = f"; {100 * self.storm_frac:.0f}% storm-targeted" if self.storm_frac > 0 else ""
@@ -174,8 +195,9 @@ class SiteReport:
             L.append("WARNING: " + HEAVY_CENSORING_NOTE)
         b = self.beta
         kind = ("strongly persistent (1/f-like): standard trend tests would report false trends several times too "
-                "often" if b.beta >= 0.7 else "moderately persistent" if b.beta >= 0.3 else "close to white noise")
-        L.append(f"Persistence: beta = {b.beta:.2f} (95% CI {b.beta_ci95[0]:.2f} to {b.beta_ci95[1]:.2f}), {kind}.")
+                "often" if b.beta >= BETA_STRONG else "moderately persistent" if b.beta >= BETA_MODERATE else "close to white noise")
+        blo, bhi = b.beta_ci(self.level)
+        L.append(f"Persistence: beta = {b.beta:.2f} ({_pct(self.level)} CI {blo:.2f} to {bhi:.2f}), {kind}.")
         if self.beta_routine is not None:
             L.append(f"  routine grabs only: beta = {self.beta_routine.beta:.2f}")
         m = self.margin
@@ -205,8 +227,8 @@ class SiteReport:
                          "LWP-TRENDS / MannKS). The p-values, intervals and confidence above are the GLS test's.")
         if self.fn is not None:
             F, P = self.fn, self.fn_probs
-            i5, i50, i95 = P.index(0.05), P.index(0.5), P.index(0.95)
-            L.append(f"\nFlow-normalised change, water years {F['year'][0]}-{F['year'][-1]} (90% bands):")
+            i5, i50, i95 = _band_idx(P, self.band_level)
+            L.append(f"\nFlow-normalised change, water years {F['year'][0]}-{F['year'][-1]} ({_pct(self.band_level)} bands):")
             for k, lab in (("conc", "concentration"), ("flux", "flux")):
                 c = F[f"{k}_change_pct"]
                 L.append(f"- {lab}: {c[i50]:+.0f}% [{c[i5]:+.0f}, {c[i95]:+.0f}]; P(decrease) = {F[f'p_{k}_decrease']:.2f}")
@@ -245,7 +267,7 @@ class SiteReport:
                  end=_date(self.last_day, self.epoch), years=round(self.years, 2), cens_frac=self.cens_frac,
                  heavily_censored=bool(self.cens_frac > HEAVY_CENSORING),
                  storm_frac=self.storm_frac, censoring_aware=self.censoring_aware, beta=b.beta,
-                 beta_lo=b.beta_ci95[0], beta_hi=b.beta_ci95[1], nugget_frac=b.nugget_fraction,
+                 beta_lo=b.beta_ci(self.level)[0], beta_hi=b.beta_ci(self.level)[1], nugget_frac=b.nugget_fraction,
                  beta_routine=np.nan if self.beta_routine is None else self.beta_routine.beta,
                  trend_units=self.trend_units,
                  sen_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["sen"]),
@@ -254,6 +276,10 @@ class SiteReport:
                  seasonal_ats_slope=np.nan if self.sen_slopes is None else self.scale(self.sen_slopes["seasonal_ats"]),
                  margin=np.nan if self.margin is None else self.scale(self.margin))
         r["ci_level"] = 1 - self.alpha        # the trend intervals invert the test at alpha, so they agree with it
+        r["level"] = self.level               # beta, memory, travel-time and share intervals
+        r["band_level"] = self.band_level
+        r["power"] = self.power
+        pw = f"mdt{100 * self.power:g}".replace(".", "_")     # column names carry the power (mdt80 at 0.8)
         for k, t in self.trends.items():
             lo, hi = t.ci(1 - self.alpha)
             r.update({f"{k}_trend": self.scale(t.estimate), f"{k}_lo": self.scale(lo), f"{k}_hi": self.scale(hi),
@@ -262,22 +288,23 @@ class SiteReport:
                       f"{k}_direction": "increasing" if t.p_increase >= 0.5 else "decreasing",
                       f"{k}_confidence": confidence_category(t.p_direction, self.confidence_scale),
                       f"{k}_category": self.category(k),
-                      f"{k}_mdt80": self.scale(t.mdt(0.8, self.alpha)),
-                      f"{k}_mdt80_fall": self.scale(-t.mdt(0.8, self.alpha)), f"{k}_beta": t.fit_h1.beta})
+                      f"{k}_{pw}": self.scale(t.mdt(self.power, self.alpha)),
+                      f"{k}_{pw}_fall": self.scale(-t.mdt(self.power, self.alpha)), f"{k}_beta": t.fit_h1.beta})
             if self.better is not None:
                 r[f"{k}_p_improving"] = t.p_increase if self.better == "increase" else 1.0 - t.p_increase
         if self.primary in self.trends:
             k = self.primary
             r["primary_model"] = MODEL_LABEL[k]
-            for c in ("trend", "lo", "hi", "p", "pdir", "confidence", "category", "mdt80", "mdt80_fall"):
+            for c in ("trend", "lo", "hi", "p", "pdir", "confidence", "category", pw, f"{pw}_fall"):
                 r[f"primary_{c}"] = r[f"{k}_{c}"]
         if self.fn is not None:
             P = self.fn_probs
-            i5, i50, i95 = P.index(0.05), P.index(0.5), P.index(0.95)
+            i5, i50, i95 = _band_idx(P, self.band_level)
+            tag = f"{100 * self.band_level:g}".replace(".", "_")     # column names carry the band level (lo90 at 0.9)
             r.update(fn_year0=int(self.fn["year"][0]), fn_year1=int(self.fn["year"][-1]))
             for k in ("conc", "flux"):
                 c = self.fn[f"{k}_change_pct"]
-                r.update({f"fn_{k}_change": c[i50], f"fn_{k}_lo90": c[i5], f"fn_{k}_hi90": c[i95],
+                r.update({f"fn_{k}_change": c[i50], f"fn_{k}_lo{tag}": c[i5], f"fn_{k}_hi{tag}": c[i95],
                           f"fn_{k}_pdecrease": self.fn[f"p_{k}_decrease"]})
         for k, s in self.steps.items():
             r.update({f"{k}_p": s.p_boot, f"{k}_day": _date(s.day, self.epoch),
@@ -327,7 +354,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                 washout: bool = True,
                 sources: bool = False, load_factor: float = 1.0, flux_units: str = "flux", rng=None,
                 parts_fail_soft: bool = True, confidence_scale: str = "lwp",
-                better: str | None = None, primary: str | None = None) -> SiteReport:
+                better: str | None = None, primary: str | None = None, level: float | None = None,
+                band_level: float = 0.9, step_level: float = 0.90, power: float = 0.8) -> SiteReport:
     """Run the standard analysis on one record.
 
     t_days : integer sample days (days since `epoch`).  y : log10 concentration (log10=True) or natural units (DO).
@@ -357,12 +385,23 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
         adjusted: changed at a given flow, the WRTDS question) or "measured" (as measured: changed for any reason,
         the question of LAWA's reporting; the default and the only choice without flow). All three are still run
         and reported; the summary and the row mark the primary one (row columns primary_*).
+    level : level of the beta, flow-memory, travel-time / washout and flow-independent-share intervals (default
+        1 - alpha, so that every interval in the report matches the test level; the trend intervals always invert the
+        test at alpha). band_level : level of the flow-normalised bands (default 0.9). step_level : level of the step
+        scan's date and size intervals (default 0.90; the 90% date interval covered 64-82% in tests, validation).
+        power : power of the minimum detectable trend (row columns {model}_mdt80 at the default 0.8; the number in
+        the column name follows the power).
     The report also gives the Sen and seasonal Sen slopes of y as measured (rep.sen_slopes; row columns sen_slope and
     seasonal_sen_slope), as descriptive numbers for comparison with Sen-based reporting (LWP-TRENDS, MannKS). With
     non-detects they follow the LWP-TRENDS rule, and the Akritas-Theil-Sen slopes are given as well (ats,
     seasonal_ats; row columns ats_slope, seasonal_ats_slope; equal to the Sen slopes without non-detects). They carry
     no test: the p-values, intervals and confidence are the GLS test's.
     """
+    level = 1.0 - alpha if level is None else float(level)
+    for nm, v in (("alpha", alpha), ("level", level), ("band_level", band_level), ("step_level", step_level),
+                  ("power", power)):
+        if not 0 < v < 1:
+            raise ValueError(f"{nm} must be between 0 and 1")
     if confidence_scale not in CONFIDENCE_SCALES:
         raise ValueError(f"confidence_scale must be one of {sorted(CONFIDENCE_SCALES)}")
     if better not in (None, "increase", "decrease"):
@@ -432,7 +471,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
             eng = FractalEngine(t, yi, X0, tr[:, None])
             trends[k] = signal_test(t, yi, X0, tr, B=B, rng=stream(f"trend {k}"), engine=eng)
             if steps and k == k_steps:
-                s1 = soft("step scan", lambda: step_scan(t, yi, X0, B=B_scan, rng=stream("step scan"), engine=eng))
+                s1 = soft("step scan", lambda: step_scan(t, yi, X0, B=B_scan, rng=stream("step scan"), engine=eng,
+                                                                 level=step_level))
             del eng
     beta = trends["flow" if has_flow else "raw"].fit_h1
     st = np.zeros(n, bool) if storm is None else np.asarray(storm, bool)
@@ -445,7 +485,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                      margin=margin, beta=beta, trends=trends, censoring_aware=aware, beta_routine=beta_routine,
                      errors=errors, confidence_scale=confidence_scale, better=better,
                      primary=PRIMARY[primary or ("storage" if has_flow else "measured")],
-                     sen_slopes=_sen_slopes(tr, y, cens, months(t, epoch), log10))
+                     sen_slopes=_sen_slopes(tr, y, cens, months(t, epoch), log10), level=level,
+                     band_level=band_level, power=power)
     # for display: concentration with season (and same-day flow) removed, keeping level and trend (OLS)
     Xa = designs["flow" if has_flow else "raw"]
     b_ = np.linalg.lstsq(np.column_stack([Xa, tr]), yi, rcond=None)[0]
@@ -458,9 +499,10 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     if steps:
         X0s = designs[k_steps]
         if aware:
-            s1 = soft("step scan", lambda: step_scan(t, yi, X0s, B=B_scan, rng=stream("step scan")))
+            s1 = soft("step scan", lambda: step_scan(t, yi, X0s, B=B_scan, rng=stream("step scan"), level=step_level))
         s2 = soft("step scan beyond trend", lambda: step_scan(t, yi, np.column_stack([X0s, tr]), B=B_scan,
-                                                                          rng=stream("step scan beyond trend")))
+                                                                          rng=stream("step scan beyond trend"),
+                                                                          level=step_level))
         rep.steps = {k: v for k, v in (("step", s1), ("beyond_trend", s2)) if v is not None}
 
     # ---------------------------------------------------------------- flow-normalised concentration and flux
@@ -479,6 +521,7 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
                                 rng=stream("bands"),
                                 q=qd, log_base=10.0, load_factor=load_factor, epoch=epoch,
                                 flow_normalise=("flow", "sponge"),
+                                band_levels=tuple(sorted(set(BAND_LEVELS) | {band_level})),
                                 block_names={"flow": feats["flow_names"], "sponge": feats["sponge_names"]})
             return r
         r = soft("flow normalisation", fn_part)
@@ -488,13 +531,14 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
     # ---------------------------------------------------------------- catchment memory
     if memory and has_flow:
         rep.memory = soft("flow memory", lambda: flow_memory(t, yi, q_day, q, B=B_memory,
-                                                                 rng=stream("flow memory"), log10=log10, alpha=alpha))
+                                                                 rng=stream("flow memory"), log10=log10, alpha=alpha,
+                                                                 level=level))
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             fp = flow_features(np.asarray(q_day), np.asarray(q, float), t.astype(int), taus=(90.0,))
         X0m = np.column_stack([one, H, fp["flow"]])
         for k, X in (("flow", X0m), ("trend", np.column_stack([X0m, tr]))) if washout else ():
-            p = soft(f"travel time ({k})", lambda X=X: ttd_profile(t, yi, X))
+            p = soft(f"travel time ({k})", lambda X=X: ttd_profile(t, yi, X, level=level))
             if p is not None:
                 rep.ttd[k] = p
                 rep.washout[k] = washout_envelope(p)
@@ -503,7 +547,8 @@ def site_report(t_days, y, q_day=None, q=None, censored=None, dl=None, storm=Non
             span = np.asarray(q, float)[(np.asarray(q_day) >= t.min()) & (np.asarray(q_day) <= t.max())]
             c = 10 ** yi if log10 else yi
             rep.sources = soft("flow-independent share",
-                               lambda: load_apportionment(t, c, qs, q_daily=span, B=B_memory, rng=stream("sources")))
+                               lambda: load_apportionment(t, c, qs, q_daily=span, B=B_memory, rng=stream("sources"),
+                                                          level=level))
             if rep.sources is not None and "flow" in rep.ttd:
                 rep.washout["two_speed"] = washout_envelope(rep.ttd["flow"], point_share=rep.sources.conc_share_tuple)
     return rep

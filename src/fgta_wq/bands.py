@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 
-LOAD_BAND_NOTE = ("Load bands are experimental: against loads from high-frequency sensors the 90% band held the "
+LOAD_BAND_NOTE = ("Load bands are experimental: against loads from high-frequency sensors the 90% band held the "  # level-ok: a validation finding
                   "true annual load in only 54-72% of years (validation §19). Compare years with them; do not quote "
                   "them as 90% intervals.")
 
@@ -41,11 +41,22 @@ from .covariance import acf_row, acf_row_band, lag_matrix
 from .design import harmonics, trend_column
 from .engine import FractalEngine, FitResult
 
-PROBS = (0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975)
+BAND_LEVELS = (0.5, 0.9, 0.95)        # central bands stored by default (any others: band_levels=..., or keep_draws)
+COEF_LEVEL = 0.95                     # default level of the coefficient intervals in DecompositionBands.coef
 
 
-def _q(x, axis=-1):
-    return np.quantile(x, PROBS, axis=axis)
+def probs_for(levels) -> tuple:
+    """Quantile levels that hold the central bands at `levels` (and the median)."""
+    ps = {0.5}
+    for lv in levels:
+        if not 0 < lv < 1:
+            raise ValueError("band levels must be between 0 and 1")
+        a = round((1.0 - lv) / 2.0, 6)
+        ps |= {a, round(1.0 - a, 6)}
+    return tuple(sorted(ps))
+
+
+PROBS = probs_for(BAND_LEVELS)
 
 
 @dataclass
@@ -54,7 +65,7 @@ class DecompositionBands:
     probs: tuple                          # quantile levels of the band arrays
     bands: dict                           # name -> (len(probs), n_days) quantiles over draws
     mean: dict                            # name -> (n_days,) posterior mean
-    coef: dict                            # block -> (median, 2.5%, 97.5%) of the coefficients, (k, 3)
+    coef: dict                            # block -> (median, lower, upper) of the coefficients at coef_level, (k, 3)
     annual: dict | None                   # water-year table: 'year', 'n_days', then name -> (len(probs), n_years)
     fit: FitResult
     n_draws: int
@@ -77,31 +88,41 @@ class DecompositionBands:
         q = np.quantile(np.asarray(self.draws[name], float), [lo_p, hi_p], axis=1)
         return q[0], q[1]
 
-    def table(self) -> str:
+    def _idx(self, level):
+        """Indices of the lower quantile, median and upper quantile of a stored central band."""
+        a = round((1.0 - level) / 2.0, 6)
+        lo, hi = a, round(1.0 - a, 6)
+        if lo not in self.probs or hi not in self.probs:
+            raise ValueError(f"no {level:g} band stored: pass band_levels including {level:g} to decompose_bands")
+        return self.probs.index(lo), self.probs.index(0.5), self.probs.index(hi)
+
+    def table(self, level: float = 0.9) -> str:
         if self.annual is None:
             return "no annual table (pass q for loads)"
-        i5, i50, i95 = self.probs.index(0.05), self.probs.index(0.5), self.probs.index(0.95)
-        L = [LOAD_BAND_NOTE, "water year  days   load median [90% band]            mean conc median [90% band]"]
+        i5, i50, i95 = self._idx(level)
+        b = f"{100 * level:g}% band"
+        L = [LOAD_BAND_NOTE, f"water year  days   load median [{b}]            mean conc median [{b}]"]
         for j, yr in enumerate(self.annual["year"]):
             ld, mc = self.annual["load"][:, j], self.annual["conc_mean"][:, j]
             L.append(f"{yr:10d} {self.annual['n_days'][j]:5d}   {ld[i50]:11.4g} [{ld[i5]:.4g}, {ld[i95]:.4g}]"
                      f"     {mc[i50]:.4g} [{mc[i5]:.4g}, {mc[i95]:.4g}]")
         return "\n".join(L)
 
-    def fn_table(self) -> str:
+    def fn_table(self, level: float = 0.9) -> str:
         """Flow-normalised flux and concentration by water year, and the flow-normalised change."""
         if self.fn is None:
             return "no flow normalisation (pass flow_normalise=...)"
         F = self.fn
-        i5, i50, i95 = self.probs.index(0.05), self.probs.index(0.5), self.probs.index(0.95)
-        L = ["water year   FN flux median [90% band]            FN conc median [90% band]"]
+        i5, i50, i95 = self._idx(level)
+        b = f"{100 * level:g}% band"
+        L = [f"water year   FN flux median [{b}]            FN conc median [{b}]"]
         for j, yr in enumerate(F["year"]):
             a, c = F["flux"][:, j], F["conc"][:, j]
             L.append(f"{yr:10d}   {a[i50]:11.4g} [{a[i5]:.4g}, {a[i95]:.4g}]     {c[i50]:.4g} [{c[i5]:.4g}, {c[i95]:.4g}]")
         for k, lab in (("flux", "FN flux"), ("conc", "FN concentration")):
             ch, pd_ = F[f"{k}_change_pct"], F[f"{k}_change_per_decade_pct"]
             L.append(f"{lab} change {F['year'][0]}-{F['year'][-1]} (trend + C-Q drift, slow 1/f wander excluded): "
-                     f"{ch[i50]:+.1f}% [90%: {ch[i5]:+.1f}, {ch[i95]:+.1f}] = {pd_[i50]:+.1f}%/decade "
+                     f"{ch[i50]:+.1f}% [{100 * level:g}%: {ch[i5]:+.1f}, {ch[i95]:+.1f}] = {pd_[i50]:+.1f}%/decade "
                      f"[{pd_[i5]:+.1f}, {pd_[i95]:+.1f}]; P(decrease) = {F[f'p_{k}_decrease']:.2f}")
             if F.get("window"):
                 cq, qq = F[f"{k}_cq_change_pct"], F[f"{k}_q_change_pct"]
@@ -131,10 +152,13 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                     theta: str = "posterior", q=None, log_base: float | None = 10.0, load_factor: float = 1.0,
                     nugget_in_load: bool = False, epoch: str = "1970-01-01", keep_draws: bool = False,
                     chunk: int = 25, flow_normalise: tuple = (), block_names: dict | None = None,
-                    fn_window: int | None = None, **engine_kw) -> DecompositionBands:
+                    fn_window: int | None = None, band_levels=BAND_LEVELS, coef_level: float = COEF_LEVEL,
+                    **engine_kw) -> DecompositionBands:
     """Posterior bands for the daily decomposition (same model and components as `decompose`) and for loads.
 
     blocks : name -> (n, k) covariates at the sample times (as in `decompose`).
+    band_levels : central bands stored (quantiles at (1 - level) / 2, the median and (1 + level) / 2); other levels
+             need keep_draws=True.  coef_level : level of the coefficient intervals in .coef.
     daily  : {"day": consecutive integer days covering all sample days, name: (n_days, k) for every block}.
     q      : optional daily discharge on `daily["day"]` -> daily and water-year loads. The load bands are experimental:
              too narrow against sensor-measured loads (validation §19).
@@ -161,6 +185,8 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
     their sample-time means, with the offset moved into level (the 1/f mean is not identifiable apart from it).
     """
     rng = np.random.default_rng(rng)
+    probs = probs_for(band_levels)
+    _q = lambda x, axis=-1: np.quantile(x, probs, axis=axis)
     if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes"):
         raise ValueError("decompose_bands supports the power-law noise family only")
     if daily is None:
@@ -366,7 +392,8 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
 
     bands = {nm: _q(v, axis=1) for nm, v in store.items()}
     mean = {nm: v.mean(axis=1) for nm, v in store.items()}
-    coef = {nm: np.quantile(coefs[:, sl], [0.5, 0.025, 0.975], axis=0).T for nm, sl in slices.items()}
+    ca = (1.0 - coef_level) / 2.0
+    coef = {nm: np.quantile(coefs[:, sl], [0.5, ca, 1.0 - ca], axis=0).T for nm, sl in slices.items()}
     annual = None
     if qd is not None:
         wy = _water_years(dd, epoch)
@@ -383,7 +410,7 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
             ann["conc_fw"].append(_q(L / (load_factor * qd[s].sum())))
             ann["q_mean"].append(qd[s].mean())
         for k in ("load", "conc_mean", "conc_fw"):
-            ann[k] = np.array(ann[k]).T if ann[k] else np.zeros((len(PROBS), 0))
+            ann[k] = np.array(ann[k]).T if ann[k] else np.zeros((len(probs), 0))
         ann["q_mean"] = np.array(ann["q_mean"])
         annual = ann
     fn = None
@@ -410,5 +437,5 @@ def decompose_bands(t_days, y, blocks: dict | None = None, daily: dict | None = 
                     fn[k + "_cq_change_pct"] = _q(100 * (r_cq - 1))                    # EGRET CQTC (as a ratio)
                     fn[k + "_q_change_pct"] = _q(100 * (ratio / r_cq - 1))             # EGRET QTC (as a ratio)
                     fn[f"p_{k}_cq_decrease"] = float(np.mean(r_cq < 1))
-    return DecompositionBands(dd, PROBS, bands, mean, coef, annual, fit, B, thetas,
+    return DecompositionBands(dd, probs, bands, mean, coef, annual, fit, B, thetas,
                               store if keep_draws else None, fn)
