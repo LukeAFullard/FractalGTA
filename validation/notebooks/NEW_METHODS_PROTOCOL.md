@@ -284,7 +284,10 @@ one follows from how the published software works, not from a choice made here.
       default `use.logs = TRUE` would take logarithms of values that are already logarithms (and negative), so
       `use.logs = FALSE`. `Flow = TRUE` where the record has flow (storage_mod), `FALSE` elsewhere.
     - censSeaken needs a regular series, so it gets the monthly grid starting in a January. Its run time grows
-      steeply with length (0.7 s at 120 months, 25 s at 240, about 70 s at 300).
+      steeply with length (0.7 s at 120 months, 25 s at 240, about 70 s at 300). When the series is not a whole
+      number of years, censSeaken pads it with missing months itself, warns, and then stops with a parse error
+      inside the package (2 of the 24 smoke records). The grid is therefore padded to whole years (ending in a
+      December) before it is passed, which is the padding the package intends; the values are unchanged.
     - carx gives standard errors only from its own bootstrap (`CI.compute = TRUE`, default 1,000 resamples),
       about 4 minutes a record. That is its documented route to the t-test the protocol names, so it is kept.
     - The USGS packages are installed from their GitHub repositories at the pinned commits (smwrBase be5eda6,

@@ -109,7 +109,7 @@ W03, and C01 before C04.
 **Coverage.** [INVENTORY.md](INVENTORY.md) lists every study and every method the notebooks must cover: the methods
 already compared (including WRTDS, WRTDS-K, the WRTDS bootstrap test, WRTDSplus, QWTREND, GAMs, Hector and the β
 estimators) and the new ones from the literature searches, with the status of each and the order of building.
-Every study in it now has its notebooks; the new methods are next, under [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) (approved 29 December 2026).
+Every study in it now has its notebooks. The new methods of [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) (approved 29 December 2026) have notebooks in S02, R01, S05, S08, S09 and R05, and the methods written here (fixed-b, Harvey–Leybourne–Taylor) have passed their gates (`40_regression/GATES_written_here.ipynb`). Still to come: N08, W04C and N01 (LOADEST, loadflex), C01 (PSRESP), S19 (MIDAS), R-INLA in S02, ESTREND on R01 and S02's storage scenarios, SEAWAVE-Q, the Weatherhead table, and TFPWcu (waiting for a copy of its paper). Each study's `90_compare/<study>_new_methods_compare.ipynb` reads the new rows beside the documented ones.
 
 ## Changing a notebook
 

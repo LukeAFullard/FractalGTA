@@ -78,6 +78,8 @@ def m_new(p):
             d["flow"] = r["X0"][:, FLOW_COLUMN]
     elif method == "estrend_censseaken":
         _, (v, c), _ = newm.monthly_grid(t, yc, cens.astype(float))
+        pad = (-len(v)) % 12          # whole years, ending in a December: censSeaken pads a shorter series itself
+        v, c = np.r_[v, np.full(pad, np.nan)], np.r_[c, np.full(pad, np.nan)]   # but then fails (amendment 10)
         d = pd.DataFrame(dict(value=v, cens=c))
     elif method == "carx":
         X = np.column_stack([r["X0"], r["x1"]])
