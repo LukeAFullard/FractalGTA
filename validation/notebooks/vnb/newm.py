@@ -21,13 +21,15 @@ from . import core
 
 R_SCRIPT = Path(__file__).resolve().parent / "r" / "new_tests.R"
 R_METHODS = {"hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue",
-             "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk"}
+             "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk", "pettitt", "buishand_range", "buishand_u",
+             "envcpt"}
 R_PACKAGES = {"hirsch_slack_sk": ["rkt"], "yue_wang": ["modifiedmk"], "prewhitening_pw": ["modifiedmk"],
               "prewhitening_bcpw": ["modifiedmk"], "tfpw_yue": ["modifiedmk"], "block_bootstrap_mk": ["modifiedmk"],
-              "sieve_t": ["funtimes"], "sieve_mk": ["funtimes"], "partial_mk": ["trend"]}
+              "sieve_t": ["funtimes"], "sieve_mk": ["funtimes"], "partial_mk": ["trend"], "pettitt": ["trend"],
+              "buishand_range": ["trend"], "buishand_u": ["trend"], "envcpt": ["EnvCpt"]}
 PIP = {"tfpw_ws": "mannkendall==1.1.1", "vctfpw": "mannkendall==1.1.1", "three_pw": "mannkendall==1.1.1",
        "correlated_sk_hm": "pymannkendall==1.4.3", "arma_errors": "statsmodels==0.15.0"}
-DECISION_ONLY = {"block_bootstrap_mk"}     # the software gives a decision, not a p-value: extra["reject"] is counted
+DECISION_ONLY = {"block_bootstrap_mk", "envcpt"}     # the software gives a decision, not a p-value: extra["reject"] is counted
 YEAR = 365.25
 MONTH = YEAR / 12
 

@@ -167,6 +167,25 @@ def compare_notebook(path, study, title, about):
     ])
 
 
+def new_study_notebooks(study, about, methods, compare_title, compare_about, compare_md):
+    """A study's new-method notebooks (NEW_METHODS_PROTOCOL.md): one per method, and one comparison notebook that
+    prints the study module's compare()."""
+    out = []
+    for method, (folder, title, how) in methods.items():
+        out.append(method_notebook(f"{folder}/{study}_{method}.ipynb", study, method, f"{study} · {title}",
+                                   f"{about}\n\n{NEW_NOTE}\n\n**Method.** {how}"))
+    out.append(notebook(f"90_compare/{study}_new_methods_compare.ipynb", f"{study} · {compare_title}", compare_about, [
+        ("md", compare_md),
+        ("code", f'import pandas as pd\npd.set_option("display.width", 200)\nS = vnb.study("{study}")\n'
+                 'tab = S.compare(smoke=SMOKE)\n'
+                 f'out = vnb.core.tree(SMOKE) / "compare" / "{study}_new_methods"\n'
+                 'out.mkdir(parents=True, exist_ok=True)\n'
+                 'tab.to_csv(out / "rates.csv", index=False)\n'
+                 'print(tab.round(3).to_string(index=False))'),
+        ("code", SAVE)]))
+    return out
+
+
 def report_notebook(path, study, title, about, sections):
     """A comparison notebook that rebuilds the original scripts' result files from every method's rows and scores
     them with the original scoring code (study module's report)."""
@@ -385,6 +404,20 @@ R01_NEW = {
                     "directly, like the script's own regression tests)."),
 }
 
+S08_ABOUT = ("Study S08 (docs/validation.md §7): records of the unknown-date step scan, rebuilt in the notebook with "
+             "`step_scan.py`'s own generator, seeds and change rules (300 records per scenario): step-free "
+             "scenarios, smooth trends and steps of 1 or 2 SD. Each change-point test gets the residuals of the "
+             "scan's design in time order.")
+S08_NEW = {
+    "pettitt": ("40_regression", "Pettitt (1979) change-point test", "`trend::pettitt.test` (trend 1.1.10), defaults."),
+    "buishand_range": ("40_regression", "Buishand (1982) range test", "`trend::br.test`, defaults."),
+    "buishand_u": ("40_regression", "Buishand (1982) U test", "`trend::bu.test`, defaults."),
+    "envcpt": ("40_regression", "EnvCpt (Beaulieu and Killick 2018)",
+               "`EnvCpt::envcpt` 1.1.5 with its twelve models; a change is reported when the lowest-AIC model is a "
+               "change-point model that contains a change point (one with none has its twin's AIC). A decision, "
+               "not a p-value."),
+}
+
 NEW_NOTE = ("**A new method** ([NEW_METHODS_PROTOCOL.md](../NEW_METHODS_PROTOCOL.md), approved 29 December 2026, "
             "before any of these methods ran): its software, version and settings, the records and the verdicts "
             "were fixed there. The code is `vnb/newm.py` (and `vnb/r/new_tests.R` for R packages, run unchanged "
@@ -543,24 +576,22 @@ def build():
                              "S02 inputs: simulated records for the trend test", S02_ABOUT)]
     for path, method, title, about in S02_METHODS:
         written.append(method_notebook(path, "S02", method, f"S02 · {title}", f"{S02_ABOUT}\n\n**Method.** {about}"))
-    for method, (folder, title, how) in R01_NEW.items():
-        written.append(method_notebook(f"{folder}/R01_{method}.ipynb", "R01", method, f"R01 · {title}",
-                                       f"{R01_ABOUT}\n\n{NEW_NOTE}\n\n**Method.** {how}"))
-    written.append(notebook("90_compare/R01_new_methods_compare.ipynb", "R01 · new methods against the placebo",
-                            R01_ABOUT + " Reads every new method's rows and puts them beside the documented rows of "
-                            "the R01 script (fgta_wq, OLS, the block bootstrap, GLS CAR(1)).", [
-        ("md", "## Rejection rates on real-river placebos\n\nTarget 5%. **Kendall-type rows are lower bounds** "
-               "on each test's over-reporting against time (the placebo is its time axis; time is the smoothest "
-               "regressor) and enter no verdict. Regression rows are read directly. The 95% interval resamples "
-               "whole records, as the script does. The seasonal tests are not applicable here: they pair seasons "
-               "by year, which a placebo axis does not have (S02 and N07 carry them)."),
-        ("code", 'import pandas as pd\npd.set_option("display.width", 200)\nS = vnb.study("R01")\n'
-                 'tab = S.compare(smoke=SMOKE)\n'
-                 'out = vnb.core.tree(SMOKE) / "compare" / "R01_new_methods"\n'
-                 'out.mkdir(parents=True, exist_ok=True)\n'
-                 'tab.to_csv(out / "rates.csv", index=False)\n'
-                 'print(tab.round(3).to_string(index=False))'),
-        ("code", SAVE)]))
+    written += new_study_notebooks("R01", R01_ABOUT, R01_NEW, "new methods against the placebo",
+                                   R01_ABOUT + " Reads every new method's rows and puts them beside the documented "
+                                   "rows of the R01 script (fgta_wq, OLS, the block bootstrap, GLS CAR(1)).",
+                                   "## Rejection rates on real-river placebos\n\nTarget 5%. **Kendall-type rows are "
+                                   "lower bounds** on each test's over-reporting against time (the placebo is its time "
+                                   "axis; time is the smoothest regressor) and enter no verdict. Regression rows are "
+                                   "read directly. The 95% interval resamples whole records, as the script does. The "
+                                   "seasonal tests are not applicable here: they pair seasons by year, which a placebo "
+                                   "axis does not have (S02 and N07 carry them).")
+    written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
+                                   S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
+                                   "documented step scan.",
+                                   "## Share of records where each test reports a change\n\nOn step-free records "
+                                   "this is the false-alarm rate (calibrated if 2.5–7.5%); on records with a step, "
+                                   "the detection rate; on records with a smooth trend, how often each test reports a "
+                                   "step that is not there. No verdict (protocol).")
     for path, method, title, about in S02_NEW:
         written.append(method_notebook(path, "S02", method, f"S02 · {title}",
                                        f"{S02_ABOUT}\n\n{NEW_NOTE}\n\n**Method.** {about}"))

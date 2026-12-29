@@ -35,6 +35,22 @@ if (method == "hirsch_slack_sk") {
 } else if (method == "partial_mk") {
   k <- trend::partial.mk.test(d$y, d$flow)
   res <- list(p = as.numeric(k$p.value), statistic = as.numeric(k$statistic))
+} else if (method == "pettitt") {
+  k <- trend::pettitt.test(d$r)
+  res <- list(p = as.numeric(k$p.value), position = as.numeric(k$estimate[1]))
+} else if (method == "buishand_range") {
+  k <- trend::br.test(d$r); res <- list(p = as.numeric(k$p.value), position = as.numeric(k$estimate[1]))
+} else if (method == "buishand_u") {
+  k <- trend::bu.test(d$r); res <- list(p = as.numeric(k$p.value), position = as.numeric(k$estimate[1]))
+} else if (method == "envcpt") {
+  # EnvCpt's twelve models by AIC. A change-point model that finds no change point has the same AIC as its twin
+  # without one, so a change is reported only when the best model is a change-point model that is strictly
+  # better than its twin (i.e. it contains at least one change point).
+  e <- EnvCpt::envcpt(d$r, verbose = FALSE)
+  aic <- AIC(e); best <- names(which.min(aic))
+  twin <- sub("cpt$", "", best)
+  rej <- grepl("cpt$", best) && (aic[[best]] < aic[[twin]] - 1e-8)
+  res <- list(reject = as.numeric(rej), best_model = match(best, names(aic)), aic_best = min(aic))
 } else if (method == "check_hirsch_slack") {
   # protocol, order step 1: rkt's inter-season covariance correction against trend::csmk.test on complete monthly
   # records (csmk.test refuses missing months). rkt applies the continuity correction (|S| - 1), csmk.test does
