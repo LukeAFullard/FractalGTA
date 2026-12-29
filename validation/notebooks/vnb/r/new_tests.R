@@ -106,6 +106,26 @@ if (method == "hirsch_slack_sk") {
   res <- list(p = 2 * min(pm, 1 - pm), estimate = fx$mean, se = fx$sd, lo95 = fx$`0.025quant`,
               hi95 = fx$`0.975quant`, lo90 = fx$`0.05quant`, hi90 = fx$`0.95quant`,
               H = if (length(H)) H else NA, inla_version = sum(unlist(packageVersion("INLA")) * c(10000, 100, 1)))   # 26.8.7 -> 260807
+} else if (method == "seawave_q") {
+  # SEAWAVE-Q (seawaveQ 2.0.2), linear trend model (mclass = 1) with its own choice of pulse input (jmod) and
+  # half-life; flow anomalies from waterData::compAnom(which = 1): the 30-day (mtfa) and 1-day (stfa) anomalies,
+  # named flowa30 and flowa1 as in the package's examples. d: date, flow (every day), value (sample days only).
+  suppressPackageStartupMessages({library(seawaveQ); library(waterData)})
+  d$date <- as.Date(d$date)
+  an <- compAnom(data.frame(staid = "s", dates = d$date, val = d$flow), which = 1)[[1]]
+  cav <- data.frame(staid = "s", dates = an$dates, flowa30 = an$mtfa, flowa1 = an$stfa)
+  smp <- d[!is.na(d$value), ]
+  qw <- data.frame(staid = "s", dates = smp$date, Rconc = "_", Pconc = smp$value)
+  cdat <- combineData(qw, cav)
+  owd <- setwd(tempdir()); on.exit(setwd(owd))
+  f <- fitswavecav(cdat = cdat, cavdat = cav, tanm = "t", pnames = "conc", iwcav = c("flowa30", "flowa1"),
+                   dcol = "dates", qwcols = c("R", "P"), mclass = 1, plotfile = FALSE, textfile = FALSE)
+  r1 <- f[[1]]
+  col <- function(prefix) as.numeric(r1[[grep(paste0("^", prefix, ".*tndlin$"), names(r1), value = TRUE)[1]]])
+  res <- list(p = col("pval"), ctnd = col("c"), setnd = col("se"),
+              jmod = as.numeric(r1$jmod[1]), hlife = as.numeric(r1$hlife[1]),
+              samples_with_anomalies = sum(!is.na(cdat$flowa30) & !is.na(cdat$flowa1)),
+              uncensored = nrow(smp))
 } else if (method == "estrend_sk") {
   # ESTREND's uncensored route: a seasonal restrend project, flow adjustment by LOWESS (flowAdjust, its default
   # span), then the Seasonal Kendall test on the flow-adjusted values (SKTrends). use.logs = FALSE: the records and

@@ -324,3 +324,19 @@ one follows from how the published software works, not from a choice made here.
       give the documented 90% band (which is unchanged). N01's fgta_wq rows come from the documented run, which
       keeps only the 90% band; there LOADEST's 95% coverage is set beside fgta_wq's 90% coverage. A wider interval
       covers more often, so this comparison favours LOADEST, which is the safe direction for the verdict.
+13. **SEAWAVE-Q (29 December 2026, before any full run).**
+    - SEAWAVE-Q needs daily flow to build its flow anomalies, and S02's stored records keep flow on sample days
+      only. The storage scenarios' daily log flow is rebuilt from each record's seed with the generator's own draws
+      (`trend_calibration.gen`), and each rebuild is checked against the record's same-day flow column before use.
+    - The package has no default set of flow anomalies (`iwcav = "none"`). It is given the pair used in its own
+      examples, the 30-day and 1-day anomalies (`flowa30`, `flowa1`), computed with the USGS function it is
+      documented with, `waterData::compAnom(which = 1)` (its `mtfa` and `stfa`). The seasonal wave and half-life
+      are the package's own choice; the trend is linear (`mclass = 1`); its p-value is the trend coefficient's.
+    - The records are log10 concentrations; SEAWAVE-Q gets the concentrations and takes logarithms itself.
+    - Every S02 storage record meets the package's own requirement of at least 10 uncensored values.
+    - It does not run on R01, for the reason of amendment 6: its model has time in it (the seasonal wave and the
+      trend), and a placebo axis cannot stand in for time there.
+    - Smoke observation, recorded because it explains rather than changes anything: on the trend-free storage
+      records the test reported strong trends (p near 0). The slow store (a gamma kernel with a 2-year mean) drifts
+      over the record, and anomalies of 30 days and 1 day do not reach that time scale. That is the failure the
+      storage scenarios exist to show; the settings above stay as fixed.

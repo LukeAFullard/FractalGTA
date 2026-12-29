@@ -539,6 +539,14 @@ S02_NEW = [
      "with the record and its same-day flow, `flowAdjust` (LOWESS of concentration on flow, its default span), "
      "then `SKTrends` on the flow-adjusted values with its own choice of seasons. `use.logs = FALSE`: the record "
      "and the flow are already logarithms. The two storage scenarios only, as they are the ones with flow."),
+    ("30_usgs/S02_seawave_q.ipynb", "seawave_q", "SEAWAVE-Q (Vecchia et al. 2008)",
+     "`seawaveQ` 2.0.2 (CRAN archive, by checksum), linear trend model (`mclass = 1`) with its own choice of "
+     "seasonal wave (pulse input and half-life), and the 30-day and 1-day flow anomalies from "
+     "`waterData::compAnom(which = 1)` (waterData 1.0.8, CRAN archive), named `flowa30` and `flowa1` as in the "
+     "package's examples. The daily flow is rebuilt from each record's seed with the script's generator, and "
+     "checked against the record's same-day flow column. The record's values are log10 concentrations; SEAWAVE-Q "
+     "is given the concentrations and takes the logarithm itself. The row reports whether the record meets the "
+     "package's own requirement (at least 10 uncensored values). The two storage scenarios only."),
     ("40_regression/S02_inla_fgn.ipynb", "inla_fgn", "Bayesian trend with fractional Gaussian noise (R-INLA)",
      "R-INLA (stable repository; version recorded in each row) on the monthly grid: Gaussian observations around "
      "the script's design plus the trend, with `f(month, model = \"fgn\")` and INLA's default priors. A trend is "

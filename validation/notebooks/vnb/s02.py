@@ -165,10 +165,35 @@ FLOW_COLUMN = 5                       # same-day flow in the storage scenarios' 
 NEW_R = ["hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "block_bootstrap_mk",
          "sieve_t", "sieve_mk", "partial_mk"]
 NEW_PY = ["tfpw_ws", "vctfpw", "three_pw", "correlated_sk_hm", "arma_errors", "fixed_b", "hlt", "estrend_sk",
-          "inla_fgn"]
+          "inla_fgn", "seawave_q"]
 INLA_RANGE = {"pure_b05"}      # fGn covers 0 < beta < 1: the only S02 noise inside it (the rest: reported, no verdict)
 NEW_METHODS = NEW_R + NEW_PY
-ONLY_STORAGE = {"partial_mk", "estrend_sk"}         # needs flow: the two storage scenarios only (protocol)
+ONLY_STORAGE = {"partial_mk", "estrend_sk", "seawave_q"}         # needs flow: the two storage scenarios only (protocol)
+
+
+def daily_log_flow(seed):
+    """The storage scenarios' daily log flow, rebuilt exactly as trend_calibration.gen draws it from the record's
+    seed (the stored records keep flow on sample days only). Checked against the record's same-day flow column."""
+    import fgta_wq as fw
+    import trend_calibration as tc
+    rng = np.random.default_rng(seed)
+    nd = int((tc.YRS + tc.BURN) * 365.25)
+    tc.mask(rng)
+    lq = fw.simulate_daily(0.9, nd, rng)
+    return lq / lq.std()
+
+
+def _daily_frame(p):
+    lq = daily_log_flow(p["seed"])
+    t = np.round(p["t"]).astype(int)
+    q0 = lq[t]
+    if not np.allclose((q0 - q0.mean()) / q0.std(), p["X0"][:, FLOW_COLUMN], atol=1e-9):
+        raise RuntimeError("rebuilt daily flow does not match the record's flow column")
+    days = np.arange(lq.size)
+    value = np.full(lq.size, np.nan)
+    value[t] = 10.0 ** p["y"]                   # the record is log10 concentration; SEAWAVE-Q takes concentrations
+    return pd.DataFrame(dict(date=(np.datetime64("2000-01-01") + days.astype("timedelta64[D]")).astype(str),
+                             flow=10.0 ** lq, value=value))
 
 
 def _new(method, p):
@@ -188,6 +213,8 @@ def _new(method, p):
         d = pd.DataFrame(dict(date=(np.datetime64("2000-01-01") + np.round(t).astype("timedelta64[D]")).astype(str),
                               value=p["y"], flow=p["X0"][:, FLOW_COLUMN]))
         return newm.r_frame(method, d, p["seed"])
+    if method == "seawave_q":            # SEAWAVE-Q builds its flow anomalies from the daily flow
+        return newm.r_frame(method, _daily_frame(p), p["seed"])
     if method == "fixed_b":
         X, j = _design(p)
         return newm.fixed_b_test(X, p["y"], j, p["seed"])

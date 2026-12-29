@@ -280,10 +280,22 @@ def inla_fgn(t, y, X, j, seed):
                 lo95=e.pop("lo95"), hi95=e.pop("hi95"), extra=dict(e, months=int(ok.sum()), grid=int(len(d))))
 
 
+# SEAWAVE-Q and the USGS anomaly function it is documented with (both archived on CRAN), by checksum
+SEAWAVEQ_R = [
+    dict(package="waterData", kind="tarball",
+         url="https://cran.r-project.org/src/contrib/Archive/waterData/waterData_1.0.8.tar.gz",
+         sha256="26fb803b45960c8e8ba0229fcfece651f443945aae1cb6281e8e9b83e0530421",
+         deps=["lattice", "latticeExtra", "xml2", "lubridate", "dataRetrieval"]),
+    dict(package="seawaveQ", kind="tarball",
+         url="https://cran.r-project.org/src/contrib/Archive/seawaveQ/seawaveQ_2.0.2.tar.gz",
+         sha256="5cc3dc1c403d3d8fbca3f3408268c74a55d129cc3a72dbd3e23450a5b5da9bf4",
+         deps=["survival", "rms", "lubridate", "reshape2", "plyr"])]
 R_SOURCES = {m: USGS_R for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "estrend_sk")}
 R_SOURCES["carx"] = [CARX]
+R_SOURCES["seawave_q"] = SEAWAVEQ_R
 R_METHODS |= {"estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "nada2_cenken", "nada2_censeaken", "carx",
-              "estrend_sk", "inla_fgn"}
+              "estrend_sk", "inla_fgn", "seawave_q"}
 R_PACKAGES["inla_fgn"] = ["INLA"]
+R_PACKAGES["seawave_q"] = []
 R_PACKAGES.update({m: [] for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "carx", "estrend_sk")})
 R_PACKAGES.update({"nada2_cenken": ["NADA2"], "nada2_censeaken": ["NADA2"]})
