@@ -15,6 +15,41 @@ Every validation study, rerun from notebooks that a reviewer can open in Google 
 Outside Colab, set `VNB_ROOT` to the folder for inputs and results, and run the notebooks from their own directory.
 `VNB_SMOKE=1` runs a few records per scenario, under `smoke/`.
 
+## How to run them all
+
+[RUN_PLAN.csv](RUN_PLAN.csv) lists every notebook in the order it runs, where it runs, and its estimated cost in
+CPU-hours (`python -m vnb.runplan` writes it from `vnb/runplan.py`).
+
+- **Colab: [00_queue/run_queue.ipynb](00_queue/run_queue.ipynb)** runs the 216 notebooks marked `colab`, one after
+  another: data notebooks first, then the method notebooks, then the comparisons. Each runs unchanged in its own
+  kernel with the queue's `REF`, `SMOKE` and `WORKERS`. Its executed copy, with every output, is saved next to its
+  results, as when it is run by hand. When the runtime stops, open the queue again and run all. Finished notebooks
+  are skipped, and an interrupted one resumes from its finished chunks, so a notebook longer than one runtime
+  finishes over several. A comparison notebook waits until every method notebook of its study is done.
+  `queue/log.csv` in the shared folder records each run's time, status and code commit; those measured times
+  replace the estimates. The queue adds no cost of its own: it uses the runtime's compute units only while it
+  runs, as the same notebooks would by hand. Run it once with `SMOKE = True` first, as a cheap rehearsal.
+- **GitHub Actions:
+  [.github/workflows/validation-long.yml](../../.github/workflows/validation-long.yml)** runs the 7 notebooks marked
+  `actions`. These are WRTDS's bootstrap test, WRTDSplus, S05's carx and C01's Pioran: about 2,500 CPU-hours
+  together, too long for Colab. In the Actions tab, choose the notebook and give the same `REF` as the queue's.
+  - **Fix REF first.** Use a commit or a tag, not a branch name, so that both places run the same code.
+  - **How a run works.** The runner runs the data notebooks the notebook needs, then splits the method notebook
+    into jobs of about 3 hours (a job may run for 6). It checks that the parts belong to one run (one plan, no two
+    different copies of a chunk), then uploads one `result-<study>-<method>` artifact.
+  - **Bringing the results in.** Download the artifact and put the zip file, as it is, in
+    `MyDrive/FractalGTA_validation/incoming/`. The queue merges it on its next start, but only if every check
+    passes:
+    - the archive was made by the commit the queue runs;
+    - the runner's inputs have the checksums of the shared folder's inputs;
+    - its plan matches any rows already there;
+    - no chunk differs from one already there (the run-time column aside).
+
+    Nothing is copied unless every check passes. A complete archive marks its notebook done.
+  - **Timeouts.** If jobs run out of time, run the workflow again with `resume_run` set to that run's id: its
+    finished chunks are kept.
+  - **Fallback.** `ALSO_LONG = True` in the queue runs these 7 notebooks in Colab too.
+
 ## What exists
 
 | Study | Data | Methods | Comparison |

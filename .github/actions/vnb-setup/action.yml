@@ -1,0 +1,24 @@
+name: vnb setup
+description: Python, R and the system libraries the validation notebooks need (the notebooks install R packages themselves, from the dated snapshot)
+inputs:
+  r:
+    description: install R
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+    - shell: bash
+      run: |
+        python -m pip install -q --upgrade pip
+        python -m pip install -q -e ".[validation]" nbclient nbformat ipykernel statsmodels
+        python -m ipykernel install --user --name python3
+    - if: inputs.r == 'true'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq r-base r-base-dev gfortran libcurl4-openssl-dev libssl-dev libxml2-dev \
+          libgdal-dev libgeos-dev libproj-dev libudunits2-dev > /dev/null
+        Rscript --version

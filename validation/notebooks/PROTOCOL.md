@@ -119,6 +119,19 @@ For these the notebooks call the original functions unchanged, in a scratch dire
 **Long runs** take `SHARD` and `NSHARD`: the notebook can be open in several runtimes at once, each running the
 chunks whose number is `SHARD` modulo `NSHARD`. Every session writes its own manifest.
 
+**Where each notebook runs** is fixed in [RUN_PLAN.csv](RUN_PLAN.csv) before the runs. The notebooks marked
+`actions` run on GitHub's Linux runners (`.github/workflows/validation-long.yml`), the others in Colab (README.md,
+"How to run them all"). Either way the notebook is the same, unchanged, and so are its code (`REF`) and inputs.
+
+- **Inputs.** On a runner, the data notebooks are rerun.
+- **Merge checks.** The rows join the shared folder only if:
+  - the runner's code commit is the queue's;
+  - the checksums of the runner's inputs equal the shared folder's;
+  - the plan matches;
+  - no chunk differs from one already there.
+- **Records.** Each runner job keeps its own manifest (its machine, R and package versions) and its executed
+  notebook. The archive's `ACTIONS_RUN.json`, kept beside the rows, names the workflow run.
+
 **R** is installed in Colab from a dated CRAN snapshot (Posit Package Manager, 20 December 2026: EGRET 3.0.12 and
 EGRETci 2.0.5, the versions of the first run, with every dependency as of that day). The R version and the package
 versions are recorded in each manifest. Packages that are not on CRAN are installed from source at a pinned

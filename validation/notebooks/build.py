@@ -24,7 +24,7 @@ SETUP = f'''# Setup: the code at REF, the shared folder, one thread per process
 import os, subprocess, sys
 for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[k] = "1"
-IN_COLAB = "google.colab" in sys.modules
+IN_COLAB = "google.colab" in sys.modules and not os.environ.get("VNB_QUEUE")   # the queue has set up already
 if IN_COLAB:
     from google.colab import drive
     drive.mount("/content/drive")
@@ -70,6 +70,92 @@ def notebook(path, title, about, cells):
     for kind, src in cells:
         nb.cells.append(nbf.v4.new_markdown_cell(src) if kind == "md" else nbf.v4.new_code_cell(src))
     for i, c in enumerate(nb.cells):      # ids from the content, so a rebuild changes only what changed
+        c["id"] = hashlib.sha1(f"{path}|{i}|{c.source}".encode()).hexdigest()[:8]
+    out = HERE / path
+    out.parent.mkdir(parents=True, exist_ok=True)
+    nbf.write(nb, out)
+    return out
+
+
+QUEUE_PARAMS = f'''# Parameters
+REF = "{REF}"          # the git reference of the code under test; every notebook in the queue runs this code
+SMOKE = False          # True: a few records per scenario (a cheap rehearsal of the whole queue), under smoke/
+WORKERS = None         # processes per notebook; None uses every CPU of the runtime
+ONLY = None            # e.g. ["01_data/", "20_mann_kendall/S19"]: only notebooks whose path starts with one of these
+STOP_AFTER_HOURS = None   # start no new notebook after this many hours (set it a little below your runtime's limit)
+ALSO_LONG = False      # True: also run here the notebooks the plan gives to GitHub Actions (days of compute)'''
+
+QUEUE_SETUP = f'''# Setup, once for the whole queue: the code at REF, the shared folder, and the settings the notebooks inherit
+import os, subprocess, sys
+for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[k] = "1"
+if "google.colab" in sys.modules:
+    from google.colab import drive
+    drive.mount("/content/drive")
+    REPO = "/content/FractalGTA"
+    if not os.path.isdir(REPO):
+        subprocess.run(["git", "clone", "-q", "{GITHUB}.git", REPO], check=True)
+    subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin", REF], check=True)
+    subprocess.run(["git", "-C", REPO, "checkout", "-q", "--detach", "FETCH_HEAD"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", REPO + "[validation]", "nbclient"], check=True)
+    os.environ.update(VNB_QUEUE="colab", VNB_ROOT="/content/drive/MyDrive/FractalGTA_validation",
+                      VNB_WORK="/content/vnb_work")
+else:
+    REPO = os.environ.get("VNB_REPO") or os.path.abspath("../../..")
+    os.environ.setdefault("VNB_QUEUE", "local")
+os.environ["VNB_REPO"] = REPO
+paths = [REPO + "/src", REPO + "/validation", REPO + "/validation/simulation", REPO + "/validation/notebooks"]
+for p in reversed(paths):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+os.environ["PYTHONPATH"] = os.pathsep.join(paths + [os.environ.get("PYTHONPATH", "")])
+import vnb
+SMOKE = SMOKE or os.environ.get("VNB_SMOKE") == "1"
+env = vnb.core.environment()
+print("code:", env["git_commit"], "| clean checkout:", env["git_clean"], "| CPUs:", env["cpu_count"])
+print("shared folder:", vnb.core.tree(SMOKE))'''
+
+
+def queue_notebook():
+    nb = nbf.v4.new_notebook()
+    nb.metadata = {"kernelspec": {"name": "python3", "display_name": "Python 3"},
+                   "language_info": {"name": "python"}, "colab": {"provenance": []}}
+    path = "00_queue/run_queue.ipynb"
+    head = ("# The Colab queue: every notebook of the plan, one after another\n\n"
+            "This notebook runs, in order, every notebook that `RUN_PLAN.csv` assigns to Colab (`where = colab`): "
+            "the data notebooks first, then the method notebooks, then the comparisons. Each runs unchanged in its "
+            "own kernel, with this notebook's `REF`, `SMOKE` and `WORKERS`; its executed copy, with every output, is "
+            "saved next to its results in `MyDrive/FractalGTA_validation/`, exactly as when it is run by hand.\n\n"
+            "**How to run.** Open in Colab, choose a CPU runtime, then Runtime > Run all. If the runtime stops "
+            "(time limit, disconnect), open it again and Run all: finished notebooks are skipped "
+            "(`queue/done/`), and a notebook that was interrupted resumes from its finished chunks. A comparison "
+            "notebook runs only when every method notebook of its study is done, wherever it ran (the long runs "
+            "on GitHub Actions write their done markers when their results are merged). `queue/log.csv` records "
+            "each notebook's run time, status and code commit.\n\n"
+            "**First time:** run once with `SMOKE = True`, a cheap rehearsal of the whole queue that writes only "
+            "under `smoke/`.\n\n"
+            "**Cost.** The queue adds nothing to what the notebooks cost when run one by one: it uses the runtime's "
+            "compute units while it runs.\n\n"
+            f"Plan and protocol: [RUN_PLAN.csv]({GITHUB}/blob/main/validation/notebooks/RUN_PLAN.csv), "
+            f"[PROTOCOL.md]({GITHUB}/blob/main/validation/notebooks/PROTOCOL.md).\n\n"
+            f"[Open in Colab]({colab_link(path)})")
+    nb.cells = [nbf.v4.new_markdown_cell(head), nbf.v4.new_code_cell(QUEUE_PARAMS), nbf.v4.new_code_cell(QUEUE_SETUP),
+                nbf.v4.new_markdown_cell("## The plan"),
+                nbf.v4.new_code_cell('from collections import Counter\nplan = vnb.runplan.plan()\n'
+                                     'print(Counter(r["where"] for r in plan))\n'
+                                     'mine = [r for r in plan if r["where"] == "colab"]\n'
+                                     'print(len(mine), "notebooks in this queue")\n'
+                                     'print("waiting in incoming/:", sorted(p.name for p in (vnb.core.tree(SMOKE) / "incoming").glob("*")'
+                                     ' if p.name != "merged") if (vnb.core.tree(SMOKE) / "incoming").exists() else "none")'),
+                nbf.v4.new_markdown_cell("## Run"),
+                nbf.v4.new_code_cell('summary = vnb.runqueue.run(REF, where=("colab", "actions") if ALSO_LONG else "colab", smoke=SMOKE, workers=WORKERS, only=ONLY,\n'
+                                     '                         stop_after_hours=STOP_AFTER_HOURS)'),
+                nbf.v4.new_markdown_cell("## The log"),
+                nbf.v4.new_code_cell('import pandas as pd\nlog = vnb.runqueue.qdir(SMOKE) / "log.csv"\n'
+                                     'if log.exists():\n'
+                                     '    print(pd.read_csv(log).tail(40)[["path", "status", "hours", "error"]]'
+                                     '.to_string(index=False))')]
+    for i, c in enumerate(nb.cells):
         c["id"] = hashlib.sha1(f"{path}|{i}|{c.source}".encode()).hexdigest()[:8]
     out = HERE / path
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -176,7 +262,7 @@ def new_study_notebooks(study, about, methods, compare_title, compare_about, com
                                    f"{about}\n\n{NEW_NOTE}\n\n**Method.** {how}"))
     out.append(notebook(f"90_compare/{study}_new_methods_compare.ipynb", f"{study} · {compare_title}", compare_about, [
         ("md", compare_md),
-        ("code", f'import pandas as pd\npd.set_option("display.width", 200)\nS = vnb.study("{study}")\n'
+        ("code", f'import pandas as pd\npd.set_option("display.width", 200)\nSTUDY, KIND = "{study}_new_methods", "compare"\nS = vnb.study("{study}")\n'
                  'tab = S.compare(smoke=SMOKE)\n'
                  f'out = vnb.core.tree(SMOKE) / "compare" / "{study}_new_methods"\n'
                  'out.mkdir(parents=True, exist_ok=True)\n'
@@ -710,7 +796,7 @@ def build_script_studies():
     import sys
     sys.path.insert(0, str(HERE))
     from vnb.script_studies import STUDIES, DATA
-    written = []
+    written = [queue_notebook()]
     for key, d in DATA.items():
         written.append(script_data_notebook(d["notebook"], d["study"], d["title"], d["about"]))
     for study, st in STUDIES.items():
@@ -736,7 +822,7 @@ def build():
                "analytical value for the Bartlett kernel at b = 1 (Kiefer and Vogelsang 2005, Table I). The "
                "protocol named the trend model; its b = 1 value is in Vogelsang and Franses (2005), which could not "
                "be reached, so the published location-model value is used (amendment 8)."),
-        ("code", 'import pandas as pd\nfrom vnb import gated\nrows = [gated.gate_fixed_b(reps=20_000 if SMOKE else 100_000)]\n'
+        ("code", 'STUDY, KIND = "GATES", "compare"\nimport pandas as pd\nfrom vnb import gated\nrows = [gated.gate_fixed_b(reps=20_000 if SMOKE else 100_000)]\n'
                  'print(rows[0])'),
         ("md", "## Harvey, Leybourne and Taylor (2007)\n\nEmpirical size of z_λ (upper tail, nominal 5%) in the "
                "paper's design (22) with θ = 0: c = 0 (a unit root) and c = T (white noise), T = 100 and 200. Each "

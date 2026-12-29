@@ -30,7 +30,13 @@ REPO = Path(__file__).resolve().parents[3]
 
 
 def in_colab():
-    return "google.colab" in sys.modules
+    """True in a Colab runtime, also inside a notebook that the Colab queue runs in a child kernel."""
+    return "google.colab" in sys.modules or os.environ.get("VNB_QUEUE") == "colab"
+
+
+def in_queue():
+    """True inside a notebook run by the queue (vnb/runqueue.py), which saves the executed notebook itself."""
+    return bool(os.environ.get("VNB_QUEUE_SAVE"))
 
 
 def root():
@@ -494,7 +500,8 @@ def run_records(study, method, items, fn, chunk=10, workers=None, smoke=False, e
            "chunks_run": done, "chunks_total": len(chunks), "workers": workers, "shard": shard, "nshard": nshard,
            "wall_seconds": round(time.time() - t0, 1), "inputs": input_checksums(study, smoke),
            "stopped_by": f"{type(fault).__name__}: {fault}" if fault else None, **environment(extra_packages)}
-    (d / f"manifest_{man['started']}.json").write_text(json.dumps(man, indent=1) + "\n")
+    tag = f"_shard{shard:03d}of{nshard}" if nshard > 1 else ""
+    (d / f"manifest_{man['started']}{tag}.json").write_text(json.dumps(man, indent=1) + "\n")
     if fault is not None:
         raise fault
     return collect(study, method, smoke)
@@ -515,8 +522,19 @@ def methods_with_results(study, smoke=False):
 
 
 def save_executed_notebook(study, method_or_kind, smoke=False):
-    """In Colab, save the executed notebook (with its outputs) next to the results."""
-    if not in_colab():
+    """In Colab, save the executed notebook (with its outputs) next to the results. Under the queue, tell the queue
+    where, and it writes the executed notebook there when the run ends."""
+    if in_queue():
+        if method_or_kind == "data":
+            d = data_dir(study, smoke)
+        elif method_or_kind == "compare":
+            d = tree(smoke) / "compare" / study
+        else:
+            d = results_dir(study, method_or_kind, smoke)
+        Path(os.environ["VNB_QUEUE_SAVE"]).write_text(json.dumps({"dir": str(d)}))
+        print(f"the queue saves this executed notebook in {d}")
+        return d
+    if not in_colab() or "google.colab" not in sys.modules:
         print("Not in Colab: save the executed notebook yourself (File > Save) if you want a record.")
         return None
     from google.colab import _message  # noqa: available only in Colab

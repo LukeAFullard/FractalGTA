@@ -235,7 +235,7 @@ def m_new(p):
     return _new(p["method"], p)
 
 
-def run(method, smoke=False, workers=None):
+def run(method, smoke=False, workers=None, shard=0, nshard=1):
     items = load_items(smoke)
     if method in NEW_METHODS:
         from . import newm
@@ -244,9 +244,11 @@ def run(method, smoke=False, workers=None):
             items = [it for it in items if it[1]["scenario"] in STORAGE]
         items = [(rid, meta, dict(pl, method=method)) for rid, meta, pl in items]
         chunk = 5
-        return core.run_records(STUDY, method, items, m_new, chunk=chunk, workers=workers, smoke=smoke)
+        return core.run_records(STUDY, method, items, m_new, chunk=chunk, workers=workers, smoke=smoke,
+                            shard=shard, nshard=nshard)
     chunk = 2 if method == "fgta_wq" else 10
-    return core.run_records(STUDY, method, items, FUNCS[method], chunk=chunk, workers=workers, smoke=smoke)
+    return core.run_records(STUDY, method, items, FUNCS[method], chunk=chunk, workers=workers, smoke=smoke,
+                            shard=shard, nshard=nshard)
 
 
 def _decisions(g, method):

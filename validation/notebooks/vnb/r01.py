@@ -101,14 +101,15 @@ def m_new(p):
     raise KeyError(method)
 
 
-def run(method, smoke=False, workers=None):
+def run(method, smoke=False, workers=None, shard=0, nshard=1):
     from . import newm
     if method in NOT_APPLICABLE:
         print(f"{method}: not applicable to the placebo test ({NOT_APPLICABLE[method]}); see S02 and N07.")
         return pd.DataFrame(columns=core.COLUMNS)
     newm.setup(method)
     items = [(rid, meta, dict(pl, method=method)) for rid, meta, pl in load_items(smoke)]
-    return core.run_records(STUDY, method, items, m_new, chunk=6, workers=workers, smoke=smoke)
+    return core.run_records(STUDY, method, items, m_new, chunk=6, workers=workers, smoke=smoke,
+                            shard=shard, nshard=nshard)
 
 
 def first_look(rows):

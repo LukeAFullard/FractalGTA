@@ -1,0 +1,178 @@
+# The long validation notebooks (validation/notebooks/RUN_PLAN.csv, where = actions), split into jobs of about three
+# hours. Run it from the Actions tab: choose the notebook and give REF, the same commit (or tag) as the Colab queue's
+# REF. The data notebooks the notebook needs run first on a runner; their inputs' checksums travel with the results,
+# and the Colab queue merges the result only if they equal the shared folder's. When the run ends, download the
+# `result-...` artifact and put the zip file, as it is, in MyDrive/FractalGTA_validation/incoming/.
+# If some jobs ran out of time, run the workflow again with resume_run = this run's id: finished chunks are kept.
+name: validation-long
+
+on:
+  push:                     # smoke test of the workflow itself, on the development branch
+    branches: [claude/brave-fermat-62wj32]
+    paths: [.github/workflows/validation-long.yml]
+  workflow_dispatch:
+    inputs:
+      notebook:
+        description: The notebook to run
+        type: choice
+        options:
+          - 30_usgs/W04_wrtds_bootstrap_test.ipynb
+          - 30_usgs/C02_wrtdsplus_ltfa_test.ipynb
+          - 30_usgs/C02_wrtdsplus_ltfa_prediction.ipynb
+          - 30_usgs/C02_wrtdsplus_mtfa_prediction.ipynb
+          - 30_usgs/C02_zhang_ball_adf_prediction.ipynb
+          - 40_regression/S05_carx.ipynb
+          - 60_beta/C01_pioran.ipynb
+      ref:
+        description: The code under test (a commit or tag; the same as the Colab queue's REF)
+        required: true
+        default: main
+      smoke:
+        description: Smoke test (a few records)
+        type: boolean
+        default: false
+      resume_run:
+        description: To resume, the id of the earlier run of this notebook (else leave empty)
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  VNB_QUEUE: actions
+  VNB_ROOT: /home/runner/vnb_root
+  VNB_WORK: /home/runner/vnb_work
+  VNB_R_LIB: /home/runner/Rlib
+  NOTEBOOK: ${{ inputs.notebook || '30_usgs/W04_wrtds_bootstrap_test.ipynb' }}
+  REF: ${{ inputs.ref || github.sha }}
+  SMOKE_FLAG: ${{ (github.event_name == 'push' || inputs.smoke) && '--smoke' || '' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.p.outputs.commit }}
+      shards: ${{ steps.p.outputs.shards }}
+      nshard: ${{ steps.p.outputs.nshard }}
+      hasdata: ${{ steps.p.outputs.hasdata }}
+      name: ${{ steps.p.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+      - id: p
+        working-directory: validation/notebooks
+        run: |
+          m=$(python vnb/runplan.py matrix "$NOTEBOOK" $SMOKE_FLAG)
+          echo "$m"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1])["shards"]))' "$m")" >> "$GITHUB_OUTPUT"
+          echo "nshard=$(python -c 'import json,sys; print(json.loads(sys.argv[1])["nshard"])' "$m")" >> "$GITHUB_OUTPUT"
+          echo "hasdata=$(python -c 'import json,sys; print(str(bool(json.loads(sys.argv[1])["data"])).lower())' "$m")" >> "$GITHUB_OUTPUT"
+          echo "name=$(python -c 'import json,sys; m=json.loads(sys.argv[1]); print(m["study"] + "-" + m["kind"])' "$m")" >> "$GITHUB_OUTPUT"
+
+  data:
+    needs: plan
+    if: needs.plan.outputs.hasdata == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      VNB_REPO: ${{ github.workspace }}
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}/validation:${{ github.workspace }}/validation/simulation:${{ github.workspace }}/validation/notebooks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: ./.github/actions/vnb-setup
+      - name: Data notebooks
+        run: python -m vnb.runqueue data --ref ${{ needs.plan.outputs.commit }} --notebook "$NOTEBOOK" $SMOKE_FLAG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: /home/runner/vnb_root/
+          retention-days: 7
+
+  shards:
+    needs: [plan, data]
+    if: always() && needs.plan.result == 'success' && (needs.data.result == 'success' || needs.data.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      VNB_REPO: ${{ github.workspace }}
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}/validation:${{ github.workspace }}/validation/simulation:${{ github.workspace }}/validation/notebooks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: ./.github/actions/vnb-setup
+      - if: needs.plan.outputs.hasdata == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: /home/runner/vnb_root
+      - if: inputs.resume_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: result-${{ needs.plan.outputs.name }}
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /home/runner/resume
+      - if: inputs.resume_run != ''
+        run: python -m vnb.runqueue unpack --ref x --archive /home/runner/resume $SMOKE_FLAG
+      - name: Shard ${{ matrix.shard }} of ${{ needs.plan.outputs.nshard }}
+        # stop well before the 6-hour limit so the finished chunks are uploaded
+        run: |
+          timeout 320m python -m vnb.runqueue shard --ref ${{ needs.plan.outputs.commit }} --notebook "$NOTEBOOK" \
+            --shard ${{ matrix.shard }} --nshard ${{ needs.plan.outputs.nshard }} $SMOKE_FLAG || echo "stopped: $?"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: |
+            /home/runner/vnb_root/
+            !/home/runner/vnb_root/data/
+            !/home/runner/vnb_root/smoke/data/
+          retention-days: 7
+
+  collect:
+    needs: [plan, data, shards]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      VNB_REPO: ${{ github.workspace }}
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}/validation:${{ github.workspace }}/validation/simulation:${{ github.workspace }}/validation/notebooks
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: ./.github/actions/vnb-setup
+        with:
+          r: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: /home/runner/parts
+      - if: needs.plan.outputs.hasdata == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: /home/runner/parts/data
+      - name: Check and merge the shards
+        run: |
+          python -m vnb.runqueue collect --ref ${{ needs.plan.outputs.commit }} --notebook "$NOTEBOOK" \
+            --parts /home/runner/parts/* --out /home/runner/result \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" $SMOKE_FLAG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ needs.plan.outputs.name }}
+          path: /home/runner/result/
+          retention-days: 90

@@ -53,11 +53,12 @@ def m_new(p):
     return newm.regional_test(p["method"], res, seed=p["seed"])
 
 
-def run(method, smoke=False, workers=None, **_):
+def run(method, smoke=False, workers=None, shard=0, nshard=1):
     from . import newm
     newm.setup(method)
     items = [(rid, meta, dict(pl, method=method)) for rid, meta, pl in load_items(smoke)]
-    return core.run_records(STUDY, method, items, m_new, chunk=5, workers=workers, smoke=smoke)
+    return core.run_records(STUDY, method, items, m_new, chunk=5, workers=workers, smoke=smoke,
+                            shard=shard, nshard=nshard)
 
 
 def first_look(rows):
