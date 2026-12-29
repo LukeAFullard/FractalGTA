@@ -268,9 +268,11 @@ STUDIES = {
                         dict(args=[SIM + "run_time.py", "1000", "499"], smoke_args=[SIM + "run_time.py", "300", "19"],
                              stdout="run_time_output.txt"),
                         dict(echo="\n# OMP_NUM_THREADS=1 python run_time.py 2259 499", stdout="run_time_output.txt"),
-                        dict(args=[SIM + "run_time.py", "2259", "499"], smoke="import", stdout="run_time_output.txt"),
+                        dict(args=[SIM + "run_time.py", "2259", "499"], smoke_args=[SIM + "run_time.py", "300", "19"],
+                             stdout="run_time_output.txt"),
                         dict(echo="\n# OMP_NUM_THREADS=4 python run_time.py 4132 499", stdout="run_time_output.txt"),
-                        dict(args=[SIM + "run_time.py", "4132", "499"], env={"OMP_NUM_THREADS": "4"}, smoke="import",
+                        dict(args=[SIM + "run_time.py", "4132", "499"], env={"OMP_NUM_THREADS": "4"},
+                             smoke_args=[SIM + "run_time.py", "300", "19"],
                              stdout="run_time_output.txt")],
                        {"run_time_output.txt": SIM + "run_time_output.txt"})}),
 }

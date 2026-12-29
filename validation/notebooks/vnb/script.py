@@ -145,9 +145,13 @@ def _run_command(c, ctx, smoke, logdir, tag):
     if c.get("rscript"):                           # an original R script
         cmd = ["Rscript", str(script), *args[1:]]
     if smoke and c.get("smoke") == "import":     # no smaller setting exists: the smoke test only imports the script
-        cmd = [sys.executable, "-E", "-s", "-c", "import importlib.util as u, sys; p = sys.argv[1]; "
+        cmd = [sys.executable, "-E", "-s", "-c", "import importlib.util as u, os, sys; p = sys.argv[1]; "
+               "sys.argv = [p]; sys.path.insert(0, os.path.dirname(p)); "
                "s = u.spec_from_file_location('m', p); s.loader.exec_module(u.module_from_spec(s)); "
                "print('imported', p)", str(script)]
+        if c.get("rscript"):                     # an R script: parsed, not run
+            cmd = ["Rscript", "-e", "f <- commandArgs(TRUE)[1]; invisible(parse(file = f)); cat('parsed', f, '\\n')",
+                   str(script)]
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
                NWORK=ctx["workers"], NPROC=ctx["workers"])
     if c.get("cache"):
@@ -157,7 +161,7 @@ def _run_command(c, ctx, smoke, logdir, tag):
     if smoke:
         env.update(ctx.get("smoke_env", {}))
     print("$ " + " ".join(f"{k}={env[k]}" for k in c.get("env", {})) + (" " if c.get("env") else "")
-          + "python " + " ".join([args[0], *args[1:]])
+          + ("Rscript " if c.get("rscript") else "python ") + " ".join([args[0], *args[1:]])
           + ("   (smoke test: import only)" if smoke and c.get("smoke") == "import" else ""), flush=True)
     t0 = time.time()
     err = logdir / f"{tag}.err"
