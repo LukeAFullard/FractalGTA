@@ -449,6 +449,15 @@ S05_NEW = {
              "resamples). **Slow:** about 4 minutes a record; shard it (NSHARD) on several runtimes."),
 }
 
+S03W_ABOUT = ("Weatherhead et al. (1998) beside studies S03 and S04 (docs/validation.md §4): the trend the published "
+              "formula says a record can detect, from the AR(1) coefficient and standard deviation of its monthly "
+              "residuals and its length, for every record of S03's scenarios and S04's designs (rebuilt with their "
+              "scripts' own generators and seeds, 300 each). No test is run and no verdict is scored.")
+S03W_NEW = {"weatherhead": ("50_other_fields", "Weatherhead et al. (1998) years-to-detect formula",
+                            "Eq. 3 of Weatherhead et al. (1998) turned round for a fixed record length: "
+                            "ω = 3.3 σ_N √((1+φ)/(1−φ)) / n^{3/2} (detection with probability 0.90), and the same "
+                            "with 2.84 for 80%. Seconds for the whole study.")}
+
 R05_ABOUT = ("Study R05 (docs/validation.md §8): the 9 Chesapeake Bay rivers of R01's frozen USGS download (run the "
              "R01 data notebook first), with `regional.py`'s sites, species and designs. The C-Q drift test is not "
              "applicable to these trend-in-time tests.")
@@ -505,6 +514,11 @@ S02_NEW = [
     ("20_mann_kendall/S02_partial_mk.ipynb", "partial_mk", "Partial Mann–Kendall with flow (Libiseller and Grimvall 2002)",
      "`trend::partial.mk.test(y, flow)` (trend 1.1.10) on the record itself with same-day flow as the covariate; "
      "the two storage scenarios only, as they are the ones with flow."),
+    ("30_usgs/S02_estrend_seasonal_kendall.ipynb", "estrend_sk", "ESTREND flow-adjusted Seasonal Kendall",
+     "restrend 0.4.2 (USGS GitHub, commit 1c0ff8a), ESTREND's uncensored route: `setProj(type = \"seasonal\")` "
+     "with the record and its same-day flow, `flowAdjust` (LOWESS of concentration on flow, its default span), "
+     "then `SKTrends` on the flow-adjusted values with its own choice of seasons. `use.logs = FALSE`: the record "
+     "and the flow are already logarithms. The two storage scenarios only, as they are the ones with flow."),
     ("20_mann_kendall/S02_correlated_seasonal_kendall.ipynb", "correlated_sk_hm",
      "Correlated Seasonal Kendall (Hipel and McLeod 1994)",
      "`pymannkendall.correlated_seasonal_test(period=12)` (pyMannKendall 1.4.3) on the monthly grid of the "
@@ -687,6 +701,17 @@ def build():
                                    "rate (calibrated if 2.5–7.5%); the falling-limit scenarios are where substitution "
                                    "manufactures trends. On the trend scenarios, power (raw; read it only beside the "
                                    "null rows).")
+    written += new_study_notebooks("S03W", S03W_ABOUT, S03W_NEW, "Weatherhead et al. (1998) beside S03 and S04",
+                                   S03W_ABOUT,
+                                   "## Detectable trends: the published formula beside the measured ones\n\n"
+                                   "`weatherhead_80` and `weatherhead_90`: the median over records of the trend the "
+                                   "formula says each record detects with 80% and 90% probability (`w80_p10`, "
+                                   "`w80_p90`: its 10th and 90th percentiles over records). `fgta_wq_true`: S03, the "
+                                   "trend fgta_wq's test really detects with 80% power; S04, the calibrated plan's "
+                                   "detectable decline, with the power it reached (`fgta_wq_true_power`). S03 rows are "
+                                   "in standard deviations of the record over its length, S04 rows in % per decade. "
+                                   "A table, not a verdict: the formula assumes AR(1) noise, and where the noise "
+                                   "persists longer the two columns part.")
     written += new_study_notebooks("S08", S08_ABOUT, S08_NEW, "change-point tests",
                                    S08_ABOUT + " Reads every change-point test's rows and puts them beside fgta_wq's "
                                    "documented step scan.",

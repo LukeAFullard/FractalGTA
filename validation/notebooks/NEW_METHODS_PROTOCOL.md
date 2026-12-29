@@ -293,3 +293,16 @@ one follows from how the published software works, not from a choice made here.
     - The USGS packages are installed from their GitHub repositories at the pinned commits (smwrBase be5eda6,
       smwrGraphs ef457c3, smwrStats dbd276f, smwrQW 7f9d3f2, restrend 1c0ff8a), and carx 0.7.1 from the CRAN
       archive with sha256 70bf82a7e35980faa232cb756d286584c21ad9dbdf1c60a4f2f87f778dd4d8e3.
+11. **ESTREND's uncensored route and the Weatherhead table (29 December 2026, before any full run).**
+    - ESTREND's flow-adjusted Seasonal Kendall (`flowAdjust`, then `SKTrends`) runs on S02's two storage
+      scenarios with the record and its same-day flow, `use.logs = FALSE` as in amendment 10. It does not run on
+      R01, for the reason of amendment 6: a Seasonal Kendall test pairs each season across years, which a placebo
+      axis does not have. Its evidence comes from S02 and S05.
+    - Weatherhead et al. (1998) gets its own small study, S03W (`vnb/s03w.py`), rebuilding the null records of
+      S03's scenarios and S04's designs. Eq. 3 is turned round for the record's length; besides the published
+      constant 3.3 (probability 0.90) the table gives the same expression with 2.84 (2 + z₀.₈₀), because S03 and
+      S04 report the trend detected with 80% power. σ_N and φ come from the residuals of the scenario's mean model
+      on the monthly grid. S04's schedules place each monthly sample at the start of a month, so on calendar months
+      a 3-day jitter moved about half of them into the previous month and only 69% of months were filled; the grid
+      is shifted by half a month for S04, which fills 90% (its 10% missing samples). Found in the smoke run, which
+      printed the table; no verdict depends on it.

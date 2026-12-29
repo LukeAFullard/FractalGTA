@@ -35,7 +35,8 @@ KENDALL_TYPE = ["yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", 
 REGRESSION = ["arma_errors", "fixed_b"]
 METHODS = KENDALL_TYPE + REGRESSION
 NOT_APPLICABLE = {"hirsch_slack_sk": "pairs seasons by year, which a placebo axis does not have",
-                  "correlated_sk_hm": "pairs seasons by year, which a placebo axis does not have"}
+                  "correlated_sk_hm": "pairs seasons by year, which a placebo axis does not have",
+                  "estrend_sk": "ESTREND's Seasonal Kendall pairs seasons by year, which a placebo axis does not have"}
 
 
 def _cache(smoke):

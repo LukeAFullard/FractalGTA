@@ -89,6 +89,18 @@ if (method == "hirsch_slack_sk") {
     g <- restrend::getTrends()
     res <- list(p = as.numeric(g$P.value[1]), slope = as.numeric(g$Trend[1]), nobs = as.numeric(g$Nobs[1]))
   }
+} else if (method == "estrend_sk") {
+  # ESTREND's uncensored route: a seasonal restrend project, flow adjustment by LOWESS (flowAdjust, its default
+  # span), then the Seasonal Kendall test on the flow-adjusted values (SKTrends). use.logs = FALSE: the records and
+  # the flow are already logarithms.
+  owd <- setwd(tempdir()); on.exit(setwd(owd))
+  dd <- data.frame(STAID = "s1", DATES = as.Date(d$date), V = d$value, Q = d$flow)
+  restrend::setProj("p", dd, "STAID", "DATES", "V", FLOW = "Q", type = "seasonal")
+  restrend::flowAdjust(use.logs = FALSE)
+  restrend::SKTrends(use.logs = FALSE)
+  g <- restrend::getTrends()
+  res <- list(p = as.numeric(g$P.value[1]), slope = as.numeric(g$Trend[1]), nobs = as.numeric(g$Nobs[1]),
+              nseas = as.numeric(g$NumSeas[1]))
 } else if (method %in% c("nada2_cenken", "nada2_censeaken")) {
   if (method == "nada2_cenken") {
     k <- NADA2::cenken(d$value, d$cens == 1, d$dec)

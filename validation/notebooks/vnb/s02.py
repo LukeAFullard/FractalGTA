@@ -164,9 +164,9 @@ STORAGE = ("storage_dom", "storage_mod")
 FLOW_COLUMN = 5                       # same-day flow in the storage scenarios' design: 1, 4 harmonics, flow, ...
 NEW_R = ["hirsch_slack_sk", "yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "block_bootstrap_mk",
          "sieve_t", "sieve_mk", "partial_mk"]
-NEW_PY = ["tfpw_ws", "vctfpw", "three_pw", "correlated_sk_hm", "arma_errors", "fixed_b", "hlt"]
+NEW_PY = ["tfpw_ws", "vctfpw", "three_pw", "correlated_sk_hm", "arma_errors", "fixed_b", "hlt", "estrend_sk"]
 NEW_METHODS = NEW_R + NEW_PY
-ONLY_STORAGE = {"partial_mk"}         # needs flow: the two storage scenarios only (protocol)
+ONLY_STORAGE = {"partial_mk", "estrend_sk"}         # needs flow: the two storage scenarios only (protocol)
 
 
 def _new(method, p):
@@ -182,6 +182,10 @@ def _new(method, p):
     if method == "arma_errors":
         X, j = _design(p)
         return newm.arma_errors(t, p["y"], X, j)
+    if method == "estrend_sk":            # ESTREND adjusts for flow itself: the record and its same-day flow
+        d = pd.DataFrame(dict(date=(np.datetime64("2000-01-01") + np.round(t).astype("timedelta64[D]")).astype(str),
+                              value=p["y"], flow=p["X0"][:, FLOW_COLUMN]))
+        return newm.r_frame(method, d, p["seed"])
     if method == "fixed_b":
         X, j = _design(p)
         return newm.fixed_b_test(X, p["y"], j, p["seed"])

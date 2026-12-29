@@ -246,8 +246,9 @@ USGS_R = [dict(package=n, kind="git", url=_GH + n, commit=c, deps=_SMWR_DEPS) fo
 CARX = dict(package="carx", kind="tarball", url="https://cran.r-project.org/src/contrib/Archive/carx/carx_0.7.1.tar.gz",
             sha256="70bf82a7e35980faa232cb756d286584c21ad9dbdf1c60a4f2f87f778dd4d8e3",
             deps=["tmvtnorm", "xts", "zoo", "Formula"])
-R_SOURCES = {m: USGS_R for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats")}
+R_SOURCES = {m: USGS_R for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "estrend_sk")}
 R_SOURCES["carx"] = [CARX]
-R_METHODS |= {"estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "nada2_cenken", "nada2_censeaken", "carx"}
-R_PACKAGES.update({m: [] for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "carx")})
+R_METHODS |= {"estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "nada2_cenken", "nada2_censeaken", "carx",
+              "estrend_sk"}
+R_PACKAGES.update({m: [] for m in ("estrend_censseaken", "estrend_tobit", "usgs_kendall_ats", "carx", "estrend_sk")})
 R_PACKAGES.update({"nada2_cenken": ["NADA2"], "nada2_censeaken": ["NADA2"]})
