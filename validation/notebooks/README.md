@@ -109,7 +109,7 @@ W03, and C01 before C04.
 **Coverage.** [INVENTORY.md](INVENTORY.md) lists every study and every method the notebooks must cover: the methods
 already compared (including WRTDS, WRTDS-K, the WRTDS bootstrap test, WRTDSplus, QWTREND, GAMs, Hector and the β
 estimators) and the new ones from the literature searches, with the status of each and the order of building.
-Every study in it now has its notebooks; the new methods are next, under NEW_METHODS_PROTOCOL.md.
+Every study in it now has its notebooks; the new methods are next, under [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) (a draft, awaiting review).
 
 ## Changing a notebook
 

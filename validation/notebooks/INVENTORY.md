@@ -5,7 +5,7 @@ one study: one data notebook, one notebook per method in its "Methods" column, a
 is done when all of its notebooks exist, have run, and their results are in the shared folder.
 
 Status: **built** (notebooks exist and pass a local smoke run; see the README for which smoke runs ran records and which only imported the scripts), **to build**, or **new** (a method not yet compared,
-which needs [NEW_METHODS_PROTOCOL.md](PROTOCOL.md#stages) before it runs on study data).
+which needs [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) before it runs on study data).
 
 Where it runs: **Py** (Python in Colab), **R** (R packages, called from the Colab notebook), **Win** (Windows only:
 QWTREND, on GitHub's Windows runners as now; the notebook collects and scores the committed outputs).
@@ -35,7 +35,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | :--- | :--- | :--- | :--- |
 | Mann–Kendall | `baselines.py` | built for S02 | S02, R01 |
 | Seasonal Kendall (Hirsch, Slack and Smith 1982) | `baselines.py` | built for S02 | S02, R01 |
-| Seasonal Kendall with the Hirsch–Slack (1984) covariance correction | `rkt`, `EnvStats` | new (R) | S02, R01, N07 |
+| Seasonal Kendall with the Hirsch–Slack (1984) covariance correction | `rkt` (checked against `trend::csmk.test`) | new (R) | S02, R01, N07 |
 | Kendall test with LWP-TRENDS rules (seasonal if Kruskal–Wallis says so) | MannKS port | built for N06, N07, N10 (inside the original scripts) | N06, N07, N10 |
 | Censored Kendall, LWP-TRENDS rules | MannKS port | built for N08 | N08 |
 | Block-bootstrap Kendall (MannKS), and the seasonal cycle bootstrap | MannKS 0.8.0 | built for N07 | N07 |
@@ -43,14 +43,16 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | Hamed (2008), long-term persistence | `baselines.py` | built for S02 | S02, R01 |
 | Yue and Wang (2004), effective sample size | `modifiedmk`, `pyMannKendall` | new | S02, R01 |
 | Pre-whitening (Kulkarni and von Storch 1995) | `modifiedmk` | new | S02, R01 |
-| Trend-free pre-whitening (Yue et al. 2002), TFPWcu (Serinaldi and Kilsby 2016), VCTFPW, 3PW (Collaud Coen et al. 2020) | `modifiedmk`, `trend` | new | S02, R01 |
+| Trend-free pre-whitening (Yue et al. 2002); bias-corrected pre-whitening (Hamed 2009) | `modifiedmk` | new (R) | S02, R01 |
+| TFPW of Wang and Swail (2001), VCTFPW (Wang et al. 2015), 3PW (Collaud Coen et al. 2020) | `mannkendall` (the 3PW authors' code) | new | S02, R01 |
+| TFPWcu (Serinaldi and Kilsby 2016) | written from the paper, behind a gate | new | S02, R01 |
 | Block-bootstrap Mann–Kendall (Önöz and Bayazit 2012) | `modifiedmk::bbsmk` | new | S02, R01 |
 | Sieve-bootstrap Mann–Kendall and t (Noguchi, Gel and Duguay 2011) | `funtimes::notrend_test` | new | S02, R01 |
 | Correlated Seasonal Kendall (Hipel and McLeod 1994) | `pyMannKendall` | new | S02, R01 |
 | Partial Mann–Kendall with flow as covariate (Libiseller and Grimvall 2002) | `trend::partial.mk.test` | new | S02, R01 |
 | Regional Kendall | `rkt` | new | S09, R05 |
 | Multisite Mann–Kendall (Lettenmaier 1988) | `trend::mult.mk.test` | new | S09, R05 |
-| Censored Seasonal Kendall with the Turnbull slope (USGS `restrend::censSeaken`) | `restrend` | new (R) | S05, N08 |
+| Censored Seasonal Kendall (USGS `restrend::censSeaken`) | `restrend` | new (R) | S05, N08 |
 | Kendall test with the Akritas–Theil–Sen slope (USGS `smwrQW::kendallATS.test`; NADA2 `cenken`, `censeaken`) | `smwrQW`, `NADA2` | new (R) | S05, N08 |
 
 ### USGS methods (`30_usgs/`)
@@ -63,8 +65,8 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | Generalised flow normalisation (GFN) | EGRET | built for W02 (R) | W02 |
 | WRTDSplus with long-term and mid-term flow anomalies (C1, C1b), with average discounted flow (C2) | WRTDSplus 1.0.0 | built for C02 (R; WRTDSplus pinned by commit, `waterData` 1.0 by checksum) | C02 |
 | QWTREND (C3) | R–QWTREND 2018 V4 | built for C03 (Win: GitHub Windows runner results, collected) | C03 |
-| ESTREND: Seasonal Kendall and Tobit regression (Schertz, Alexander and Ohe 1991) | `restrend` | new (R) | S05, R01 |
-| SEAWAVE-Q, SEAWAVE-QEX | `seawaveQ` | new (R); built for pesticides, so checked for applicability first | R01 |
+| ESTREND: Seasonal Kendall and Tobit regression (Schertz, Alexander and Ohe 1991) | `restrend` | new (R) | S05, R01, S02 (storage scenarios) |
+| SEAWAVE-Q | `seawaveQ` (CRAN archive) | new (R); built for pesticides, so checked for applicability first | R01, S02 (storage scenarios) |
 | LOADEST (`rloadest`), loadflex composite method | `rloadest`, `loadflex` | new (R) | W04C, N01 |
 | OLS with moving-block bootstrap ("WBT-like" stand-in used before the real WBT) | `baselines.py` | built for S02 | S02, R01 |
 
@@ -79,8 +81,8 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | GAM with continuous-time AR(1) errors (`gamm`) | `mgcv` | built for N07 (R) | N07 |
 | Basic structural model (Harvey 1989) | `statsmodels` | built for N07 | N07 |
 | Half-limit substitution, independent-errors Tobit imputation | `baselines.py` | built for S05 | S05 |
-| Censored autoregression with covariates | `carx` | new (R) | S05, N08 |
-| Pettitt (1979) and Buishand (1982) change-point tests | written from the papers | new | S08 |
+| Censored autoregression with covariates | `carx` (CRAN archive) | new (R) | S05, N08 |
+| Pettitt (1979) and Buishand (1982) change-point tests | `trend` | new (R) | S08 |
 | EnvCpt | `EnvCpt` | new (R) | S08 |
 
 ### Other fields (`50_other_fields/`)
@@ -103,7 +105,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | E4 Lomb–Scargle slope | `astropy` | built for C01 | C01 |
 | E5 Haar structure function, and the authors' RScaling code | written here; RScaling v1.0.0 (Zenodo, md5-checked) | built for C01 (R for RScaling) | C01 |
 | E6 Hector | Hector 3.2.3 | built for C04 (H3) | C01, C04 |
-| Pioran bending power law; PSRESP | `pioran`, written from the paper | new | C01 |
+| Pioran (Gaussian-process power spectrum); PSRESP | `Pioran.jl` (Julia); PSRESP written from the paper, not gated | new | C01 |
 
 ## Studies
 
@@ -201,7 +203,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 
 1. Done: every study of the tables above has its notebooks (W04, W04C, C02 and C03 with their own modules; the
    others through the generic runner `vnb/script.py`, which reruns the original scripts unchanged).
-2. Next: NEW_METHODS_PROTOCOL.md, then the new methods (status **new**), first in R01 and S02: the Mann–Kendall
+2. Next: [NEW_METHODS_PROTOCOL.md](NEW_METHODS_PROTOCOL.md) (a draft, for review), then the new methods (status **new**), first in S02 and R01: the Mann–Kendall
    family and the USGS tests on real and simulated records.
 
 Each new method runs only after NEW_METHODS_PROTOCOL.md states its settings and pass criteria.

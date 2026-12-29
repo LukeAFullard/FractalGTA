@@ -1,0 +1,204 @@
+# Protocol: methods not yet compared
+
+**Status: draft for review, 29 December 2026.** Written before any code for these methods and before any result.
+Nothing in it runs until it is approved. Changes after approval are added at the end, with their date and whether
+any result had been seen.
+
+## Why
+
+The literature searches ([literature review](../../docs/literature_review.md)) found trend tests, change-point
+tests, load estimators and β estimators in use that the validation had not compared with `fgta_wq`. They are the
+methods marked **new** in [INVENTORY.md](INVENTORY.md). This protocol fixes, before any run:
+- the software and settings of each method;
+- the records each method runs on;
+- how it is scored;
+- what result would count against `fgta_wq`.
+
+## Rules
+
+These rules carry over from the earlier comparisons
+([HEAD_TO_HEAD_PROTOCOL.md](../wrtds/HEAD_TO_HEAD_PROTOCOL.md),
+[COMPETITORS_PROTOCOL.md](../competitors/COMPETITORS_PROTOCOL.md)).
+
+- **The records are the existing studies' records, unchanged.** A new method runs on the frozen inputs of the
+  study it joins, beside the methods already there. `fgta_wq`'s rows are those of the study's rerun notebooks; it is
+  not run again.
+  - S02: 300 records per scenario and trend size.
+  - R01: the 924 (record, placebo) pairs.
+  - S05, S08, S09, R05, N08, W04C, N01 and C01: their own records.
+- **Published software, pinned, with its authors' defaults.**
+  - R packages come from the CRAN snapshot of 20 December 2026, as in the other notebooks.
+  - Packages no longer on CRAN come from the CRAN archive, pinned by version and sha256.
+  - USGS packages come from their GitHub repositories, pinned by commit, with their USGS dependencies pinned the
+    same way.
+  - Python packages come from PyPI, pinned by version.
+  - Where a setting is left to the user, the choice is fixed in this protocol.
+- **Code written here only where no published implementation exists.** Each such implementation must first pass
+  a gate: it must reproduce a published number or a published program's output. A method that fails its gate is
+  reported as "not reproduced" and is not compared.
+- **Failures:** each method's failures are counted and listed in its row. A comparison with `fgta_wq` uses the
+  records where both ran.
+- **No changes to `fgta_wq` because of these results.** A change would need its own protocol and a test on fresh
+  data.
+- **Not applicable is a result.** Where a method's assumptions or its software exclude a study's records, the row
+  says so and why. A method is not modified to make it run.
+
+## How every method is given the data
+
+These rules are the same for all methods and keep the comparison like for like.
+
+1. **Season and flow.**
+   - **Tests without covariates** (the Mann–Kendall family, the sieve bootstrap, the change-point tests) run on the
+     residuals of the study's mean model without its trend term. This is how the existing Seasonal Kendall,
+     Hamed–Rao and Hamed 2008 rows were run (`standard_methods.py`). Every test then gets the same adjustment for
+     season and flow as `fgta_wq`.
+   - **Regression methods** (ARMA errors, fixed-b, Harvey–Leybourne–Taylor, INLA) use the same design columns as
+     `fgta_wq` and test the trend (or placebo) coefficient.
+   - **Methods whose purpose is the adjustment itself** take the raw record and do it their own way:
+     - partial Mann–Kendall, with same-day log flow as the covariate;
+     - ESTREND, with its own flow adjustment;
+     - SEAWAVE-Q, with its seasonal wave and flow anomalies.
+2. **Irregular sampling.**
+   - Software that takes a series without times gets the samples in time order, as the existing rows did and as a
+     user would.
+   - Software that accepts missing values on a regular grid gets a monthly grid: statsmodels' state-space ARMA,
+     INLA, and pyMannKendall's seasonal tests. Each month holds the sample nearest the 15th, and months without a
+     sample are missing.
+   - Software that needs times gets the sample dates: `rkt`, restrend, NADA2, Pioran.
+3. **Seasons** are calendar months.
+4. **Censored values** (S05, N08) are passed as value plus censoring indicator to the methods built for them.
+5. **Decision:** a method reports a trend when its two-sided p < 0.05. For INLA, it reports a trend when the 95%
+   credible interval excludes zero.
+
+## Methods
+
+### Mann–Kendall family: S02 and R01 (N07 where marked)
+
+| Method | Software | Settings |
+| :--- | :--- | :--- |
+| Seasonal Kendall with the Hirsch and Slack (1984) covariance correction | `rkt` 1.9, `rkt(year, y, month, correct = TRUE)` | `trend::csmk.test` implements the same correction but refuses missing months, so it is used only as a check on complete records. Also in N07, on its frozen records. |
+| Yue and Wang (2004), effective sample size | `modifiedmk` 1.6, `mmky` | defaults |
+| Pre-whitening (Kulkarni and von Storch 1995) | `modifiedmk::pwmk` | defaults |
+| Bias-corrected pre-whitening (Hamed 2009) | `modifiedmk::bcpw` | defaults. Not in the literature review; found in `modifiedmk` while writing this protocol, and added for completeness. |
+| Trend-free pre-whitening (Yue et al. 2002) | `modifiedmk::tfpwmk` | defaults |
+| TFPW of Wang and Swail (2001), VCTFPW (Wang et al. 2015), 3PW (Collaud Coen et al. 2020) | `mannkendall` 1.1.1 (PyPI; the 3PW authors' code, Zenodo-archived), which reports all three | its default 3PW settings, monthly resolution, α = 0.05 |
+| TFPWcu (Serinaldi and Kilsby 2016) | no published implementation found; written here from the paper | **gate:** reproduce the rejection rates the paper reports for one of its simulation designs, within two Monte Carlo standard errors. The design is chosen from the paper's tables before anything runs, and recorded here as an amendment. |
+| Block-bootstrap Mann–Kendall (Önöz and Bayazit 2012) | `modifiedmk::bbsmk` | defaults (block length from the significant lags, 2,000 resamples) |
+| Sieve bootstrap, t and Mann–Kendall (Noguchi, Gel and Duguay 2011) | `funtimes` 10.0, `notrend_test(test = "t")` and `(test = "MK")` | defaults (AR order by AIC, 1,000 bootstrap samples) |
+| Correlated Seasonal Kendall (Hipel and McLeod 1994) | `pymannkendall` 1.4.3, `correlated_seasonal_test(period = 12)` | the monthly grid |
+| Partial Mann–Kendall, flow as covariate (Libiseller and Grimvall 2002) | `trend` 1.1.10, `partial.mk.test` | covariate: same-day log10 flow. Only where flow exists: S02's two storage scenarios and R01. |
+
+### USGS methods: S05, R01, S02 storage scenarios
+
+| Method | Software | Settings |
+| :--- | :--- | :--- |
+| ESTREND: Seasonal Kendall on flow-adjusted values, and Tobit regression (Schertz, Alexander and Ohe 1991) | `restrend` 0.4.2 (USGS GitHub, commit 1c0ff8a): `flowAdjust`, `SKTrends`, `censSeaken`, `tobitTrends` | its defaults. On S05 (censored); on R01 and S02's storage scenarios (uncensored, `SKTrends`). |
+| SEAWAVE-Q (Vecchia et al. 2008) | `seawaveQ` 2.0.2 (CRAN archive) | its default selection of wave shapes and flow anomalies. Built for pesticides, so the row reports first how many records meet the package's own data requirements. On R01 and S02's storage scenarios. |
+
+### Regression and change points: S02, R01, S08
+
+| Method | Software | Settings |
+| :--- | :--- | :--- |
+| Regression with ARMA(p, q) errors (Abaurrea et al. 2011) | `statsmodels` 0.15.0, `SARIMAX` with the design as exogenous columns | p, q ≤ 2 chosen by AIC; t-test from the maximum likelihood standard error; the monthly grid |
+| Fixed-b test of the trend coefficient (Kiefer, Vogelsang and Bunzel 2000), Bartlett kernel, b = 1 | written here (no maintained package) | **gate:** the 5% critical value simulated under i.i.d. errors (100,000 replicates) is within 1% of the published value |
+| Harvey, Leybourne and Taylor (2007) robust trend test | written here | **gate:** the same, against their published critical values |
+| Pettitt (1979); Buishand (1982) range and U tests | `trend::pettitt.test`, `br.test`, `bu.test` | defaults. On S08's residuals in time order. |
+| EnvCpt (Beaulieu and Killick 2018) | `EnvCpt` 1.1.5 | its twelve models; it reports a change when the model with the lowest AIC has a change point. On S08. |
+
+### Censored values: S05 and N08
+
+| Method | Software | Settings |
+| :--- | :--- | :--- |
+| Censored Seasonal Kendall | `restrend::censSeaken` | defaults |
+| Kendall test with the Akritas–Theil–Sen slope | `smwrQW` 0.7.14 (USGS GitHub, commit 7f9d3f2), `kendallATS.test`; NADA2 2.0.2, `cenken` (and `censeaken` for seasons) | defaults |
+| Censored regression with autoregressive errors | `carx` 0.7.1 (CRAN archive) | AR(1) errors; the trend coefficient's t-test; the monthly grid |
+
+### Regional tests: S09 and R05
+
+| Method | Software | Settings |
+| :--- | :--- | :--- |
+| Regional Kendall (Helsel and Frans 2006) | `rkt(time, y, site, correct = TRUE)` | each site's residuals; the correction allows for correlation between sites |
+| Multisite Mann–Kendall (Lettenmaier 1988) | `trend::mult.mk.test` | defaults |
+
+### Loads: W04C and N01
+
+| Method | Software | Settings |
+| :--- | :--- | :--- |
+| LOADEST | `rloadest` 0.4.5 (USGS GitHub, commit 8a8119f) | the best of its nine models by AIC (`selBestModel`), AMLE |
+| loadflex composite method (Aulenbach and Hooper 2006) | `loadflex` 1.9.5 (USGS GitHub, commit 1cb86c8) | `loadComp` with the LOADEST model above and its default interpolation |
+
+### Other fields
+
+| Method | Software | Studies | Settings |
+| :--- | :--- | :--- | :--- |
+| Bayesian trend with fractional Gaussian noise | R-INLA (stable build; version recorded) | S02 | `f(month, model = "fgn")` with its default priors; the monthly grid. Its range is 0.5 < H < 1, i.e. β between 0 and 1, so it is scored only where that holds (as E3 in study 1). |
+| MIDAS (Blewitt et al. 2016) | written here | S19 | pairs one year apart, chosen as the paper describes. **Gate:** reproduce the Nevada Geodetic Laboratory's published MIDAS velocities for 10 GNSS stations, chosen before download (the first 10 alphabetically with at least 10 years of data), within 0.1 mm/yr. If those files cannot be downloaded, MIDAS is not compared. |
+| Weatherhead et al. (1998) years to detect a trend | the published formula | S03, S04 | a table beside the existing ones, with the AR(1) coefficient of each scenario's monthly residuals. No runs and no verdict. |
+
+### Estimators of β: C01 (study 1)
+
+| Estimator | Software | Settings |
+| :--- | :--- | :--- |
+| E7 Pioran (Lefkir et al. 2025), Gaussian-process power spectrum for irregular samples | `Pioran.jl` 1.2.0 (Julia) | a single power law plus white noise if its model set allows it; otherwise one bend, with β read below the bend. The authors' default priors and sampler. |
+| E8 PSRESP (Uttley, McHardy and Papadakis 2002) | written here | No published number exists to reproduce, so it is reported as "written here, not gated" and kept out of the verdict. |
+
+## Scoring
+
+- **S02, R01 and the other null scenarios:**
+  - the rejection rate at α = 0.05, with its 95% Wilson interval;
+  - for S02, power at the existing trend sizes;
+  - interval coverage where a method gives intervals.
+- **Size-adjusted power (S02).** Each method's power is also reported at its own empirical 5% critical value,
+  taken from its p-values on the same scenario's trend-free records. Without this, a test that over-rejects looks
+  powerful, which is exactly what happened with the standard tests in §2. `fgta_wq` is scored the same way.
+- **S08:** false alarms on step-free records, and detection of the existing steps.
+- **S09, R05:** the same scores as those studies.
+- **W04C, N01:** arena C's scores of annual loads against the sensor-derived loads.
+- **C01:** study 1's bias, standard deviation and RMSE of β.
+
+## Verdicts, fixed now
+
+- **Calibrated in a scenario:** the rejection rate without a trend lies between 2.5% and 7.5%.
+  - The rule is applied to every method, `fgta_wq` included. On the documented results, `fgta_wq` falls outside it
+    at 1/f^0.5 (8.0%) and under the two-pool noise (9.3%), and that will be stated.
+- **A new method counts against `fgta_wq`** if both of the following hold:
+  - it is calibrated in every S02 null scenario where `fgta_wq` is;
+  - its size-adjusted power is higher in at least one of S02's two power scenarios, significantly so on the paired
+    records (McNemar's test, p < 0.05), and not significantly lower in the other.
+  The README and the methods then say so: which method, and where it is better.
+- **R01, for the Kendall-type methods:** these tests are run with the placebo in place of time, as in
+  [KENDALL_PLACEBO_PROTOCOL.md](../nz/KENDALL_PLACEBO_PROTOCOL.md). Their rejection rates are reported as lower
+  bounds on their over-reporting against time, by that protocol's argument: time is the smoothest regressor. They
+  enter no verdict. The regression methods take the placebo as a column, as the existing R01 rows do, and their R01
+  rates are read directly.
+- **Loads (W04C, N01):** a new load method counts against `fgta_wq` if its median absolute error of annual loads
+  is more than 10% (relative) below `fgta_wq`'s, and its 95% intervals cover the sensor-derived load at least as
+  often.
+- **β (C01):** study 1's verdict is re-applied with E7 among the competitors. E1 holds up if its median RMSE over
+  the S2 cells with a 25% or 50% nugget and β from 0.5 to 1.5 is no more than 10% (relative) above the best
+  competitor's.
+- **The rest** (S05, S08, S09, R05, N08, INLA outside its range, the Weatherhead table) is reported per scenario
+  without a verdict.
+- **Many methods are compared,** so no claim is made from one method's result in one scenario. The verdicts above
+  are the only claims.
+
+## Order
+
+1. Gates: TFPWcu, fixed-b, HLT, MIDAS. Plus the check of the Hirsch–Slack correction in `rkt` against
+   `trend::csmk.test` on complete records (they must agree to 1e-8).
+2. S02 and R01.
+3. S05, S08, S09, R05, N08.
+4. W04C, N01, C01.
+
+Each step's notebooks follow the layout of [PROTOCOL.md](PROTOCOL.md): one notebook per method, results in the
+shared folder, and comparison notebooks last.
+
+## Questions for review before approval
+
+1. **R01 for the Kendall-type methods:** run them with the placebo in place of time and report the rates as lower
+   bounds outside the verdicts (above)? The alternative is to leave them out of R01; S02 and N07 then carry their
+   real-record evidence.
+2. **The calibration band of 2.5–7.5%,** applied to `fgta_wq` as to everyone else?
+3. **Methods without published code** (TFPWcu, fixed-b, Harvey–Leybourne–Taylor, MIDAS, PSRESP): write them here
+   behind the gates above, or leave them out and say why?
+4. **SEAWAVE-Q,** built for pesticides, run on nutrient and sediment records after its applicability count?
