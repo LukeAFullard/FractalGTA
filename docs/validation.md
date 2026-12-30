@@ -160,10 +160,10 @@ Power at the trend O1 finds 80% of the time.
 
 - **Knowing β would add 18–24 points** of power in every cell (95% intervals from +2 to +37 points), at the trend
   size where O1 finds 80%. At the smaller trend (O1 50%) it adds 3–18 points.
-- **Knowing everything would add 23–38 points.** The rest, 5–15 points, is the cost of estimating the nugget and the
+- **Knowing everything would add 23–38 points.** The rest, 2–15 points, is the cost of estimating the nugget and the
   scale.
 - So the earlier statement that low power is "the information in the data, not a defect" was too strong. Within one
-  record the noise must be estimated, and that is a real cost. About 60–75% of it comes from β alone. A single
+  record the noise must be estimated, and that is a real cost. Between 55% and 93% of it (about two-thirds in most cells) comes from β alone. A single
   record's β̂ is off by 0.19–0.31 (RMSE in these cells).
 - **β could be borrowed from other sites.** In the Chesapeake regional pools (§8), the between-site SD of true β is
   0.04–0.15 for six of eight variables (0.22 for NO3, 0.37 for DOC), so a regional β would usually be several times
