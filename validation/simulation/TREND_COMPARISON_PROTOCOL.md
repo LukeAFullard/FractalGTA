@@ -142,4 +142,15 @@ decade. Descriptive only.
 
 ## Amendments
 
-None yet.
+1. **Before any run: how the 10-year overlap is counted.** Read as a time span, "at least 10 years of overlap" would
+   exclude every 10-year simulated record (monthly samples over 10 years span about 9.9 years) and real pairs that
+   §22 kept. It is counted as §22 selects its pairs: at least 10 calendar years (365.25-day bins) with samples at
+   both sites, within the common period. Found while writing the code, before any simulation or real-data run.
+2. **Before any run: power translated to real-record wander.** The §22 generator's noise wanders more than the real
+   records: its 2-year Haar SD at β 1.0 is 0.290 log10 over 10 years and 0.278 over 20 (computed from the model
+   covariance), against a median of 0.0997 over the 61 log10 development records (SLOW_WANDER_PROTOCOL amendment 1).
+   Level and coverage do not depend on this: the statistic depends only on the residual contrasts, the noise
+   variance is profiled and the nugget enters as a ratio, so multiplying the noise and the trend difference by the
+   same constant leaves t and p unchanged. For the same reason a difference Δ at the generator's wander has the
+   power of Δ × 0.0997 / h_gen at the real median wander. Power is reported both as simulated and translated in this
+   way (h_gen 0.290 at 10 years, 0.278 at 20). The cells are unchanged; power still does not decide.

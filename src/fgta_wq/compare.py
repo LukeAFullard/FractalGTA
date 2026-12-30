@@ -156,6 +156,119 @@ def _wander_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199,
                             t_null=tn, _sd=sd)
 
 
+TREND_MODELS = ("measured", "flow", "storage")
+TREND_TAUS = (90.0, 1095.0)          # storage filters of site_report's storage model
+MIN_OVERLAP_YEARS = 10            # calendar years sampled at both sites in the common period (TREND_COMPARISON_PROTOCOL)
+DAYS_PER_YEAR = 365.25
+
+
+def _common_period(a: dict, b: dict, min_years: float = MIN_OVERLAP_YEARS):
+    """Both sites cut to the days they share (latest first sample to earliest last sample). At least min_years
+    calendar years (365.25-day bins of t_days) must hold samples at both sites in that period."""
+    ta, tb = np.asarray(a["t_days"], float), np.asarray(b["t_days"], float)
+    lo, hi = max(ta.min(), tb.min()), min(ta.max(), tb.max())
+    yrs = [set(np.floor(t[(t >= lo) & (t <= hi)] / DAYS_PER_YEAR).astype(int)) for t in (ta, tb)]
+    n_common = len(yrs[0] & yrs[1])
+    if n_common < min_years:
+        raise ValueError(f"the two records share {n_common} sampled calendar years; at least {min_years} are needed "
+                         "to compare trends")
+    out = []
+    for s, t in ((a, ta), (b, tb)):
+        k = (t >= lo) & (t <= hi)
+        out.append(dict(s, t_days=t[k], y=np.asarray(s["y"], float)[k]))
+    return out
+
+
+def _trend_engine(site, model, taus=TREND_TAUS):
+    """Engine testing the trend (centred years) in one of site_report's three trend models."""
+    import warnings
+    t = np.asarray(site["t_days"], float)
+    cols = [np.ones((t.size, 1)), harmonics(t, 2)]
+    if model != "measured":
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            ft = flow_features(np.asarray(site["q_day"]), np.asarray(site["q"], float), t.astype(int),
+                               taus=tuple(taus), cq_drift=True)
+        cols.append(ft["flow"])
+        if model == "storage":
+            cols.append(ft["sponge"])
+    elif model not in TREND_MODELS:
+        raise ValueError(f"model must be one of {TREND_MODELS}")
+    return FractalEngine(t, np.asarray(site["y"], float), np.column_stack(cols), trend_column(t)[:, None])
+
+
+@dataclass
+class TrendDifference:
+    """Difference in linear trend (per year) between two sites over their common period, in one trend model.
+    Validation: TREND_COMPARISON_PROTOCOL.md."""
+    model: str
+    trend: tuple                     # each site's trend per year (posterior-averaged GLS)
+    trend_sd: tuple
+    delta: float                     # trend_A - trend_B
+    delta_ci: tuple                  # bootstrap-t interval at 1 - alpha
+    t: float
+    p_value: float
+    period: tuple                    # common period, (first, last) sample day
+    alpha: float = 0.05
+    log10: bool = True
+    t_null: np.ndarray = field(default=None, repr=False)
+
+    def interval(self, level: float) -> tuple:
+        """Bootstrap-t interval for trend_A - trend_B at any level."""
+        _check_level(level)
+        sd = float(np.hypot(*self.trend_sd))
+        q_lo, q_hi = np.quantile(self.t_null, [(1 - level) / 2, (1 + level) / 2])
+        return (float(self.delta - q_hi * sd), float(self.delta - q_lo * sd))
+
+    def statement(self, names=("A", "B")):
+        a, b = names
+        if self.log10:
+            fmt = lambda v: f"{100 * (10 ** (10 * v) - 1):+.0f}% per decade"
+            fd = lambda v: f"{100 * (10 ** (10 * v) - 1):+.0f}%"
+            dtxt = "rate ratio A / B"
+        else:
+            fmt = lambda v: f"{10 * v:+.3g} per decade"
+            fd = lambda v: f"{10 * v:+.3g}"
+            dtxt = "difference"
+        (ta, tb), (lo, hi) = self.trend, self.delta_ci
+        yrs = (self.period[1] - self.period[0]) / DAYS_PER_YEAR
+        lab = {"measured": "as measured", "flow": "at a given flow", "storage": "beyond wet and dry years"}[self.model]
+        s = (f"Trend {lab}, over the {yrs:.0f} years both sites were sampled: {a} {fmt(ta)}, {b} {fmt(tb)}. "
+             f"{a} - {b} ({dtxt}): {fd(self.delta)} per decade ({_pct(1 - self.alpha)} interval {fd(lo)} to "
+             f"{fd(hi)}; p = {self.p_value:.3f}). ")
+        if self.p_value <= self.alpha:
+            s += f"{a if self.delta > 0 else b} is rising faster (or falling slower)."
+        else:
+            s += "No difference in trend is detected."
+        return s
+
+
+def _trend_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rng=None, alpha: float = 0.05,
+                      model: str = "measured", period=(np.nan, np.nan), log10: bool = True) -> TrendDifference:
+    """Test of trend_A = trend_B on two engines whose single signal column is centred time in years: studentised
+    difference of the posterior-averaged GLS trends, bootstrap-t null from each site's own fit with the trend in the
+    model (TREND_COMPARISON_PROTOCOL.md)."""
+    _check_level(alpha)
+    rng = np.random.default_rng(rng)
+    obs, nul = [], []
+    for e in (eng_a, eng_b):
+        if e.k != 1:
+            raise ValueError("_trend_difference needs one signal column (centred time in years)")
+        f1 = e.fit(True)
+        obs.append(e.refit_tstats(e.z[:, None])[0])
+        Z = e.simulate_contrasts(f1.bi, f1.eta, f1.sigma2, None, B, rng)
+        nul.append(e.refit_tstats(Z))
+    (ea, sa, _, _), (eb, sb, _, _) = obs
+    d, sd = ea - eb, float(np.hypot(sa, sb))
+    t = float(d / sd)
+    tn = (nul[0][:, 0] - nul[1][:, 0]) / np.hypot(nul[0][:, 1], nul[1][:, 1])
+    p = float((1 + np.sum(np.abs(tn) >= abs(t) - 1e-12)) / (B + 1))
+    q_lo, q_hi = np.quantile(tn, [alpha / 2.0, 1.0 - alpha / 2.0])
+    return TrendDifference(model=model, trend=(float(ea), float(eb)), trend_sd=(float(sa), float(sb)), delta=float(d),
+                           delta_ci=(float(d - q_hi * sd), float(d - q_lo * sd)), t=t, p_value=p,
+                           period=tuple(float(v) for v in period), alpha=alpha, log10=log10, t_null=tn)
+
+
 def _log10_flow_at(q_day, q, t):
     q_day = np.asarray(q_day, np.int64)
     o = np.argsort(q_day)
