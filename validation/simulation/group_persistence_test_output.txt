@@ -1,0 +1,51 @@
+Group persistence test on a common design (GROUP_PERSISTENCE_TEST_PROTOCOL.md)
+Studentised permutation test (Welch t); all relabellings up to 20000, else 9999 random. Grids per year: (24, 12, 6, 4, 3, 2, 1); at least 10 shared calendar years.
+## Simulation: rejection rate (null cells) or power, on the common design
+Level rule at alpha = 0.05: exact binomial at 0.05/11 (model two-sided; correlated too-high only); robustness reported, not deciding. Rates at alpha = 0.1 reported with the same rule (not deciding).
+cell               role           n   rej5        95% CI   verdict  rej10   v10 grid/yr years  kept  mean d  true d refused
+n5v5               model        400  0.037   0.023-0.061        ok  0.087    ok      12    20  1.00  +0.002  -0.005       0
+n10v10             model        400  0.040   0.025-0.064        ok  0.085    ok      12    20  1.00  -0.004  -0.003       0
+n15v15             model        400  0.050   0.033-0.076        ok  0.105    ok      12    20  1.00  -0.003  -0.003       0
+n5v15              model        400  0.050   0.033-0.076        ok  0.100    ok      12    20  1.00  -0.008  -0.005       0
+mu0.5              model        400  0.065   0.045-0.094        ok  0.107    ok      12    20  1.00  -0.004  -0.003       0
+tau0               model        400  0.040   0.025-0.064        ok  0.087    ok      12    20  1.00  -0.005  +0.000       0
+spread             model        400  0.062   0.043-0.091        ok  0.105    ok      12    20  1.00  +0.055  -0.003       0
+mixed              model        386  0.047   0.030-0.073        ok  0.083    ok       4    10  0.45  -0.011  +0.000      14
+design             model        388  0.026   0.014-0.047        ok  0.059    ok       4    10  0.60  +0.013  +0.000      12
+nugget             model        400  0.360   0.314-0.408      FAIL  0.490  FAIL      12    20  1.00  +0.235  +0.004       0
+coh0.5             correlated   400  0.045   0.029-0.070        ok  0.090    ok      12    20  1.00  -0.002  +0.002       0
+cluster            robustness   400  0.122   0.094-0.158 FAIL(rob)  0.185  FAIL      12    20  1.00  +0.008  -0.005       0
+t3                 robustness   400  0.043   0.027-0.067        ok  0.092    ok      12    20  1.00  -0.002  -0.002       0
+pow-n5-d0.2        power        200  0.150   0.107-0.206            0.260            12    20  1.00  +0.244  +0.188       0
+pow-n5-d0.4        power        200  0.615   0.546-0.680            0.745            12    20  1.00  +0.486  +0.393       0
+pow-n5-d0.6        power        200  0.830   0.772-0.876            0.930            12    20  1.00  +0.639  +0.598       0
+pow-n10-d0.2       power        200  0.395   0.330-0.464            0.525            12    20  1.00  +0.262  +0.205       0
+pow-n10-d0.4       power        200  0.875   0.822-0.914            0.945            12    20  1.00  +0.468  +0.394       0
+pow-n10-d0.6       power        200  0.995   0.972-0.999            0.995            12    20  1.00  +0.620  +0.582       0
+pow-n15-d0.2       power        200  0.615   0.546-0.680            0.705            12    20  1.00  +0.281  +0.214       0
+pow-n15-d0.4       power        200  1.000   0.981-1.000            1.000            12    20  1.00  +0.489  +0.408       0
+pow-n15-d0.6       power        200  1.000   0.981-1.000            1.000            12    20  1.00  +0.635  +0.595       0
+pow-mixed-n10-d0.4 power        189  0.407   0.340-0.479            0.587             4    10  0.45  +0.334  +0.412      11
+pow-mixed-n15-d0.4 power        196  0.556   0.486-0.624            0.658             4    10  0.42  +0.301  +0.405       4
+Rates are over computable datasets; 'refused' counts datasets whose sites shared too few sampled years.
+Decision inputs: failed = ['nugget level']
+  power 5+5 sites: d=0: 0.04, d=0.2: 0.15, d=0.4: 0.61, d=0.6: 0.83  -> 80% at d = 0.57 (interp.)
+  power 10+10 sites: d=0: 0.04, d=0.2: 0.40, d=0.4: 0.88, d=0.6: 0.99  -> 80% at d = 0.37 (interp.)
+  power 15+15 sites: d=0: 0.05, d=0.2: 0.61, d=0.4: 1.00, d=0.6: 1.00  -> 80% at d = 0.30 (interp.)
+  cost of the common design, 10+10 sites, d=0.4: 20-yr monthly 0.88, mixed designs 0.41
+  cost of the common design, 15+15 sites, d=0.4: 20-yr monthly 1.00, mixed designs 0.56
+
+## R1: level on the real Chesapeake designs, common design (400 null datasets; pass band 2.5%-7.5%)
+stratified, size : 11/400 = 0.028 (95% CI 0.015-0.049): PASS; alpha 0.1: 0.065
+  per variable, size: NO3 0.028, NH4 0.058, TP 0.022, SRP 0.037, SSC 0.037, TURB 0.040, DO 0.033, DOC 0.035
+stratified, state: 34/400 = 0.085 (95% CI 0.061-0.116): FAIL; alpha 0.1: 0.147
+  per variable, state: NO3 0.048, NH4 0.045, TP 0.080, SRP 0.077, SSC 0.020, TURB 0.075, DO 0.117, DOC 0.083
+per-variable tests pooled: 334/6400 = 0.052 (95% CI 0.047-0.058): PASS
+R1 overall: FAIL
+
+## Common designs used (observed records)
+NO3 1995-2025 (31) at 24/yr, 69% of samples kept, NH4 1995-2025 (31) at 24/yr, 70% of samples kept, TP 1995-2025 (23) at 24/yr, 65% of samples kept, SRP 1995-2025 (31) at 24/yr, 70% of samples kept, SSC 2000-2025 (26) at 24/yr, 71% of samples kept, TURB 2007-2025 (15) at 24/yr, 61% of samples kept, DO 1995-2025 (31) at 24/yr, 71% of samples kept, DOC 2003-2025 (23) at 24/yr, 75% of samples kept
+
+## R2: observed comparisons (exploratory; size of a difference not estimated)
+size: stratified p = 0.825 (higher: second group); per variable: NO3 p 0.54, NH4 p 0.07, TP p 0.37, SRP p 0.16, SSC p 0.39, TURB p 0.20, DO p 0.22, DOC p 0.44
+state: stratified p = 0.087 (higher: second group); per variable: NO3 p 0.02, NH4 p 0.67, TP p 0.27, SRP p 0.94, SSC p 0.38, TURB p 0.81, DO p 0.06, DOC p 0.95

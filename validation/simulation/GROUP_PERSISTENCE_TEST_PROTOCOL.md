@@ -189,3 +189,27 @@ comparisons without the common design (state grouping p = 0.008), so these are n
    common-design rule then refuses, as it should with fewer than `min_years`. A user would get that refusal as an
    error, not a result, so such datasets are recorded as not computable: rates are over the computable datasets,
    and the number refused is reported for each cell. By then R1 had finished; its result had been seen (see 3).
+3. **Outcome and decision.** Failed twice, independently (`group_persistence_test_output.txt`), so by decision 2 the
+   test is not added.
+   - **R1 failed** on the state grouping: the stratified test rejected 8.5% of 400 null datasets (34; 95% CI
+     6.1–11.6%), outside 2.5–7.5%. The size grouping passed (2.8%), and so did the per-variable tests pooled (5.2%).
+     R1 finished first, while the simulation was still running; the simulation was run to the end anyway, so that
+     every pre-specified result is reported.
+   - **The nugget cell failed:** 36% false positives at 5%. At equal true β (1.0), β̂ averaged 1.10 at sites with a
+     10% nugget share and 0.86 at sites with 50% (1.03 at 25%). β̂ responds to how much of the variance is
+     short-term noise as well as to persistence, so groups that differ in noise share differ in β̂. This is within
+     the "about ±0.2" bias of β̂ already reported (docs/validation.md §3, verdict test), and enough to decide a group
+     comparison.
+   - **What worked:** the common design removed the design failure of stage 1 (cell design 2.6%, stage 1 19.5%;
+     mixed 4.7%); every other scored cell passed (2.6–6.5%). Power on 20-year monthly records: 80% at a difference
+     in mean β of 0.57, 0.37 and 0.30 with 5, 10 and 15 sites per group (interpolated). The common design's cost:
+     with mixed designs (cut to 10 years, quarterly), power at Δ = 0.4 fell from 0.88 to 0.41 (10+10 sites) and from
+     1.00 to 0.56 (15+15). The robustness cell cluster failed as in stage 1 (12.2%). Refused as not computable:
+     12–14 of 400 datasets in the cells with 10-year quarterly records, 4–11 of 200 in the mixed power cells.
+   - **Diagnostic after the result (not tested):** in the real records, the residual coherence between sites (the
+     generator's own estimate) averaged 0.45 within the state groups and 0.27 between them; for the size groups,
+     0.37 and 0.34. The variables with the largest gap had the highest rates (DO 11.7%, DOC 8.3%, TP 8.0%). This is
+     the shared-weather failure the protocol anticipated, now on real geography.
+   - `_common_design` and the `interval=False` option stay private, to reproduce this study. No third stage is
+     proposed: both failures come from what β̂ and the sites share, not from the test, and neither has a fix
+     justified in advance.

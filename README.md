@@ -223,8 +223,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   response to flow and in how long flow keeps acting. Both tests are calibrated, but with 20 years of monthly data a
   difference of 0.2 in elasticity is found only about one time in four. There is no test of a difference in
   persistence or in trend: the tests built for the spectral slope β, for the amount of slow wander and for the
-  trend all failed their validation, so β and each site's trend are shown side by side only
-  ([validation §22](docs/validation.md#22-comparing-two-sites)).
+  trend all failed their validation, so β and each site's trend are shown side by side only. Two tests comparing
+  the persistence of groups of sites failed too: β̂ also responds to the share of short-term noise, and nearby
+  sites share weather ([validation §22](docs/validation.md#22-comparing-two-sites)).
 - **Power is low by nature.** At typical persistence a 30-year monthly record detects a change of about ±32% per
   decade with 80% power. This is the information in the data, not a defect of the method. Pooling sites or
   testing a change with a known date gets further.

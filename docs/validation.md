@@ -2257,8 +2257,43 @@ rows: `group_persistence_rows.csv`; scoring: `group_persistence_output.txt`.
   separate weather regions.
 - The real-design check was stopped before any result: the simulation had fixed the decision.
 
-A version that tests only for a difference, with no interval for its size, and requires comparable sampling, would
-need its own protocol and fresh seeds.
+A version that tests only for a difference, with no interval for its size, on a design common to all sites, was
+tried next.
+
+### Persistence between groups, second attempt: a test only, on a common design. Failed
+
+Two changes, each argued before any code or result ([protocol](../validation/simulation/GROUP_PERSISTENCE_TEST_PROTOCOL.md);
+amendments 1–2 before the results were looked at, amendment 3 records the outcome): no interval, so β̂ need only
+behave the same in both groups when they do not differ; and every site cut to the calendar years all sites sampled and
+thinned to the coarsest site's calendar grid (one sample per cell, chosen by date only) before β is estimated, so
+groups cannot differ in how they were sampled. Fresh seeds; a fresh real-design check. Script:
+[`group_persistence_test.py`](../validation/simulation/group_persistence_test.py); rows:
+`group_persistence_test_rows.csv`, `group_persistence_test_real_rows.csv`; scoring: `group_persistence_test_output.txt`.
+
+**Outcome: failed twice, independently; not in the package.**
+
+| Check | False positives at 5% | Verdict |
+| :--- | ---: | :--- |
+| 5+5 to 15+15 sites, β 0.5 or 1.0, no or unequal spreads, shared weather (coherence 0.5) | 3.7–6.5% | pass |
+| groups sampled differently, put on the common design (19.5% in the first attempt) | 2.6% | pass |
+| mixed designs within each group | 4.7% | pass |
+| **groups with different short-term noise (nugget share 10% v 50%), same β** | **36%** | **fail** |
+| weather shared more within groups than between (robustness, not deciding) | 12.2% | fail |
+| real designs, sites grouped by size | 2.8% | pass |
+| **real designs, sites grouped by state** | **8.5%** (band 2.5–7.5%) | **fail** |
+
+- **Why the nugget cell failed:** at the same true β of 1.0, β̂ averaged 1.10 at sites with a 10% nugget share, 1.03
+  at 25% and 0.86 at 50%. β̂ responds to how much of the variance is short-term noise as well as to persistence: the
+  bias of about ±0.2 reported for the β estimator above. It is small for one site, but a group comparison is
+  built to detect group differences of this size. A difference in β̂ between sites or groups can therefore come from
+  a difference in short-term noise rather than in persistence.
+- **Why the real check failed:** sites in the same state share more of their year-to-year variation than sites in
+  different states (residual coherence 0.45 within, 0.27 between; 0.37 and 0.34 for the size groups, which passed;
+  found after the result). That is the shared-weather condition the first attempt flagged.
+- **What worked:** the common design removed the sampling failure, and on 20-year monthly records a difference of
+  0.37 in mean β was found with 80% power with 10 sites per group (0.30 with 15). The design costs power when
+  records differ: cut to 10 years and quarterly, power at a difference of 0.4 fell from 0.88 to 0.41 (10+10 sites).
+- No third attempt is proposed: both failures come from β̂ and from what the sites share, not from the test.
 
 ### Limits
 

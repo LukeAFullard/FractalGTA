@@ -816,6 +816,22 @@ def test_failed_trend_test_still_reproducible_for_validation():
     assert r.delta_ci[0] <= r.delta <= r.delta_ci[1] and np.allclose(r.interval(0.9), r.delta_ci)
 
 
+def test_common_design_uses_shared_years_and_coarsest_grid():
+    from fgta_wq.compare import _common_design
+    yr = 365.25
+    monthly = np.round((np.arange(240) + 0.5) * yr / 12)                 # 20 years, one sample a month
+    quarterly = np.round(10 * yr + (np.arange(40) + 0.5) * yr / 4)       # the last 10 years, one a quarter
+    daily = np.arange(int(10 * yr) + 1, int(20 * yr))
+    cd = _common_design({"m": monthly, "q": quarterly, "d": daily})
+    assert cd.years == tuple(range(10, 20)) and cd.per_year == 4
+    assert cd.site_per_year == {"m": 12, "q": 4, "d": 24}
+    assert all(cd.keep[s].size == 40 for s in "mqd")
+    mid = (np.arange(40) + 0.5) * yr / 4 + 10 * yr                     # kept samples are nearest each cell's middle
+    assert np.all(np.abs(daily[cd.keep["d"]] - mid) <= 0.5 + 1e-9)
+    with pytest.raises(ValueError, match="share 9 sampled calendar years"):
+        _common_design({"m": monthly, "q": quarterly[quarterly < 19 * yr]})
+
+
 def test_failed_group_test_matches_welch_and_permutes_sites():
     from scipy import stats
     from fgta_wq.compare import _group_difference
