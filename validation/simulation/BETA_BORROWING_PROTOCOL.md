@@ -152,6 +152,22 @@ at (their between-site spread) before this protocol was written, so they do not 
 - Morris, C. N. (1983). Parametric empirical Bayes inference: theory and applications. *Journal of the American
   Statistical Association* 78, 47–55. doi:10.1080/01621459.1983.10477920.
 
+## Implementation notes (written before any full run; only a 4-dataset smoke run had been seen)
+
+These fill in details the text above leaves open; none changes a rule.
+
+- **Grids.** The hyperposterior uses μ on a grid of half the β step over the β grid's range, and τ on 100 equal
+  steps of 0.01 up to 1 (`BORROW_TAU_N`, `BORROW_TAU_MAX`).
+- **Null under the prior.** η is the grid nugget with the highest likelihood at the posterior-median β, and σ² its
+  profiled value, as the package's own fit reads them.
+- **O2** (β known) is run in the power cells and in the null cells that set their size adjustment.
+- **θ₈₀** is computed at β = μ with the 25% nugget share and site 0's design.
+- **Diagnostic, not scored:** BR0, the BR procedure with a flat prior, in the typical and the K = 10, μ = 1.0 power
+  cells. It separates the effect of the prior from that of reading the null at the posterior median.
+- **R1 groups.** The other records of a group are all LAWA records of that region and constituent that qualify for the
+  regional pools (validation/nz/lawa_regions.py `pool`), whether or not they are among the 603 placebo records, each
+  with the flow- and storage-adjusted design plus its own trend. The tested record itself is always left out.
+
 ## Amendments
 
 None yet.
