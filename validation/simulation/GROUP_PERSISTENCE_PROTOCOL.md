@@ -147,4 +147,9 @@ water could be more persistent; that is a hypothesis to look at, not a claim thi
 
 ## Amendments
 
-None yet.
+1. **Before the full real-data run: a reader fix, and the observed comparison already seen.** A smoke run of the
+   real-data script (4 null datasets) showed that the report read the label "null" as a missing value, as in §22
+   amendment 2; the report now reads the rows with that label kept. The same smoke run printed the observed
+   comparisons (R2), so they were seen before the full R1 run. R2 is exploratory and decides nothing, and R1 is
+   unchanged by it. A detail the protocol left open, fixed here: in the stratified test a variable contributes to a
+   relabelling only if that relabelling leaves at least 2 sites with records in each group.

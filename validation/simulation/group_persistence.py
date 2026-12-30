@@ -370,5 +370,5 @@ if __name__ == "__main__":
             out += report_sim(pd.read_csv(f))
         f = HERE / f"group_persistence_real_rows{SFX}.csv"
         if f.exists():
-            out += report_real(pd.read_csv(f))
+            out += report_real(pd.read_csv(f, keep_default_na=False, na_values=["", "nan", "NaN"]))
         print("\n".join(out))
