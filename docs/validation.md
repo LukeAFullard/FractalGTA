@@ -133,9 +133,43 @@ Bonferroni over the 25 cells):
   2007) was liberal in 11 of 25 cells. Neither was adopted.
 - **On real rivers the placebo tests gave 4.6–5.4%** (§13, §18): the real records do not show the excess. A
   p-value near 0.05 should still be read as near the edge.
-- **Power is low by nature.** A 1-SD trend over 25 years at β = 1 is found 15–16% of the time. That is the
-  information in a persistent monthly record, not a defect: the same record detects a trend of about 3 SD with
-  80% power (§4).
+- **Power is low by nature, and partly from estimating the noise.** A 1-SD trend over 25 years at β = 1 is found
+  15–16% of the time; the same record detects a trend of about 3 SD with 80% power (§4). Much of that is the
+  information in a persistent monthly record. But part is the cost of estimating the noise from the same record,
+  measured below.
+
+### How much power is left to gain: the cost of estimating the noise
+
+Three tests on the same simulated records ([protocol](../validation/simulation/POWER_CEILING_PROTOCOL.md), written
+before the run; [`power_ceiling.py`](../validation/simulation/power_ceiling.py), output
+`power_ceiling_output.txt`): the package's test (C); the same test with β known (O2), still estimating the nugget and
+scale; and GLS with the whole covariance known (O1), the best a calibrated test can do under the model. Monthly
+sampling, 10 or 20 years, noise from the model's own family (so this is the cost of estimating the noise, not of
+getting its form wrong), 400 trend-free and 2 × 300 trended records per cell. Trend sizes were set from the design
+so that O1 has 50% and 80% power. Power is size-adjusted: each test at the α that gives it 5% false positives on
+the cell's trend-free records.
+
+| Cell (nugget share 25% unless stated) | C | O2, β known | O1, all known | False positives of C at 5% |
+| :--- | ---: | ---: | ---: | ---: |
+| β 0.5, 10 / 20 years | 57% / 58% | 76% / 80% | 81% / 81% | 7.5% / 6.2% |
+| β 1.0, 10 / 20 years | 45% / 50% | 68% / 71% | 82% / 83% | 4.0% / 6.0% |
+| β 1.5, 10 / 20 years | 46% / 44% | 64% / 64% | 79% / 75% | 7.5% / 8.0% |
+| β 1.0, 20 years, nugget 50% | 50% | 72% | 81% | 4.3% |
+
+Power at the trend O1 finds 80% of the time.
+
+- **Knowing β would add 18–24 points** of power in every cell (95% intervals from +2 to +37 points), at the trend
+  size where O1 finds 80%. At the smaller trend (O1 50%) it adds 3–18 points.
+- **Knowing everything would add 23–38 points.** The rest, 5–15 points, is the cost of estimating the nugget and the
+  scale.
+- So the earlier statement that low power is "the information in the data, not a defect" was too strong. Within one
+  record the noise must be estimated, and that is a real cost. About 60–75% of it comes from β alone. A single
+  record's β̂ is off by 0.19–0.31 (RMSE in these cells).
+- **β could be borrowed from other sites.** In the Chesapeake regional pools (§8), the between-site SD of true β is
+  0.04–0.15 for six of eight variables (0.22 for NO3, 0.37 for DOC), so a regional β would usually be several times
+  more precise than a site's own estimate. Whether that recovers the gain without breaking the level is not shown
+  here: it needs its own protocol, and must deal with β̂'s dependence on the nugget share (§22) and with sites that
+  differ from their region.
 
 **A Sen slope test: built, tested and withdrawn.** New Zealand reporting gives the rate as a Sen or seasonal Sen
 slope. A test of that slope with uncertainty from the persistence model was built in two versions, each against a

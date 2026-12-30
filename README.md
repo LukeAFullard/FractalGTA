@@ -226,9 +226,11 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   trend all failed their validation, so β and each site's trend are shown side by side only. Two tests comparing
   the persistence of groups of sites failed too: β̂ also responds to the share of short-term noise, and nearby
   sites share weather ([validation §22](docs/validation.md#22-comparing-two-sites)).
-- **Power is low by nature.** At typical persistence a 30-year monthly record detects a change of about ±32% per
-  decade with 80% power. This is the information in the data, not a defect of the method. Pooling sites or
-  testing a change with a known date gets further.
+- **Power is low, partly by nature.** At typical persistence a 30-year monthly record detects a change of about ±32%
+  per decade with 80% power. Most of that is the information in the data. But estimating the noise from the same
+  record costs power too: in simulation, knowing the persistence (β) would raise power from about 50% to about 70%
+  at the same false-positive rate ([validation §2](docs/validation.md#how-much-power-is-left-to-gain-the-cost-of-estimating-the-noise)).
+  Pooling sites or testing a change with a known date gets further.
 - **A trend says little about the next decade.** On 991 New Zealand records, trends rated "very likely" over
   2005–2015 kept their direction over 2015–2025 only about two times in three, whether rated by the Kendall test or
   by `fgta_wq`, and the size of one decade's trend barely predicted the next's. `fgta_wq` does not see further

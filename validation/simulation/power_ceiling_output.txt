@@ -1,0 +1,50 @@
+Power ceiling (POWER_CEILING_PROTOCOL.md): C = package test, O2 = beta known, O1 = whole covariance known
+B = 199 replicates for C and O2; size-adjusted power at the alpha* giving 5% false positives on the cell's trend-free records (O1 at alpha = 0.05). Gaps: 95% intervals from 2000 paired resamples. Reading: borrowing beta is worth a protocol if G2 at theta80 > 5 points with its interval above 0 in at least one cell.
+
+cell            test    FP5   FP10  raw50  adj50  raw80  adj80
+b0.5-y10-f0.25  C     0.075  0.130  0.360  0.277  0.647  0.567
+b0.5-y10-f0.25  O2    0.070  0.122  0.480  0.420  0.820  0.763
+b0.5-y10-f0.25  O1    0.058  0.095  0.460  0.460  0.813  0.813
+                median beta-hat of C (trend-free): 0.34; theta50 0.0929, theta80 0.1329 per year (units of the noise SD)
+b0.5-y20-f0.25  C     0.062  0.102  0.377  0.280  0.630  0.583
+b0.5-y20-f0.25  O2    0.055  0.105  0.477  0.463  0.813  0.797
+b0.5-y20-f0.25  O1    0.040  0.080  0.470  0.470  0.813  0.813
+                median beta-hat of C (trend-free): 0.33; theta50 0.0350, theta80 0.0501 per year (units of the noise SD)
+b1.0-y10-f0.25  C     0.040  0.090  0.257  0.277  0.430  0.447
+b1.0-y10-f0.25  O2    0.080  0.122  0.513  0.413  0.787  0.683
+b1.0-y10-f0.25  O1    0.052  0.095  0.500  0.500  0.823  0.823
+                median beta-hat of C (trend-free): 1.09; theta50 0.2040, theta80 0.2916 per year (units of the noise SD)
+b1.0-y20-f0.25  C     0.060  0.107  0.323  0.257  0.560  0.503
+b1.0-y20-f0.25  O2    0.080  0.133  0.467  0.370  0.803  0.713
+b1.0-y20-f0.25  O1    0.065  0.130  0.460  0.460  0.830  0.830
+                median beta-hat of C (trend-free): 1.09; theta50 0.0951, theta80 0.1359 per year (units of the noise SD)
+b1.5-y10-f0.25  C     0.075  0.113  0.373  0.293  0.553  0.457
+b1.5-y10-f0.25  O2    0.080  0.130  0.430  0.327  0.737  0.640
+b1.5-y10-f0.25  O1    0.055  0.115  0.490  0.490  0.787  0.787
+                median beta-hat of C (trend-free): 1.47; theta50 0.3667, theta80 0.5243 per year (units of the noise SD)
+b1.5-y20-f0.25  C     0.080  0.138  0.367  0.280  0.620  0.440
+b1.5-y20-f0.25  O2    0.062  0.120  0.473  0.407  0.697  0.637
+b1.5-y20-f0.25  O1    0.065  0.110  0.523  0.523  0.753  0.753
+                median beta-hat of C (trend-free): 1.48; theta50 0.1807, theta80 0.2584 per year (units of the noise SD)
+b1.0-y20-f0.5   C     0.043  0.107  0.273  0.287  0.480  0.500
+b1.0-y20-f0.5   O2    0.068  0.128  0.463  0.417  0.763  0.720
+b1.0-y20-f0.5   O1    0.058  0.100  0.450  0.450  0.807  0.807
+                median beta-hat of C (trend-free): 0.95; theta50 0.0977, theta80 0.1397 per year (units of the noise SD)
+
+Gaps in size-adjusted power (G2 = O2 - C, what knowing beta adds; G1 = O1 - C, the ceiling):
+b0.5-y10-f0.25  theta50  G2 = +14.3 (+1.3 to +20.0)   G1 = +18.3 (+8.3 to +26.0) points
+b0.5-y10-f0.25  theta80  G2 = +19.7 (+8.0 to +26.0)   G1 = +24.7 (+15.3 to +35.7) points
+b0.5-y20-f0.25  theta50  G2 = +18.3 (+6.3 to +23.0)   G1 = +19.0 (+5.7 to +24.3) points
+b0.5-y20-f0.25  theta80  G2 = +21.3 (+13.0 to +27.7)   G1 = +23.0 (+14.0 to +32.0) points
+b1.0-y10-f0.25  theta50  G2 = +13.7 (+6.0 to +23.3)   G1 = +22.3 (+15.7 to +30.3) points
+b1.0-y10-f0.25  theta80  G2 = +23.7 (+12.7 to +35.7)   G1 = +37.7 (+26.0 to +48.3) points
+b1.0-y20-f0.25  theta50  G2 = +11.3 (-3.7 to +20.0)   G1 = +20.3 (+7.7 to +29.0) points
+b1.0-y20-f0.25  theta80  G2 = +21.0 (+6.0 to +33.0)   G1 = +32.7 (+21.0 to +43.3) points
+b1.5-y10-f0.25  theta50  G2 =  +3.3 (-4.3 to +13.3)   G1 = +19.7 (+11.0 to +28.3) points
+b1.5-y10-f0.25  theta80  G2 = +18.3 (+8.7 to +30.3)   G1 = +33.0 (+21.7 to +44.3) points
+b1.5-y20-f0.25  theta50  G2 = +12.7 (-0.7 to +26.3)   G1 = +24.3 (+14.3 to +36.3) points
+b1.5-y20-f0.25  theta80  G2 = +19.7 (+2.0 to +32.0)   G1 = +31.3 (+14.7 to +42.3) points
+b1.0-y20-f0.5   theta50  G2 = +13.0 (+2.0 to +24.0)   G1 = +16.3 (+9.0 to +28.7) points
+b1.0-y20-f0.5   theta80  G2 = +22.0 (+9.3 to +37.3)   G1 = +30.7 (+22.7 to +47.0) points
+
+Reading: borrowing beta worth a protocol in: ['b0.5-y10-f0.25', 'b0.5-y20-f0.25', 'b1.0-y10-f0.25', 'b1.0-y20-f0.25', 'b1.5-y10-f0.25', 'b1.5-y20-f0.25', 'b1.0-y20-f0.5']
