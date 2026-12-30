@@ -169,4 +169,12 @@ fit of its flow design, as in §22 amendment 1):
 
 ## Amendments
 
-None yet.
+1. **Base values, written before the first simulation or real-data run of the test.** From the 61 log10 records of
+   the 273 pairs (DOC, NH4, NO3, SRP, SSC, TP, TURB; dissolved oxygen is not on a log scale and is left out), each
+   fitted with the flow design: **h0 = 0.0997 log10** (a typical 26% swing between consecutive years' means) and
+   **n0 = 0.0168 log10**, the medians of ĥ and of the nugget SD at the REML optimum. 30 of the 61 records have
+   their REML optimum at zero nugget, which is why n0 is small; the nugget cell (0.5 n0 vs 2 n0) and the real-design
+   check R1 (each nugget as fitted) cover larger nuggets. Per-record values: `slow_wander_base.json`.
+   Details the protocol left open, fixed here before any run: the model-light measure of R2 uses water years
+   (October to September) with at least 4 samples, consecutive years only; h at 4 years is reported for the 20-year
+   cells where both sites cover the same 20 years.
