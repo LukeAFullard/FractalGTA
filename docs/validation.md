@@ -2137,6 +2137,49 @@ intervals are honest (§3), but they are wide: a 10–20-year monthly record doe
 two sites. A remedy would need its own protocol and fresh seeds. Until then the package does not offer a test of a
 difference in persistence, and two β intervals that do not overlap should not be read as one.
 
+### The amount of slow wander: a second attempt, also failed
+
+β is the slope of the noise spectrum. A different question is how much the persistent part wanders: the typical
+change between consecutive years' means that flow, season and trend leave over. A short record measures that amount
+better than the slope, so a test of it was written down before any code or result
+([protocol](../validation/simulation/SLOW_WANDER_PROTOCOL.md); amendment 1 fixed the simulation sizes before any
+run, amendment 2 records the outcome). Script: [`slow_wander.py`](../validation/simulation/slow_wander.py); rows:
+`slow_wander_rows.csv`; scoring: `slow_wander_output.txt`.
+
+- **The measure, h:** the SD of the Haar fluctuation of the fitted 1/f^β part at 2 years (the difference between
+  the means over two adjacent years; Lovejoy and Schertzer 2012), nugget excluded. It is the posterior median over
+  the grid of the site's REML fit.
+- **The test:** the log ratio of the two sites' h, studentised, with a bootstrap-t null from each site's own fit,
+  B = 199.
+- **Simulation:** 19 null cells (400 pairs each) and 8 power cells (200 each). The realistic sizes came from the 61
+  log10 development records: h0 = 0.0997 log10 (a typical 26% swing between consecutive years) and nugget SD
+  0.0168 log10.
+
+**Outcome: failed; neither the test nor per-site h is in the package.**
+
+| Cell (monthly, 400 null pairs) | Rejected at 5% | Ratio interval coverage (95% nominal) |
+| :--- | ---: | ---: |
+| β 1.0 / 1.5 at both sites, 10 and 20 yr | 3.0–5.2% | 87–95% |
+| β 0.5 at both sites, 10 / 20 yr | 0.5% / 2.2% | 59% / 65% |
+| equal h, β 0.5 v 1.5, 10 / 20 yr | 1.0% / 8.0% | 61% / 68% |
+| equal h, β 0.25 v 1.0, 10 / 20 yr | 1.0% / 0.5% | 59% / 55% |
+| nugget, quarterly, shorter, flow variance | 2.2–6.8% | 85–93% |
+| shared weather (coherence 0.5 / 0.9) | 2.5% / 0.3% | 94% / 96% |
+| a flow store left out of A's design (robustness) | 98.8% | 1% |
+
+- **Why it failed** (found after the result, not tested): the bootstrap world is built at the REML optimum. At low
+  β the optimum sits on the β–nugget ridge, and h there varied about twice as much as the posterior median (log SD
+  0.90 against 0.46 at β 0.5 over 10 years), so the bootstrap distribution of the statistic did not match the
+  real one. h was also 30–40% low at β 0.5 over 10 years.
+- **Each site's own interval for h** covered the truth in 90–100% of records, except at the quarterly site
+  (87.5%), which fails the rule fixed in advance. Per-site h is therefore not reported either.
+- **Power, where the test did hold (β 1.0):** 20 years of monthly data found a doubling of h in 82% of records,
+  a 1.5-fold difference in 47%; 10 years found a doubling in 41%. Even a repaired test would only find large
+  differences.
+- **A flow store the design leaves out** made that site's h about 2.4 times its true value (median). h measures what the
+  design leaves over, so it is only as good as the flow model.
+- The real-pair checks were not run: the simulation result fixed the decision, and they could not change it.
+
 ### Limits
 
 - **Conservative under shared weather.** Pairs are simulated as independent. With shared weather the rates fell to

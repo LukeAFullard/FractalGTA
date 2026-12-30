@@ -178,3 +178,16 @@ fit of its flow design, as in §22 amendment 1):
    Details the protocol left open, fixed here before any run: the model-light measure of R2 uses water years
    (October to September) with at least 4 samples, consecutive years only; h at 4 years is reported for the 20-year
    cells where both sites cover the same 20 years.
+2. **After the simulation result: outcome, decision and R1 not run.** The simulation failed by the rules above
+   (`slow_wander_output.txt`): the test rejected 0.5–1% of true nulls in four model cells, all with β 0.5 or 0.25
+   at a site. The interval for h_A / h_B covered the truth in only 55–68% of records in the six null cells with
+   β 0.5 or 0.25 at a site, and too rarely in seven more (four null, three power).
+   By decision 2 the test is not added. Each site's own interval for h failed in one model cell (quarterly: 87.5%
+   coverage at the quarterly site), so by the same decision per-site h is not added either. R1 and R2 were not run:
+   the decision is fixed by the simulation, and neither could change it. This choice was made after seeing the
+   simulation result. The reason for the failure, found afterwards and not tested: at low β, h at the REML optimum,
+   which builds the bootstrap world, varied about twice as much as the posterior median (log SD 0.90 against 0.46
+   in 60 records of base-b0.5-y10), so the bootstrap distribution of t did not match the real one. h was also
+   30–40% low at β 0.5 over 10 years (median ratio to the truth 0.59). The power cells show that even a valid version would be weak: 20 years of
+   monthly data find a doubling of h with 82% power, and 10 years 41%. A remedy would need a new protocol and fresh
+   seeds. `_wander_difference` stays private in `fgta_wq.compare`, only to reproduce this study.

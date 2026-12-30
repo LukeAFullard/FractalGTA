@@ -1,0 +1,39 @@
+Slow-wander comparison: simulation and real designs (SLOW_WANDER_PROTOCOL.md)
+B = 199; scale 730 days (two 365-day windows).
+## Simulation: rejection rate (null cells) or power, and interval coverage
+Level rule at alpha = 0.05: exact binomial at 0.05/16 (model two-sided; correlated too-high only); robustness cells reported, not deciding. Coverage rule: too low by the exact binomial test of 95% at 0.05/81, one-sided. Rates at alpha = 0.1 reported with the same rule (not deciding).
+cell                 role           n   rej5        95% CI   verdict  rej10   v10  cov_r  cov_A  cov_B   cover
+base-b0.5-y10        model        400  0.005   0.001-0.018      FAIL  0.037  FAIL  0.593  0.995  0.990 FAIL/ok/ok
+base-b0.5-y20        model        400  0.022   0.012-0.042        ok  0.050  FAIL  0.647  0.980  0.970 FAIL/ok/ok
+base-b1.0-y10        model        400  0.030   0.017-0.052        ok  0.060    ok  0.953  0.943  0.930 ok/ok/ok
+base-b1.0-y20        model        400  0.040   0.025-0.064        ok  0.102    ok  0.895  0.955  0.935 FAIL/ok/ok
+base-b1.5-y10        model        400  0.052   0.035-0.079        ok  0.092    ok  0.868  0.960  0.958 FAIL/ok/ok
+base-b1.5-y20        model        400  0.043   0.027-0.067        ok  0.083    ok  0.927  0.955  0.958 ok/ok/ok
+dbeta-0.5v1.5-y10    model        400  0.010   0.004-0.025      FAIL  0.025  FAIL  0.608  0.995  0.948 FAIL/ok/ok
+dbeta-0.5v1.5-y20    model        400  0.080   0.057-0.111        ok  0.193  FAIL  0.680  0.965  0.953 FAIL/ok/ok
+dbeta-0.25v1.0-y10   model        400  0.010   0.004-0.025      FAIL  0.025  FAIL  0.588  1.000  0.932 FAIL/ok/ok
+dbeta-0.25v1.0-y20   model        400  0.005   0.001-0.018      FAIL  0.013  FAIL  0.550  1.000  0.960 FAIL/ok/ok
+nugget               model        400  0.022   0.012-0.042        ok  0.077    ok  0.912  0.958  0.953 ok/ok/ok
+quarterly            model        400  0.068   0.047-0.096        ok  0.095    ok  0.853  0.925  0.875 FAIL/ok/FAIL
+shorter              model        400  0.045   0.029-0.070        ok  0.098    ok  0.932  0.950  0.940 ok/ok/ok
+flowvar              model        400  0.062   0.043-0.091        ok  0.122    ok  0.895  0.948  0.935 FAIL/ok/ok
+coh0.5               correlated   400  0.025   0.014-0.045        ok  0.072    ok  0.938  0.963  0.943 ok/ok/ok
+coh0.9               correlated   400  0.003   0.000-0.014        ok  0.035    ok  0.958  0.955  0.940 ok/ok/ok
+t3                   robustness   400  0.040   0.025-0.064        ok  0.113    ok  0.882  0.950  0.950 FAIL/ok/ok
+bpl                  robustness   400  0.075   0.053-0.105        ok  0.122    ok  0.830  0.917  0.907 FAIL/ok/FAIL
+storeA               robustness   400  0.988   0.971-0.995 FAIL(rob)  0.993  FAIL  0.010  0.000  0.958 FAIL/FAIL/ok
+pow-r1.25-y10        power        200  0.040   0.020-0.077            0.130        0.950  0.955  0.915 ok/ok/ok
+pow-r1.25-y20        power        200  0.165   0.120-0.223            0.245        0.875  0.950  0.945 FAIL/ok/ok
+pow-r1.5-y10         power        200  0.120   0.082-0.172            0.220        0.930  0.895  0.920 ok/ok/ok
+pow-r1.5-y20         power        200  0.465   0.397-0.534            0.555        0.930  0.955  0.955 ok/ok/ok
+pow-r2.0-y10         power        200  0.415   0.349-0.484            0.535        0.955  0.945  0.925 ok/ok/ok
+pow-r2.0-y20         power        200  0.825   0.766-0.871            0.865        0.940  0.950  0.950 ok/ok/ok
+powdb-r1.5           power        200  0.030   0.014-0.064            0.055        0.640  1.000  0.935 FAIL/ok/ok
+powdb-r2.0           power        200  0.075   0.046-0.120            0.100        0.710  0.975  0.945 FAIL/ok/ok
+Decision inputs: failed cells = ['base-b0.5-y10 level', 'base-b0.5-y10 interval ratio', 'base-b0.5-y20 interval ratio', 'base-b1.0-y20 interval ratio', 'base-b1.5-y10 interval ratio', 'dbeta-0.5v1.5-y10 level', 'dbeta-0.5v1.5-y10 interval ratio', 'dbeta-0.5v1.5-y20 interval ratio', 'dbeta-0.25v1.0-y10 level', 'dbeta-0.25v1.0-y10 interval ratio', 'dbeta-0.25v1.0-y20 level', 'dbeta-0.25v1.0-y20 interval ratio', 'quarterly interval ratio', 'quarterly interval B', 'flowvar interval ratio', 'pow-r1.25-y20 interval ratio', 'powdb-r1.5 interval ratio', 'powdb-r2.0 interval ratio']
+
+Power: ratio h_A/h_B detected with 80% power (linear interpolation between cells, marked 'interp.')
+  10 yr: r=1: 0.03, r=1.25: 0.04, r=1.5: 0.12, r=2: 0.41  -> not reached by r = 2
+  20 yr: r=1: 0.04, r=1.25: 0.17, r=1.5: 0.47, r=2: 0.82  -> 1.97 (interp.)
+
+h at 4 years (information): median ratio h4/h2 = 1.05 over 6200 records

@@ -768,6 +768,27 @@ def test_failed_persistence_test_still_reproducible_for_validation():
     assert pr.delta < 0 and pr.delta_ci[0] <= pr.delta <= pr.delta_ci[1]
 
 
+def test_haar_variance_matches_simulation():
+    from fgta_wq.compare import _haar_var
+    from fgta_wq.covariance import acf_row, simulate_daily
+    rng, L = np.random.default_rng(4), 365
+    x = np.array([simulate_daily(1.0, 2 * L, rng) for _ in range(1500)])
+    v = np.var(x[:, :L].mean(axis=1) - x[:, L:].mean(axis=1))
+    assert abs(v / _haar_var(acf_row(1.0), L) - 1) < 0.15
+
+
+def test_failed_wander_test_still_reproducible_for_validation():
+    from fgta_wq.compare import _design, _wander_difference
+    a, b = _site(1.0, 4, years=20), _site(1.0, 5, years=20)
+    engs = []
+    for s in (a, b):
+        t, X0, xc = _design(s, True)
+        engs.append(FractalEngine(t, np.asarray(s["y"], float), X0, xc[:, None]))
+    w = _wander_difference(engs[0], engs[1], B=49, rng=1, alpha=0.1)
+    assert w.wander[0] > 0 and 0 < w.p_value <= 1 and w.ratio_ci[0] < w.ratio_ci[1]
+    assert np.allclose(w.interval(0.9), w.ratio_ci)
+
+
 def test_shift_profile_matches_brute_force():
     from fgta_wq.compare import _shift_profile
     rng = np.random.default_rng(3)

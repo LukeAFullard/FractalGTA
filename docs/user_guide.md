@@ -482,7 +482,8 @@ r.persistence.beta, r.persistence.beta_ci         # each site's beta, side by si
   Calibrated in simulation at α = 0.05; at α = 0.10 it rejected up to 17% of true nulls, so use 0.05.
 - **Persistence:** each site's β and interval, **not tested for a difference**. The test built for it was far too
   conservative at low β and almost powerless, so it is not in the package. Two intervals that do not overlap are not
-  a test.
+  a test. A second attempt, a test of the amount of slow wander (the typical change between consecutive years'
+  means left over by flow, season and trend), also failed its validation and is not in the package either.
 
 Sites that share weather make both tests conservative (fewer differences found), not liberal. Details:
 [validation §22](validation.md#22-comparing-two-sites).
