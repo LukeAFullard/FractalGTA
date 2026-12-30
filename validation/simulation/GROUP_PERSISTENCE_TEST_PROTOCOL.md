@@ -183,3 +183,9 @@ comparisons without the common design (state grouping p = 0.008), so these are n
    tests and the scoring are unchanged; variables were drawn independently before as well. The smoke run (4
    datasets) also showed the common design chosen for the real records: half-months for every variable, 15–31
    shared years, 61–75% of samples kept. Its observed comparisons (R2) were not looked at.
+2. **During the simulation, before its rates were looked at: datasets the method refuses.** The run stopped on a
+   dataset whose sites shared only 9 sampled calendar years: in the cells with 10-year quarterly records, a site
+   occasionally misses all four quarters of a year (each quarter is missing with probability 0.15), and the
+   common-design rule then refuses, as it should with fewer than `min_years`. A user would get that refusal as an
+   error, not a result, so such datasets are recorded as not computable: rates are over the computable datasets,
+   and the number refused is reported for each cell. By then R1 had finished; its result had been seen (see 3).

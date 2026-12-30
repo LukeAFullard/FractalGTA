@@ -107,11 +107,15 @@ def trial(args):
         return json.loads(fc.read_text())
     s = CELLS[label]["spec"]
     rng = np.random.default_rng(_seed(label, i))
-    vals, groups, true, cd, kept = dataset(s, rng)
-    r = cm._group_difference(vals, groups, ALPHA, rng=rng, interval=False)
-    row = dict(cell=label, i=i, p=r.p_value, t=r.t, d=r.delta, truth=s["mu1"] - s["mu2"], m1=r.mean_beta[0],
-               m2=r.mean_beta[1], true_m1=float(true[:s["k1"]].mean()), true_m2=float(true[s["k1"]:].mean()),
-               exact=r.exact, per_year=cd.per_year, n_years=len(cd.years), kept=kept)
+    try:
+        vals, groups, true, cd, kept = dataset(s, rng)
+    except ValueError as err:                  # too few shared years: the method refuses (amendment 2)
+        row = dict(cell=label, i=i, p=np.nan, refused=str(err))
+    else:
+        r = cm._group_difference(vals, groups, ALPHA, rng=rng, interval=False)
+        row = dict(cell=label, i=i, p=r.p_value, t=r.t, d=r.delta, truth=s["mu1"] - s["mu2"], m1=r.mean_beta[0],
+                   m2=r.mean_beta[1], true_m1=float(true[:s["k1"]].mean()), true_m2=float(true[s["k1"]:].mean()),
+                   exact=r.exact, per_year=cd.per_year, n_years=len(cd.years), kept=kept, refused="")
     row = {k: (float(v) if isinstance(v, (np.floating, float)) else v) for k, v in row.items()}
     if fc:
         fc.parent.mkdir(parents=True, exist_ok=True)
@@ -228,11 +232,12 @@ def report_sim(df):
     P(f"Level rule at alpha = {ALPHA}: exact binomial at {ALPHA}/{K} (model two-sided; correlated too-high only); "
       f"robustness reported, not deciding. Rates at alpha = {ALPHA2} reported with the same rule (not deciding).")
     P(f"{'cell':18s} {'role':11s} {'n':>4s} {'rej5':>6s} {'95% CI':>13s} {'verdict':>9s} {'rej10':>6s} {'v10':>5s} "
-      f"{'grid/yr':>7s} {'years':>5s} {'kept':>5s} {'mean d':>7s} {'true d':>7s}")
+      f"{'grid/yr':>7s} {'years':>5s} {'kept':>5s} {'mean d':>7s} {'true d':>7s} {'refused':>7s}")
     fails = []
     for lab, c in CELLS.items():
-        d = df[df.cell == lab]
+        d = df[(df.cell == lab) & df.p.notna()]                 # refused datasets are not computable
         n, role = len(d), c["role"]
+        n_ref = int(((df.cell == lab) & df.p.isna()).sum())
         k, k10 = int((d.p <= ALPHA).sum()), int((d.p <= ALPHA2).sum())
         lo, hi = sc.wilson(k, n)
         v = v10 = ""
@@ -245,21 +250,24 @@ def report_sim(df):
                 fails.append(f"{lab} level")
         P(f"{lab:18s} {role:11s} {n:4d} {k / max(n, 1):6.3f} {f'{lo:.3f}-{hi:.3f}':>13s} {v:>9s} "
           f"{k10 / max(n, 1):6.3f} {v10:>5s} {d.per_year.median():7.0f} {d.n_years.median():5.0f} "
-          f"{d.kept.mean():5.2f} {d.d.mean():+7.3f} {(d.true_m1 - d.true_m2).mean():+7.3f}")
+          f"{d.kept.mean():5.2f} {d.d.mean():+7.3f} {(d.true_m1 - d.true_m2).mean():+7.3f} {n_ref:7d}")
+    P("Rates are over computable datasets; 'refused' counts datasets whose sites shared too few sampled years.")
     P(f"Decision inputs: failed = {fails if fails else 'none'}")
     for k in (5, 10, 15):
         ds = [0.0, 0.2, 0.4, 0.6]
         base = {5: "n5v5", 10: "n10v10", 15: "n15v15"}[k]
-        pw = [np.mean(df[df.cell == base].p <= ALPHA)] + [np.mean(df[df.cell == f"pow-n{k}-d{d}"].p <= ALPHA)
+        ok = df[df.p.notna()]
+        pw = [np.mean(ok[ok.cell == base].p <= ALPHA)] + [np.mean(ok[ok.cell == f"pow-n{k}-d{d}"].p <= ALPHA)
                                                          for d in ds[1:]]
         hit = next((f"{np.interp(POWER_TARGET, [pw[i - 1], pw[i]], [ds[i - 1], ds[i]]):.2f} (interp.)"
                     for i in range(1, len(ds)) if pw[i - 1] < POWER_TARGET <= pw[i]), f"not reached by {ds[-1]}")
         P(f"  power {k}+{k} sites: " + ", ".join(f"d={d:g}: {q:.2f}" for d, q in zip(ds, pw))
           + f"  -> {POWER_TARGET:.0%} at d = {hit}")
+    ok = df[df.p.notna()]
     for k in (10, 15):
         P(f"  cost of the common design, {k}+{k} sites, d=0.4: 20-yr monthly "
-          f"{np.mean(df[df.cell == f'pow-n{k}-d0.4'].p <= ALPHA):.2f}, mixed designs "
-          f"{np.mean(df[df.cell == f'pow-mixed-n{k}-d0.4'].p <= ALPHA):.2f}")
+          f"{np.mean(ok[ok.cell == f'pow-n{k}-d0.4'].p <= ALPHA):.2f}, mixed designs "
+          f"{np.mean(ok[ok.cell == f'pow-mixed-n{k}-d0.4'].p <= ALPHA):.2f}")
     return L_
 
 
