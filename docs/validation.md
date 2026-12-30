@@ -244,8 +244,8 @@ second half.
 - **Trends on 603 LAWA and 77 US records:** the fix moves the trend estimate by a median 0.04–0.05 SE and never by
   more than 0.48 SE. The standard error changes by under 1% on median. 69 LAWA results are significant without the
   fix and 64 with it: 8 drop out and 3 come in. Their estimates move by at most 0.18 SE; the p-values move with the
-  fitted noise (β by up to ±0.11, the SE by −14% to +12%) and with each model's own bootstrap draws, most from
-  around 0.04 to around 0.07. The largest moves are 0.006 to 0.064 (Tahunaatara NO3) and 0.040 to 0.122
+  fitted noise (β by up to ±0.11, the SE by −14% to +12%) and with each model's own bootstrap draws. In 9 of the 11
+  both p-values lie between 0.016 and 0.096. The largest moves are 0.006 to 0.064 (Tahunaatara NO3) and 0.040 to 0.122
   (Mangaokewa NH4). The US results are the same 15 either way.
 - Seasonal coverage changes little in these records: the quarter shares of the first and second halves differ by a
   median 2–5% (total-variation distance).
