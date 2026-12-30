@@ -167,9 +167,53 @@ Power at the trend O1 finds 80% of the time.
   record's β̂ is off by 0.19–0.31 (RMSE in these cells).
 - **β could be borrowed from other sites.** In the Chesapeake regional pools (§8), the between-site SD of true β is
   0.04–0.15 for six of eight variables (0.22 for NO3, 0.37 for DOC), so a regional β would usually be several times
-  more precise than a site's own estimate. Whether that recovers the gain without breaking the level is not shown
-  here: it needs its own protocol, and must deal with β̂'s dependence on the nugget share (§22) and with sites that
-  differ from their region.
+  more precise than a site's own estimate. That was tested next, and failed (below).
+
+### Borrowing persistence from other sites: tested and not added
+
+[Protocol](../validation/simulation/BETA_BORROWING_PROTOCOL.md), written before the code and results;
+[`beta_borrowing.py`](../validation/simulation/beta_borrowing.py) (output `beta_borrowing_output.txt`) and
+[`beta_borrowing_real.py`](../validation/usgs/beta_borrowing_real.py); the method itself is in
+[`borrowing.py`](../validation/simulation/borrowing.py), not in the package.
+
+**The method.** A site's β is treated as one draw from its group's spread of β (same variable, same region). The
+other sites of the group, never the site itself, give a prior on its β, with the group's mean and spread averaged
+over rather than plugged in (Morris 1983, doi:10.1080/01621459.1983.10477920; a uniform prior on the spread,
+Gelman 2006, doi:10.1214/06-BA117A), so a small group borrows little. The trend test then weights β by that prior
+in the statistic, the null and every replicate.
+
+**Simulation** (groups of 5–20 sites, monthly sampling, 400 trend-free groups per cell, B = 199):
+- **β is read about twice as accurately.** Its error (RMSE) falls from 0.21–0.32 to 0.06–0.20 across the model
+  cells. The exception is a site 0.4 above its group, where it rises from 0.19 to 0.26.
+- **The false-positive rate fails in one scored cell.** Where the tested site has 10 years and the others 20, it is
+  8.7% (exact binomial p = 0.0017 against 0.05 / 14 = 0.0036). Across the 14 scored cells it is 3.7–8.7%, against
+  2.5–7.2% for the package's test on the same records. Two more cells are close: mean β 0.5 at 8.3% and no spread
+  between sites at 7.2%. A site 0.4 above its group (robustness, not scored) gives 12.0%.
+- **The power gain is not shown in the typical case.** At the trend that GLS with the true covariance finds 80% of
+  the time, with 10 sites at mean β 1.0, size-adjusted power is 48.7% for the package's test and 54.7% with
+  borrowing: +6.0 points, 95% interval −0.3 to +24.3. The criterion was more than 5 points with the interval above 0.
+  It gains more elsewhere: +21.7 points (+10.7 to +32.0) at mean β 1.5, +10.0 (−5.7 to +18.3) at 0.5, and +9.3
+  (+0.7 to +18.0) with 5 sites.
+
+**Real records.** On the 603 LAWA North Island placebo records (7,236 placebos, groups by region and constituent),
+borrowing gives 5.1% false positives (95% interval 4.5–5.6%) against 4.8% for the package's test, and passes. By
+constituent it is 4.1–6.5%, by region 3.5–6.6%
+([`beta_borrowing_placebo_output.txt`](../validation/nz/lawa/beta_borrowing_placebo_output.txt)). The borrowed β
+moves each record's β by +0.04 on average.
+
+**Decision, as fixed in advance: not added.** Two of the three checks failed. The option stays out of the package.
+
+**What the rows show (read after the result; nothing here was tested):**
+- **The false positives come from records whose β ends up read too low.** In the lowest third of the borrowed β's
+  error they are 6.8–17.3% across the trend-free cells, and 1.9–6.0% elsewhere. This is the same pattern as for the
+  package's own test (above). A tested site that is more persistent than its group, or whose own record carries less
+  weight than the others' (the 10-year site), is pulled down.
+- **A more accurate β alone does not give a calibrated test.** The same test with β known exactly gives 8.5–8.7%
+  false positives in two of the cells where it was run. The package's β reads slightly high on average (1.09
+  against a true mean of 0.99 at a 25% nugget share), which seems to offset the opposite effect of estimating the
+  nugget and scale. Borrowing removes most of that offset.
+- **Reading the null at the posterior median does not matter by itself.** With a flat prior the procedure gives the
+  same 4.8% as the package's test.
 
 **A Sen slope test: built, tested and withdrawn.** New Zealand reporting gives the rate as a Sen or seasonal Sen
 slope. A test of that slope with uncertainty from the persistence model was built in two versions, each against a

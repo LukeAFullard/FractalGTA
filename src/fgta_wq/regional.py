@@ -404,37 +404,6 @@ def _beta_pool(logL, betas):
     return mu, (lo_mu, hi_mu), tau, q(0.5), q(a), q(1.0 - a), detail
 
 
-BORROW_TAU_MAX = 1.0    # upper end of the uniform prior on the between-site SD of beta (BETA_BORROWING_PROTOCOL)
-BORROW_TAU_N = 100      # grid points of that prior (step BORROW_TAU_MAX / BORROW_TAU_N)
-
-
-def beta_profile(engine: FractalEngine, use_X1: bool = True) -> np.ndarray:
-    """A record's log likelihood over the engine's beta grid (power-law family), the nugget integrated out under the
-    engine's nugget prior: log sum_eta exp(l(beta, eta) + log w(eta)). use_X1: with the engine's X1 in the mean model."""
-    ll = engine.loglik_grid(engine._rotate(engine.z[:, None]), use_X1)[0][: engine.n_pl, :, 0]
-    return logsumexp(ll + engine.log_w_eta[None, :], axis=1)
-
-
-def borrowed_beta_prior(profiles, betas, tau_max: float = BORROW_TAU_MAX, n_tau: int = BORROW_TAU_N) -> np.ndarray:
-    """Log prior over the beta grid for a site, from the beta profiles of the OTHER sites of its group (leave the site
-    itself out). Hierarchical model beta_j ~ N(mu, tau^2): mu flat over the grid's range, tau uniform on (0, tau_max]
-    (Gelman 2006), both integrated out; the result is the predictive for a new site of the group. With no other sites
-    it is the hyperprior's own predictive (nearly flat). validation/simulation/BETA_BORROWING_PROTOCOL.md."""
-    betas = np.asarray(betas, float)
-    P = np.atleast_2d(np.asarray(profiles, float)) if np.size(profiles) else np.zeros((0, betas.size))
-    h = betas[1] - betas[0]
-    mus = np.arange(betas[0], betas[-1] + h / 4, h / 2)
-    taus = np.arange(1, n_tau + 1) * (tau_max / n_tau)
-    M, T = np.meshgrid(mus, taus, indexing="ij")
-    lp = -0.5 * ((betas[None, None, :] - M[..., None]) / T[..., None]) ** 2
-    lp -= logsumexp(lp, axis=2, keepdims=True)                     # normal normalised on the grid
-    lh = np.zeros(M.shape)
-    for L in P:
-        lh += logsumexp(lp + L[None, None, :], axis=2)
-    lh -= logsumexp(lh)
-    return logsumexp(lh[..., None] + lp, axis=(0, 1))
-
-
 def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_correct: bool = True,
                   pilot: int = 200, propagate_rho: bool = True, rho_resid: str = "h1", null_beta: str = "pooled", min_per_year: int = 4, min_years: int = 8, engines: dict | None = None,
                   M: int = M_DEFAULT, **engine_kw) -> RegionalResult:

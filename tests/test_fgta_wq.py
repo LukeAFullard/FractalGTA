@@ -893,30 +893,3 @@ def test_compare_sites_measured_design_without_flow():
         s.pop("q"); s.pop("q_day")
     r = compare_sites(a, b, B=19, rng=3)
     assert r.flow is None and r.memory is None and r.persistence.design == "measured"
-
-
-def test_borrowed_beta_prior_borrows_more_from_more_sites():
-    from fgta_wq.engine import BETA_GRID_DEFAULT as b
-    from fgta_wq.regional import borrowed_beta_prior
-
-    def sd(lp):
-        w = np.exp(lp)
-        m = np.sum(w * b)
-        return np.sqrt(np.sum(w * (b - m) ** 2))
-    prof = lambda c: -0.5 * ((b - c) / 0.25) ** 2
-    none = borrowed_beta_prior([], b)
-    assert np.isclose(np.exp(none).sum(), 1.0) and np.ptp(none) < np.log(2)      # nearly flat with no other sites
-    assert sd(borrowed_beta_prior([prof(1.0)] * 19, b)) < sd(borrowed_beta_prior([prof(1.0)] * 3, b)) < sd(none)
-
-
-def test_signal_test_beta_prior_reads_beta_toward_the_prior():
-    rng = np.random.default_rng(3)
-    t = np.sort(rng.choice(np.arange(20 * 365), 240, replace=False)).astype(float)
-    X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
-    x1 = trend_column(t)
-    y = simulate_daily(1.0, 20 * 365, rng)[t.astype(int)] + 0.3 * rng.standard_normal(t.size)
-    eng = FractalEngine(t, y, X0, x1[:, None])
-    lp = np.where(np.isclose(eng.betas, 0.5), 0.0, -50.0)
-    r = signal_test(t, y, X0, x1, B=49, rng=1, engine=eng, beta_prior=lp)
-    assert abs(r.beta_borrowed - 0.5) < 0.05 and r.fit_h1.beta == eng.fit(True).beta
-    assert signal_test(t, y, X0, x1, B=49, rng=1, engine=eng).beta_borrowed is None

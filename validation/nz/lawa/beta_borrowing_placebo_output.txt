@@ -1,0 +1,31 @@
+# R1 LAWA North Island: 7236 placebo tests on 603 records, B = 199, alpha = 0.05; 95% intervals resample whole records
+C   false positives 4.8% (4.3-5.3%)   by placebo beta: 0.5: 4.1%, 1.0: 4.6%, 1.5: 5.7%
+BR  false positives 5.1% (4.5-5.6%)   by placebo beta: 0.5: 4.2%, 1.0: 5.1%, 1.5: 5.8%
+R1 rule (BR at most 7.5% and interval includes 5%): passes
+
+# by constituent: C / BR false positives, records, mean prior-informed beta - own beta
+  CLAR         5.9% /   5.9%    71  +0.04
+  DRP          4.7% /   4.8%    80  -0.01
+  ECOLI        4.7% /   4.8%    83  +0.08
+  NH4          5.8% /   6.5%    56  +0.05
+  NO3          4.7% /   5.6%    79  +0.05
+  TN           5.2% /   4.2%    77  +0.03
+  TP           4.2% /   5.1%    77  +0.06
+  TURB         3.8% /   4.1%    80  +0.06
+
+# by region: C / BR false positives, records
+  Auckland                 6.1% /   6.1%    60
+  Bay of Plenty            2.4% /   3.6%     7
+  Gisborne                 2.7% /   3.5%    40
+  Hawke's Bay              5.4% /   5.6%    52
+  Manawatū-Whanganui       4.4% /   4.8%   150
+  Northland                4.1% /   3.6%    78
+  Taranaki                 5.5% /   6.6%    64
+  Waikato                  5.3% /   5.2%   144
+  Wellington               5.2% /   6.2%     8
+
+# by number of other records in the group: C / BR false positives, records
+  0       2.4% /   3.6%     7
+  1-3     5.3% /   5.3%    11
+  4-9     4.8% /   5.2%   291
+  10+     4.8% /   5.0%   294

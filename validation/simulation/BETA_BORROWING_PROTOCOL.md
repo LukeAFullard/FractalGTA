@@ -168,6 +168,26 @@ These fill in details the text above leaves open; none changes a rule.
   regional pools (validation/nz/lawa_regions.py `pool`), whether or not they are among the 603 placebo records, each
   with the flow- and storage-adjusted design plus its own trend. The tested record itself is always left out.
 
+## Result
+
+**Failed: not added** (decision 2). Two of the three checks failed.
+
+| Check | Result | Criterion |
+| :--- | :--- | :--- |
+| Level, 14 scored simulation cells | fails in `short`: 8.7%, binomial p = 0.0017 | p ≥ 0.05 / 14 = 0.0036 in every cell |
+| Power gain, K = 10, μ = 1.0 | +6.0 points, 95% interval −0.3 to +24.3 | > 5 points with the interval above 0 |
+| R1, 603 LAWA placebo records | 5.1% (4.5–5.6%) | at most 7.5%, interval includes 5% |
+
+Outputs: `beta_borrowing_output.txt` and `beta_borrowing_rows.csv` (simulation),
+validation/nz/lawa/beta_borrowing_placebo_output.txt and `_rows.csv` (R1), validation/usgs/
+beta_borrowing_placebo_output.txt (R2, reported). Write-up: docs/validation.md §2, "Borrowing persistence from other
+sites: tested and not added".
+
+Because the method failed, the code that was added to the package for this study (`signal_test(beta_prior=)`,
+`regional.beta_profile`, `regional.borrowed_beta_prior`) was moved, unchanged, to `borrowing.py` in this folder, and
+the package was restored to its state before the study. The moved code gives identical p-values and β to the package
+version on two datasets, and reproduces the stored row of a third.
+
 ## Amendments
 
-None yet.
+None.

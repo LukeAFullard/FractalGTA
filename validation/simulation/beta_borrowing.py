@@ -2,7 +2,7 @@
 (written before this code). The real-data checks are in validation/usgs/beta_borrowing_real.py.
 
 Site 0 of a simulated group is tested by the package's test (C) and by the same test with a prior on beta borrowed,
-leave-one-out, from the other sites (BR, regional.borrowed_beta_prior). Power cells and their null cells also run C
+leave-one-out, from the other sites (BR, borrowing.py). Power cells and their null cells also run C
 with beta known (O2). Diagnostic, not scored: BR0, the BR procedure with a flat prior (separates the prior from the
 null read at the posterior median), in the cells listed in DIAG.
 
@@ -29,12 +29,13 @@ from scipy import optimize, stats
 
 from fgta_wq.design import harmonics, trend_column
 from fgta_wq.engine import FractalEngine
-from fgta_wq.regional import beta_profile, borrowed_beta_prior, simulate_joint_noise
+from fgta_wq.regional import simulate_joint_noise
 from fgta_wq.trend import signal_test
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import site_comparison as sc                                  # noqa: E402  (the §22 sampler, _with_y)
+from borrowing import beta_profile, borrowed_beta_prior, borrowed_signal_test  # noqa: E402
 
 ALPHA = 0.05                  # test level scored (protocol)
 FAMILY_ALPHA = 0.05           # family level of the binomial level checks, split over the scored cells (protocol)
@@ -155,18 +156,18 @@ def trial(args):
     (t, y, X0, x1, eng, bi), prof, true, rng = dataset(label, i)
     prior = borrowed_beta_prior(prof, eng.betas)
     rc = signal_test(t, y, X0, x1, B=B_TEST, rng=rng, engine=eng)
-    rb = signal_test(t, y, X0, x1, B=B_TEST, rng=rng, engine=eng, beta_prior=prior)
+    rb, b_br = borrowed_signal_test(t, y, X0, x1, prior, B=B_TEST, rng=rng, engine=eng)
     w = np.exp(prior)
     row = dict(cell=label, i=i, theta=_TH.get(label, 0.0), true_beta0=float(true[0]),
                true_mean_others=float(true[1:].mean()), p_C=rc.p_boot, p_BR=rb.p_boot, beta_C=rc.fit_h1.beta,
-               beta_BR=rb.beta_borrowed, prior_mean=float(np.sum(w * eng.betas)),
+               beta_BR=b_br, prior_mean=float(np.sum(w * eng.betas)),
                prior_sd=float(np.sqrt(np.sum(w * (eng.betas - np.sum(w * eng.betas)) ** 2))), n=int(t.size))
     if label in O2_CELLS:
         e2 = FractalEngine(t, y, X0, x1[:, None], betas=np.array([eng.betas[bi]]))
         row["p_O2"] = signal_test(t, y, X0, x1, B=B_TEST, rng=rng, engine=e2).p_boot
     if label in DIAG:
-        row["p_BR0"] = signal_test(t, y, X0, x1, B=B_TEST, rng=rng, engine=eng,
-                                   beta_prior=np.zeros(eng.n_pl)).p_boot
+        flat = np.zeros(eng.n_pl)
+        row["p_BR0"] = borrowed_signal_test(t, y, X0, x1, flat, B=B_TEST, rng=rng, engine=eng)[0].p_boot
     row = {k: (float(v) if isinstance(v, (np.floating, float)) else v) for k, v in row.items()}
     if fc:
         fc.parent.mkdir(parents=True, exist_ok=True)

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import stats
 
-from .engine import FractalEngine, FitResult, _posterior_median
+from .engine import FractalEngine, FitResult
 
 
 def _rank_k(alpha: float, B: int) -> int:
@@ -102,7 +102,6 @@ class SignalTest:
     B: int
     t_null: np.ndarray | None = None      # t of the B null replicates
     se_null: np.ndarray | None = None     # their SEs
-    beta_borrowed: float | None = None     # with beta_prior: the record's beta under the prior (posterior median)
 
     # ------------------------------------------------------------------ power / detectable change
     def critical(self, alpha: float = 0.05) -> float:
@@ -190,7 +189,7 @@ class SignalTest:
 
 
 def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine | None = None,
-                stat: str = "bma", null: str = "h1", beta_prior=None, **engine_kw) -> SignalTest:
+                stat: str = "bma", null: str = "h1", **engine_kw) -> SignalTest:
     """Test H0: theta = 0 for the single column x1, with nuisance design X0 (must include intercept).
 
     Statistic (stat="bma"): posterior-averaged GLS coefficient / SD over the (beta, eta) grid.
@@ -199,37 +198,16 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     The CI inverts the test: the coefficients it does not reject (SignalTest.ci).
     null="h1post" draws the noise parameters per replicate from the posterior of that fit instead; use it with
     noise="robust" (extra non-power-law shapes) as a sensitivity check (docs/user_guide.md, section 13).
-    beta_prior: log prior weights over the engine's beta grid, e.g. borrowed from other sites
-    (regional.borrowed_beta_prior; validation/simulation/BETA_BORROWING_PROTOCOL.md). The statistic and every replicate
-    average over beta under it, and the null is simulated at the record's posterior-median beta under it (eta and
-    sigma2 the REML values at that beta). Power-law noise only.
     """
     if null not in ("h1", "h1post"):
         raise ValueError("null must be 'h1' or 'h1post'")
     rng = np.random.default_rng(rng)
     eng = engine if engine is not None else FractalEngine(t_days, y, X0, np.asarray(x1)[:, None], **engine_kw)
-    b_borrow = None
-    if beta_prior is not None:
-        import copy
-        lp = np.asarray(beta_prior, float)
-        if eng.extra_shapes or lp.shape != (eng.n_pl,):
-            raise ValueError("beta_prior needs power-law noise and one log weight per beta grid value")
-        eng = copy.copy(eng)
-        eng.log_w_shape = lp - np.logaddexp.reduce(lp)
     f1 = eng.fit(True)
     f0 = eng.fit(False)
     est, se, t_obs, _ = eng.refit_tstats(eng.z[:, None], stat=stat)[0]
     p_plug = 2 * stats.t.sf(abs(t_obs), f1.df)
-    if beta_prior is not None and null == "h1":
-        ll, _, _, s2 = eng.loglik_grid(eng._rotate(eng.z[:, None]), True)
-        ll, s2 = ll[..., 0], s2[..., 0]
-        lw = np.logaddexp.reduce(ll + eng.log_w_eta[None, :], axis=1) + eng.log_w_shape
-        wb = np.exp(lw - lw.max())
-        b_borrow = _posterior_median(eng.betas, wb / wb.sum())
-        bi = int(np.argmin(np.abs(eng.betas - b_borrow)))
-        ei = int(np.argmax(ll[bi]))
-        Z0 = eng.simulate_contrasts(bi, float(eng.etas[ei]), float(s2[bi, ei]), None, B, rng)
-    elif null == "h1post":
+    if null == "h1post":
         # noise shape, nugget and scale drawn per replicate from the H1-fit posterior (signal set to 0). Needed when the
         # noise family is flexible (noise="robust"): one best-fitting shape can understate long memory.
         Z0 = eng.simulate_posterior(B, rng, use_X1=True, theta=np.zeros(eng.k))
@@ -242,7 +220,7 @@ def signal_test(t_days, y, X0, x1, B: int = 499, rng=None, engine: FractalEngine
     p_dir = max(p_inc, 1.0 - p_inc)
     res = SignalTest(float(est), float(se), float(t_obs), float(p_boot), float(p_plug), (np.nan, np.nan),
                      float(p_inc), float(p_dir), confidence_category(p_dir), f1, f0, B,
-                     t_null=tb, se_null=rb[:, 1], beta_borrowed=b_borrow)
+                     t_null=tb, se_null=rb[:, 1])
     res.ci95 = res.ci(0.95)  # level-ok: the field named ci95 is the 0.95 interval; ci(level) gives any level
     return res
 

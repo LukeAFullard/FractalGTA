@@ -230,7 +230,9 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   per decade with 80% power. Most of that is the information in the data. But estimating the noise from the same
   record costs power too: in simulation, knowing the persistence (β) would raise power from about 50% to about 70%
   at the same false-positive rate ([validation §2](docs/validation.md#how-much-power-is-left-to-gain-the-cost-of-estimating-the-noise)).
-  Pooling sites or testing a change with a known date gets further.
+  Borrowing β from other sites in the same region did not pass its pre-set checks and is not in the package
+  ([validation §2](docs/validation.md#borrowing-persistence-from-other-sites-tested-and-not-added)). Pooling the
+  trends of several sites, or testing a change with a known date, gets further.
 - **A trend says little about the next decade.** On 991 New Zealand records, trends rated "very likely" over
   2005–2015 kept their direction over 2015–2025 only about two times in three, whether rated by the Kendall test or
   by `fgta_wq`, and the size of one decade's trend barely predicted the next's. `fgta_wq` does not see further

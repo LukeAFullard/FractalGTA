@@ -31,7 +31,8 @@ import placebo_calibration as pc  # noqa: E402
 import trend_designs as td  # noqa: E402
 import fgta_wq as fw  # noqa: E402
 from fgta_wq.design import trend_column  # noqa: E402
-from fgta_wq.regional import beta_profile, borrowed_beta_prior  # noqa: E402
+sys.path.insert(0, str(HERE.parent / "simulation"))
+from borrowing import beta_profile, borrowed_beta_prior, borrowed_signal_test  # noqa: E402
 
 ALPHA = 0.05            # placebo test level (protocol)
 MAX_RATE = 0.075        # R1 pass: false-positive rate at most this, with its interval including ALPHA (protocol)
@@ -90,10 +91,10 @@ def placebo_one(args):
     for b, k, x1 in pls:
         e = base.with_signal(x1[:, None])
         rc = fw.signal_test(t, y, X0, x1, B=B_TEST, rng=rng, engine=e)
-        rb = fw.signal_test(t, y, X0, x1, B=B_TEST, rng=rng, engine=e, beta_prior=prior)
+        rb, b_br = borrowed_signal_test(t, y, X0, x1, prior, B=B_TEST, rng=rng, engine=e)
         rows.append(dict(site=lab, species=sp, group=group_of()(lab, sp), n_others=len(others), N=int(t.size),
                          placebo_beta=b, draw=k, p_C=rc.p_boot, p_BR=rb.p_boot, beta_C=rc.fit_h1.beta,
-                         beta_BR=rb.beta_borrowed))
+                         beta_BR=b_br))
     f.write_text(json.dumps(rows))
     return rows
 
