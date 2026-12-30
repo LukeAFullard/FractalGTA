@@ -22,10 +22,11 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 warnings.filterwarnings("ignore")
 import numpy as np
 import pandas as pd
+from scipy.special import logsumexp
 
 from fgta_wq import compare as cm
 from fgta_wq.engine import FractalEngine
-from fgta_wq.regional import simulate_joint_noise
+from fgta_wq.regional import _AnnualMeans, _beta_pool, _exchangeable, _nearest_corr, _rho_from_resid, simulate_joint_noise
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -38,6 +39,7 @@ SMOKE = os.environ.get("SMOKE") == "1"
 CACHE_DIR = Path(os.environ["CACHE_DIR"]) if os.environ.get("CACHE_DIR") else None
 SFX = "_smoke" if SMOKE else ""
 N_REAL = 4 if SMOKE else 400
+EPOCH_YEAR = 1970                                             # t_days of the USGS records count from 1970-01-01
 POWER_TARGET = 0.8                                            # the power read off for each group size (protocol)
 
 # ----------------------------------------------------------------------------- cells (protocol, "Simulation")
@@ -125,29 +127,65 @@ def run_sim(workers):
 
 
 # ----------------------------------------------------------------------------- real designs (R1, R2)
-_THIN = {}
-
-
-def _prepare(cache):
-    """Stage 1 preparation (full-record engines, beta pool, coherence), plus each variable's common design and an
-    engine per record on it (the dates kept do not depend on the values, so they are the same in every dataset)."""
-    if _THIN:
-        return gp._prepare(cache), _THIN
-    P = gp._prepare(cache)
-    recs = gp.load_records(Path(cache))
-    for sp, v in P.items():
-        sites = v["sites"]
-        cd = cm._common_design({s: recs[sp][s]["t_days"] for s in sites})
-        engs, obs = {}, {}
-        for s in sites:
-            k = cd.keep[s]
-            d = recs[sp][s]
-            sub = dict(d, t_days=np.asarray(d["t_days"], float)[k], y=np.asarray(d["y"], float)[k])
-            t, X0, xc = cm._design(sub, True)
-            engs[s] = FractalEngine(t, sub["y"], X0, xc[:, None])
-            obs[s] = float(engs[s].fit(True).beta)
-        _THIN[sp] = dict(cd=cd, engs=engs, beta_obs=obs)
-    return P, _THIN
+def variable_job(args):
+    """All null datasets of one variable (one variable at a time keeps memory low): the stage 1 generator on the full
+    record, then the common design, then the refit. Light copies of the full-record fits only."""
+    cache, sp = args
+    fc = CACHE_DIR / "real" / f"{sp}.json" if CACHE_DIR else None
+    if fc and fc.exists():
+        return json.loads(fc.read_text())
+    recs = gp.load_records(Path(cache))[sp]
+    sites = sorted(recs)
+    light, logL, ts, res = {}, [], [], []
+    for s in sites:                                             # as stage 1's _prepare, one engine at a time
+        t, X0, xc = cm._design(recs[s], True)
+        e = FractalEngine(t, recs[s]["y"], X0, xc[:, None])
+        ll, _, _, s2 = e.loglik_grid(e._rotate(e.z[:, None]), True)
+        X = np.column_stack([X0, xc])
+        coef, *_ = np.linalg.lstsq(X, recs[s]["y"], rcond=None)
+        logL.append(logsumexp(ll[..., 0] + e.log_w_eta[None, :], axis=1))
+        light[s] = dict(ll=ll[..., 0], s2=s2[..., 0], betas=e.betas.copy(), n_pl=e.n_pl, sc=np.asarray(e.sc, float),
+                        etas=e.etas.copy(), t=np.rint(e.t).astype(np.int64), mean=X @ coef)
+        Q, _ = np.linalg.qr(X)
+        ts.append(t)
+        res.append((recs[s]["y"] - Q @ (Q.T @ recs[s]["y"]))[:, None])
+        grid_betas = e.betas.copy()
+        del e
+    mu, _, tau, *_ = _beta_pool(np.array(logL), grid_betas)
+    r, nn = _rho_from_resid([_AnnualMeans(t, 4) for t in ts], res, 8)
+    r = r[..., 0]
+    rho_ex = float(_exchangeable(r[..., None], nn)[0])
+    R = _nearest_corr(np.clip(np.where(np.isfinite(r), r, rho_ex), 0.0, 0.9))
+    cd = cm._common_design({s: recs[s]["t_days"] for s in sites})
+    engs, obs = {}, {}
+    for s in sites:
+        k = cd.keep[s]
+        sub = dict(recs[s], t_days=np.asarray(recs[s]["t_days"], float)[k], y=np.asarray(recs[s]["y"], float)[k])
+        t, X0, xc = cm._design(sub, True)
+        engs[s] = FractalEngine(t, sub["y"], X0, xc[:, None])
+        obs[s] = float(engs[s].fit(True).beta)
+    null = []
+    for rep in range(N_REAL):
+        rng = np.random.default_rng(_seed("null", rep, sp))
+        bdraw = mu + tau * rng.standard_normal(len(sites))
+        bis, scale, sdn = [], [], []
+        for s, b in zip(sites, bdraw):
+            L = light[s]
+            bi = int(np.argmin(np.abs(L["betas"][:L["n_pl"]] - b)))
+            ei = int(np.argmax(L["ll"][bi]))
+            bis.append(float(L["betas"][bi]))
+            scale.append(np.sqrt(L["s2"][bi, ei] / L["sc"][bi]))
+            sdn.append(np.sqrt(L["s2"][bi, ei] * L["etas"][ei]))
+        E = simulate_joint_noise([light[s]["t"] for s in sites], bis, scale, sdn, R, 1, rng)
+        null.append({s: float(sc._with_y(engs[s], (light[s]["mean"] + E[k][:, 0])[cd.keep[s]]).fit(True).beta)
+                     for k, s in enumerate(sites)})
+    out = dict(sp=sp, sites=sites, obs=obs, null=null, mu=float(mu), tau=float(tau),
+               years=f"{cd.years[0] + EPOCH_YEAR}-{cd.years[-1] + EPOCH_YEAR} ({len(cd.years)})", per_year=cd.per_year,
+               kept=float(np.mean([cd.keep[s].size / np.size(recs[s]["t_days"]) for s in sites])))
+    if fc:
+        fc.parent.mkdir(parents=True, exist_ok=True)
+        fc.write_text(json.dumps(out))
+    return out
 
 
 def _tests(values, sites_all):
@@ -165,55 +203,19 @@ def _tests(values, sites_all):
     return out
 
 
-def real_job(args):
-    cache, r = args
-    fc = CACHE_DIR / "real" / f"{r}.json" if CACHE_DIR else None
-    if fc and fc.exists():
-        return json.loads(fc.read_text())
-    P, T = _prepare(cache)
-    sites_all = sorted({s for v in P.values() for s in v["sites"]})
-    if r < 0:                                                   # observed
-        values = {sp: T[sp]["beta_obs"] for sp in P}
-        row = dict(kind="observed", rep=0, **_tests(values, sites_all))
-        row.update({f"beta_{sp}_{s}": b for sp, v in values.items() for s, b in v.items()})
-        for sp in P:
-            cd = T[sp]["cd"]
-            row.update({f"design_{sp}_years": f"{cd.years[0]}-{cd.years[-1]} ({len(cd.years)})",
-                        f"design_{sp}_per_year": cd.per_year})
-    else:
-        rng = np.random.default_rng(_seed("null", r))
-        values = {}
-        for sp, v in P.items():
-            sites = v["sites"]
-            bdraw = v["mu"] + v["tau"] * rng.standard_normal(len(sites))
-            bis, scale, sdn, tl = [], [], [], []
-            for s, b in zip(sites, bdraw):
-                e = v["engs"][s]
-                bi = int(np.argmin(np.abs(e.betas[:e.n_pl] - b)))
-                ll, s2 = v["grids"][s]
-                ei = int(np.argmax(ll[bi]))
-                bis.append(float(e.betas[bi]))
-                scale.append(np.sqrt(s2[bi, ei] / e.sc[bi]))
-                sdn.append(np.sqrt(s2[bi, ei] * e.etas[ei]))
-                tl.append(np.rint(e.t).astype(np.int64))
-            E = simulate_joint_noise(tl, bis, scale, sdn, v["R"], 1, rng)
-            cd = T[sp]["cd"]
-            values[sp] = {}
-            for k, s in enumerate(sites):
-                y_full = v["means"][s] + E[k][:, 0]                 # the full record, then thinned, then fitted
-                values[sp][s] = float(sc._with_y(T[sp]["engs"][s], y_full[cd.keep[s]]).fit(True).beta)
-        row = dict(kind="null", rep=r, **_tests(values, sites_all))
-    row = {k: (float(x) if isinstance(x, (np.floating, float)) else x) for k, x in row.items()}
-    if fc:
-        fc.parent.mkdir(parents=True, exist_ok=True)
-        fc.write_text(json.dumps(row))
-    return row
-
-
 def run_real(cache, workers):
-    jobs = [(str(cache), -1)] + [(str(cache), r) for r in range(N_REAL)]
+    sys.path.insert(0, str(HERE.parent / "usgs"))
+    import usgs_data as ud
     with ProcessPoolExecutor(workers) as ex:
-        rows = list(ex.map(real_job, jobs, chunksize=max(1, N_REAL // (4 * workers))))
+        V = {v["sp"]: v for v in ex.map(variable_job, [(str(cache), sp) for sp in ud.SPECIES], chunksize=1)}
+    sites_all = sorted({s for v in V.values() for s in v["sites"]})
+    row = dict(kind="observed", rep=0, **_tests({sp: v["obs"] for sp, v in V.items()}, sites_all))
+    row.update({f"beta_{sp}_{s}": b for sp, v in V.items() for s, b in v["obs"].items()})
+    row.update({f"design_{sp}_years": v["years"] for sp, v in V.items()})
+    row.update({f"design_{sp}_per_year": v["per_year"] for sp, v in V.items()})
+    row.update({f"design_{sp}_kept": v["kept"] for sp, v in V.items()})
+    rows = [row] + [dict(kind="null", rep=r, **_tests({sp: v["null"][r] for sp, v in V.items()}, sites_all))
+                    for r in range(N_REAL)]
     pd.DataFrame(rows).to_csv(HERE / f"group_persistence_test_real_rows{SFX}.csv", index=False)
 
 
@@ -294,7 +296,8 @@ def report_real(df):
     if len(ob):
         o = ob.iloc[0]
         P("\n## Common designs used (observed records)")
-        P(", ".join(f"{c.split('_')[1]} {o[c]} at {int(float(o[c.replace('_years', '_per_year')]))}/yr"
+        P(", ".join(f"{c.split('_')[1]} {o[c]} at {int(float(o[c.replace('_years', '_per_year')]))}/yr, "
+                    f"{float(o[c.replace('_years', '_kept')]):.0%} of samples kept"
                     for c in ob if c.startswith("design_") and c.endswith("_years")))
         P("\n## R2: observed comparisons (exploratory; size of a difference not estimated)")
         for g in gp.GROUPINGS:

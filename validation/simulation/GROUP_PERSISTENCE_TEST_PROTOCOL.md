@@ -175,4 +175,11 @@ comparisons without the common design (state grouping p = 0.008), so these are n
 
 ## Amendments
 
-None yet.
+1. **Before any full run: R1 one variable at a time, so seeds carry the variable.** A smoke run of R1 ran out of
+   memory: holding the full-record engines of all 70 records and their common-design engines at once needs about
+   twice the machine's 16 GB. R1 now runs one variable at a time and keeps only what the generator needs from each
+   full-record fit (its likelihood grid, scales and fitted mean). Each null dataset's seed is therefore
+   "group-persistence-test null " plus the dataset number and the variable. The generator, the common design, the
+   tests and the scoring are unchanged; variables were drawn independently before as well. The smoke run (4
+   datasets) also showed the common design chosen for the real records: half-months for every variable, 15–31
+   shared years, 61–75% of samples kept. Its observed comparisons (R2) were not looked at.
