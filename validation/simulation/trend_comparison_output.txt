@@ -1,0 +1,109 @@
+Trend comparison of two sites: simulation and real designs (TREND_COMPARISON_PROTOCOL.md)
+B = 199; models measured, flow, storage; common period, at least 10 years.
+## Simulation: rejection rate (null cells) or power, and interval coverage of the trend difference
+Level rule at alpha = 0.05: exact binomial at 0.05/47 (model two-sided; correlated too-high only); robustness reported, not deciding. Coverage rule: too low by the exact binomial test of 95% at 0.05/72, one-sided. Rates at alpha = 0.1 reported with the same rule (not deciding).
+
+### model: measured
+cell             role           n   rej5        95% CI   verdict  rej10   v10  cover verdict
+base-b0.5-y10    model        400  0.060   0.041-0.088        ok  0.085    ok  0.932      ok
+base-b0.5-y20    model        400  0.060   0.041-0.088        ok  0.122    ok  0.932      ok
+base-b1.0-y10    model        400  0.040   0.025-0.064        ok  0.087    ok  0.965      ok
+base-b1.0-y20    model        400  0.037   0.023-0.061        ok  0.072    ok  0.958      ok
+base-b1.5-y10    model        400  0.035   0.021-0.058        ok  0.048  FAIL  0.963      ok
+base-b1.5-y20    model        400  0.045   0.029-0.070        ok  0.083    ok  0.958      ok
+dbeta-y10        model        400  0.062   0.043-0.091        ok  0.092    ok  0.938      ok
+dbeta-y20        model        400  0.115   0.087-0.150      FAIL  0.170  FAIL  0.885    FAIL
+bothtrend        model        400  0.028   0.015-0.049        ok  0.085    ok  0.965      ok
+nugget           model        400  0.040   0.025-0.064        ok  0.068    ok  0.958      ok
+quarterly        model        400  0.033   0.019-0.055        ok  0.080    ok  0.970      ok
+shorter          model        400  0.043   0.027-0.067        ok  0.052  FAIL  0.958      ok
+scale            model        400  0.030   0.017-0.052        ok  0.090    ok  0.958      ok
+flowtrendA       power        400  0.025   0.014-0.045            0.058        0.968      ok
+coh0.5           correlated   400  0.005   0.001-0.018        ok  0.020    ok  0.993      ok
+coh0.9           correlated   400  0.000   0.000-0.010        ok  0.000    ok  1.000      ok
+t3               robustness   400  0.015   0.007-0.032        ok  0.058    ok  0.978      ok
+bpl              robustness   400  0.138   0.107-0.175 FAIL(rob)  0.170  FAIL  0.860    FAIL
+storeA           robustness   400  0.025   0.014-0.045        ok  0.045    ok  0.970      ok
+pow-p25-y10      power        200  0.020   0.008-0.050            0.050        0.970      ok
+pow-p25-y20      power        200  0.035   0.017-0.070            0.075        0.970      ok
+pow-p50-y10      power        200  0.025   0.011-0.057            0.045        0.980      ok
+pow-p50-y20      power        200  0.060   0.035-0.102            0.110        0.940      ok
+pow-p100-y10     power        200  0.030   0.014-0.064            0.060        0.970      ok
+pow-p100-y20     power        200  0.100   0.066-0.149            0.170        0.955      ok
+pow-p200-y10     power        200  0.040   0.020-0.077            0.095        0.970      ok
+pow-p200-y20     power        200  0.170   0.124-0.228            0.250        0.940      ok
+Decision inputs (measured): failed = ['dbeta-y20 level', 'dbeta-y20 interval']
+  power 10 yr: +0%: 0.04, +25%: 0.02, +50%: 0.03, +100%: 0.03, +200%: 0.04  -> 80% at not reached by +200% per decade
+    at real median wander (x 0.344): +8%: 0.02, +15%: 0.03, +27%: 0.03, +46%: 0.04  -> 80% at not reached
+  power 20 yr: +0%: 0.04, +25%: 0.04, +50%: 0.06, +100%: 0.10, +200%: 0.17  -> 80% at not reached by +200% per decade
+    at real median wander (x 0.359): +8%: 0.04, +16%: 0.06, +28%: 0.10, +48%: 0.17  -> 80% at not reached
+
+### model: flow
+cell             role           n   rej5        95% CI   verdict  rej10   v10  cover verdict
+base-b0.5-y10    model        400  0.055   0.037-0.082        ok  0.092    ok  0.938      ok
+base-b0.5-y20    model        400  0.055   0.037-0.082        ok  0.102    ok  0.935      ok
+base-b1.0-y10    model        400  0.043   0.027-0.067        ok  0.077    ok  0.955      ok
+base-b1.0-y20    model        400  0.033   0.019-0.055        ok  0.092    ok  0.958      ok
+base-b1.5-y10    model        400  0.020   0.010-0.039        ok  0.065    ok  0.968      ok
+base-b1.5-y20    model        400  0.033   0.019-0.055        ok  0.068    ok  0.955      ok
+dbeta-y10        model        400  0.068   0.047-0.096        ok  0.092    ok  0.935      ok
+dbeta-y20        model        400  0.095   0.070-0.128      FAIL  0.163  FAIL  0.880    FAIL
+bothtrend        model        400  0.025   0.014-0.045        ok  0.072    ok  0.975      ok
+nugget           model        400  0.048   0.031-0.073        ok  0.065    ok  0.955      ok
+quarterly        model        400  0.037   0.023-0.061        ok  0.077    ok  0.953      ok
+shorter          model        400  0.040   0.025-0.064        ok  0.068    ok  0.960      ok
+scale            model        400  0.037   0.023-0.061        ok  0.083    ok  0.958      ok
+flowtrendA       model        400  0.020   0.010-0.039        ok  0.058    ok  0.970      ok
+coh0.5           correlated   400  0.010   0.004-0.025        ok  0.028    ok  0.988      ok
+coh0.9           correlated   400  0.000   0.000-0.010        ok  0.000    ok  1.000      ok
+t3               robustness   400  0.013   0.005-0.029        ok  0.065    ok  0.970      ok
+bpl              robustness   400  0.145   0.114-0.183 FAIL(rob)  0.215  FAIL  0.843    FAIL
+storeA           robustness   400  0.025   0.014-0.045        ok  0.052    ok  0.970      ok
+pow-p25-y10      power        200  0.015   0.005-0.043            0.060        0.980      ok
+pow-p25-y20      power        200  0.030   0.014-0.064            0.085        0.945      ok
+pow-p50-y10      power        200  0.025   0.011-0.057            0.065        0.970      ok
+pow-p50-y20      power        200  0.075   0.046-0.120            0.085        0.940      ok
+pow-p100-y10     power        200  0.035   0.017-0.070            0.055        0.945      ok
+pow-p100-y20     power        200  0.095   0.062-0.144            0.150        0.935      ok
+pow-p200-y10     power        200  0.050   0.027-0.090            0.080        0.975      ok
+pow-p200-y20     power        200  0.170   0.124-0.228            0.280        0.945      ok
+Decision inputs (flow): failed = ['dbeta-y20 level', 'dbeta-y20 interval']
+  power 10 yr: +0%: 0.04, +25%: 0.01, +50%: 0.03, +100%: 0.04, +200%: 0.05  -> 80% at not reached by +200% per decade
+    at real median wander (x 0.344): +8%: 0.01, +15%: 0.03, +27%: 0.04, +46%: 0.05  -> 80% at not reached
+  power 20 yr: +0%: 0.03, +25%: 0.03, +50%: 0.07, +100%: 0.10, +200%: 0.17  -> 80% at not reached by +200% per decade
+    at real median wander (x 0.359): +8%: 0.03, +16%: 0.07, +28%: 0.10, +48%: 0.17  -> 80% at not reached
+
+### model: storage
+cell             role           n   rej5        95% CI   verdict  rej10   v10  cover verdict
+base-b0.5-y10    model        400  0.050   0.033-0.076        ok  0.087    ok  0.950      ok
+base-b0.5-y20    model        400  0.050   0.033-0.076        ok  0.102    ok  0.948      ok
+base-b1.0-y10    model        400  0.048   0.031-0.073        ok  0.075    ok  0.948      ok
+base-b1.0-y20    model        400  0.035   0.021-0.058        ok  0.075    ok  0.955      ok
+base-b1.5-y10    model        400  0.018   0.009-0.036        ok  0.058    ok  0.978      ok
+base-b1.5-y20    model        400  0.035   0.021-0.058        ok  0.068    ok  0.955      ok
+dbeta-y10        model        400  0.070   0.049-0.099        ok  0.102    ok  0.922      ok
+dbeta-y20        model        400  0.080   0.057-0.111        ok  0.130    ok  0.905    FAIL
+bothtrend        model        400  0.013   0.005-0.029      FAIL  0.080    ok  0.975      ok
+nugget           model        400  0.022   0.012-0.042        ok  0.072    ok  0.970      ok
+quarterly        model        400  0.033   0.019-0.055        ok  0.080    ok  0.955      ok
+shorter          model        400  0.048   0.031-0.073        ok  0.085    ok  0.948      ok
+scale            model        400  0.033   0.019-0.055        ok  0.080    ok  0.955      ok
+flowtrendA       model        400  0.028   0.015-0.049        ok  0.062    ok  0.973      ok
+coh0.5           correlated   400  0.005   0.001-0.018        ok  0.025    ok  0.990      ok
+coh0.9           correlated   400  0.000   0.000-0.010        ok  0.003    ok  1.000      ok
+t3               robustness   400  0.022   0.012-0.042        ok  0.052    ok  0.973      ok
+bpl              robustness   400  0.122   0.094-0.158 FAIL(rob)  0.180  FAIL  0.850    FAIL
+storeA           robustness   400  0.028   0.015-0.049        ok  0.055    ok  0.963      ok
+pow-p25-y10      power        200  0.025   0.011-0.057            0.080        0.960      ok
+pow-p25-y20      power        200  0.055   0.031-0.096            0.090        0.945      ok
+pow-p50-y10      power        200  0.035   0.017-0.070            0.065        0.965      ok
+pow-p50-y20      power        200  0.050   0.027-0.090            0.100        0.955      ok
+pow-p100-y10     power        200  0.050   0.027-0.090            0.100        0.960      ok
+pow-p100-y20     power        200  0.085   0.054-0.132            0.120        0.955      ok
+pow-p200-y10     power        200  0.045   0.024-0.083            0.085        0.965      ok
+pow-p200-y20     power        200  0.160   0.116-0.217            0.225        0.950      ok
+Decision inputs (storage): failed = ['dbeta-y20 interval', 'bothtrend level']
+  power 10 yr: +0%: 0.05, +25%: 0.03, +50%: 0.04, +100%: 0.05, +200%: 0.04  -> 80% at not reached by +200% per decade
+    at real median wander (x 0.344): +8%: 0.03, +15%: 0.04, +27%: 0.05, +46%: 0.04  -> 80% at not reached
+  power 20 yr: +0%: 0.04, +25%: 0.06, +50%: 0.05, +100%: 0.09, +200%: 0.16  -> 80% at not reached by +200% per decade
+    at real median wander (x 0.359): +8%: 0.06, +16%: 0.05, +28%: 0.09, +48%: 0.16  -> 80% at not reached

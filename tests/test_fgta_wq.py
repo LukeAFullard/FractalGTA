@@ -789,6 +789,33 @@ def test_failed_wander_test_still_reproducible_for_validation():
     assert np.allclose(w.interval(0.9), w.ratio_ci)
 
 
+def test_common_period_cuts_both_records_and_needs_ten_years():
+    from fgta_wq.compare import _common_period
+    a, b = _site(1.0, 6, years=20), _site(1.0, 7, years=20)
+    b = dict(b, t_days=b["t_days"] + 365.25 * 8)
+    ca, cb = _common_period(a, b)
+    lo, hi = max(a["t_days"].min(), b["t_days"].min()), min(a["t_days"].max(), b["t_days"].max())
+    assert ca["t_days"].min() >= lo and cb["t_days"].max() <= hi and ca["y"].size == ca["t_days"].size
+    with pytest.raises(ValueError):
+        _common_period(a, dict(b, t_days=b["t_days"] + 365.25 * 5))
+
+
+def test_compare_sites_shows_trends_side_by_side():
+    from fgta_wq.compare import compare_sites
+    a, b = _site(1.0, 8, years=20), _site(1.0, 9, years=20)
+    r = compare_sites(a, b, B=49, rng=0, memory=False, trend_model="measured", alpha=0.1)
+    assert r.trend.model == "measured" and r.trend.level == 0.9
+    assert np.allclose(r.trend.interval(0.9), r.trend.trend_ci)
+    assert "Not tested for a difference" in r.trend.statement()
+
+
+def test_failed_trend_test_still_reproducible_for_validation():
+    from fgta_wq.compare import _trend_difference, _trend_engine
+    a, b = _site(1.0, 10, years=20), _site(1.0, 11, years=20)
+    r = _trend_difference(_trend_engine(a, "flow"), _trend_engine(b, "flow"), B=49, rng=1, alpha=0.1)
+    assert r.delta_ci[0] <= r.delta <= r.delta_ci[1] and np.allclose(r.interval(0.9), r.delta_ci)
+
+
 def test_shift_profile_matches_brute_force():
     from fgta_wq.compare import _shift_profile
     rng = np.random.default_rng(3)

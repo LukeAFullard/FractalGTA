@@ -473,6 +473,7 @@ print(r.statement())
 r.flow.delta, r.flow.delta_ci, r.flow.p_value     # difference in C-Q elasticity, A - B
 r.memory.tested, r.memory.p_value                 # flow-memory timescales (only if both sites show a store)
 r.persistence.beta, r.persistence.beta_ci         # each site's beta, side by side
+r.trend.trend, r.trend.trend_ci                   # each site's trend over the shared years, side by side
 ```
 
 - **Flow effect:** the concentration–discharge elasticity at each site's mean flow (log-log slope) and a test of
@@ -484,6 +485,10 @@ r.persistence.beta, r.persistence.beta_ci         # each site's beta, side by si
   conservative at low β and almost powerless, so it is not in the package. Two intervals that do not overlap are not
   a test. A second attempt, a test of the amount of slow wander (the typical change between consecutive years'
   means left over by flow, season and trend), also failed its validation and is not in the package either.
+- **Trend:** each site's trend over the years both were sampled (at least 10), with its own calibrated test, side by
+  side and **not tested for a difference**. The test built for it was not reliable when the two sites differ
+  strongly in persistence, and it was almost powerless: over 20 years of monthly data, one site changing about 50%
+  per decade faster than the other was found in fewer than one pair in five.
 
 Sites that share weather make both tests conservative (fewer differences found), not liberal. Details:
 [validation §22](validation.md#22-comparing-two-sites).

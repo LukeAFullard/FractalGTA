@@ -154,3 +154,16 @@ decade. Descriptive only.
    same constant leaves t and p unchanged. For the same reason a difference Δ at the generator's wander has the
    power of Δ × 0.0997 / h_gen at the real median wander. Power is reported both as simulated and translated in this
    way (h_gen 0.290 at 10 years, 0.278 at 20). The cells are unchanged; power still does not decide.
+3. **After the simulation result: outcome, decision, and R1 not run.** All three models failed by the rules above
+   (`trend_comparison_output.txt`). In the cell with β 0.5 at one site and 1.5 at the other over 20 years, the
+   measured and flow models rejected 11.5% and 9.5% of true nulls, and the interval covered 88–90.5% in all three
+   models; the storage model also rejected only 1.3% of true nulls when both sites shared a trend. Every other
+   scored cell passed. By decision 2 no trend comparison is added; each site's trend is shown side by side,
+   labelled not tested for a difference. R1 and R2 were not run: the simulation fixed the decision, and they could
+   not change it. This choice was made after seeing the simulation result. Power was very low in any case: over 20
+   years a difference of +200% per decade in the generator (about +48% per decade at the real median wander, by
+   amendment 2, which assumes β 1.0) was found in 16–17% of pairs, and over 10 years no difference up to that size
+   was found in more than 5% of pairs, the rate under a true null. Found afterwards and not tested: each site's posterior-averaged SD
+   overstates the actual spread of its trend estimate by a factor that depends on β (actual/stated 0.64–0.84), and
+   the mismatch differs between the two sites when their β differ, which the bootstrap from each site's REML fit
+   did not fully reproduce. The bootstrap-t is kept private as `_trend_difference`, only to reproduce this study.

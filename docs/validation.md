@@ -2056,7 +2056,8 @@ made before any run). Script: [`site_comparison.py`](../validation/simulation/si
   both sites show a store.
 
 **Outcome, by the rules fixed in advance:** T2 and T3 pass and are in `compare_sites`. T1 fails. β is still
-reported for each site, side by side, labelled "not tested for a difference".
+reported for each site, side by side, labelled "not tested for a difference". Two later attempts, at the amount of
+slow wander and at the trend, also failed (below); each site's trend is shown side by side too.
 
 ### Level in simulation (rejection rate of true nulls; 5% is nominal)
 
@@ -2179,6 +2180,47 @@ run, amendment 2 records the outcome). Script: [`slow_wander.py`](../validation/
 - **A flow store the design leaves out** made that site's h about 2.4 times its true value (median). h measures what the
   design leaves over, so it is only as good as the flow model.
 - The real-pair checks were not run: the simulation result fixed the decision, and they could not change it.
+
+### Trends: is one site changing faster? Tested, failed
+
+A trend is a coefficient of the mean model, like the C–Q elasticity whose comparison passed, so the same bootstrap-t
+was tried on the difference of the two sites' trends, over the years both were sampled, in each of `site_report`'s
+three trend models ([protocol](../validation/simulation/TREND_COMPARISON_PROTOCOL.md); amendments 1–2 made before
+any run, amendment 3 records the outcome). Script: [`trend_comparison.py`](../validation/simulation/trend_comparison.py);
+rows: `trend_comparison_rows.csv`; scoring: `trend_comparison_output.txt`. 19 null cells (400 pairs each) and 8
+power cells (200 each), every pair tested in all three models.
+
+**Outcome: failed in all three models; each site's trend is shown side by side, not tested.**
+
+| Cell (monthly, 400 null pairs) | measured | flow | storage |
+| :--- | ---: | ---: | ---: |
+| same β at both sites (0.5 / 1.0 / 1.5), 10 and 20 yr | 3.5–6.0% | 2.0–5.5% | 1.8–5.0% |
+| β 0.5 v 1.5, 10 yr | 6.2% | 6.8% | 7.0% |
+| **β 0.5 v 1.5, 20 yr** | **11.5%** | **9.5%** | 8.0% |
+| both sites +30% per decade | 2.8% | 2.5% | **1.3%** |
+| nugget, quarterly, shorter, scale; flow trend at A (flow and storage only) | 3.0–4.3% | 2.0–4.8% | 2.2–4.8% |
+| shared weather (coherence 0.5 / 0.9) | 0.5% / 0% | 1.0% / 0% | 0.5% / 0% |
+| broken power law (robustness) | 13.8% | 14.5% | 12.2% |
+
+Rejection rates of true nulls at 5%; bold cells fail the rules fixed in advance. In the β 0.5 v 1.5, 20-year cell the
+interval for the difference covered the truth in only 88–90.5% of pairs in every model.
+
+- **Where it breaks:** two sites that differ strongly in persistence. Every other scored cell passed. Each site's
+  posterior-averaged SD overstates the actual spread of its trend estimate, by a factor that depends on β (actual
+  spread 0.64–0.84 of the stated SD), so the two sites' errors are mis-weighted when their β differ (found after the
+  result, not tested).
+- **A misspecified noise shape** (the broken power law) made it liberal, 12–15% at 5%.
+- **Power was very low anyway.** Over 20 years, one site changing by +200% per decade more than the other in the
+  simulation (about +48% per decade at the real records' median wander, assuming β 1.0) was found in 16–17% of
+  pairs. Over 10 years no difference up to that size was found in more than 5% of pairs, the rate under a true
+  null. A difference of two trends carries the uncertainty of both, and each is already hard to pin down under
+  persistence.
+- **The flow trend cell shows the models answering different questions:** when only site A's flow fell, the
+  measured trends truly differed (about −14% per decade at A), but the test found that in only 2.5% of pairs.
+- The real-pair checks were not run: the simulation fixed the decision.
+
+`compare_sites` therefore shows each site's trend over the common period with its own calibrated test and
+interval, labelled not tested for a difference.
 
 ### Limits
 

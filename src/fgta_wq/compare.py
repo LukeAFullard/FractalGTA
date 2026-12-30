@@ -560,14 +560,46 @@ class PersistenceSideBySide:
 
 
 @dataclass
+class TrendSideBySide:
+    """Each site's trend over the two sites' common period, in one trend model, with its own calibrated test and
+    interval. Not a test of a difference: the one built failed its validation (TREND_COMPARISON_PROTOCOL.md)."""
+    model: str
+    period: tuple                    # common period, (first, last) sample day
+    trend: tuple                     # each site's trend per year
+    trend_ci: tuple                  # each site's interval at `level` (its own test inverted)
+    p_value: tuple                   # each site's bootstrap p-value for no trend
+    level: float
+    log10: bool = True
+    tests: tuple = field(default=None, repr=False)
+
+    def interval(self, level: float) -> tuple:
+        """Each site's trend interval at any level."""
+        return tuple(t.ci(level) for t in self.tests)
+
+    def statement(self, names=("A", "B")):
+        a, b = names
+        f = (lambda v: f"{100 * (10 ** (10 * v) - 1):+.0f}%") if self.log10 else (lambda v: f"{10 * v:+.3g}")
+        (ta, tb), (ca, cb), (pa, pb) = self.trend, self.trend_ci, self.p_value
+        yrs = (self.period[1] - self.period[0]) / DAYS_PER_YEAR
+        lab = {"measured": "as measured", "flow": "at a given flow", "storage": "beyond wet and dry years"}[self.model]
+        return (f"Trend {lab} over the {yrs:.0f} years both sites were sampled, per decade: {a} {f(ta)} "
+                f"({_pct(self.level)} interval {f(ca[0])} to {f(ca[1])}; p = {pa:.3f}), {b} {f(tb)} ({f(cb[0])} to "
+                f"{f(cb[1])}; p = {pb:.3f}). Not tested for a difference: the test built for it failed its validation, "
+                f"and overlap or separation of these intervals is not a test.")
+
+
+@dataclass
 class SiteComparison:
     names: tuple
     persistence: PersistenceSideBySide
     flow: FlowDifference | None
     memory: MemoryDifference | None
+    trend: TrendSideBySide | None = None
 
     def statement(self):
         out = [self.persistence.statement(self.names)]
+        if self.trend is not None:
+            out.append(self.trend.statement(self.names))
         if self.flow is not None:
             out.append(self.flow.statement(self.names))
         if self.memory is not None:
@@ -693,7 +725,8 @@ def _ols_share(y, X0, x1, flow_cols):
 
 
 def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), memory: bool = True,
-                  B_memory: int = 99, design: str | None = None, alpha: float = 0.05) -> SiteComparison:
+                  B_memory: int = 99, design: str | None = None, alpha: float = 0.05, trend: bool = True,
+                  trend_model: str | None = None, log10: bool = True) -> SiteComparison:
     """Compare two sites that measure the same variable.
 
     a, b : dicts with t_days (sample days), y (log10 concentration) and, for the flow and memory comparisons,
@@ -703,7 +736,12 @@ def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), me
     B : bootstrap replicates of each test; B_memory : replicates of each site's flow-memory detection test.
     alpha : level of every test (and of store detection); every interval is at 1 - alpha. Each result's
         interval(level) method gives other levels.
-    Tests: the flow effect (C-Q elasticity) and the flow-memory timescale. Persistence is shown side by side only.
+    trend : also show each site's trend over the two records' common period (at least MIN_OVERLAP_YEARS calendar
+        years sampled at both; otherwise left out), side by side and NOT tested for a difference. trend_model is one
+        of site_report's trend models: "measured", "flow" or "storage" (default "storage" with flow, as site_report's
+        primary model, else "measured"). log10 : y is log10, so trends are also given in % per decade.
+    Tests: the flow effect (C-Q elasticity) and the flow-memory timescale. Persistence and trends are shown side by
+    side only.
     Returns a SiteComparison; .statement() gives the plain-language summary.
     """
     rng = np.random.default_rng(rng)
@@ -729,4 +767,25 @@ def compare_sites(a: dict, b: dict, B: int = 199, rng=None, names=("A", "B"), me
     if memory and have_flow:
         mem = memory_difference(_memory_parts(a, TAUS_DEFAULT), _memory_parts(b, TAUS_DEFAULT), TAUS_DEFAULT, B,
                                 B_memory, rng, alpha=alpha)
-    return SiteComparison(names=tuple(names), persistence=pers, flow=flow, memory=mem)
+    tr = None
+    if trend:
+        from .trend import signal_test
+        model = trend_model or ("storage" if have_flow else "measured")
+        if model != "measured" and not have_flow:
+            raise ValueError(f"trend_model={model!r} needs q_day and q at both sites")
+        try:
+            ca, cb = _common_period(a, b)
+        except ValueError:
+            ca = cb = None
+        if ca is not None:
+            tests = []
+            for s in (ca, cb):
+                e = _trend_engine(s, model)
+                tests.append(signal_test(e.t, e.y, e.X0, e.X1[:, 0], B=B, rng=rng, engine=e))
+            period = (float(max(ca["t_days"].min(), cb["t_days"].min())),
+                      float(min(ca["t_days"].max(), cb["t_days"].max())))
+            tr = TrendSideBySide(model=model, period=period, trend=tuple(t.estimate for t in tests),
+                                 trend_ci=tuple(t.ci(1.0 - alpha) for t in tests),
+                                 p_value=tuple(t.p_boot for t in tests), level=1.0 - alpha, log10=log10,
+                                 tests=tuple(tests))
+    return SiteComparison(names=tuple(names), persistence=pers, flow=flow, memory=mem, trend=tr)
