@@ -186,7 +186,7 @@ sites: tested and not added".
 Because the method failed, the code that was added to the package for this study (`signal_test(beta_prior=)`,
 `regional.beta_profile`, `regional.borrowed_beta_prior`) was moved, unchanged, to `borrowing.py` in this folder, and
 the package was restored to its state before the study. The moved code gives identical p-values and β to the package
-version on two datasets, and reproduces the stored row of a third.
+version on three datasets, and reproduces the stored row of a fourth.
 
 ## Amendments
 
