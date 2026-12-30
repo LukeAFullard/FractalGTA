@@ -31,7 +31,7 @@ for _p in (core.REPO / "validation", core.REPO / "validation" / "usgs"):
 PLACEBO_BETAS = (0.5, 1.0, 1.5)
 K = 2                                   # draws per placebo beta, the documented run's default
 KENDALL_TYPE = ["yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "tfpw_ws", "vctfpw", "three_pw",
-                "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk", "hlt"]
+                "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk", "hlt", "tfpwcu"]
 REGRESSION = ["arma_errors", "fixed_b"]
 METHODS = KENDALL_TYPE + REGRESSION
 NOT_APPLICABLE = {"hirsch_slack_sk": "pairs seasons by year, which a placebo axis does not have",
@@ -98,6 +98,8 @@ def m_new(p):
         return newm.mannkendall_test(method, axis * newm.MONTH, r[o])
     if method == "hlt":
         return newm.hlt_test(axis * newm.MONTH, r[o])
+    if method == "tfpwcu":
+        return newm.tfpwcu_test(axis * newm.MONTH, r[o])
     raise KeyError(method)
 
 

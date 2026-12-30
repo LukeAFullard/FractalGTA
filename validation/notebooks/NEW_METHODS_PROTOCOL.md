@@ -448,3 +448,15 @@ one follows from how the published software works, not from a choice made here.
     - *Where it runs if it passes:* S02 and R01, as the table says. It is a Kendall-type test, so its R01 rows are
       lower bounds (amendment 6), and it takes the residuals of the mean model without the trend, in time order,
       as the other pre-whitening tests do.
+    - **Result (30 December 2026): passed.** 20,000 series per cell. ρ 0.5, T 20: 0.1031 (paper 0.098);
+      ρ 0.5, T 100: 0.0605 (0.054); ρ 0.9, T 20: 0.2323 (0.243); ρ 0.9, T 100: 0.1246 (0.136). All four within two
+      combined standard errors (0.0096, 0.0073, 0.0139, 0.0111). **Reported outside the gate:** of the other 76
+      cells, 9 differ by more than two combined standard errors, where about 3.5 would by chance (binomial
+      p = 0.008; the sum of squared standardised differences over all 80 cells is 117 on 80 degrees of freedom,
+      p = 0.004). The differences have no common direction (4 above, 5 below; mean standardised difference −0.13)
+      and the reproduced rates rise with ρ and fall with T as the paper's do, so the method's behaviour is
+      reproduced, but the paper's cells scatter around ours more than 1,000 binomial draws each would explain.
+      The largest share of it is in the paper's T = 80 column, whose rates sit below ours on average (mean
+      standardised difference +0.97 for ours above theirs; the other columns −0.13 to −0.42). The reasons cannot
+      be checked from the paper (it gives no code, seeds or Mann–Kendall implementation). The rule was set before
+      the run and is applied as written; this is recorded so that a reader can weigh it.

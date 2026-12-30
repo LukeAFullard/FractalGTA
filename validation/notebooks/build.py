@@ -498,6 +498,9 @@ R01_NEW = {
      "the record's own design under i.i.d. normal errors. **Gate:** `40_regression/GATES_written_here.ipynb`."),
     "hlt": ("40_regression", "Harvey, Leybourne and Taylor (2007) robust trend test",
             R01_HOW.format(what="z_λ, written here (`vnb/gated.py`; gate in `40_regression/GATES_written_here.ipynb`)")),
+    "tfpwcu": ("20_mann_kendall", "TFPWcu (Serinaldi and Kilsby 2016)",
+               R01_HOW.format(what="Mann–Kendall after TFPWcu, written here from the paper (`vnb/gated.py`; gate in "
+                                   "`40_regression/GATES_written_here.ipynb`)")),
 }
 
 S09_ABOUT = ("Study S09 (docs/validation.md §8): simulated regions of 8 sites sampled on different days, with noise "
@@ -704,6 +707,12 @@ S02_NEW = [
      "Written here (`vnb/gated.py`): z_λ as specified in the paper, on the residuals of the mean model without "
      "the trend, in time order (one sample per step). Standard normal p-value. **Gate:** "
      "`40_regression/GATES_written_here.ipynb`."),
+    ("20_mann_kendall/S02_tfpwcu.ipynb", "tfpwcu", "TFPWcu: corrected trend-free pre-whitening (Serinaldi and Kilsby 2016)",
+     "Written here from the paper (`vnb/gated.py`; no published implementation): Sen's slope, the lag-1 "
+     "autocorrelation of the detrended series with the paper's two-stage bias correction, the residuals re-inflated "
+     "by 1/(1 − ρ) and the slope added back, then the two-sided Mann–Kendall test; unconditional pre-whitening "
+     f"(protocol, amendment 18). {RES}, in time order, one sample per step. **Gate:** "
+     "`40_regression/GATES_written_here.ipynb`."),
 ]
 
 
@@ -836,8 +845,20 @@ def build():
                  'tab = pd.DataFrame(rows)\n'
                  'out = vnb.core.tree(SMOKE) / "compare" / "GATES"\nout.mkdir(parents=True, exist_ok=True)\n'
                  'tab.to_csv(out / "gates.csv", index=False)\nprint(tab.to_string(index=False))'),
-        ("md", "TFPWcu (Serinaldi and Kilsby 2016) and MIDAS (Blewitt et al. 2016) are gated in their own notebooks "
-               "when their published numbers are in hand (protocol, amendment 8)."),
+        ("md", "## TFPWcu (Serinaldi and Kilsby 2016)\n\nFig. 1d of the paper: the Mann–Kendall test after TFPWcu on "
+               "Gaussian AR(1) series without trend, 1,000 series per cell, nominal 5%; the bar heights are read "
+               "exactly from the figure's vector drawing commands (protocol, amendment 18). Gate: ρ = 0.5 and 0.9 at "
+               "T = 20 and 100, each within two combined Monte Carlo standard errors (20,000 series here). The other "
+               "76 cells are reproduced and reported, outside the gate. MIDAS is gated with study S19 "
+               "(amendment 14)."),
+        ("code", 'sk = pd.DataFrame(gated.gate_tfpwcu(reps=2_000 if SMOKE else 20_000, workers=WORKERS))\n'
+                 'print(sk[sk.gate_cell].to_string(index=False))\n'
+                 'other = sk[~sk.gate_cell]\n'
+                 'print(f"other cells beyond {gated.GATE_N_SE} combined SE: {int((~other.passed).sum())} of {len(other)}")\n'
+                 'print(sk.pivot(index="rho", columns="T", values="reproduced").round(3).to_string())\n'
+                 'sk.to_csv(out / "tfpwcu_fig1d.csv", index=False)\n'
+                 'tab = pd.concat([tab, sk[sk.gate_cell].drop(columns=["gate_cell"])], ignore_index=True)\n'
+                 'tab.to_csv(out / "gates.csv", index=False)'),
         ("code", SAVE)]))
     written += new_study_notebooks("R01", R01_ABOUT, R01_NEW, "new methods against the placebo",
                                    R01_ABOUT + " Reads every new method's rows and puts them beside the documented "

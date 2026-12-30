@@ -182,7 +182,7 @@ def arma_errors(t, y, X, j):
 
 
 # ---------------------------------------------------- methods written here (vnb/gated.py; gates in 40_regression)
-GATED = {"fixed_b", "hlt"}
+GATED = {"fixed_b", "hlt", "tfpwcu"}
 
 
 def fixed_b_test(X, y, j, seed):
@@ -196,6 +196,13 @@ def hlt_test(t, r):
     from . import gated
     o = gated.hlt(r, t)
     return dict(p=o["p"], extra={k: o[k] for k in ("z", "z0", "z1", "lam", "dfgls", "kpss", "lags", "estimate")})
+
+
+def tfpwcu_test(t, r):
+    from . import gated
+    o = gated.tfpwcu(r, t)
+    return dict(p=o["p"], estimate=o.get("estimate_per_unit_t", o["estimate"]),
+                extra={k: o[k] for k in ("z", "S", "rho", "estimate", "n")})
 
 
 # ---------------------------------------------------------------------------- regional tests (S09, R05)

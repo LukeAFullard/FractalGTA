@@ -114,7 +114,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | ID | Study | Script(s) | docs/validation.md | Methods | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | S01 | β accuracy | `simulation/beta_accuracy.py` | §3 | E1 | built |
-| S02 | Trend test: false positives, power, coverage | `trend_calibration.py`, `standard_methods.py` | §2 | fgta_wq, OLS, OLS block bootstrap, Seasonal Kendall, Hamed–Rao, Hamed 2008, GLS CAR(1); new: Hirsch–Slack SK, Yue–Wang, PW, TFPW, TFPWcu, VCTFPW, 3PW, block-bootstrap MK, sieve bootstrap, correlated SK, partial MK (storage scenarios), ARMA errors, INLA fGn, fixed-b | built, with the new methods (TFPWcu waits for its paper) |
+| S02 | Trend test: false positives, power, coverage | `trend_calibration.py`, `standard_methods.py` | §2 | fgta_wq, OLS, OLS block bootstrap, Seasonal Kendall, Hamed–Rao, Hamed 2008, GLS CAR(1); new: Hirsch–Slack SK, Yue–Wang, PW, TFPW, TFPWcu, VCTFPW, 3PW, block-bootstrap MK, sieve bootstrap, correlated SK, partial MK (storage scenarios), ARMA errors, INLA fGn, fixed-b | built, with the new methods |
 | S03 | Detectable trend and equivalence | `detectable_trend.py` | §4 | fgta_wq; Weatherhead table | built; Weatherhead table in S03W (`50_other_fields/S03W_weatherhead.ipynb`) |
 | S04 | Monitoring design | `monitoring_design.py` | §4 | fgta_wq; Weatherhead table | built; Weatherhead table in S03W |
 | S05 | Censored values | `censoring.py` | §5 | fgta_wq censored, half-limit, Tobit; new: `carx`, `censSeaken`, `kendallATS.test`, ESTREND Tobit | built, with the new methods |

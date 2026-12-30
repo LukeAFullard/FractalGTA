@@ -233,3 +233,168 @@ def gate_hlt(reps=20_000, seed=20261229, workers=None):
             rows.append(dict(method="hlt", design=f"T={T}, {case}, theta=0", target=target, reproduced=rej,
                              combined_mc_se=float(se), passed=bool(abs(rej - target) <= 2 * se), reps=reps))
     return rows
+
+
+# ----------------------------------------------------------------------------------------------- TFPWcu -------
+# Serinaldi and Kilsby (2016), Stoch Environ Res Risk Assess 30, 763-777, doi:10.1007/s00477-015-1041-5:
+# trend-free pre-whitening with the residuals re-inflated by 1/(1 - rho) and rho corrected for bias in two stages
+# (Appendix, Eqs. 19-24). Specification and gate: NEW_METHODS_PROTOCOL.md, amendment 18.
+# Fig. 1d (Mann-Kendall after TFPWcu, Gaussian AR(1), no trend, 1,000 series per cell, nominal 5%), read exactly
+# from the figure's vector drawing commands; rows rho = 0.0..0.9, columns T below.
+SK_T = (20, 40, 60, 80, 100, 150, 200, 250)
+SK_FIG1D = {
+    0.0: (0.065, 0.053, 0.062, 0.054, 0.035, 0.054, 0.052, 0.054),
+    0.1: (0.071, 0.069, 0.071, 0.048, 0.060, 0.057, 0.069, 0.073),
+    0.2: (0.085, 0.058, 0.058, 0.046, 0.050, 0.046, 0.047, 0.058),
+    0.3: (0.074, 0.066, 0.074, 0.041, 0.068, 0.072, 0.060, 0.049),
+    0.4: (0.099, 0.072, 0.073, 0.061, 0.061, 0.059, 0.054, 0.062),
+    0.5: (0.098, 0.092, 0.063, 0.052, 0.054, 0.047, 0.057, 0.049),
+    0.6: (0.115, 0.094, 0.085, 0.071, 0.074, 0.075, 0.064, 0.052),
+    0.7: (0.168, 0.114, 0.090, 0.086, 0.092, 0.074, 0.056, 0.057),
+    0.8: (0.183, 0.113, 0.126, 0.084, 0.101, 0.071, 0.086, 0.057),
+    0.9: (0.243, 0.227, 0.153, 0.143, 0.136, 0.105, 0.085, 0.091),
+}
+SK_REPS = 1000                        # series per cell in the paper
+SK_GATE_CELLS = ((0.5, 20), (0.5, 100), (0.9, 20), (0.9, 100))     # amendment 18
+SK_ALPHA = 0.05                       # the paper's nominal level
+GATE_N_SE = 2                         # "within two combined Monte Carlo standard errors" (amendments 8 and 18)
+WHITE_MUDELSEE_SWITCH = 0.88          # Eq. 24: White's expression below, Mudelsee's at or above
+RHO_GRID_STEP, RHO_GRID_MAX = 0.001, 0.999
+
+
+def mann_kendall(Y, alpha=None):
+    """Two-sided Mann-Kendall test of each row of Y (or of a single series): S, Z with the continuity correction,
+    Var(S) = n(n - 1)(2n + 5)/18 (no ties), and the normal p-value."""
+    Y = np.atleast_2d(np.asarray(Y, float))
+    n = Y.shape[1]
+    S = np.zeros(Y.shape[0])
+    for k in range(1, n):
+        S += np.sign(Y[:, k:] - Y[:, :-k]).sum(axis=1)
+    var = n * (n - 1) * (2 * n + 5) / 18
+    Z = np.where(S > 0, (S - 1) / np.sqrt(var), np.where(S < 0, (S + 1) / np.sqrt(var), 0.0))
+    return S, Z, 2 * stats.norm.sf(np.abs(Z))
+
+
+def sen_slope_rows(Y):
+    """Sen's slope of each row of Y against 1..n."""
+    Y = np.atleast_2d(np.asarray(Y, float))
+    n = Y.shape[1]
+    i, j = np.triu_indices(n, 1)
+    return np.median((Y[:, j] - Y[:, i]) / (j - i), axis=1)
+
+
+def rho_hat_eq19(X):
+    """Lag-1 autocorrelation of each row by the paper's Eq. 19."""
+    X = np.atleast_2d(np.asarray(X, float))
+    T = X.shape[1]
+    d = X - X.mean(axis=1, keepdims=True)
+    return (np.sum(d[:, :-1] * d[:, 1:], axis=1) / (T - 1)) / (np.sum(d ** 2, axis=1) / T)
+
+
+def _t_prime(rho, T):
+    """Eq. 23: effective sample size of an AR(1) process."""
+    return T * (1 - rho) ** 2 / ((1 - rho ** 2) - 2 * rho * (1 - rho ** T) / T)
+
+
+def _expected_rho_known_mean(rho, T):
+    """Eq. 24: E[rho_hat] for AR(1) with known mean; White below the switch, Mudelsee at or above."""
+    white = (1 - 2 / T + 4 / T ** 2 - 2 / T ** 3) * rho + 2 / T ** 2 * rho ** 3 + 2 / T ** 2 * rho ** 5
+    with np.errstate(divide="ignore", invalid="ignore"):
+        mud = rho - 2 * rho / (T - 1) + 2 / (T - 1) ** 2 * (rho - rho ** (2 * T - 1)) / (1 - rho ** 2)
+    return np.where(rho < WHITE_MUDELSEE_SWITCH, white, mud)
+
+
+def _bias_eq(rho, r_hat, T):
+    tp = _t_prime(rho, T)
+    return r_hat * (1 - 1 / tp) + 1 / tp - _expected_rho_known_mean(rho, T)
+
+
+def rho_two_stage(r_hat, T):
+    """The two-stage bias correction (Eqs. 22-24) as one equation in rho, solved on (-1, 1): grid bracketing, Brent
+    refinement, the root nearest r_hat if several, the grid point of smallest |difference| if none (amendment 18)."""
+    from scipy.optimize import brentq
+    grid = np.arange(-RHO_GRID_MAX, RHO_GRID_MAX + RHO_GRID_STEP / 2, RHO_GRID_STEP)
+    r_hat = np.atleast_1d(np.asarray(r_hat, float))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        tp = _t_prime(grid, T)
+        ok = np.isfinite(tp) & (tp > 0)
+        H = (r_hat[:, None] * (1 - 1 / tp) + 1 / tp - _expected_rho_known_mean(grid, T))
+    H[:, ~ok] = np.nan
+    out = np.empty(r_hat.size)
+    for m in range(r_hat.size):
+        h = H[m]
+        sc = np.where(np.isfinite(h[:-1]) & np.isfinite(h[1:]) & (np.sign(h[:-1]) * np.sign(h[1:]) <= 0))[0]
+        if sc.size == 0:
+            out[m] = grid[np.nanargmin(np.abs(h))]
+            continue
+        roots = []
+        for k in sc:
+            if h[k] == 0:
+                roots.append(grid[k])
+            elif h[k + 1] == 0:
+                roots.append(grid[k + 1])
+            else:
+                roots.append(brentq(_bias_eq, grid[k], grid[k + 1], args=(r_hat[m], T), xtol=1e-12))
+        roots = np.array(roots)
+        out[m] = roots[np.argmin(np.abs(roots - r_hat[m]))]
+    return out
+
+
+def tfpwcu_series(Y):
+    """TFPWcu (amendment 18, steps 1-5) for each row of Y in time order: the series to be tested, Sen's slope and
+    the corrected rho."""
+    Y = np.atleast_2d(np.asarray(Y, float))
+    T = Y.shape[1]
+    tt = np.arange(1, T + 1, dtype=float)
+    b = sen_slope_rows(Y)
+    X = Y - b[:, None] * tt
+    rho = rho_two_stage(rho_hat_eq19(X), T)
+    eps = X[:, 1:] - rho[:, None] * X[:, :-1]
+    return b[:, None] * tt[1:] + eps / (1 - rho[:, None]), b, rho
+
+
+def tfpwcu(y, t=None):
+    """Mann-Kendall after TFPWcu for one series in sample order (one sample per step). t, if given, is used only to
+    report Sen's slope per unit of t."""
+    y = np.asarray(y, float)
+    W, b, rho = tfpwcu_series(y[None, :])
+    S, Z, p = mann_kendall(W)
+    out = dict(p=float(p[0]), z=float(Z[0]), S=float(S[0]), rho=float(rho[0]), estimate=float(b[0]), n=int(y.size))
+    if t is not None:
+        out["estimate_per_unit_t"] = float(b[0] * (y.size - 1) / (np.max(t) - np.min(t)))
+    return out
+
+
+def _ar1(rho, T, R, rng):
+    e = rng.normal(size=(R, T))
+    x = np.empty((R, T))
+    x[:, 0] = e[:, 0] / np.sqrt(1 - rho ** 2)
+    for i in range(1, T):
+        x[:, i] = rho * x[:, i - 1] + e[:, i]
+    return x
+
+
+def _tfpwcu_cell(args):
+    rho, T, reps, seed = args
+    rng = np.random.default_rng(seed)
+    rej, rhos = 0, []
+    for start in range(0, reps, 500):
+        W, _, r = tfpwcu_series(_ar1(rho, T, min(500, reps - start), rng))
+        rej += int(np.sum(mann_kendall(W)[2] <= SK_ALPHA))
+        rhos.append(r)
+    target = SK_FIG1D[rho][SK_T.index(T)]
+    rate = rej / reps
+    se = np.sqrt(target * (1 - target) * (1 / SK_REPS + 1 / reps))
+    return dict(method="tfpwcu", design=f"AR(1) rho={rho}, T={T}", rho=rho, T=T, target=target, reproduced=rate,
+                combined_mc_se=float(se), passed=bool(abs(rate - target) <= GATE_N_SE * se), reps=reps,
+                gate_cell=(rho, T) in SK_GATE_CELLS, mean_rho_corrected=float(np.mean(np.concatenate(rhos))))
+
+
+def gate_tfpwcu(reps=20_000, seed=20261230, workers=None, all_cells=True):
+    """Fig. 1d: the four gate cells (all must pass), and, if all_cells, the other 76 cells reported."""
+    from concurrent.futures import ProcessPoolExecutor
+    import os
+    cells = [(r, T) for r in SK_FIG1D for T in SK_T] if all_cells else list(SK_GATE_CELLS)
+    jobs = [(r, T, reps, seed + 1000 * int(round(10 * r)) + T) for r, T in cells]
+    with ProcessPoolExecutor(workers or os.cpu_count()) as ex:
+        return list(ex.map(_tfpwcu_cell, jobs))
