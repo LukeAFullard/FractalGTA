@@ -405,3 +405,46 @@ one follows from how the published software works, not from a choice made here.
     - The verdict is study 1's, paired: each competitor against E1 on the series both have, over the cells with a
       25% or 50% nugget and β 0.5 to 1.5. The comparison notebook's scoring reproduces study 1's published ratios
       for E2, E3, E4 and E5 to three digits.
+18. **TFPWcu: the gate design and the method's specification (30 December 2026, before any TFPWcu code was
+    written or run).** The user supplied the paper (Serinaldi and Kilsby 2016, open access under CC BY), so the
+    gate of amendment 8 can be set.
+    - *Where the published numbers come from.* The paper has no tables: its results are bar charts. Amendment 8
+      said the design would be chosen "from the paper's tables"; the published numbers are read from Fig. 1
+      instead. Fig. 1 is vector graphics, so each bar's height is read exactly from the PDF's drawing commands, not
+      by eye (pdfplumber; the axis is set by the tick marks at 0 and 1, and the dashed nominal line then reads as
+      0.0500). Every bar comes out as a whole number of thousandths, as 1,000 series per cell imply. The PDF is not
+      committed; the extracted values of the cells below are written into the code with their source.
+    - *Design.* Fig. 1d: the Mann–Kendall test after TFPWcu, on Gaussian AR(1) series without trend, 1,000 series
+      per cell, nominal 5%. Four cells, chosen to cover a cell near the nominal rate and cells where TFPWcu
+      over-rejects, at a short and a moderate length: ρ = 0.5 and 0.9 at T = 20 and 100. The published rates are
+      0.098 (ρ 0.5, T 20), 0.054 (ρ 0.5, T 100), 0.243 (ρ 0.9, T 20) and 0.136 (ρ 0.9, T 100). The high-ρ cells
+      are where the parts of TFPWcu that are new (the bias correction of ρ and the re-inflation of the residuals)
+      change the rate most, so a mistake in them shows there: the uncorrected TFPW of Fig. 1c rejects 0.6–0.8 at
+      ρ = 0.9.
+    - *Rule.* As for HLT: each cell within two combined Monte Carlo standard errors of the published rate
+      (1,000 series there, 20,000 here). All four must pass. The other 76 cells of Fig. 1d are reproduced too and
+      reported (how many differ by more than two combined standard errors, against the 5% expected by chance),
+      without entering the gate.
+    - *The method, from the paper's sections 2 and Appendix.* (1) Sen's slope b of the series against time
+      1..T. (2) Detrended series x_t = y_t − b t; its lag-1 autocorrelation ρ̂ by the paper's Eq. 19.
+      (3) The two-stage bias correction: ρ̂* is the value of ρ that solves
+      ρ̂ (1 − 1/T′(ρ)) + 1/T′(ρ) = E(ρ), with T′ from Eq. 23 and E from Eq. 24 (White's expression below
+      ρ = 0.88, Mudelsee's above), which is the "unique function … solved numerically" of the Appendix. It is
+      solved on (−1, 1) by bracketing on a grid of step 0.001 from −0.999 to 0.999 and refining with Brent's
+      method; if there are several roots the one nearest ρ̂ is used; if there is none, the grid point with the
+      smallest absolute difference. (4) Residuals ε′_t = x_t − ρ̂* x_{t−1}, t = 2..T. (5) The series tested is
+      b t + ε′_t / (1 − ρ̂*) (Eq. 10 with the paper's inflation; the same combination as its Eq. 14 for Pettitt).
+      (6) The Mann–Kendall test, two-sided, normal approximation with Var(S) = n(n − 1)(2n + 5)/18 and the
+      continuity correction, no tie correction (the series are continuous).
+    - *Two choices the paper leaves open, fixed now.* (a) **Unconditional pre-whitening:** step (5) is applied
+      whatever ρ̂*. The TFPW of Yue et al. (2002) tests the original series when ρ is not significant, but the
+      paper's own statement of TFPWcu for Pettitt (Sect. 3.1, steps 1–4) has no such test, and it notes that for
+      Mann–Kendall unconditional pre-whitening did better (Kulkarni and von Storch 1995) and was Hamed's (2009)
+      choice. (b) **The normal approximation** of Mann–Kendall at every length. The paper does not name its
+      Mann–Kendall code; at T = 20 an exact small-sample p-value could differ slightly, which is one reason the
+      gate includes T = 100.
+    - *If the gate fails,* TFPWcu is reported as "not reproduced" and is not compared, as for every gated method.
+      The specification above is not changed after the gate's result is seen.
+    - *Where it runs if it passes:* S02 and R01, as the table says. It is a Kendall-type test, so its R01 rows are
+      lower bounds (amendment 6), and it takes the residuals of the mean model without the trend, in time order,
+      as the other pre-whitening tests do.
