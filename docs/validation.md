@@ -2222,6 +2222,44 @@ interval for the difference covered the truth in only 88–90.5% of pairs in eve
 `compare_sites` therefore shows each site's trend over the common period with its own calibrated test and
 interval, labelled not tested for a difference.
 
+### Persistence between groups of sites: the test held, its interval did not
+
+Pairs of sites cannot be compared for persistence, so groups were tried: are the sites of one group more persistent
+on average than those of another? The site is the unit of replication, and each site's estimation error becomes
+part of the spread within a group, which the test measures from the data
+([protocol](../validation/simulation/GROUP_PERSISTENCE_PROTOCOL.md); amendment 1 before the full real-data run,
+amendment 2 records the outcome). Script: [`group_persistence.py`](../validation/simulation/group_persistence.py);
+rows: `group_persistence_rows.csv`; scoring: `group_persistence_output.txt`.
+
+- **The test:** Welch's t on the sites' β̂, with its null from relabelling the sites (a studentised permutation
+  test; Janssen 1997; Chung and Romano 2013). Interval for the difference in mean β by inverting the test.
+- **Simulation:** 12 null cells (400 datasets each, 5 to 15 sites per group, 20-year monthly records unless stated)
+  and 9 power cells (200 each).
+
+**Outcome: failed on its interval; not in the package.**
+
+| Cell | False positives at 5% | Interval coverage (95% nominal) |
+| :--- | ---: | ---: |
+| 5+5, 10+10, 15+15 and 5+15 sites, β 1.0 | 3.3–7.5% | 92.5–97.0% |
+| β 0.5; no spread between sites; unequal spreads; mixed record lengths and sampling | 4.5–7.0% | 93.2–95.8% |
+| shared weather (coherence 0.5 between all sites) | 4.5% | 95.5% |
+| weather shared more within groups than between (robustness) | 13.5% | 86.5% |
+| groups sampled differently: 10-yr quarterly v 20-yr monthly (robustness) | 19.5% | 80.7% |
+| power, 10+10 and 15+15 sites, Δβ = 0.4 | (90%, 98% found) | **84.5%, 89.0%** |
+
+- **What failed:** the interval for the size of the difference, in two power cells. β̂ is not equally accurate at
+  every β (group means about 0.05 high at β 1.2 and 0.04–0.08 low at β 0.5–0.8; found after the result, not tested),
+  so differences between groups came out about 0.1 too large. The test of no difference held everywhere it was
+  scored, because it needs the sites' β̂ to be exchangeable under the null, not unbiased.
+- **Power was useful:** with 10 sites per group a difference of 0.36 in mean β was found with 80% power, and 0.32
+  with 15 per group (interpolated). Pairs of sites could not find a difference of 0.5.
+- **Two conditions it needs**, from the robustness cells: groups sampled alike, and groups that are not also
+  separate weather regions.
+- The real-design check was stopped before any result: the simulation had fixed the decision.
+
+A version that tests only for a difference, with no interval for its size, and requires comparable sampling, would
+need its own protocol and fresh seeds.
+
 ### Limits
 
 - **Conservative under shared weather.** Pairs are simulated as independent. With shared weather the rates fell to

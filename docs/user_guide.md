@@ -485,6 +485,9 @@ r.trend.trend, r.trend.trend_ci                   # each site's trend over the s
   conservative at low β and almost powerless, so it is not in the package. Two intervals that do not overlap are not
   a test. A second attempt, a test of the amount of slow wander (the typical change between consecutive years'
   means left over by flow, season and trend), also failed its validation and is not in the package either.
+- **Groups of sites:** a test of whether one group of sites is more persistent on average than another held its
+  level in simulation, but its interval for the size of the difference did not, so it is not in the package
+  ([validation §22](validation.md#22-comparing-two-sites)).
 - **Trend:** each site's trend over the years both were sampled (at least 10), with its own calibrated test, side by
   side and **not tested for a difference**. The test built for it was not reliable when the two sites differ
   strongly in persistence, and it was almost powerless: over 20 years of monthly data, one site changing about 50%

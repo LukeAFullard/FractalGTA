@@ -153,3 +153,15 @@ water could be more persistent; that is a hypothesis to look at, not a claim thi
    comparisons (R2), so they were seen before the full R1 run. R2 is exploratory and decides nothing, and R1 is
    unchanged by it. A detail the protocol left open, fixed here: in the stratified test a variable contributes to a
    relabelling only if that relabelling leaves at least 2 sites with records in each group.
+2. **After the simulation result: outcome, decision, and R1 stopped.** The test of equal group means held its level
+   in every scored null cell (3.3–7.5% at 5%) and its interval covered 92.5–97% there, but the interval for μ₁ − μ₂
+   failed the coverage rule in two power cells (10+10 and 15+15 sites, Δ = 0.4: 84.5% and 89.0%;
+   `group_persistence_output.txt`). By decision 2 the test is not added. The full R1 run had been started; it was
+   stopped before any result was written, because the simulation had fixed the decision and R1 could not change it
+   (a choice made after seeing the simulation result). Found afterwards and not tested: β̂ is not equally accurate at
+   every β. Its group means were about 0.05 high at β 1.2 and 0.04–0.08 low at β 0.5–0.8, so differences between
+   groups were overstated by about 0.1 and the interval was off-centre once it was narrow. The null test does not
+   need β̂ to be unbiased, only exchangeable under H0, which is why it held. Two robustness cells failed as
+   anticipated: weather shared more within groups than between them (13.5% at 5%), and groups sampled differently
+   (19.5%; β̂ at 10-year quarterly sites was 0.15 low). `_group_difference` stays private, only to reproduce this
+   study.

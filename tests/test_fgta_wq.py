@@ -816,6 +816,21 @@ def test_failed_trend_test_still_reproducible_for_validation():
     assert r.delta_ci[0] <= r.delta <= r.delta_ci[1] and np.allclose(r.interval(0.9), r.delta_ci)
 
 
+def test_failed_group_test_matches_welch_and_permutes_sites():
+    from scipy import stats
+    from fgta_wq.compare import _group_difference
+    rng = np.random.default_rng(5)
+    x, y = rng.normal(1.0, 0.3, 5), rng.normal(1.3, 0.3, 5)
+    vals = {f"s{i}": v for i, v in enumerate(np.r_[x, y])}
+    grp = {f"s{i}": ("A" if i < 5 else "B") for i in range(10)}
+    r = _group_difference(vals, grp)
+    assert r.exact and r.n_perm == 252
+    assert np.isclose(r.t, stats.ttest_ind(x, y, equal_var=False).statistic)
+    assert r.delta_ci[0] <= r.delta <= r.delta_ci[1]
+    two = _group_difference({"v1": vals, "v2": dict(vals)}, grp)
+    assert np.isclose(two.t, 2 * r.t) and np.isclose(two.p_value, r.p_value)
+
+
 def test_shift_profile_matches_brute_force():
     from fgta_wq.compare import _shift_profile
     rng = np.random.default_rng(3)

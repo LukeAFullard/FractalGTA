@@ -1,0 +1,30 @@
+Group persistence comparison: simulation and real designs (GROUP_PERSISTENCE_PROTOCOL.md)
+Studentised permutation test (Welch t); all relabellings up to 20000, else 9999 random.
+## Simulation: rejection rate (null cells) or power, and interval coverage of mu1 - mu2
+Level rule at alpha = 0.05: exact binomial at 0.05/9 (model two-sided; correlated too-high only); robustness reported, not deciding. Coverage rule: too low by the exact binomial test of 95% at 0.05/18, one-sided. Rates at alpha = 0.1 reported with the same rule (not deciding).
+cell           role           n   rej5        95% CI   verdict  rej10   v10  cover verdict  mean d
+n5v5           model        400  0.033   0.019-0.055        ok  0.068    ok  0.970      ok  -0.006
+n10v10         model        400  0.060   0.041-0.088        ok  0.130    ok  0.940      ok  -0.005
+n15v15         model        400  0.058   0.039-0.085        ok  0.115    ok  0.943      ok  -0.008
+n5v15          model        400  0.075   0.053-0.105        ok  0.130    ok  0.925      ok  +0.006
+mu0.5          model        400  0.062   0.043-0.091        ok  0.128    ok  0.938      ok  -0.002
+tau0           model        400  0.048   0.031-0.073        ok  0.083    ok  0.958      ok  +0.003
+spread         model        400  0.070   0.049-0.099        ok  0.117    ok  0.932      ok  +0.043
+mixed          model        400  0.045   0.029-0.070        ok  0.095    ok  0.958      ok  +0.002
+coh0.5         correlated   400  0.045   0.029-0.070        ok  0.098    ok  0.955      ok  -0.010
+cluster        robustness   400  0.135   0.105-0.172 FAIL(rob)  0.223  FAIL  0.865    FAIL  +0.007
+design         robustness   400  0.195   0.159-0.237 FAIL(rob)  0.310  FAIL  0.807    FAIL  -0.179
+t3             robustness   400  0.050   0.033-0.076        ok  0.090    ok  0.950      ok  -0.012
+pow-n5-d0.2    power        200  0.160   0.116-0.217            0.280        0.955      ok  +0.250
+pow-n5-d0.4    power        200  0.655   0.587-0.717            0.765        0.940      ok  +0.506
+pow-n5-d0.6    power        200  0.785   0.723-0.836            0.885        0.965      ok  +0.612
+pow-n10-d0.2   power        200  0.370   0.306-0.439            0.530        0.940      ok  +0.258
+pow-n10-d0.4   power        200  0.895   0.845-0.930            0.955        0.845    FAIL  +0.497
+pow-n10-d0.6   power        200  0.985   0.957-0.995            0.995        0.930      ok  +0.649
+pow-n15-d0.2   power        200  0.535   0.466-0.603            0.620        0.920      ok  +0.258
+pow-n15-d0.4   power        200  0.980   0.950-0.992            0.995        0.890    FAIL  +0.483
+pow-n15-d0.6   power        200  1.000   0.981-1.000            1.000        0.940      ok  +0.642
+Decision inputs: failed = ['pow-n10-d0.4 interval', 'pow-n15-d0.4 interval']
+  power 5+5 sites: d=0: 0.03, d=0.2: 0.16, d=0.4: 0.66, d=0.6: 0.79  -> 80% at d = not reached by 0.6
+  power 10+10 sites: d=0: 0.06, d=0.2: 0.37, d=0.4: 0.90, d=0.6: 0.98  -> 80% at d = 0.36 (interp.)
+  power 15+15 sites: d=0: 0.06, d=0.2: 0.54, d=0.4: 0.98, d=0.6: 1.00  -> 80% at d = 0.32 (interp.)
