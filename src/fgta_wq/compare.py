@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from .covariance import acf_row
 from .design import flow_features, harmonics, trend_column
 from .engine import FractalEngine
 from .memory import TAUS_DEFAULT, FlowMemory, _profile_store, _store_loglik
@@ -38,6 +39,121 @@ def _check_level(v):
 
 def _pct(level):
     return f"{100 * level:g}%"
+
+
+HAAR_SCALE_DAYS = 730      # default timescale of the slow wander: two adjacent 365-day windows (SLOW_WANDER_PROTOCOL)
+
+
+def _haar_var(R, L):
+    """Variance of (mean over days 1..L) - (mean over days L+1..2L) of a daily process with autocovariance R."""
+    k = np.arange(1, 2 * L)
+    within = L * R[0] + 2.0 * np.sum((L - k[:L - 1]) * R[1:L])
+    cross = np.sum(np.where(k <= L, k, 2 * L - k) * R[1:2 * L])
+    return 2.0 / L ** 2 * (within - cross)
+
+
+def _log_wander_unit(eng, scale_days=HAAR_SCALE_DAYS):
+    """Per power-law beta: 0.5 log(Haar variance of K_beta / sc_beta), so that log h = 0.5 log sigma2 + this (the
+    engine's daily fractal covariance is sigma2 K_beta / sc_beta)."""
+    L = int(scale_days) // 2
+    return np.array([0.5 * (np.log(_haar_var(acf_row(b, eng.M), L)) - np.log(eng.sc[i]))
+                     for i, b in enumerate(eng.betas[:eng.n_pl])])
+
+
+def _wquantiles(v, w, qs):
+    """Weighted quantiles of each column of v (G, B) with weights w (G, B): mid-point CDF, linear interpolation."""
+    o = np.argsort(v, axis=0)
+    vs, ws = np.take_along_axis(v, o, 0), np.take_along_axis(w, o, 0)
+    c = np.cumsum(ws, axis=0) - 0.5 * ws
+    return np.array([[np.interp(q, c[:, j], vs[:, j]) for j in range(v.shape[1])] for q in qs])
+
+
+def _wander_stats(eng, Z, use_X1, g, level):
+    """Posterior median, SD and central `level` interval of log h for each contrast vector in Z (m0, B)."""
+    Zt = np.matmul(eng.V[:eng.n_pl].transpose(0, 2, 1), Z[None, :, :])
+    ll, _, _, s2 = eng.loglik_grid(Zt, use_X1)
+    lw = ll + eng.log_w_eta[None, :, None]
+    w = np.exp(lw - lw.max(axis=(0, 1), keepdims=True))
+    w /= w.sum(axis=(0, 1), keepdims=True)
+    lh = 0.5 * np.log(s2) + g[:, None, None]
+    B = Z.shape[1]
+    lh, w = lh.reshape(-1, B), w.reshape(-1, B)
+    a = (1.0 - level) / 2.0
+    med, lo, hi = _wquantiles(lh, w, [0.5, a, 1.0 - a])
+    mean = np.sum(w * lh, axis=0)
+    sd = np.sqrt(np.maximum(np.sum(w * (lh - mean) ** 2, axis=0), 1e-300))
+    return med, sd, lo, hi
+
+
+@dataclass
+class WanderDifference:
+    """Slow wander h: SD of the Haar fluctuation of the fitted 1/f part at `scale_days` (difference of the means of
+    two adjacent windows), in the units of y. Validation: SLOW_WANDER_PROTOCOL.md."""
+    wander: tuple                    # each site's h (posterior median)
+    wander_ci: tuple                 # each site's central posterior interval at 1 - alpha
+    ratio: float                     # h_A / h_B
+    ratio_ci: tuple                  # bootstrap-t interval at 1 - alpha
+    t: float
+    p_value: float
+    alpha: float = 0.05
+    scale_days: int = HAAR_SCALE_DAYS
+    log10: bool = True
+    t_null: np.ndarray = field(default=None, repr=False)
+    _sd: float = field(default=float("nan"), repr=False)
+
+    def interval(self, level: float) -> tuple:
+        """Bootstrap-t interval for h_A / h_B at any level."""
+        _check_level(level)
+        d = np.log(self.ratio)
+        q_lo, q_hi = np.quantile(self.t_null, [(1 - level) / 2, (1 + level) / 2])
+        return (float(np.exp(d - q_hi * self._sd)), float(np.exp(d - q_lo * self._sd)))
+
+    def statement(self, names=("A", "B")):
+        a, b = names
+        win = f"{self.scale_days / 2 / 365.25:g}-year windows"
+        fmt = (lambda h: f"{100 * (10 ** h - 1):.0f}%") if self.log10 else (lambda h: f"{h:.3g}")
+        (ha, hb), (ca, cb) = self.wander, self.wander_ci
+        lo, hi = self.ratio_ci
+        s = (f"Slow wander (typical change between the means of consecutive {win} that flow, season and trend leave "
+             f"over): {a} {fmt(ha)} ({_pct(1 - self.alpha)} interval {fmt(ca[0])} to {fmt(ca[1])}), {b} {fmt(hb)} "
+             f"({fmt(cb[0])} to {fmt(cb[1])}). Ratio {a} / {b}: {self.ratio:.2f} (interval {lo:.2f} to {hi:.2f}; "
+             f"p = {self.p_value:.3f}). ")
+        if self.p_value <= self.alpha:
+            s += f"{a if self.ratio > 1 else b} wanders more."
+        else:
+            s += "No difference in slow wander is detected."
+        return s
+
+
+def _wander_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, rng=None, alpha: float = 0.05,
+                       scale_days: int = HAAR_SCALE_DAYS, log10: bool = True) -> WanderDifference:
+    """Test of h_A = h_B (SLOW_WANDER_PROTOCOL.md): studentised log ratio of the posterior medians, bootstrap-t null
+    from each site's own REML fit, centred on the true log ratio of each bootstrap world."""
+    _check_level(alpha)
+    rng = np.random.default_rng(rng)
+    obs, null, truth = [], [], []
+    for e in (eng_a, eng_b):
+        u = e.k > 0
+        g = _log_wander_unit(e, scale_days)
+        obs.append(_wander_stats(e, e.z[:, None], u, g, 1.0 - alpha))
+        f = e.fit(u)
+        if f.bi >= e.n_pl:
+            raise ValueError("the slow-wander comparison supports the power-law noise family only")
+        Z = e.simulate_contrasts(f.bi, f.eta, f.sigma2, None, B, rng)
+        null.append(_wander_stats(e, Z, u, g, 1.0 - alpha))
+        truth.append(0.5 * np.log(f.sigma2) + g[f.bi])
+    (ma, sa, la, ha), (mb, sb, lb, hb) = [tuple(float(x[0]) for x in o) for o in obs]
+    d, sd = ma - mb, float(np.hypot(sa, sb))
+    t = d / sd
+    tn = ((null[0][0] - null[1][0]) - (truth[0] - truth[1])) / np.hypot(null[0][1], null[1][1])
+    p = float((1 + np.sum(np.abs(tn) >= abs(t) - 1e-12)) / (B + 1))
+    q_lo, q_hi = np.quantile(tn, [alpha / 2.0, 1.0 - alpha / 2.0])
+    ex = np.exp
+    return WanderDifference(wander=(float(ex(ma)), float(ex(mb))), wander_ci=((float(ex(la)), float(ex(ha))),
+                                                                          (float(ex(lb)), float(ex(hb)))),
+                            ratio=float(ex(d)), ratio_ci=(float(ex(d - q_hi * sd)), float(ex(d - q_lo * sd))),
+                            t=float(t), p_value=p, alpha=alpha, scale_days=int(scale_days), log10=log10,
+                            t_null=tn, _sd=sd)
 
 
 def _log10_flow_at(q_day, q, t):
