@@ -199,7 +199,9 @@ in the statistic, the null and every replicate.
 borrowing gives 5.1% false positives (95% interval 4.5–5.6%) against 4.8% for the package's test, and passes. By
 constituent it is 4.1–6.5%, by region 3.5–6.6%
 ([`beta_borrowing_placebo_output.txt`](../validation/nz/lawa/beta_borrowing_placebo_output.txt)). The borrowed β
-moves each record's β by +0.04 on average.
+moves each record's β by +0.04 on average. On the 70 Chesapeake records (reported only, because their between-site
+spread had been looked at before the protocol), it is 4.4% (3.0–6.0%) against 4.0% (2.7–5.4%)
+([`beta_borrowing_placebo_output.txt`](../validation/usgs/beta_borrowing_placebo_output.txt)).
 
 **Decision, as fixed in advance: not added.** Two of the three checks failed. The option stays out of the package.
 
