@@ -1,0 +1,11 @@
+# R1 placebo, LAWA North Island: 7236 placebo tests on 603 records, B = 199, alpha = 0.05; 95% intervals resample whole records
+S false positives 5.6% (5.1-6.2%)   by placebo beta: 0.5: 5.2%, 1.0: 5.6%, 1.5: 6.1%
+M false positives 5.4% (4.9-6.0%)   by placebo beta: 0.5: 5.0%, 1.0: 5.1%, 1.5: 6.2%
+R1 rule (M at most 7.5% and interval includes 5%): passes
+by constituent (S / M): CLAR 5.0/5.5%, DRP 4.9/4.6%, ECOLI 7.0/6.0%, NH4 4.9/5.1%, NO3 5.9/5.4%, TN 5.8/5.7%, TP 5.5/5.6%, TURB 5.5/5.3%
+
+# R2 trends, LAWA North Island: 603 records, B = 499
+change M - S in SEs of S: median |z| 0.04, 90th percentile 0.14, largest 0.43; more than 1 SE in 0 records (0.0%; the default rule needs at least 5%)
+significant at 0.05: S 69, M 64; both 61, only S 8, only M 3
+SE ratio M / S: median 1.006 (IQR 0.981-1.027); beta S 0.81, M 0.81
+seasonal coverage change (total-variation distance of quarter shares, first vs second half): median 0.024, 90th percentile 0.064, largest 0.183; rank correlation with |z| -0.08

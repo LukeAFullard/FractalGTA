@@ -138,6 +138,29 @@ storage-adjusted model, S and M, B = 499:
   seasonal variance add power?").
 - Records sampled less than monthly, or with more than 40% non-detects.
 
+## Result
+
+**M is not added** (decision 3): it fails the level rule in one scored cell. The default rules (decision 2) were not
+met either.
+
+| Check | Result |
+| :--- | :--- |
+| Level of M, 9 scored cells | fails in `const-even-b1.5`: 10.2% (S: 9.8%); 2.8–5.5% in the other eight |
+| S in the drifting-season cells | 5.0–6.8%, mean bias at most 0.16 SE (rule: 0.5 SE) |
+| Cost of M, `pow-const-even` | −1.7 points (95% interval −9.0 to +7.3) |
+| R1, 603 LAWA placebo records | M 5.4% (4.9–6.0%), S 5.6%: passes |
+| R2, records where M moves the trend by more than 1 SE | 0 of 603 LAWA and 0 of 77 US records (rule: at least 5%) |
+
+**A flaw in this protocol, noted after the result.** The failing cell has a constant seasonal cycle, so it tests the
+trend test at β 1.5 and 20 years, not the seasonal terms. The package's test was already known to be liberal there
+(9.2% in the GLS calibration map, docs/validation.md §2), and S fails in the same cell. Scoring M alone in that cell
+was a mistake. The decision is left as the rules give it, because the result does not depend on it: M would not have
+become the default, and on the real records it changes nothing that matters.
+
+Outputs: `seasonal_drift_output.txt`, `seasonal_drift_rows.csv`; validation/nz/lawa/seasonal_drift_output.txt
+(R1 and R2 LAWA) and validation/usgs/seasonal_drift_output.txt (R2 US), with their row files. Write-up:
+docs/validation.md §2, "Seasonality that changes over time".
+
 ## Amendments
 
-None yet.
+None.

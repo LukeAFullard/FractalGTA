@@ -1,0 +1,6 @@
+
+# R2 trends, US development records: 77 records, B = 499
+change M - S in SEs of S: median |z| 0.05, 90th percentile 0.18, largest 0.48; more than 1 SE in 0 records (0.0%; the default rule needs at least 5%)
+significant at 0.05: S 15, M 15; both 15, only S 0, only M 0
+SE ratio M / S: median 1.008 (IQR 0.980-1.025); beta S 0.74, M 0.74
+seasonal coverage change (total-variation distance of quarter shares, first vs second half): median 0.050, 90th percentile 0.096, largest 0.232; rank correlation with |z| 0.24

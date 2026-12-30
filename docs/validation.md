@@ -217,6 +217,44 @@ spread had been looked at before the protocol), it is 4.4% (3.0–6.0%) against 
 - **Reading the null at the posterior median does not matter by itself.** With a flat prior the procedure gives the
   same 4.8% as the package's test.
 
+### Seasonality that changes over time: no problem found, no change made
+
+Every trend model removes a fixed seasonal cycle (two annual harmonics). Does a cycle that grows, shrinks or shifts
+over the years leak into the trend? [Protocol](../validation/simulation/SEASONAL_DRIFT_PROTOCOL.md), written before
+the code and results; [`seasonal_drift.py`](../validation/simulation/seasonal_drift.py) (output
+`seasonal_drift_output.txt`) and [`seasonal_drift_real.py`](../validation/usgs/seasonal_drift_real.py). The candidate
+fix (M) adds each harmonic times centred time, so that the seasonal cycle can drift linearly; the current model is S.
+
+**Simulation** (20 years monthly, β 1.0, 25% nugget share, seasonal amplitude 1 SD of the noise, 400 trend-free
+records per cell, B = 199). The cycle's amplitude rose from 0.5 to 1.5 times its mean, or its timing moved by 30
+days, or the amplitude jumped at mid-record. Sampling was even, or the three peak-season months were missing in the
+second half.
+- **The current model copes.** With a drifting cycle its false positives are 5.0–6.8% and its mean bias at most
+  0.16 SE (the protocol's limit was 0.5 SE). The worst case, an abrupt jump with the late gap, gives 6.5% and
+  −0.34 SE. Interval coverage is 93–95%.
+- **The fix removes most of that small bias** (−0.16 to +0.02 SE where the amplitude drifts and the peak season goes
+  missing), and costs 1.7 points of power when nothing changes (95% interval −9.0 to +7.3).
+- **It formally failed its level rule, in a cell unrelated to seasonality.** At β 1.5 with a constant cycle both
+  models are liberal: 9.8% for the current one and 10.2% with the fix. This is the known weakness of the test at
+  β 1.5 and 20 years (9.2% in the map above). The protocol should not have scored that cell for the fix alone.
+
+**Real records** (flow- and storage-adjusted model):
+- **LAWA placebo** (603 records, 7,236 placebos): 5.4% (95% interval 4.9–6.0%) with the fix, against 5.6% without.
+  It passes.
+- **Trends on 603 LAWA and 77 US records:** the fix moves the trend estimate by a median 0.04–0.05 SE and never by
+  more than 0.48 SE. The standard error changes by under 1% on median. 69 LAWA results are significant without the
+  fix and 64 with it: 8 drop out and 3 come in. Their estimates move by at most 0.18 SE; the p-values move with the
+  fitted noise (β by up to ±0.11, the SE by −14% to +12%) and with each model's own bootstrap draws, most from
+  around 0.04 to around 0.07. The largest moves are 0.006 to 0.064 (Tahunaatara NO3) and 0.040 to 0.122
+  (Mangaokewa NH4). The US results are the same 15 either way.
+- Seasonal coverage changes little in these records: the quarter shares of the first and second halves differ by a
+  median 2–5% (total-variation distance).
+
+**Decision, as fixed in advance: not added.** The fix failed one level check. Even had it passed, the rules for a new
+default were not met: the current model did not fail in any drifting-season cell, and on no real record does the fix
+move the trend by more than 1 SE. Changing seasonality, as far as these records and simulations reach, is not a
+reason to distrust the trend test.
+
 **A Sen slope test: built, tested and withdrawn.** New Zealand reporting gives the rate as a Sen or seasonal Sen
 slope. A test of that slope with uncertainty from the persistence model was built in two versions, each against a
 protocol written before its code. Neither met its criteria, so the package gives the Sen slopes only as descriptive
