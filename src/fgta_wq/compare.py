@@ -269,6 +269,137 @@ def _trend_difference(eng_a: FractalEngine, eng_b: FractalEngine, B: int = 199, 
                            period=tuple(float(v) for v in period), alpha=alpha, log10=log10, t_null=tn)
 
 
+PERM_EXACT_MAX = 20000          # enumerate every relabelling up to this many (GROUP_PERSISTENCE_PROTOCOL)
+PERM_RANDOM = 9999              # otherwise the observed labelling plus this many random ones
+DELTA_STEP = 0.01               # grid step of the interval for the difference in group means of beta
+
+
+def _perm_labels(K, k1, n_exact_max, n_random, rng):
+    """Boolean (N, K) matrix of group-1 memberships: every relabelling, or the observed (first k1) plus random ones."""
+    from itertools import combinations
+    from math import comb
+    if comb(K, k1) <= n_exact_max:
+        L = np.zeros((comb(K, k1), K), bool)
+        for r, c in enumerate(combinations(range(K), k1)):
+            L[r, list(c)] = True
+        return L, True
+    L = np.zeros((n_random + 1, K), bool)
+    L[0, :k1] = True
+    for r in range(1, n_random + 1):
+        L[r, rng.permutation(K)[:k1]] = True
+    return L, False
+
+
+class _StratumT:
+    """Welch t of one stratum for every relabelling, for any shift delta of the observed group 1 (vectorised)."""
+
+    def __init__(self, x, present, g1, L):
+        self.x, self.g1 = np.where(present, x, 0.0), (g1 & present).astype(float)
+        P = present.astype(float)
+        Lf, Mf = L.astype(float) * P, (~L).astype(float) * P
+        self.n1, self.n2 = Lf.sum(1), Mf.sum(1)
+        self.ok = (self.n1 >= 2) & (self.n2 >= 2)
+        x, g = self.x, self.g1
+        self.S = [(M @ x, M @ x ** 2, M @ g, M @ (x * g)) for M in (Lf, Mf)]
+
+    def t(self, delta):
+        out = []
+        for (sx, sxx, sg, sxg), n in zip(self.S, (self.n1, self.n2)):
+            n_ = np.maximum(n, 1.0)
+            s1 = sx - delta * sg                                   # sums of x - delta 1[observed group 1]
+            s2 = sxx - 2 * delta * sxg + delta ** 2 * sg
+            m = s1 / n_
+            v = (s2 - n_ * m ** 2) / np.maximum(n_ - 1.0, 1.0)
+            out.append((m, np.maximum(v, 0.0) / n_))
+        (m1, w1), (m2, w2) = out
+        t = (m1 - m2) / np.sqrt(np.maximum(w1 + w2, 1e-300))
+        return np.where(self.ok, t, 0.0)
+
+
+@dataclass
+class GroupDifference:
+    """Difference in mean beta between two groups of sites (studentised permutation test).
+    Validation: GROUP_PERSISTENCE_PROTOCOL.md."""
+    groups: tuple                    # the two group labels
+    n_sites: tuple
+    mean_beta: tuple                 # mean of the sites' beta estimates per group (averaged over strata)
+    sd_beta: tuple                   # between-site SD per group (averaged over strata)
+    delta: float                     # group 1 - group 2 (averaged over strata)
+    delta_ci: tuple                  # test inversion at 1 - alpha
+    t: float                         # Welch t (summed over strata)
+    p_value: float
+    n_perm: int
+    exact: bool                      # every relabelling enumerated
+    alpha: float = 0.05
+    strata: tuple = ()
+
+    def statement(self):
+        a, b = self.groups
+        (ma, mb), (sa, sb), (na, nb) = self.mean_beta, self.sd_beta, self.n_sites
+        lo, hi = self.delta_ci
+        s = (f"Persistence by group: mean beta {ma:.2f} at {na} {a} sites (between-site SD {sa:.2f}) and {mb:.2f} at "
+             f"{nb} {b} sites (SD {sb:.2f}). Difference {a} - {b}: {self.delta:+.2f} ({_pct(1 - self.alpha)} interval "
+             f"{lo:+.2f} to {hi:+.2f}; permutation p = {self.p_value:.3f}, "
+             f"{'all' if self.exact else 'random'} {self.n_perm} relabellings of the sites). ")
+        s += (f"{a if self.delta > 0 else b} sites are more persistent on average." if self.p_value <= self.alpha
+              else "No difference in mean persistence between the groups is detected.")
+        return s
+
+
+def _group_difference(values: dict, groups: dict, alpha: float = 0.05, n_exact_max: int = PERM_EXACT_MAX,
+                      n_random: int = PERM_RANDOM, step: float = DELTA_STEP, rng=None) -> GroupDifference:
+    """Studentised permutation test of equal mean beta in two groups of sites (GROUP_PERSISTENCE_PROTOCOL.md).
+
+    values : {site: beta} for one variable, or {variable: {site: beta}} for several variables at the same sites
+             (stratified: the sum of the variables' Welch t, with one relabelling of the sites for all variables).
+    groups : {site: label}, exactly two labels; the first label met is group 1.
+    """
+    _check_level(alpha)
+    rng = np.random.default_rng(rng)
+    strat = values if all(isinstance(v, dict) for v in values.values()) else {"": values}
+    sites = list(groups)
+    labs = list(dict.fromkeys(groups[s] for s in sites))
+    if len(labs) != 2:
+        raise ValueError("groups needs exactly two labels")
+    sites = [s for s in sites if groups[s] == labs[0]] + [s for s in sites if groups[s] == labs[1]]
+    K, k1 = len(sites), sum(groups[s] == labs[0] for s in sites)
+    g1 = np.arange(K) < k1
+    L, exact = _perm_labels(K, k1, n_exact_max, n_random, rng)
+    obs = 0 if not exact else int(np.flatnonzero((L == g1).all(1))[0])
+    parts, means, sds, deltas = [], [], [], []
+    for v in strat.values():
+        x = np.array([float(v.get(s, np.nan)) for s in sites])
+        present = np.isfinite(x)
+        st = _StratumT(x, present, g1, L)
+        if not st.ok[obs]:
+            continue
+        parts.append(st)
+        xa, xb = x[g1 & present], x[~g1 & present]
+        means.append((xa.mean(), xb.mean()))
+        sds.append((xa.std(ddof=1), xb.std(ddof=1)))
+        deltas.append(xa.mean() - xb.mean())
+    if not parts:
+        raise ValueError("no variable has at least 2 sites in each group")
+
+    def pval(delta):
+        T = sum(p.t(delta) for p in parts)
+        return float(np.mean(np.abs(T) >= abs(T[obs]) - 1e-12)), float(T[obs])
+
+    p, t = pval(0.0)
+    d = float(np.mean(deltas))
+    grid = np.arange(d - 2.5, d + 2.5 + step / 2, step)
+    pv = np.array([pval(g)[0] for g in grid])
+    keep = np.flatnonzero(pv > alpha)
+    i0, i1 = keep.min(), keep.max()
+    lo = grid[i0] if i0 == 0 else float(np.interp(alpha, [pv[i0 - 1], pv[i0]], [grid[i0 - 1], grid[i0]]))
+    hi = grid[i1] if i1 == grid.size - 1 else float(np.interp(alpha, [pv[i1 + 1], pv[i1]], [grid[i1 + 1], grid[i1]]))
+    m, sd = np.mean(means, axis=0), np.mean(sds, axis=0)
+    return GroupDifference(groups=tuple(labs), n_sites=(k1, K - k1), mean_beta=(float(m[0]), float(m[1])),
+                           sd_beta=(float(sd[0]), float(sd[1])), delta=d, delta_ci=(float(lo), float(hi)), t=t,
+                           p_value=p, n_perm=int(L.shape[0]), exact=exact, alpha=alpha,
+                           strata=tuple(k for k in strat))
+
+
 def _log10_flow_at(q_day, q, t):
     q_day = np.asarray(q_day, np.int64)
     o = np.argsort(q_day)
