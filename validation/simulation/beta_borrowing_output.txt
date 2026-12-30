@@ -1,0 +1,30 @@
+Borrowing beta (BETA_BORROWING_PROTOCOL.md): site 0 of each simulated group tested by C (package test) and BR (beta prior borrowed leave-one-out from the other sites)
+B = 199; level alpha = 0.05; level rule: exact binomial at 0.05 / 14 = 0.0036 (14 scored cells); model cells two-sided, the others too high only
+
+cell       score          n      C     BR    p(BR)  BR ok    BR0     O2  beta0     bC    bBR  pr.sd
+typical    model        400  0.048  0.065   0.1678    yes  0.048  0.085   0.99   1.09   1.02  0.203
+k5         model        400  0.040  0.058   0.4898    yes         0.087   0.99   1.09   1.03  0.391
+k20        model        400  0.052  0.050   1.0000    yes                 1.00   1.10   1.01  0.100
+mu0.5      model        400  0.037  0.083   0.0055    yes         0.055   0.50   0.40   0.40  0.317
+mu1.5      model        400  0.072  0.045   0.7312    yes         0.052   1.49   1.47   1.47  0.270
+tau0       model        400  0.043  0.072   0.0498    yes                 1.00   1.10   1.01  0.163
+tau0.3     model        400  0.060  0.070   0.0835    yes                 1.00   1.03   1.02  0.450
+short      model        400  0.055  0.087   0.0017     NO                 1.00   1.06   1.02  0.198
+long       model        400  0.025  0.037   0.3010    yes                 1.00   1.09   1.02  0.316
+above      departure    400  0.045  0.070   0.0480    yes                 1.20   1.30   1.10  0.209
+below      departure    400  0.050  0.050   0.5320    yes                 0.80   0.80   0.94  0.212
+nug-high   departure    400  0.048  0.040   0.8501    yes                 1.00   0.95   1.04  0.199
+nug-low    departure    400  0.037  0.050   0.5320    yes                 1.00   1.16   0.98  0.198
+coh0.5     correlated   400  0.045  0.060   0.2073    yes                 0.99   1.09   1.02  0.194
+far-above  robustness   400  0.077  0.120   0.0000     NO                 1.40   1.42   1.18  0.202
+t3         robustness   400  0.040  0.050   0.5320    yes                 1.00   1.09   1.02  0.211
+
+(columns: false-positive rates at alpha; beta0 = mean true beta of site 0; bC, bBR = mean beta read by C and under the prior; pr.sd = median prior SD)
+
+Power at theta80 (oracle GLS power 80%); size-adjusted at the alpha* giving 5% false positives in the matching null cell; 95% interval for BR - C from 2000 paired resamples
+pow-mu1.0  theta 0.1358: C 0.487, BR 0.547, O2 0.600, BR0 0.480; raw C 0.450, BR 0.650; BR - C = +6.0 points (-0.3 to +24.3)
+pow-mu0.5  theta 0.0499: C 0.570, BR 0.670, O2 0.743; raw C 0.550, BR 0.737; BR - C = +10.0 points (-5.7 to +18.3)
+pow-mu1.5  theta 0.2580: C 0.530, BR 0.747, O2 0.767; raw C 0.627, BR 0.747; BR - C = +21.7 points (+10.7 to +32.0)
+pow-k5     theta 0.1360: C 0.527, BR 0.620, O2 0.630; raw C 0.510, BR 0.667; BR - C = +9.3 points (+0.7 to +18.0)
+
+Simulation verdict: level FAILS in short; power gain in pow-mu1.0 FAILS (needs > 5 points with the interval above 0)
