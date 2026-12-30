@@ -274,6 +274,48 @@ PERM_RANDOM = 9999              # otherwise the observed labelling plus this man
 DELTA_STEP = 0.01               # grid step of the interval for the difference in group means of beta
 
 
+GRID_PER_YEAR = (24, 12, 6, 4, 3, 2, 1)   # calendar cells a year: half-months ... years (GROUP_PERSISTENCE_TEST)
+
+
+@dataclass
+class CommonDesign:
+    """Every site cut to the calendar years all sites sampled and thinned to the coarsest site's calendar grid."""
+    years: tuple                     # calendar years kept (365.25-day bins of t_days)
+    per_year: int                    # cells a year of the common grid
+    keep: dict                       # site -> indices into its t_days of the samples kept
+    site_per_year: dict              # site -> the grid nearest its own median sampling interval
+
+
+def _common_design(times: dict, min_years: float = MIN_OVERLAP_YEARS, per_year=GRID_PER_YEAR) -> CommonDesign:
+    """Common design of GROUP_PERSISTENCE_TEST_PROTOCOL.md. times : {site: t_days}. Choices use dates only."""
+    t = {s: np.asarray(v, float) for s, v in times.items()}
+    yr = {s: np.floor(v / DAYS_PER_YEAR).astype(int) for s, v in t.items()}
+    common = set.intersection(*(set(v.tolist()) for v in yr.values()))
+    if len(common) < min_years:
+        worst = sorted(t, key=lambda s: len(set(yr[s].tolist())))[:3]
+        raise ValueError(f"the sites share {len(common)} sampled calendar years; at least {min_years} are needed "
+                         f"(shortest records: {', '.join(map(str, worst))})")
+    years = np.array(sorted(common))
+    grids = np.sort(np.asarray(per_year, int))[::-1]
+    site_py = {}
+    for s in t:
+        ts = np.sort(t[s][np.isin(yr[s], years)])
+        gap = float(np.median(np.diff(ts))) if ts.size > 1 else DAYS_PER_YEAR
+        site_py[s] = int(grids[np.argmin(np.abs(np.log(gap) - np.log(DAYS_PER_YEAR / grids)))])
+    py = min(site_py.values())
+    L = DAYS_PER_YEAR / py
+    keep = {}
+    for s in t:
+        idx = np.flatnonzero(np.isin(yr[s], years))
+        tt = t[s][idx]
+        cell = yr[s][idx] * py + np.minimum(np.floor((tt - yr[s][idx] * DAYS_PER_YEAR) / L), py - 1).astype(int)
+        mid = (cell // py) * DAYS_PER_YEAR + (cell % py + 0.5) * L
+        o = np.lexsort((tt, np.abs(tt - mid), cell))           # by cell, then distance to midpoint, then earlier
+        first = np.r_[True, cell[o][1:] != cell[o][:-1]]
+        keep[s] = np.sort(idx[o[first]])
+    return CommonDesign(years=tuple(int(y) for y in years), per_year=py, keep=keep, site_per_year=site_py)
+
+
 def _perm_labels(K, k1, n_exact_max, n_random, rng):
     """Boolean (N, K) matrix of group-1 memberships: every relabelling, or the observed (first k1) plus random ones."""
     from itertools import combinations
@@ -347,12 +389,14 @@ class GroupDifference:
 
 
 def _group_difference(values: dict, groups: dict, alpha: float = 0.05, n_exact_max: int = PERM_EXACT_MAX,
-                      n_random: int = PERM_RANDOM, step: float = DELTA_STEP, rng=None) -> GroupDifference:
+                      n_random: int = PERM_RANDOM, step: float = DELTA_STEP, rng=None,
+                      interval: bool = True) -> GroupDifference:
     """Studentised permutation test of equal mean beta in two groups of sites (GROUP_PERSISTENCE_PROTOCOL.md).
 
     values : {site: beta} for one variable, or {variable: {site: beta}} for several variables at the same sites
              (stratified: the sum of the variables' Welch t, with one relabelling of the sites for all variables).
     groups : {site: label}, exactly two labels; the first label met is group 1.
+    interval : False skips the interval (GROUP_PERSISTENCE_TEST_PROTOCOL.md tests only); delta_ci is then (nan, nan).
     """
     _check_level(alpha)
     rng = np.random.default_rng(rng)
@@ -387,13 +431,18 @@ def _group_difference(values: dict, groups: dict, alpha: float = 0.05, n_exact_m
 
     p, t = pval(0.0)
     d = float(np.mean(deltas))
+    m, sd = np.mean(means, axis=0), np.mean(sds, axis=0)
+    if not interval:
+        return GroupDifference(groups=tuple(labs), n_sites=(k1, K - k1), mean_beta=(float(m[0]), float(m[1])),
+                               sd_beta=(float(sd[0]), float(sd[1])), delta=d, delta_ci=(np.nan, np.nan), t=t,
+                               p_value=p, n_perm=int(L.shape[0]), exact=exact, alpha=alpha,
+                               strata=tuple(k for k in strat))
     grid = np.arange(d - 2.5, d + 2.5 + step / 2, step)
     pv = np.array([pval(g)[0] for g in grid])
     keep = np.flatnonzero(pv > alpha)
     i0, i1 = keep.min(), keep.max()
     lo = grid[i0] if i0 == 0 else float(np.interp(alpha, [pv[i0 - 1], pv[i0]], [grid[i0 - 1], grid[i0]]))
     hi = grid[i1] if i1 == grid.size - 1 else float(np.interp(alpha, [pv[i1 + 1], pv[i1]], [grid[i1 + 1], grid[i1]]))
-    m, sd = np.mean(means, axis=0), np.mean(sds, axis=0)
     return GroupDifference(groups=tuple(labs), n_sites=(k1, K - k1), mean_beta=(float(m[0]), float(m[1])),
                            sd_beta=(float(sd[0]), float(sd[1])), delta=d, delta_ci=(float(lo), float(hi)), t=t,
                            p_value=p, n_perm=int(L.shape[0]), exact=exact, alpha=alpha,
