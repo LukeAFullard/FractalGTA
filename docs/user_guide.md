@@ -490,7 +490,7 @@ r.trend.trend, r.trend.trend_ci                   # each site's trend over the s
   site with a 10% nugget gave about 0.2 more than one with 50%), and sites in one region share weather. So read a
   difference in β between sites or groups with care: it may not be a difference in persistence
   ([validation §22](validation.md#22-comparing-two-sites)).
-- **Trend:** each site's trend over the years both were sampled (at least 10), with its own calibrated test, side by
+- **Trend:** each site's trend over the years both were sampled (at least 10), with its own bootstrap test, side by
   side and **not tested for a difference**. The test built for it was not reliable when the two sites differ
   strongly in persistence, and it was almost powerless: over 20 years of monthly data, one site changing about 50%
   per decade faster than the other was found in fewer than one pair in five.

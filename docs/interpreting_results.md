@@ -142,9 +142,12 @@ worth about as much as doubling the record length. For nitrate, ammonium and dis
   average flow.
 - **95% CI**: the range of trends consistent with the data, from a bootstrap that knows about persistence. It is
   asymmetric in % because the test works in logs.
-- **p**: the calibrated p-value: the share of simulated trend-free records, with this record's sampling dates and
+- **p**: the bootstrap p-value: the share of simulated trend-free records, with this record's sampling dates and
   persistence, that show a trend at least this large. At α = 0.05 a trend-free record should be called "detected"
-  5% of the time; in the real-river checks the rate was 3.7–5.1% (validation §13 and §18).
+  5% of the time; in the real-river checks the rate was 3.7–5.1% (validation §13 and §18). In simulation the test
+  is close to its level but slightly liberal at some persistence levels and record lengths (6.5–7.4% pooled, up to
+  about 10% in single cells, validation §2), because the persistence has to be estimated from the record. Read a
+  p-value near 0.05 as near the edge.
 - **Confidence in direction** ("highly likely decreasing (C = 0.97)"): C is the confidence that the true trend
   has the estimated sign, from 0.5 (either direction equally likely) to 1. It is a frequentist bootstrap
   confidence, as in the WRTDS bootstrap, computed from the same persistence-aware simulations as p. The words
@@ -219,7 +222,7 @@ How it differs from the trend:
   concentration–flow relation. An abrupt change is spread along that line, and the line overshoots at the ends:
   across a true 40% step it reports about 47% (validation §14). For the size of a step use the step scan or a
   known-date step test;
-- its band is a Bayesian interval, close to calibrated in simulation, but it is not the calibrated test. Use the
+- its band is a Bayesian interval, close to calibrated in simulation, but it is not the bootstrap test. Use the
   trend verdicts for "is there a change?" and the flow-normalised change for "how big, in loads?".
 
 P(decrease) ≥ 0.95 or ≤ 0.05 is a clear change. Values in between are not evidence of no change.

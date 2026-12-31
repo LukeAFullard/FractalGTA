@@ -128,15 +128,52 @@ Bonferroni over the 25 cells):
   third.
 - **A record cannot show it.** The error in β̂ is invisible, and records with a high fitted β are the most
   conservative (1.4% when β̂ ≥ 1.5). So no per-record warning is possible.
-- **Two remedies were tried and failed the protocol.** A posterior-predictive null (`null="h1post"`) was
+- **Three remedies were tried and failed their protocols.** A posterior-predictive null (`null="h1post"`) was
   conservative at β = 1 and liberal at β = 0.5 over 20 years. The fast double bootstrap (Davidson and MacKinnon
-  2007) was liberal in 11 of 25 cells. Neither was adopted.
+  2007) was liberal in 11 of 25 cells. The full double bootstrap (below) barely moved the rate. None was adopted.
 - **On real rivers the placebo tests gave 4.6–5.4%** (§13, §18): the real records do not show the excess. A
   p-value near 0.05 should still be read as near the edge.
 - **Power is low by nature, and partly from estimating the noise.** A 1-SD trend over 25 years at β = 1 is found
   15–16% of the time; the same record detects a trend of about 3 SD with 80% power (§4). Much of that is the
   information in a persistent monthly record. But part is the cost of estimating the noise from the same record,
   measured below.
+
+### The full double bootstrap: tested and not added
+
+The fast double bootstrap assumes that the test statistic is independent of the noise parameters refitted on each
+bootstrap record. Here they are not: a record whose β is read low is also one whose |t| is large against its null.
+The full double bootstrap (Beran 1987, 1988) does not need that assumption: it simulates how the bootstrap p-value
+itself is distributed under the fitted model and maps the observed p-value through it. It was tested under a
+protocol written before any code
+([DOUBLE_BOOTSTRAP_PROTOCOL.md](../validation/simulation/DOUBLE_BOOTSTRAP_PROTOCOL.md),
+[`double_bootstrap.py`](../validation/simulation/double_bootstrap.py)): the map's generator with fresh seeds, 8
+cells of 400 trend-free records (β 0.5, 1.0, 1.5, 1.75 at 10 and 20 years, including both cells the map flagged),
+B₁ = 199 outer and B₂ = 99 inner replicates, on the same records as the default.
+
+| β | years | default (%) | double bootstrap (%) |
+| :---: | :---: | :---: | :---: |
+| 0.5 | 10 | 6.2 | 6.0 |
+| 0.5 | 20 | 8.5* | 8.0 |
+| 1.0 | 10 | 5.2 | 6.0 |
+| 1.0 | 20 | 4.8 | 5.5 |
+| 1.5 | 10 | 6.5 | 7.7 |
+| 1.5 | 20 | 7.7 | 7.7 |
+| 1.75 | 10 | 9.0* | 8.3* |
+| 1.75 | 20 | 11.5* | 10.0* |
+
+\* beyond chance (exact binomial test at 0.05/8).
+
+- **It fails the protocol** in the two β = 1.75 cells, and was not added. The check on real records was not run, as
+  the protocol says.
+- **It hardly changes the rate**: 7.4% pooled for both. The excess sits in the records whose β is read lowest
+  (11–25% in the lowest third of β̂, about 0% in the highest), for the default and the double bootstrap alike. That
+  is the limitation the protocol named in advance: the double bootstrap corrects the average rate at the fitted
+  parameters, and the problem is which records get their persistence underestimated.
+- **It costs power and time**: size-adjusted power 3.3 points lower in the power cell (−11.0 to +2.7), and about 17 s
+  of CPU per monthly 20-year record against 0.2 s.
+- **A fresh look at the default.** The default fails 3 of these 8 cells, and at β = 1.75 over 20 years it reaches
+  11.5% (the map had 8.2% in the same cell; the two differ by about 1.6 standard errors). The level statement above
+  stands: close to 5% at β ≈ 1, liberal by a few points elsewhere, up to about 10% at high persistence.
 
 ### How much power is left to gain: the cost of estimating the noise
 
@@ -585,7 +622,7 @@ between sites is 0.14–0.62. The common regional C–Q drift is significant for
 (p = 0.002); the regional trend is significant only for DOC (+4–5% per decade, p = 0.008–0.02). SSC rises by
 about 11% per decade in the flow-adjusted model, short of significance (p = 0.06). The naive meta-analysis would
 also have reported regional declines in NH4 and SRP (p = 0.0001–0.03 in both models), and a rise in SSC
-(p = 0.001–0.009), that the calibrated test does not support (p = 0.06–0.55).
+(p = 0.001–0.009), that the bootstrap test does not support (p = 0.06–0.55).
 
 ### Confidence that most sites change in one direction
 
@@ -635,7 +672,7 @@ nugget; 10 years of flow lead-in). Median R² of each recovered component agains
 
 Same-day flow and storage are recovered well. The slow parts (storage, trend, slow 1/f) compete for the same
 long-period variance, so their split is only moderately accurate, and worse when the true store is not one of the
-two filters. Show them together, and use the calibrated test for inference on the trend.
+two filters. Show them together, and use the bootstrap test for inference on the trend.
 
 ## 10. Bands, loads and flow-normalised change
 
@@ -2337,7 +2374,7 @@ interval for the difference covered the truth in only 88–90.5% of pairs in eve
   measured trends truly differed (about −14% per decade at A), but the test found that in only 2.5% of pairs.
 - The real-pair checks were not run: the simulation fixed the decision.
 
-`compare_sites` therefore shows each site's trend over the common period with its own calibrated test and
+`compare_sites` therefore shows each site's trend over the common period with its own bootstrap test and
 interval, labelled not tested for a difference.
 
 ### Persistence between groups of sites: the test held, its interval did not

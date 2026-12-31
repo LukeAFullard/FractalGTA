@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/LukeAFullard/FractalGTA/actions/workflows/tests.yml/badge.svg)](https://github.com/LukeAFullard/FractalGTA/actions/workflows/tests.yml)
 
-**Calibrated trend and change analysis for sparse water-quality records.**
+**Trend and change analysis for sparse, persistent water-quality records, with every test checked by simulation and on real rivers.**
 
 Most river water quality is measured from a grab sample taken about once a month. Those records are *persistent*:
 a wet decade, slow groundwater, or legacy stores make concentrations wander for years at a time without any
@@ -15,7 +15,8 @@ test, assumes evenly spaced records without measurement error, and on simulated 
 reports a trend in 12–30% of trend-free records.
 
 `fgta_wq` models the persistence directly as 1/f ("fractal") noise, the form found in long stream-chemistry
-records (Kirchner and Neal 2013), sampled on the actual sample days, and calibrates every test by simulation.
+records (Kirchner and Neal 2013), sampled on the actual sample days, and computes every p-value by simulating trend-free records with the record's
+own dates and persistence.
 On real rivers its false-positive rate stays close to the stated 5%: 3.7–5.1% in checks on 202 records from 32 US
 rivers, 125 of them from sites whose data were downloaded only after the method was frozen. It also tells you
 **what the record could have detected**, so "no significant trend" is never mistaken for "no change". The
@@ -26,7 +27,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 
 | Question | What you get |
 | :--- | :--- |
-| Has concentration changed over the record? | Trend in % per decade with a 95% interval and a calibrated p-value, as measured, after removing flow, and after removing flow and catchment storage |
+| Has concentration changed over the record? | Trend in % per decade with a 95% interval and a p-value that accounts for persistence, as measured, after removing flow, and after removing flow and catchment storage |
 | How sure are we of the direction? | Confidence that the trend is up or down (C, 0.5–1), in the words of New Zealand trend reporting: *highly likely*, *very likely*, *likely*, or improving / degrading. Persistence is accounted for, so the words keep their meaning on real rivers |
 | Is "no trend" real, or could the record simply not tell? | The smallest trend the record could detect, and a verdict: **change detected**, **no change larger than a margin you set**, or **inconclusive** |
 | How long, and how often, must we sample to detect a change of a given size? | The detectable trend of a planned schedule, from the noise of an existing record or assumed values |
@@ -45,7 +46,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
   constituents go on a log10 scale (the default); dissolved oxygen and similar quantities can stay linear.
 - **Daily discharge** (optional, strongly recommended): starting 6–10 years before the first sample, so the
   3-year storage term has a history to build on. Without it you still get the as-measured trend with its
-  calibrated p-value (5.1% false positives on real rivers), the detectable trend, persistence (β) and the step scan: the 1/f noise model absorbs the
+  persistence-aware p-value (5.1% false positives on real rivers), the detectable trend, persistence (β) and the step scan: the 1/f noise model absorbs the
   wet and dry years. Two things are lost. The test is less sensitive (median detectable trend ±52% per decade on
   78 real records, against ±33% with flow and storage removed), and it cannot tell a change in the river from a
   run of wet or dry years. Flow normalisation, loads and the memory tools need discharge.

@@ -143,8 +143,8 @@ known-date step or a driver.
 | Field | Meaning |
 | :--- | :--- |
 | `estimate`, `se` | coefficient of `x1` and its standard error |
-| `p_boot` | calibrated two-sided p-value |
-| `p_plugin` | uncalibrated plug-in p-value, for reference only |
+| `p_boot` | two-sided parametric-bootstrap p-value (null simulated at the record's fitted noise; level checked in validation §2, §13) |
+| `p_plugin` | plug-in p-value (t against a t distribution), for reference only |
 | `ci95` | 95% confidence interval (any other level: `ci(level)`) |
 | `p_increase` | bootstrap confidence that the coefficient is positive: the share of null replicates below the observed t, counted the same way for rises and falls (methods §4) |
 | `p_direction`, `category` | confidence in the estimated direction, C = max(`p_increase`, 1 − `p_increase`), and its wording on the default scale ("Highly likely" …) |
@@ -234,7 +234,7 @@ results and without repeating its eigendecompositions.
 | :--- | :--- |
 | `day` | the most likely step date |
 | `size`, `se` | step size and its standard error |
-| `p_boot` | calibrated p-value |
+| `p_boot` | bootstrap p-value (level checked in validation §7) |
 | `day_ci`, `size_ci` | intervals at `level` |
 | `t_profile` | the t statistic at every candidate date |
 
@@ -286,7 +286,7 @@ Validation: [§22](validation.md#22-comparing-two-sites).
 | `flow` | `FlowDifference`: `elasticity` and `elasticity_sd` at each site, `delta` (A − B), `delta_ci`, `p_value`, `interval(level)`, `variance_share` (descriptive) |
 | `memory` | `MemoryDifference`: each site's `FlowMemory`, `tested` (both sites show a store), `p_value` |
 | `persistence` | `PersistenceSideBySide`: each site's `beta` and `beta_ci`, `interval(level)`. **Not a test**: the test of a difference in β failed its validation |
-| `trend` | `TrendSideBySide` (with `trend=True`, when the records share at least 10 sampled calendar years; else `None`): each site's `trend` per year over the common period, `trend_ci`, `p_value` (its own calibrated test), `model`, `period`, `interval(level)`. `trend_model` is `"measured"`, `"flow"` or `"storage"` (default `"storage"` with flow, as `site_report`, else `"measured"`). **Not a test**: the test of a difference in trend failed its validation |
+| `trend` | `TrendSideBySide` (with `trend=True`, when the records share at least 10 sampled calendar years; else `None`): each site's `trend` per year over the common period, `trend_ci`, `p_value` (its own bootstrap test), `model`, `period`, `interval(level)`. `trend_model` is `"measured"`, `"flow"` or `"storage"` (default `"storage"` with flow, as `site_report`, else `"measured"`). **Not a test**: the test of a difference in trend failed its validation |
 | `statement()` | plain-language summary |
 
 ## Monitoring design

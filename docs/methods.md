@@ -8,7 +8,7 @@ Contents:
 1. [The model](#1-the-model)
 2. [Estimating persistence](#2-estimating-persistence)
 3. [Mean-model terms](#3-mean-model-terms)
-4. [The calibrated test](#4-the-calibrated-test)
+4. [The bootstrap test](#4-the-bootstrap-test)
 5. [Detectable trend and equivalence](#5-detectable-trend-and-equivalence)
 6. [Censored values](#6-censored-values)
 7. [Known-date changes](#7-known-date-changes)
@@ -93,7 +93,7 @@ time scales (correlation about 0.99), so one short and one long filter suffice.
 Flow normalisation, loads and the decomposition use the rich flow terms with the storage terms, which predict
 held-out samples best.
 
-## 4. The calibrated test
+## 4. The bootstrap test
 
 `signal_test(t, y, X0, x1)` tests H0: θ = 0 for a single column x1 (a trend, a step, a driver) given the nuisance
 design X0.
@@ -294,7 +294,7 @@ N ≈ 260.
 `decompose` fits all mean-model blocks jointly by GLS under the fitted noise model, then splits the residual into
 the best linear prediction (kriging) of the 1/f part and the nugget. The kriged 1/f part is split by period into
 `fractal_slow` (periods over a year) and `fractal_fast`. Every component is available at the sample days and on a
-daily grid, with variance shares and plug-in standard errors (use the calibrated test for inference).
+daily grid, with variance shares and plug-in standard errors (use the bootstrap test for inference).
 
 `predict` is universal kriging of new samples under the fitted covariance, with prediction intervals.
 

@@ -1,0 +1,27 @@
+Full double bootstrap (DOUBLE_BOOTSTRAP_PROTOCOL.md): the calibration map's generator, fresh seeds
+B1 = 199, B2 = 99; alpha = 0.05; level rule: exact binomial, two-sided, at 0.05 / 8 = 0.0063
+
+cell          n  default        p   ok   double        p   ok  beta_hat  default / double by tercile of beta_hat (low, mid, high)
+b0.5-L10    400    0.062   0.2500  yes    0.060   0.3572  yes      0.34  14.9/14.2, 3.8/3.8, 0.0/0.0
+b0.5-L20    400    0.085   0.0027   NO    0.080   0.0109  yes      0.33  20.1/18.7, 4.5/4.5, 0.8/0.8
+b1.0-L10    400    0.052   0.8180  yes    0.060   0.3572  yes      1.13  13.4/14.2, 2.3/3.8, 0.0/0.0
+b1.0-L20    400    0.048   0.9089  yes    0.055   0.6452  yes      1.13  11.2/12.7, 3.0/3.8, 0.0/0.0
+b1.5-L10    400    0.065   0.1678  yes    0.077   0.0157  yes      1.50  15.7/17.9, 3.8/5.3, 0.0/0.0
+b1.5-L20    400    0.077   0.0157  yes    0.077   0.0157  yes      1.49  21.6/21.6, 0.8/1.5, 0.8/0.0
+b1.75-L10   400    0.090   0.0008   NO    0.083   0.0055   NO      1.58  20.1/20.1, 6.8/4.5, 0.0/0.0
+b1.75-L20   400    0.115   0.0000   NO    0.100   0.0000   NO      1.59  24.6/24.6, 9.0/5.3, 0.8/0.0
+
+Pooled over the 3200 trend-free records: default 7.4%, double bootstrap 7.4%
+
+Power at theta80 = 0.0202/yr (oracle GLS 80%), 300 records: raw default 0.537, double 0.537; size-adjusted default 0.537, double 0.503; double - default -3.3 points (-11.0 to +2.7)
+
+CPU seconds per test in these cells: default median 0.18, double bootstrap median 16.9
+
+Default: fails in b0.5-L20, b1.75-L10, b1.75-L20
+Double bootstrap: fails in b1.75-L10, b1.75-L20: simulation FAILS
+
+Timing (CPU, one thread; python double_bootstrap.py timing):
+monthly 10 yr  n =   120: default   0.10 s, double bootstrap     8.8 s (92x)
+monthly 20 yr  n =   240: default   0.20 s, double bootstrap    21.1 s (107x)
+monthly 30 yr  n =   360: default   0.35 s, double bootstrap    29.0 s (83x)
+weekly 20 yr   n =  1040: default   1.12 s, double bootstrap   136.4 s (122x)

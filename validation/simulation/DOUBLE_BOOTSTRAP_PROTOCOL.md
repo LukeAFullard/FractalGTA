@@ -114,6 +114,33 @@ If the simulation fails, R1 is not run: the decision would not change.
 - Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
   bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281. doi:10.1016/j.csda.2006.04.001.
 
+## Result (31 December 2026): fails; not added
+
+`double_bootstrap_output.txt`, rows in `double_bootstrap_rows.csv`.
+
+| cell | default | double bootstrap |
+| :--- | :---: | :---: |
+| β 0.5, 10 yr | 6.2% | 6.0% |
+| β 0.5, 20 yr | 8.5% (fails) | 8.0% |
+| β 1.0, 10 yr | 5.2% | 6.0% |
+| β 1.0, 20 yr | 4.8% | 5.5% |
+| β 1.5, 10 yr | 6.5% | 7.7% |
+| β 1.5, 20 yr | 7.7% | 7.7% |
+| β 1.75, 10 yr | 9.0% (fails) | 8.3% (fails) |
+| β 1.75, 20 yr | 11.5% (fails) | 10.0% (fails) |
+
+- **Level:** the double bootstrap fails in 2 of 8 cells (binomial p 0.0055 and < 0.0001, against 0.0063). The
+  simulation fails, so R1 was not run (decision rule above).
+- **Pooled** over the 3,200 trend-free records: 7.4% for both.
+- **Why:** the risk named in advance under "a conditional problem treated unconditionally". The rejections are in
+  the lowest third of β̂ (11–25% in every cell, for both methods) and the double bootstrap leaves that unchanged.
+- **Cost:** size-adjusted power −3.3 points (−11.0 to +2.7) in the β 1.0, 20-year power cell; raw power 53.7% for
+  both. Median CPU per test 16.9 s against 0.18 s.
+- **Runtime** (timing check): 8.8, 21.1 and 29.0 s for monthly records of 10, 20 and 30 years and 136 s for a
+  weekly 20-year record (1,040 dates): 80–120 times the default, more than the "about fifty times" estimated above.
+- **Decision 2 applied:** not added. The README's "calibrated" is reworded, and `docs/validation.md` §2 carries the
+  result. The default's own rates on these fresh seeds (7.4% pooled; 3 cells beyond chance) are reported beside it.
+
 ## Amendments
 
-None yet.
+None.
