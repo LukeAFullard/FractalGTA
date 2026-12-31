@@ -446,6 +446,29 @@ same-day flow alone. `alpha` is the level of the detection test; `level` (defaul
 | `effect()` | change for a +1 SD wetter store |
 | `statement()` | plain-English summary |
 
+### `flow_timescales(t_days, y, q_day, q, X0=None, bands=BANDS_DEFAULT, B=199, rng=None, log10=True, alpha=0.05, lead_days=1461, min_cover=0.99) -> FlowTimescales`
+
+At which timescales concentration follows flow. Log flow, minus two seasonal harmonics, is split into four period
+bands (`BANDS_DEFAULT`: events 2–30 days, within season 30–120, seasonal to annual 120–548, wet and dry years
+548–1,826), each read on the sample days and scaled to SD 1 (`band_flows`). All bands enter the regression together
+with `X0` (default intercept + trend + two harmonics), and each band's coefficient is tested by `signal_test` with the
+others in the nuisance design. Daily flow must start `lead_days` before the first sample and have positive values on
+at least `min_cover` of the days (the rest is interpolated on the log scale). The defaults are the validated settings
+([validation §11](validation.md#flow-coupling-by-timescale)); other bands or designs were not tested. No interval is
+offered.
+
+**`FlowTimescales`** fields and members:
+
+| Member | Meaning |
+| :--- | :--- |
+| `bands` | (name, shortest period, longest period) in days |
+| `coef`, `se` | change in y per SD of the band's flow |
+| `p_value` | persistence-aware p-value of each coefficient |
+| `significant` | `p_value` ≤ `alpha` (property) |
+| `pct_per_sd` | % change in concentration per SD of the band's flow, for log10 y (property) |
+| `tests` | each band's `SignalTest` |
+| `summary()` | table of the bands |
+
 ### `ttd_profile(t_days, y, X0, ..., level=0.95) -> TTDProfile`, `pool_ttd(profiles, level=None)`, `washout_envelope(profile, point_share=0.0, level=None)`
 
 The zero-input washout thought experiment.

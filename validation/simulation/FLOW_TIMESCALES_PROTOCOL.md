@@ -133,6 +133,36 @@ fixed here are fixed in an amendment before R1 runs.
 - Lancaster, G., Iatsenko, D., Pidde, A., Ticcinelli, V. and Stefanovska, A. (2018). Surrogate data for hypothesis
   testing of physical systems. *Physics Reports* 748, 1–60. doi:10.1016/j.physrep.2018.06.001.
 
+## Result (31 December 2026): both methods pass; `fgta_wq`'s band test is added
+
+**Simulation** (`flow_timescales_output.txt`, rows in `flow_timescales_rows.csv`): no (cell, band) check fails for
+either method. False-positive rates at 5%, 400 records per check: 3.5–5.8% for the surrogates and 3.2–6.5% for
+`fgta_wq`, including the steepening noise (4.5–5.8% and 3.8–5.0%), where `fgta_wq`'s trend test gives 19–30%. The
+difference is the regressor: the band series oscillate many times within the record, while a trend is a single
+ramp, which is the shape that steepening noise imitates.
+
+| Power cell (β 1.0, size at oracle 80%) | θ₈₀ (log10 per SD) | surrogate, size-adjusted | `fgta_wq`, size-adjusted | difference (95%) |
+| :--- | ---: | ---: | ---: | :--- |
+| events | 0.0268 | 0.683 | 0.760 | −7.7 points (−17.3 to +6.0) |
+| within season | 0.0253 | 0.740 | 0.810 | −7.0 (−16.3 to −1.0) |
+| seasonal to annual | 0.0286 | 0.780 | 0.803 | −2.3 (−12.0 to +1.7) |
+| wet and dry years | 0.0417 | 0.650 | 0.800 | −15.0 (−20.0 to −3.7) |
+
+`fgta_wq` comes within 0–4 points of the oracle's 80%; the surrogates lose 2–15 points more.
+
+**R1** (`flow_timescales_real_output.txt`): 603 LAWA records, 1,809 pairings drawn and 1,651 kept, 6,604 tests per
+method.
+
+| Method | Pooled rate (95%) | By band | By constituent | Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| surrogate | 4.9% (4.3–5.5%) | 3.8–6.1% | 4.1–6.8% | pass |
+| `fgta_wq` | 4.9% (4.4–5.4%) | 4.2–5.7% | 3.7–6.0% | pass |
+
+**Decisions 2 and 3 applied:** both pass; `fgta_wq`'s band test has the higher mean size-adjusted power (0.793
+against 0.713), so it is the one added, as `fw.flow_timescales` (band series by `fw.band_flows`, checked identical to
+this study's R1 code on 36 real record–flow pairs). The surrogate test stays in validation only. No interval is
+offered.
+
 ## Amendments
 
 ### Amendment 1 (31 December 2026): R1 details, written after the simulation and before any R1 code or result

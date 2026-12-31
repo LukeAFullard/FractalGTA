@@ -37,6 +37,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
 | How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits |
+| At which timescales does concentration follow flow: storms, seasons, or wet and dry years? | The coupling in each of four timescale bands, with a p-value that holds even on noise that defeats trend tests |
 | What are the annual loads? *(bands experimental)* | Daily and water-year loads, accurate against sensor-measured loads; the bands are too narrow and are not 90% intervals |
 | What about values reported as "< limit"? | Censoring-aware tests that stay calibrated at 30–50% non-detects and changing reporting limits |
 

@@ -546,6 +546,9 @@ fm = fw.flow_memory(t, y, q_day, q)            # half-life of the wet/dry-spell 
 print(fm.statement("SRP"))
 fm.remaining(90)                               # share of a spell's effect left after 90 days
 
+ts = fw.flow_timescales(t, y, q_day, q)       # coupling to flow in four timescale bands, each with a p-value
+print(ts.summary())
+
 la = fw.load_apportionment(t, 10 ** y, q_on_sample_days, q_daily=q)    # flow-independent share
 print(la.statement("SRP"))
 
@@ -554,6 +557,12 @@ p = fw.ttd_profile(t, y, X0)                   # one catchment's travel-time pro
 env = fw.washout_envelope(p)                   # zero-input washout: usually "at least" times
 print(env.statement("SRP"))
 ```
+
+**Flow coupling by timescale.** `flow_memory` assumes the response to flow has the shape of an exponential store;
+`flow_timescales` assumes no shape. A river can dilute in storms (negative in the event band) and flush stored
+solutes in wet years (positive in the slowest band); a single store cannot show both. The daily flow must start 4
+years before the first sample. Coefficients are per SD of each band's flow, so compare their signs and p-values
+across bands rather than their sizes across sites with different flow regimes.
 
 **Pooling catchments for washout ranges.** A single record rarely bounds the slow end of the washout. Profiles
 from catchments with a shared travel-time scale can be pooled:

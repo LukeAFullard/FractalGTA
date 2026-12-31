@@ -1,0 +1,8 @@
+Flow coupling by timescale, R1: LAWA North Island records with placebo US flows (amendment 1)
+603 records; 1809 pairings drawn, 1651 kept (US discharge on at least 99% of the window's days); alpha = 0.05
+pass: pooled rate at most 7.5% with its 95% interval (resampling whole records) including 5%, and no band above 7.5%
+
+surrogate  pooled 4.9% (4.3-5.5%), 6604 tests; by band B1 5.5%, B2 4.2%, B3 3.8%, B4 6.1%; PASS
+           by constituent: CLAR 4.8%, DRP 4.4%, ECOLI 4.9%, NH4 6.8%, NO3 4.4%, TN 4.2%, TP 6.0%, TURB 4.1%
+fgta_wq    pooled 4.9% (4.4-5.4%), 6604 tests; by band B1 5.1%, B2 4.2%, B3 4.5%, B4 5.7%; PASS
+           by constituent: CLAR 5.2%, DRP 3.7%, ECOLI 5.6%, NH4 5.8%, NO3 4.2%, TN 3.7%, TP 6.0%, TURB 5.1%

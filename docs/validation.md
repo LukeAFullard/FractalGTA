@@ -742,6 +742,31 @@ catchments with physical reasons to share a travel-time scale.
 **Flow-independent share** (200 records per row, B = 99): bias ≤ 0.011; 95% intervals cover 0.92–0.96; a lower
 limit above 5% in 0% of records when the true share is 0, and in 92–100% when it is 15% or 40%.
 
+### Flow coupling by timescale
+
+`flow_timescales` asks at which timescales concentration follows flow: events (2–30 days), within a season (1–4
+months), seasonal to annual (4–18 months), and wet and dry years (1.5–5 years). It tests each band's coefficient with
+`signal_test`, the other bands in the design. A test against surrogates of the daily flow was tried alongside it,
+under the same protocol written in advance ([FLOW_TIMESCALES_PROTOCOL.md](../validation/simulation/FLOW_TIMESCALES_PROTOCOL.md),
+[`flow_timescales.py`](../validation/simulation/flow_timescales.py),
+[`flow_timescales_real.py`](../validation/usgs/flow_timescales_real.py)); both passed, and the one with more power
+was added.
+
+**Level in simulation** (20 years of monthly samples, a daily flow with storm pulses, 400 records per check, 16
+checks): `fgta_wq` 3.2–6.5%, the surrogate test 3.5–5.8%; no check failed. This includes the steepening noise that
+defeats every trend test (§12 below): 3.8–5.0%. A band series oscillates many times within the record; the
+steepening noise imitates a single ramp, not an oscillation.
+
+**Power** (β 1.0; each band's coupling at the size that GLS with the true noise detects 80% of the time, 0.025–0.042
+log10 per SD of band flow, about 6–10% per SD): `fgta_wq` 76–81%, so close to that ceiling; the surrogate test 65–78%.
+
+**Real records with placebo flows** (603 LAWA North Island records, each paired with the daily flow of three US
+rivers, which cannot drive them; 6,604 tests): 4.9% false positives (95% interval 4.4–5.4%), 4.2–5.7% by band and
+3.7–6.0% by constituent.
+
+Not tested: intervals for the coefficients, bands other than the four defaults, comparing two sites' coefficients,
+records without at least 4 years of daily flow before the first sample.
+
 ## 12. The robust noise option
 
 `robust_noise.py` (200 records per row, B = 199). Rejection rate at 5%:

@@ -52,6 +52,7 @@ from .report import SiteReport, default_limits, site_report
 from .regional import (AggregateDirection, PooledEstimate, RegionalResult, aggregate_direction, regional_test,
                        simulate_joint_noise)
 from .scan import StepScan, step_scan
+from .timescales import BANDS_DEFAULT, FlowTimescales, band_flows, flow_timescales
 from .trend import (CONFIDENCE_SCALES, SignalTest, confidence_category, monthly_signal_test, pct_per_decade,
                     signal_test)
 
@@ -80,4 +81,5 @@ __all__ = [
     "FlowMemory", "LoadApportionment", "TTDProfile", "WashoutEnvelope", "flow_memory", "load_apportionment",
     "pool_ttd", "ttd_profile", "washout", "washout_envelope", "SiteReport", "default_limits", "site_report",
     "DesignResult", "NoiseModel", "compare_designs", "detectable_trend", "sampling_days",
+    "BANDS_DEFAULT", "FlowTimescales", "band_flows", "flow_timescales",
 ]

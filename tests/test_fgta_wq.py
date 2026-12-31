@@ -893,3 +893,40 @@ def test_compare_sites_measured_design_without_flow():
         s.pop("q"); s.pop("q_day")
     r = compare_sites(a, b, B=19, rng=3)
     assert r.flow is None and r.memory is None and r.persistence.design == "measured"
+
+
+def _flow_record(seed=0, years=12, lead=1461):
+    from fgta_wq import band_flows  # noqa: F401
+    rng = np.random.default_rng(seed)
+    nd = lead + int(years * 365.25)
+    qday = np.arange(nd)
+    lq = 0.5 * np.cos(2 * np.pi * qday / 365.25) + np.cumsum(rng.standard_normal(nd)) * 0.02
+    lq += np.convolve(rng.random(nd) < 0.08, np.exp(-np.arange(30) / 3.0))[:nd]
+    t = (lead + np.arange(years * 12) * 30.44 + 14).astype(int).astype(float)
+    return t, qday, np.exp(lq), rng
+
+
+def test_band_flows_standardised_and_separate():
+    from fgta_wq import BANDS_DEFAULT, band_flows
+    t, qday, q, _ = _flow_record()
+    F = band_flows(t, qday, q)
+    assert F.shape == (t.size, len(BANDS_DEFAULT))
+    assert np.allclose(F.mean(0), 0) and np.allclose(F.std(0), 1)
+    assert np.max(np.abs(np.corrcoef(F.T) - np.eye(F.shape[1]))) < 0.5
+
+
+def test_band_flows_needs_the_lead_in():
+    from fgta_wq import band_flows
+    t, qday, q, _ = _flow_record()
+    with pytest.raises(ValueError):
+        band_flows(t, qday[400:], q[400:])
+
+
+def test_flow_timescales_finds_the_coupled_band():
+    from fgta_wq import band_flows, flow_timescales
+    t, qday, q, rng = _flow_record(seed=1)
+    F = band_flows(t, qday, q)
+    y = 0.15 * F[:, 0] + 0.05 * rng.standard_normal(t.size)
+    r = flow_timescales(t, y, qday, q, B=39, rng=2)
+    assert r.p_value[0] <= r.alpha and abs(r.coef[0] - 0.15) < 0.03
+    assert np.all((r.p_value > 0) & (r.p_value <= 1)) and "events" in r.summary()
