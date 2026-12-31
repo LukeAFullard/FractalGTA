@@ -39,6 +39,7 @@ import io
 import json
 import time
 import urllib.error
+import http.client
 import urllib.parse
 import urllib.request
 import warnings
@@ -78,7 +79,7 @@ def get(url, tries=6, net_tries=6):
             if k >= tries or e.code not in (429, 500, 502, 503, 504):
                 raise
             time.sleep(5 * 2 ** (k - 1))
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
+        except (urllib.error.URLError, ConnectionError, TimeoutError, http.client.IncompleteRead):
             n += 1
             if n >= net_tries:
                 raise

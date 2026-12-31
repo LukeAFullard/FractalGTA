@@ -18,6 +18,7 @@ import io
 import json
 import time
 import urllib.error
+import http.client
 import urllib.parse
 import urllib.request
 import warnings
@@ -50,7 +51,7 @@ def get(url, tries=6):
                 return ""
             if k == tries - 1 or e.code not in (429, 500, 502, 503, 504):
                 raise
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
+        except (urllib.error.URLError, ConnectionError, TimeoutError, http.client.IncompleteRead):
             if k == tries - 1:
                 raise
         time.sleep(5 * 2 ** k)
