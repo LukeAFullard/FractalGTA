@@ -77,10 +77,11 @@ def schedule(rng):
     return pos + BURN, nd                     # positions in the daily window (flow burn first)
 
 
-def flow_bands(q):
-    """Flow anomaly (log Q minus two annual harmonics) and its FFT, with the band masks."""
+def flow_bands(q, day0=START - BURN):
+    """Flow anomaly (log Q minus two annual harmonics) and its FFT, with the band masks. day0: the window's first day
+    (days since 1970), for the harmonics."""
     N = q.size
-    d = np.arange(N, dtype=float) + START - BURN
+    d = np.arange(N, dtype=float) + day0
     H = np.column_stack([np.ones(N), harmonics(d, N_HARM_FLOW)])
     lq = np.log(q)
     a = lq - H @ np.linalg.lstsq(H, lq, rcond=None)[0]
