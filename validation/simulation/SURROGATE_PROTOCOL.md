@@ -147,4 +147,15 @@ spectrum (the inverse FFT of the spectrum on the generator's grid), scaled to th
 
 ## Amendments
 
-None yet.
+1. **A second variant: surrogates of the detrended residuals (31 December 2026, before any code was written or
+   run; at the user's request).** The section on choices above gave the reason not to test it: removing the fitted
+   trend also removes some genuine low-frequency noise power, so the null should be too narrow. It is now tested
+   anyway, because it is the version people naturally reach for ("copies with the same spectrum and seasonality but
+   no trend") and a reviewer would ask about it. **Stated in advance: it is expected to be liberal,** most at strong
+   persistence and in the bent cells, where the noise has the most trend-like power for the fitted line to take.
+   - *Variant B, step 2:* r is y minus its OLS fit on [X0, x1] (the trend removed). Steps 1, 3, 4 and 5 are
+     unchanged; the observed statistic is the same as variant A's.
+   - *Variant A* is the method above, unchanged.
+   - *Scoring and decisions:* both variants are run on the same records and judged by the same rules (decision 1).
+     If both pass, the one with the higher size-adjusted power in pow-pl-b1.0 goes forward to R1; if neither
+     passes, neither is added. Nothing else changes.
