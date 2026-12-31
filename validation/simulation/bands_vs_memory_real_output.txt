@@ -1,0 +1,18 @@
+Bands against the existing flow model, and flow_memory's false detections: LAWA North Island records
+603 records at 94 sites; intervals resample whole sites
+
+A2: stores of unrelated US rivers (1809 pairings); fails above 7.5% or with the interval wholly above 5%
+  first  store detected 5.0% (3.9-6.2%)  ok  (tau <= 90 d 51, 90 d-1 yr 11, > 1 yr 28)
+         by constituent: CLAR 3.8%, DRP 5.0%, ECOLI 6.4%, NH4 4.8%, NO3 5.9%, TN 3.0%, TP 4.8%, TURB 5.8%
+  second store detected 3.8% (2.9-4.7%)  ok  (tau <= 90 d 19, 90 d-1 yr 16, > 1 yr 33)
+         by constituent: CLAR 5.2%, DRP 2.9%, ECOLI 5.2%, NH4 4.8%, NO3 3.4%, TN 1.3%, TP 3.9%, TURB 3.8%
+
+B2: departure test on synthetic records from the existing model, real designs (551 records): 4.9% (3.2-6.7%)  ok (ceiling 7.5%)
+
+B3: real records depart 5.4% (3.6-7.5%)  FAILS (lower limit must exceed 10%)
+  2-30 d       departs   2.2%  positive 6, negative 6, median size 17% per SD
+  30-120 d     departs   1.6%  positive 5, negative 4, median size 12% per SD
+  120-548 d    departs   1.3%  positive 2, negative 5, median size 11% per SD
+  548-1826 d   departs   0.7%  positive 2, negative 2, median size 17% per SD
+  by constituent: CLAR 8% of 65, DRP 7% of 74, ECOLI 7% of 75, NH4 8% of 52, NO3 1% of 72, TN 4% of 71, TP 3% of 71, TURB 7% of 71
+  replication: 484 records with two halves; first half departs in 22 (4.5%); same sign in the second half 59.1% (36.4-82.6%)  FAILS (lower limit must exceed 50%, from at least 30)

@@ -2,7 +2,8 @@
 (BANDS_VS_MEMORY_PROTOCOL.md, parts A2, B2 and B3).
 
 Usage:  FGTA_SITES=lawa python bands_vs_memory_real.py run OUTDIR LAWA_CACHE USGS_CACHE [workers]
-        FGTA_SITES=lawa python bands_vs_memory_real.py score OUTDIR
+        FGTA_SITES=lawa python bands_vs_memory_real.py score OUTDIR_OR_ROWS   (OUTDIR, or the committed
+        ../simulation/bands_vs_memory_real_rows.jsonl: one record per line)
 """
 from __future__ import annotations
 
@@ -24,9 +25,9 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "simulation"))
 import usgs_data as ud  # noqa: E402
 import fgta_wq as fw  # noqa: E402
-from fgta_wq.timescales import LEAD_DAYS_DEFAULT, MIN_COVER_DEFAULT  # noqa: E402
 from bands_vs_memory import (ALPHA, B, BAND_NAMES, CI_LEVEL, _seed, base_design, departs, departure,  # noqa: E402
                              strongest, synthetic, tau_split)
+from flow_bands import LEAD_DAYS_DEFAULT, MIN_COVER_DEFAULT  # noqa: E402
 from flow_timescales_real import us_flow, us_sites  # noqa: E402
 
 N_FLOWS = 3                                       # placebo rivers per record (protocol)
@@ -104,7 +105,10 @@ def _f(v):
 
 
 def load(outdir):
-    rows = [json.loads(f.read_text()) for f in sorted((outdir / "rows").glob("*.json"))]
+    if outdir.is_file():
+        rows = [json.loads(s) for s in outdir.read_text().splitlines()]
+    else:
+        rows = [json.loads(f.read_text()) for f in sorted((outdir / "rows").glob("*.json"))]
     return [r for r in rows if r]
 
 

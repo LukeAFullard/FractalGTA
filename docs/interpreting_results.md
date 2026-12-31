@@ -296,9 +296,9 @@ you have physical reason to group (similar geology, size and land use) with `poo
 
 ### What share of the water is new, medium or old?
 
-Not answered, and neither is how much of today's concentration dates from the last 12 months. Flow responds to rain within days through pressure waves while the water itself can be years old,
-so concentration and flow alone carry no age information. Water ages need a tracer with a known input (chloride or
-stable isotopes in rainfall).
+Not answered, and neither is how much of today's concentration dates from the last 12 months. Flow responds to rain
+within days through pressure waves while the water itself can be years old, so concentration and flow alone carry no
+age information. Water ages need a tracer with a known input (chloride or stable isotopes in rainfall).
 
 ## 7. The figure, panel by panel
 

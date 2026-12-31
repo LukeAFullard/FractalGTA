@@ -121,6 +121,54 @@ unrelated; the effect would be to raise A2's rate.
 - Brunner, M. I., Bárdossy, A. and Furrer, R. (2019). Technical note: Stochastic simulation of streamflow time series
   using phase randomization. *Hydrology and Earth System Sciences* 23, 3175–3187. doi:10.5194/hess-23-3175-2019.
 
+## Result (31 December 2026): the bands add nothing on real rivers and are removed; `flow_memory` holds its level except for a second store on steepening noise
+
+5,400 simulated records (`bands_vs_memory_output.txt`, rows in `bands_vs_memory_rows.csv`) and 603 LAWA records at 94
+sites (`bands_vs_memory_real_output.txt`, rows in `bands_vs_memory_real_rows.jsonl`).
+
+**Part A1.** False detections at 5%, 400 records per cell:
+
+| Noise | First store | Second store |
+| :--- | ---: | ---: |
+| β 0.5 | 5.0% | 5.5% |
+| β 1.0 | 4.5% | 4.8% |
+| β 1.5 | 4.8% | 7.2% |
+| steepening | 5.5% | **8.2% (fails, p = 0.004 against 0.05/8)** |
+
+**Part A2.** 1,809 pairings with unrelated US rivers: first store 5.0% (95% interval 3.9–6.2%), second store 3.8%
+(2.9–4.7%). Both pass.
+
+**Decision 2 applies:** only a steepening cell of A1 failed. The limit is documented beside that of the trend test
+(validation §12), in §11, the user guide and the README. The 4% claim for the first store stands. The second store's
+7.2% at β 1.5 is not a failure under the rule (p = 0.03) and is reported beside it.
+
+**The stated expectation was only partly right.** It was that false detections concentrate at τ above 1 year and in the
+steepening cells. The excess is in a steepening cell, but only for the second store. False second stores were most
+often above 1 year (55 of 103 in A1, 33 of 68 in A2; a second store is at least 90 days by construction). False first
+stores were mostly at 90 days or less (50 of 79 in A1, 51 of 90 in A2).
+
+**Part B:**
+
+| Condition | Result | Verdict |
+| :--- | :--- | :---: |
+| 1. Honest: N cells | N1 3.0%, N2 1.5%, N3 2.8%, N4 0.8% | pass |
+| 1. Honest: B2 rate at most 7.5% | 4.9% (3.2–6.7%), 551 records | pass |
+| 2. Able to see: at least 50% | D1 81.7%, D2 98.7% | pass |
+| 3. Real rivers depart: lower limit above 10% | 5.4% (3.6–7.5%), 551 records | **fail** |
+| 4. Departures repeat: lower limit above 50%, from at least 30 | 59.1% (36.4–82.6%), from 22 of 484 | **fail** |
+
+**Decision applied:** `flow_timescales`, `band_flows` and their tests and documentation are removed from the package.
+The band series now live in `flow_bands.py` here, for these scripts only; the code is unchanged, and four simulated and
+four real records rerun from the new location gave the same values as before.
+
+**Reading.** Real records depart as often as records simulated from the existing model (5.4% against 4.9%), in no
+favoured direction and in no favoured band. Departures of the size planted in D1 and D2 (0.05 log10, about 12%, per
+SD) are not common in these rivers beyond what same-day flow and one or two stores already describe. Real records differ
+in length and noise from the simulated ones, so smaller departures, or ones shared by few records, could be missed.
+
+The band chosen for the replication check is the one with the smallest p-value, ties broken by the larger |t|. This was
+fixed in the code before the run; the protocol text did not say it.
+
 ## Amendments
 
-None yet.
+None.

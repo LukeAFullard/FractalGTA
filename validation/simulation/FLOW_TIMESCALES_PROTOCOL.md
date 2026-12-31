@@ -195,3 +195,9 @@ Decision 3 added `flow_timescales` for passing the level and power checks. After
 adds to the flow tools the package already has. This protocol never tested that, and the user guide wrongly said that
 `flow_memory` cannot show dilution in storms with flushing in wet years. That sentence is corrected, and whether the
 function stays is decided by BANDS_VS_MEMORY_PROTOCOL.md. The results above are unchanged.
+
+### Amendment 3 (31 December 2026): the addition is removed
+
+BANDS_VS_MEMORY_PROTOCOL.md found that on 551 real records the bands show nothing that the package's flow model misses
+(5.4% of records depart, against 4.9% of records simulated from that model). `flow_timescales` and `band_flows` are
+removed from the package. The results above are unchanged: the test is honest, but it is not needed.

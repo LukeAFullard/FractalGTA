@@ -746,30 +746,59 @@ catchments with physical reasons to share a travel-time scale.
 **Flow-independent share** (200 records per row, B = 99): bias ≤ 0.011; 95% intervals cover 0.92–0.96; a lower
 limit above 5% in 0% of records when the true share is 0, and in 92–100% when it is 15% or 40%.
 
-### Flow coupling by timescale
+### False detections by `flow_memory`
 
-`flow_timescales` asks at which timescales concentration follows flow: events (2–30 days), within a season (1–4
-months), seasonal to annual (4–18 months), and wet and dry years (1.5–5 years). It tests each band's coefficient with
-`signal_test`, the other bands in the design. A test against surrogates of the daily flow was tried alongside it,
-under the same protocol written in advance ([FLOW_TIMESCALES_PROTOCOL.md](../validation/simulation/FLOW_TIMESCALES_PROTOCOL.md),
-[`flow_timescales.py`](../validation/simulation/flow_timescales.py),
-[`flow_timescales_real.py`](../validation/usgs/flow_timescales_real.py)); both passed, and the one with more power
-was added.
+Does `flow_memory` report memories that are not there? The rules were written before any code or result
+([BANDS_VS_MEMORY_PROTOCOL.md](../validation/simulation/BANDS_VS_MEMORY_PROTOCOL.md),
+[`bands_vs_memory.py`](../validation/simulation/bands_vs_memory.py),
+[`bands_vs_memory_real.py`](../validation/usgs/bands_vs_memory_real.py)). Default settings, B = 199, 5% level.
 
-**Level in simulation** (20 years of monthly samples, a daily flow with storm pulses, 400 records per check, 16
-checks): `fgta_wq` 3.2–6.5%, the surrogate test 3.5–5.8%; no check failed. This includes the steepening noise that
-defeats every trend test (§12 below): 3.8–5.0%. A band series oscillates many times within the record; the
-steepening noise imitates a single ramp, not an oscillation.
+**Simulation** (20 years of monthly samples, 400 records per entry). First store: no store in the truth. Second store:
+one true 30-day store, so a second one is false.
 
-**Power** (β 1.0; each band's coupling at the size that GLS with the true noise detects 80% of the time, 0.025–0.042
-log10 per SD of band flow, about 6–10% per SD): `fgta_wq` 76–81%, so close to that ceiling; the surrogate test 65–78%.
+| Noise | First store | Second store |
+| :--- | ---: | ---: |
+| 1/f^0.5 | 5.0% | 5.5% |
+| 1/f^1.0 | 4.5% | 4.8% |
+| 1/f^1.5 | 4.8% | 7.2% |
+| steepening: f^−0.3 to 2.5 years, f^−1.8 beyond | 5.5% | **8.2%** |
 
-**Real records with placebo flows** (603 LAWA North Island records, each paired with the daily flow of three US
-rivers, which cannot drive them; 6,604 tests): 4.9% false positives (95% interval 4.4–5.4%), 4.2–5.7% by band and
-3.7–6.0% by constituent.
+A rate failed if it was above 5% by a one-sided binomial test at 0.05/8. Only the second store on steepening noise
+failed (95% interval 5.7–11.4%). The 7.2% at 1/f^1.5 passed that rule (p = 0.03 against 0.006) but may also be slightly
+high. The steepening noise is the shape that gives trend tests 19–30% false positives (§12); no check on the record can
+reveal it, so a second store just below the level is tentative.
 
-Not tested: intervals for the coefficients, bands other than the four defaults, comparing two sites' coefficients,
-records without at least 4 years of daily flow before the first sample.
+**Real records with placebo flows** (603 LAWA North Island records at 94 sites, each with the record's own flow terms in
+the model and stores built from three unrelated US rivers, 1,809 pairings; intervals resample whole sites): first store
+5.0% (3.9–6.2%), second store 3.8% (2.9–4.7%). Both hold their level on real concentration noise.
+
+### Flow bands: tested and not added
+
+Does concentration follow flow at some timescales in a way that the package's flow model misses? That model is
+same-day flow with its curvature, season and drift, plus one or two stores from `flow_memory`. The alternative splits
+daily log flow into four period bands (2–30, 30–120, 120–548 and 548–1,826 days) and tests each band's coefficient.
+
+**On its own the band test is honest** ([FLOW_TIMESCALES_PROTOCOL.md](../validation/simulation/FLOW_TIMESCALES_PROTOCOL.md)):
+3.2–6.5% false positives over 16 simulated checks, steepening noise included, and 4.9% (4.4–5.4%) over 6,604 tests on
+603 LAWA records with unrelated US flows. A version that tests against surrogates of the daily flow was also honest,
+with less power (mean 0.71 against 0.79).
+
+**It adds nothing to the existing flow model on real rivers.** The bands were tested on top of that model, one at a
+time, and a record departs if the smallest of the four p-values is at most 0.05/4. The rules were fixed in advance,
+with the burden of proof on the addition:
+
+| Rule | Result | Verdict |
+| :--- | :--- | :---: |
+| No false departures in simulation (4 cells the model can represent) | 0.8–3.0% | pass |
+| At most 7.5% on synthetic records with real dates and flows | 4.9% (3.2–6.7%) of 551 | pass |
+| Finds at least half of planted departures (0.05 log10, about 12%, per SD) | 81.7% and 98.7% | pass |
+| Real records depart: lower 95% limit above 10% | 5.4% (3.6–7.5%) of 551 | **fail** |
+| Departures repeat in the second half of the record: lower limit above 50%, from at least 30 | 59% (36–83%), from 22 | **fail** |
+
+Real records depart as often as records simulated from the existing model, so the bands were not added. This also
+supports the existing model: with these records, a test that finds planted departures of about 12% per SD in 20 years
+of monthly data sees no sign of a missing flow timescale. Smaller departures, or ones shared by few records, could be
+missed.
 
 ## 12. The robust noise option
 
@@ -846,7 +875,8 @@ after removing the fitted trend (B).
 **What follows.** A trend p-value can be trusted only as far as the noise does not steepen at periods of a few
 years to a decade. Possible causes include multi-year climate cycles, slow land-use legacies, and groundwater lags
 longer than the 3-year storage term. Where this happens, no test on that record can separate the steepening from a
-trend, and the robust option does not fix it (19%). The evidence then has to come from outside the record:
+trend, and the robust option does not fix it (19%). The same noise raises false detections of a second flow memory to
+8.2% ([§11](#false-detections-by-flow_memory)). The evidence then has to come from outside the record:
 - a mechanism and a dated cause;
 - a longer record;
 - agreement across catchments. A test across sites that uses the scatter of the site trends, not their modelled

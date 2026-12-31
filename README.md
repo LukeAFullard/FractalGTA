@@ -37,7 +37,6 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
 | How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits *(washout experimental)* |
-| At which timescales does concentration follow flow: storms, seasons, or wet and dry years? *(under review)* | The coupling in each of four timescale bands, with a p-value that holds even on noise that defeats trend tests |
 | What are the annual loads? *(bands experimental)* | Daily and water-year loads, accurate against sensor-measured loads; the bands are too narrow and are not 90% intervals |
 | What about values reported as "< limit"? | Censoring-aware tests that stay calibrated at 30–50% non-detects and changing reporting limits |
 
@@ -268,6 +267,10 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
   half-lives and one-sided washout limits, not ages. They cannot say how much of today's concentration dates from
   the last 12 months.
+- **A second, slower flow memory can be a false detection** when noise steepens beyond a few years: 8.2% at the 5%
+  level in simulation. The first memory held its level on every noise tested, and on real records given the flow of
+  unrelated rivers both did (5.0% and 3.8%)
+  ([validation §11](docs/validation.md#false-detections-by-flow_memory)).
 - **Washout times are experimental.** They were tested only on simulated records built from their own assumptions
   (inputs without memory, a solute that moves with the water), never against a real shut-off. On real records the
   lower limit for a 50% fall is usually too short to be useful (median 41 days on 68 US records, 25 days on 682 New

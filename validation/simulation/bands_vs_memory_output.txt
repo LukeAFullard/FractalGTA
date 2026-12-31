@@ -1,0 +1,20 @@
+Bands against the existing flow model, and flow_memory's false detections (BANDS_VS_MEMORY_PROTOCOL.md): simulation
+B = 199; level 0.05; a cell fails if its rate is above 5% (one-sided exact binomial at 0.05 / number of cells)
+
+A1: false detections by flow_memory
+  A1-first-b0.5        n 400  first store detected   5.0%  ok     (tau <= 90 d 16, 90 d-1 yr 0, > 1 yr 4)
+  A1-first-b1.0        n 400  first store detected   4.5%  ok     (tau <= 90 d 9, 90 d-1 yr 4, > 1 yr 5)
+  A1-first-b1.5        n 400  first store detected   4.8%  ok     (tau <= 90 d 11, 90 d-1 yr 7, > 1 yr 1)
+  A1-first-steep       n 400  first store detected   5.5%  ok     (tau <= 90 d 14, 90 d-1 yr 2, > 1 yr 6)
+  A1-second-b0.5       n 400  second store detected   5.5%  ok     (tau <= 90 d 2, 90 d-1 yr 9, > 1 yr 11)
+  A1-second-b1.0       n 400  second store detected   4.8%  ok     (tau <= 90 d 1, 90 d-1 yr 8, > 1 yr 10)
+  A1-second-b1.5       n 400  second store detected   7.2%  ok     (tau <= 90 d 3, 90 d-1 yr 14, > 1 yr 12)
+  A1-second-steep      n 400  second store detected   8.2%  FAILS  (tau <= 90 d 2, 90 d-1 yr 9, > 1 yr 22)
+
+B1: departure test (smallest of 4 band p-values <= 0.05 / 4)
+  N1 n 400  departs   3.0%  ok;  by band (p <= 0.05): 2-30 d 3.5%, 30-120 d 3.2%, 120-548 d 4.8%, 548-1826 d 2.5%
+  N2 n 400  departs   1.5%  ok;  by band (p <= 0.05): 2-30 d 4.0%, 30-120 d 4.0%, 120-548 d 1.2%, 548-1826 d 3.2%
+  N3 n 400  departs   2.8%  ok;  by band (p <= 0.05): 2-30 d 3.8%, 30-120 d 5.0%, 120-548 d 3.5%, 548-1826 d 2.5%
+  N4 n 400  departs   0.8%  ok;  by band (p <= 0.05): 2-30 d 4.2%, 30-120 d 2.2%, 120-548 d 2.5%, 548-1826 d 2.8%
+  D1 n 300  departs  81.7%  ok;  by band (p <= 0.05): 2-30 d 5.3%, 30-120 d 31.7%, 120-548 d 94.0%, 548-1826 d 26.7%
+  D2 n 300  departs  98.7%  ok;  by band (p <= 0.05): 2-30 d 87.7%, 30-120 d 9.0%, 120-548 d 99.3%, 548-1826 d 90.0%

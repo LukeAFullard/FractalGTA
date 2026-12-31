@@ -546,9 +546,6 @@ fm = fw.flow_memory(t, y, q_day, q)            # half-life of the wet/dry-spell 
 print(fm.statement("SRP"))
 fm.remaining(90)                               # share of a spell's effect left after 90 days
 
-ts = fw.flow_timescales(t, y, q_day, q)       # coupling to flow in four timescale bands, each with a p-value
-print(ts.summary())
-
 la = fw.load_apportionment(t, 10 ** y, q_on_sample_days, q_daily=q)    # flow-independent share
 print(la.statement("SRP"))
 
@@ -558,12 +555,11 @@ env = fw.washout_envelope(p)                   # zero-input washout: usually "at
 print(env.statement("SRP"))
 ```
 
-**Flow coupling by timescale.** `flow_memory` assumes the response to flow has the shape of an exponential store;
-`flow_timescales` assumes no shape. *Under review:* `flow_memory` already fits a same-day flow effect and a store with
-its own sign, so it can show dilution in storms with flushing in wet years. Whether the bands show anything more is
-being tested ([protocol](../validation/simulation/BANDS_VS_MEMORY_PROTOCOL.md)). The daily flow must start 4
-years before the first sample. Coefficients are per SD of each band's flow, so compare their signs and p-values
-across bands rather than their sizes across sites with different flow regimes.
+**How far to trust a detected memory.** The first memory held its false-positive rate in every check, including on
+noise that steepens beyond a few years. The second, slower one did not on that noise: 8.2% false detections at the 5%
+level. No check on the record can reveal that noise, so treat a second memory with a p-value just below `alpha` as
+tentative ([validation §11](validation.md#false-detections-by-flow_memory)). Each memory has its own sign, so the model
+can show a river that dilutes in storms and flushes in wet years.
 
 **Washout is experimental.** It assumes that inputs vary without memory and that the solute moves with the water, and
 it has not been checked against a real shut-off. If you have an age from a tracer such as tritium, use it instead:

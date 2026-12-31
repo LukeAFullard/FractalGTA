@@ -338,12 +338,6 @@ same-day flow + trend, under the 1/f + nugget noise model, and the REML likeliho
 not apply: detection is tested against parametric-bootstrap nulls. A second, slower store (τ ≥ 90 days) is tested
 the same way once the first is in the model.
 
-**Flow coupling by timescale** (`flow_timescales`). Daily log Q minus two seasonal harmonics, over a window from 4
-years before the first sample to the last, is split by its Fourier transform into four period bands (2–30, 30–120,
-120–548 and 548–1,826 days); each band series is read on the sample days and standardised. Concentration is regressed
-on intercept, trend, harmonics and all four bands, and each band's coefficient is tested with the bootstrap test of
-§4, the other bands in the nuisance design.
-
 **Travel-time profile and washout** (`ttd_profile`, `pool_ttd`, `washout_envelope`). The residual spectrum is
 fitted with the gamma travel-time form S(f) = (1 + (2πf τ0)²)^−α (white input passed through a gamma travel-time
 distribution with shape α and scale τ0; Kirchner, Feng and Neal 2000), plus a nugget, by REML, and profiled over τ0

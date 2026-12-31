@@ -29,6 +29,7 @@ from fgta_wq.design import harmonics, trend_column
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from flow_bands import BANDS_DEFAULT, band_flows  # noqa: E402
 from flow_timescales import NOISES, YEARS, noise  # noqa: E402  (noise shapes and sizes, record length)
 from load_bands_sim import flow  # noqa: E402
 from sen_slope import SD_E  # noqa: E402
@@ -41,7 +42,7 @@ B = 199
 LEAD = 10 * 365 + 2           # days of flow before the first sample's window (protocol: 10 years)
 START = 11 * 365              # first sample window day (days since 1970), as in sen_slope.make
 STORE = 0.10                  # log10 per SD of a store or of same-day log Q (protocol)
-BAND_NAMES = [f"{lo}-{hi} d" for _, lo, hi in fw.BANDS_DEFAULT]
+BAND_NAMES = [f"{lo}-{hi} d" for _, lo, hi in BANDS_DEFAULT]
 SMOKE = os.environ.get("SMOKE") == "1"
 CACHE_DIR = Path(os.environ["CACHE_DIR"]) if os.environ.get("CACHE_DIR") else None
 SFX = "_smoke" if SMOKE else ""
@@ -79,7 +80,7 @@ def make(cell, rng):
     for j, c in enumerate(stores.values()):
         y = y + c * ft["sponge"][:, j]
     if bands is not None:
-        y = y + fw.band_flows(t, q_day, q) @ np.asarray(bands)
+        y = y + band_flows(t, q_day, q) @ np.asarray(bands)
     return t, y, q_day, q
 
 
@@ -105,7 +106,7 @@ def existing_model(t, y, q_day, q, seed):
 def departure(t, y, q_day, q, tag, B_test=B):
     """The departure test: (p-values, coefficients, taus, design, t statistics) of each band on top of the existing model."""
     X, taus = existing_model(t, y, q_day, q, _seed("store", tag))
-    F = fw.band_flows(t, q_day, q)
+    F = band_flows(t, q_day, q)
     r = [fw.signal_test(t, y, X, F[:, j], B=B_test, rng=_seed("band", j, tag)) for j in range(F.shape[1])]
     return np.array([x.p_boot for x in r]), np.array([x.estimate for x in r]), taus, X, np.array(
         [x.estimate / x.se for x in r])
