@@ -34,7 +34,7 @@ Runs the standard analysis on one record. Each part is optional and switched off
   verdict;
 - the unknown-date step scan (experimental);
 - flow-normalised concentration and flux change;
-- flow memory and washout limits;
+- flow memory and washout limits (washout experimental);
 - the flow-independent share.
 
 | Parameter | Default | Meaning |
@@ -448,7 +448,8 @@ same-day flow alone. `alpha` is the level of the detection test; `level` (defaul
 
 ### `flow_timescales(t_days, y, q_day, q, X0=None, bands=BANDS_DEFAULT, B=199, rng=None, log10=True, alpha=0.05, lead_days=1461, min_cover=0.99) -> FlowTimescales`
 
-At which timescales concentration follows flow. Log flow, minus two seasonal harmonics, is split into four period
+*Under review:* it stays only if it shows something `flow_memory` misses
+([protocol](../validation/simulation/BANDS_VS_MEMORY_PROTOCOL.md)). At which timescales concentration follows flow. Log flow, minus two seasonal harmonics, is split into four period
 bands (`BANDS_DEFAULT`: events 2–30 days, within season 30–120, seasonal to annual 120–548, wet and dry years
 548–1,826), each read on the sample days and scaled to SD 1 (`band_flows`). All bands enter the regression together
 with `X0` (default intercept + trend + two harmonics), and each band's coefficient is tested by `signal_test` with the
@@ -471,7 +472,8 @@ offered.
 
 ### `ttd_profile(t_days, y, X0, ..., level=0.95) -> TTDProfile`, `pool_ttd(profiles, level=None)`, `washout_envelope(profile, point_share=0.0, level=None)`
 
-The zero-input washout thought experiment.
+The zero-input washout thought experiment. *Experimental*: tested only on simulated records built from its own
+assumptions, never against a real shut-off ([validation §11](validation.md#11-catchment-memory)).
 
 - **`ttd_profile`** fits a gamma travel-time spectrum, with mean time scale τ0. A single record usually gives only
   a lower limit for τ0.

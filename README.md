@@ -36,8 +36,8 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Did something change at a known date (an upgrade, a new rule)? | Tests of steps, ramps, driver series and changes in the concentration–flow relation at that date |
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
-| How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits |
-| At which timescales does concentration follow flow: storms, seasons, or wet and dry years? | The coupling in each of four timescale bands, with a p-value that holds even on noise that defeats trend tests |
+| How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits *(washout experimental)* |
+| At which timescales does concentration follow flow: storms, seasons, or wet and dry years? *(under review)* | The coupling in each of four timescale bands, with a p-value that holds even on noise that defeats trend tests |
 | What are the annual loads? *(bands experimental)* | Daily and water-year loads, accurate against sensor-measured loads; the bands are too narrow and are not 90% intervals |
 | What about values reported as "< limit"? | Censoring-aware tests that stay calibrated at 30–50% non-detects and changing reporting limits |
 
@@ -122,8 +122,8 @@ runs on a synthetic river, with no downloads.
 - **Load bands are experimental.** The loads themselves are accurate. On short, flashy New Zealand records the bands
   missed the sensor-measured load in 28–46% of years, not 10%. On 32 larger US rivers they missed it in 9–14%. Use
   them to compare years, not as intervals.
-- **Washout times are one-sided.** A single record can usually say only "at least"; pooling similar
-  catchments gives ranges.
+- **Washout times are experimental and one-sided.** They have never been checked against a real
+  shut-off of inputs. A single record can usually say only "at least"; pooling similar catchments gives ranges.
 
 The full guide to every number and panel is [docs/interpreting_results.md](docs/interpreting_results.md).
 
@@ -266,7 +266,12 @@ Every claim below is reproduced by a script in [`validation/`](validation/README
   calibrated when sites share noise. `regional_test` reports the pooled change and the share of sites in each
   direction instead.
 - **Water ages are not identifiable from concentration and flow alone.** The memory tools give flow-memory
-  half-lives and one-sided washout limits, not ages.
+  half-lives and one-sided washout limits, not ages. They cannot say how much of today's concentration dates from
+  the last 12 months.
+- **Washout times are experimental.** They were tested only on simulated records built from their own assumptions
+  (inputs without memory, a solute that moves with the water), never against a real shut-off. On real records the
+  lower limit for a 50% fall is usually too short to be useful (median 41 days on 68 US records, 25 days on 682 New
+  Zealand records), and 84–94% have no upper limit ([validation §11](docs/validation.md#11-catchment-memory)).
 - **Load bands are too narrow (experimental).** Against loads from high-frequency sensors in New Zealand rivers (nitrate
   measured; TP derived from turbidity), annual loads from monthly grabs are accurate (mean error 20% for nitrate
   and 35% for TP; the published study, on its own sites, reports 29% and 52% from monthly data), but the 90% band

@@ -353,6 +353,8 @@ interval; an interval that reaches the edge of the grid is reported as open ("at
 per-site profiles (a common τ0, each site keeping its own α) and reports a likelihood-ratio heterogeneity p-value.
 `TTDProfile.to_dict()` stores a site's profile, so any set of catchments can be re-pooled later without refitting.
 With a flow-independent share, the "two-speed" curve removes that share at once and washes out the rest.
+The reading of the residual spectrum as travel times assumes white inputs and a conservative solute. Neither can be
+checked from concentration and flow, and no washout time has been compared with a real shut-off: experimental.
 
 **Flow-independent share** (`load_apportionment`). The load apportionment model of Bowes et al. (2008),
 C = A·Q^(b−1) + C_d·Q^(d−1) with b ∈ [0, 1] (load nearly independent of flow, so diluted) and d ≥ 1 (load rising

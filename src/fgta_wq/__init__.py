@@ -19,7 +19,7 @@ step_scan(t, y, X0, B)            one level step at an unknown date (experimenta
 impute_censored(t, y, cens, dl, X)          kriging imputation of values below a reporting limit
 censored_signal_test(t, y, cens, dl, X0, x1) trend test whose bootstrap replicates are censored at the same limits
 flow_memory(t, y, q_day, q)       half-life of the flow-storage (wet/dry spell) effect on concentration
-ttd_profile / pool_ttd / washout_envelope   gamma travel-time tau0 and zero-input washout envelopes
+ttd_profile / pool_ttd / washout_envelope   gamma travel-time tau0 and zero-input washout envelopes (experimental)
 load_apportionment(t, c, q)       flow-independent (point-like) vs flow-dependent (diffuse) share of concentration
 site_report(t, y, q_day, q, ...)  everything above on one record: plain-English summary, table row and figure
 detectable_trend(t_plan, noise)    the trend a planned sampling schedule could detect (monitoring design)

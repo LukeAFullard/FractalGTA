@@ -736,6 +736,10 @@ change is wrong whenever flows move: it covers the true total in only 55–63% o
 | none (1/f) | 0.96 | 96% | 0.95 | 4–64+ yr |
 
 A single site's upper end is open in 85–97% of records: single-site washout times are lower limits. The
+washout tools are labelled **experimental**: these simulations share the method's assumptions (white inputs, a solute
+that moves with the water), and no washout time has been compared with a real shut-off. On real records the "at least"
+time to a 50% fall has a median of 41 days (68 US records) and 25 days (682 LAWA records), the slow end is open in 84%
+and 94%, and the "at least" time reaches a year in 12% and 6% (from the two `results_rows.csv` files). The
 heterogeneity test is weak: it rejected only 0–5% of pools that mixed 1-year and 16-year catchments, so pool only
 catchments with physical reasons to share a travel-time scale.
 
@@ -2238,6 +2242,7 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
 - **Trend tests on sensor data beyond 18 short records.** On daily series from 18 New Zealand sensor records of 3–11
   years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
   sub-daily data have not been tested.
+- **Washout times against a real shut-off of inputs** (§11).
 - **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
   record itself nor the real-river placebo test can show whether a river has it.
 

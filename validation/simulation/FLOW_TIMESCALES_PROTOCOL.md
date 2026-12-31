@@ -188,3 +188,10 @@ result.
 - **Scoring, per method:** the false-positive rate at α = 0.05 pooled over all bands and pairings, with a 95%
   percentile interval from 2,000 resamples of whole records; and each band's pooled rate. Pass as stated: pooled at
   most 7.5% with the interval including 5%, and no band's rate above 7.5%.
+
+### Amendment 2 (31 December 2026): the addition is put under review, after the results
+
+Decision 3 added `flow_timescales` for passing the level and power checks. After the results, the user asked what it
+adds to the flow tools the package already has. This protocol never tested that, and the user guide wrongly said that
+`flow_memory` cannot show dilution in storms with flushing in wet years. That sentence is corrected, and whether the
+function stays is decided by BANDS_VS_MEMORY_PROTOCOL.md. The results above are unchanged.

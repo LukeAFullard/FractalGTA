@@ -559,10 +559,17 @@ print(env.statement("SRP"))
 ```
 
 **Flow coupling by timescale.** `flow_memory` assumes the response to flow has the shape of an exponential store;
-`flow_timescales` assumes no shape. A river can dilute in storms (negative in the event band) and flush stored
-solutes in wet years (positive in the slowest band); a single store cannot show both. The daily flow must start 4
+`flow_timescales` assumes no shape. *Under review:* `flow_memory` already fits a same-day flow effect and a store with
+its own sign, so it can show dilution in storms with flushing in wet years. Whether the bands show anything more is
+being tested ([protocol](../validation/simulation/BANDS_VS_MEMORY_PROTOCOL.md)). The daily flow must start 4
 years before the first sample. Coefficients are per SD of each band's flow, so compare their signs and p-values
 across bands rather than their sizes across sites with different flow regimes.
+
+**Washout is experimental.** It assumes that inputs vary without memory and that the solute moves with the water, and
+it has not been checked against a real shut-off. If you have an age from a tracer such as tritium, use it instead:
+`fw.washout(t_years, alpha, tau0_years)` gives the share left after `t_years` for a gamma travel-time distribution
+(mean = `alpha` × `tau0_years`). With steady inputs, one minus its value at 1 year is the share from the last 12
+months. Nutrients held in soil can take longer than the water.
 
 **Pooling catchments for washout ranges.** A single record rarely bounds the slow end of the washout. Profiles
 from catchments with a shared travel-time scale can be pooled:

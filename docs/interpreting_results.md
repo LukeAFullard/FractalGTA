@@ -279,6 +279,9 @@ catchments on permeable ground often read close to 100% for nitrate: that is gro
 
 ### If all inputs stopped today, how fast would concentration fall? (washout)
 
+**Experimental.** This has been tested only on simulated records that obey its assumptions: inputs without memory, and
+a solute that moves with the water. It has never been checked against a real shut-off.
+
 A thought experiment based on the record's long-term memory: concentration would decline along a curve that
 falls fast at first and then ever more slowly. Three versions are reported:
 - **this site alone**: the memory of the record as it is;
@@ -287,12 +290,13 @@ falls fast at first and then ever more slowly. Three versions are reported:
 - **if the flow-independent share is effluent**: that share disappears at once, the rest washes out slowly.
 
 **Read single-site washout times as one-sided limits.** A 25–30-year record almost never bounds the slow end, so
-the honest answer is "half gone after *at least* 1.6 years; longer cannot be ruled out". Pooling catchments that
+the honest answer is "half gone after *at least* a given time; longer cannot be ruled out". On real records that time
+is usually short: a median of 41 days on 68 US records and 25 days on 682 New Zealand records. Pooling catchments that
 you have physical reason to group (similar geology, size and land use) with `pool_ttd` gives ranges.
 
 ### What share of the water is new, medium or old?
 
-Not answered. Flow responds to rain within days through pressure waves while the water itself can be years old,
+Not answered, and neither is how much of today's concentration dates from the last 12 months. Flow responds to rain within days through pressure waves while the water itself can be years old,
 so concentration and flow alone carry no age information. Water ages need a tracer with a known input (chloride or
 stable isotopes in rainfall).
 

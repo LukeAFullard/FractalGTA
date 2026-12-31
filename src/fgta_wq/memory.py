@@ -1,7 +1,8 @@
 """Catchment memory from concentration + discharge alone: how long weather keeps acting on concentration, how
 long concentration would keep falling if inputs stopped, and how much of it is flow-independent (point-like).
 
-Three tools, each answering a question that a grab-sample record with daily flow can actually support:
+Three tools. The washout tools (ttd_profile, pool_ttd, washout_envelope) are EXPERIMENTAL: tested on simulated records
+that share their assumptions, never against a real shut-off of inputs (docs/validation.md, section 11).
 
 flow_memory(t, y, q_day, q)
     "How long does a wet or dry spell keep affecting concentration?" Profiles the e-folding memory tau of an
