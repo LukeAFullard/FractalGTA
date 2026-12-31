@@ -135,4 +135,26 @@ fixed here are fixed in an amendment before R1 runs.
 
 ## Amendments
 
-None yet.
+### Amendment 1 (31 December 2026): R1 details, written after the simulation and before any R1 code or result
+
+The simulation passed for both methods (all 16 checks each; `flow_timescales_output.txt`), so by decision 2 both go
+to R1. The protocol left R1's details to an amendment; they are fixed here. None of them depends on the simulation
+result.
+
+- **Records:** every LAWA North Island record (site × constituent) that the package's LAWA placebo test uses:
+  `usgs_data.load_series` with `FGTA_SITES=lawa` returns it (N ≥ 100, at most 40% censored) and `left_out(site,
+  constituent, "placebo")` is false. Non-detects are imputed as in every LAWA placebo test. The null still holds:
+  nothing in a New Zealand record depends on a US river's flow.
+- **Design:** X0 is the intercept, `trend_column(t)` and two annual harmonics, as in the simulation; the record's own
+  New Zealand flow is not used.
+- **Placebo flows:** three US sites per record, drawn without replacement with the seed "flow timescales R1 <site>
+  <constituent>" from the 35 USGS sites whose daily discharge is in the USGS cache (the development and
+  out-of-sample sites). The daily window runs from 1,461 days (4 years) before the first sample to the last sample,
+  by calendar date. A pairing is kept if the US site has positive discharge on at least 99% of the window's days;
+  missing days are filled by linear interpolation of log discharge. Three of the 35 sites have long gaps, so some of
+  their pairings will be dropped.
+- **Tests:** for each kept pairing, each of the four bands is tested by both methods (B = 199), as in the
+  simulation: up to 12 tests per record and method.
+- **Scoring, per method:** the false-positive rate at α = 0.05 pooled over all bands and pairings, with a 95%
+  percentile interval from 2,000 resamples of whole records; and each band's pooled rate. Pass as stated: pooled at
+  most 7.5% with the interval including 5%, and no band's rate above 7.5%.

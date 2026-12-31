@@ -1,0 +1,29 @@
+Flow coupling by timescale (FLOW_TIMESCALES_PROTOCOL.md): surrogates of the daily flow, one band at a time
+bands (periods, days): B1 2-30, B2 30-120, B3 120-548, B4 548-1826
+B = 199; alpha = 0.05; level rule: exact binomial, two-sided, at 0.05 / 16 = 0.0031
+
+cell         band    n  surrogate  ok    fgta_wq  ok
+b0.5-fast    B3    400       5.0% yes       4.8% yes
+b0.5-fast    B4    400       5.0% yes       5.5% yes
+b0.5-slow    B1    400       3.8% yes       4.2% yes
+b0.5-slow    B2    400       5.2% yes       5.0% yes
+b1.0-fast    B3    400       3.5% yes       3.2% yes
+b1.0-fast    B4    400       5.2% yes       3.2% yes
+b1.0-slow    B1    400       4.5% yes       4.5% yes
+b1.0-slow    B2    400       4.2% yes       4.8% yes
+b1.5-fast    B3    400       4.0% yes       3.5% yes
+b1.5-fast    B4    400       4.0% yes       4.8% yes
+b1.5-slow    B1    400       5.2% yes       6.5% yes
+b1.5-slow    B2    400       5.5% yes       3.5% yes
+steep-fast   B3    400       4.8% yes       4.8% yes
+steep-fast   B4    400       4.5% yes       3.8% yes
+steep-slow   B1    400       5.8% yes       4.0% yes
+steep-slow   B2    400       5.0% yes       5.0% yes
+
+pow-B1: theta80 = 0.0268 per SD (oracle GLS 80%), 300 records; raw power surrogate 0.683, fgta_wq 0.790; size-adjusted surrogate 0.683, fgta_wq 0.760; surrogate - fgta_wq -7.7 points (-17.3 to +6.0)
+pow-B2: theta80 = 0.0253 per SD (oracle GLS 80%), 300 records; raw power surrogate 0.730, fgta_wq 0.810; size-adjusted surrogate 0.740, fgta_wq 0.810; surrogate - fgta_wq -7.0 points (-16.3 to -1.0)
+pow-B3: theta80 = 0.0286 per SD (oracle GLS 80%), 300 records; raw power surrogate 0.703, fgta_wq 0.780; size-adjusted surrogate 0.780, fgta_wq 0.803; surrogate - fgta_wq -2.3 points (-12.0 to +1.7)
+pow-B4: theta80 = 0.0417 per SD (oracle GLS 80%), 300 records; raw power surrogate 0.670, fgta_wq 0.767; size-adjusted surrogate 0.650, fgta_wq 0.800; surrogate - fgta_wq -15.0 points (-20.0 to -3.7)
+
+surrogate: no check fails: simulation passes; mean size-adjusted power over the power cells 0.713
+fgta_wq: no check fails: simulation passes; mean size-adjusted power over the power cells 0.793
