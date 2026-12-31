@@ -145,6 +145,44 @@ spectrum (the inverse FFT of the spectrum on the generator's grid), scaled to th
 - Lancaster, G., Iatsenko, D., Pidde, A., Ticcinelli, V. and Stefanovska, A. (2018). Surrogate data for hypothesis
   testing of physical systems. *Physics Reports* 748, 1–60. doi:10.1016/j.physrep.2018.06.001.
 
+## Result (31 December 2026): both variants fail; not added
+
+`surrogate_test_output.txt`, rows in `surrogate_test_rows.csv`. False positives at 5%, 400 records per cell:
+
+| cell | surrogate A | surrogate B | fgta_wq |
+| :--- | :---: | :---: | :---: |
+| power law β 0.5 | 6.5% | 18.8% (fails) | 6.0% |
+| power law β 1.0 | 16.5% (fails) | 35.8% (fails) | 3.8% |
+| power law β 1.5 | 31.5% (fails) | 50.2% (fails) | 5.5% |
+| power law β 1.5, 10 yr | 31.0% (fails) | 48.8% (fails) | 8.0% |
+| flat to 2.5 yr, then f^−1.4 | 15.2% (fails) | 37.5% (fails) | 19.8% (fails) |
+| flat to 2.5 yr, then f^−1.8 | 33.8% (fails) | 50.2% (fails) | 23.5% (fails) |
+| flat to 5 yr, then f^−1.8 | 30.8% (fails) | 47.8% (fails) | 30.0% (fails) |
+| flat to 10 yr, then f^−1.8 | 14.8% (fails) | 34.5% (fails) | 20.8% (fails) |
+
+- **Variant A fails in 7 of 8 cells.** It is right only at β 0.5. On the steepening noise it is no better than
+  `fgta_wq` (15–34% against 20–30%), and on plain power-law noise with β ≥ 1, where `fgta_wq` is right, it gives
+  16–32%.
+- **Why: the wrap-round effect named in advance.** An explanatory check added after the result (`python
+  surrogate_test.py circular`, not part of any decision): on noise that really is circular, variant A is exact
+  (5.5% at β 1.0, 5.6% at β 1.5, 1,000 records each), so the code does what the theory says. A real record is a
+  window of a longer process. When it is persistent its two ends sit at different levels, and that difference looks,
+  to the Fourier transform, like a sawtooth: a ramp across the record with a jump at the wrap. A ramp is exactly what
+  the trend statistic measures. The surrogates scatter that structure into random phases, so they rarely contain a
+  ramp as strong as the record's own, and the test reads ordinary persistence as trend.
+- **Variant B is too liberal everywhere,** as predicted in amendment 1: 19–50%, and 13.3% even on white noise
+  (explanatory check). Removing the fitted line removes exactly the variance along the trend, so its surrogates have
+  too little of it.
+- **Power** is not informative when the level fails. In pow-pl-b1.0, A's size-adjusted power was 0.627 against
+  `fgta_wq`'s 0.563, with an interval of −54 to +18 points, because its size adjustment rests on a 16.5% null. In
+  pow-bent-2.5-1.8 no method's size-adjusted power can be computed: more than 5% of null records reach the smallest
+  p-value that B = 199 allows.
+- **Implementation note.** θ₈₀ uses the spectrum's covariance scaled to unit expected variance. The generator scales
+  each record by its own standard deviation, which makes its covariances at lags of 1–10 years 4–10% lower than that
+  model (checked on 1,500 records). This changes only the trend size in the power cells.
+- **Decision 4 applied:** not added; reported in validation §12 beside the other attempts on that noise shape. R1
+  was not run.
+
 ## Amendments
 
 1. **A second variant: surrogates of the detrended residuals (31 December 2026, before any code was written or

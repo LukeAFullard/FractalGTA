@@ -5,6 +5,8 @@ residuals) and fgta_wq's default test.
 
 Usage:  python surrogate_test.py run [workers]   -> surrogate_test_rows.csv
         python surrogate_test.py report          -> stdout
+        python surrogate_test.py circular        -> explanatory check, added after the result: both variants on
+                                                    white noise and on truly circular power-law noise
 Set CACHE_DIR=DIR to make a run resumable. SMOKE=1 runs 3 records per cell (suffix _smoke).
 """
 from __future__ import annotations
@@ -249,6 +251,40 @@ def report(df):
     return L_
 
 
+N_CIRC = 1000
+
+
+def circular_check():
+    """Explanatory, added after the result (not part of any decision): on noise that really is circular, variant A
+    should be exact; a failure there would be a coding error, not the wrap-round effect."""
+    n = 300
+    t = 15 + np.arange(n) * 365.25 / 12
+    X0 = np.column_stack([np.ones(n), harmonics(t, 2)])
+    x1 = trend_column(t)
+
+    def circ(beta, rng):
+        f = np.fft.rfftfreq(n)
+        S = np.zeros_like(f)
+        S[1:] = f[1:] ** -beta
+        z = (rng.standard_normal(f.size) + 1j * rng.standard_normal(f.size)) * np.sqrt(S / 2)
+        z[0] = 0
+        z[-1] = z[-1].real * np.sqrt(2)
+        return np.fft.irfft(z, n=n)
+    out = []
+    for name, mk in [("white", lambda r: r.standard_normal(n)), ("circular beta 1.0", lambda r: circ(1.0, r)),
+                     ("circular beta 1.5", lambda r: circ(1.5, r))]:
+        rej = {"A": [], "B": []}
+        for i in range(N_CIRC):
+            r = np.random.default_rng([7, i])
+            y = mk(r)
+            for v in "AB":
+                rej[v].append(surrogate_p(y, X0, x1, v, r)[0] <= ALPHA)
+        se = 100 * np.sqrt(ALPHA * (1 - ALPHA) / N_CIRC)
+        out.append(f"{name:18s} A {100 * np.mean(rej['A']):.1f}%  B {100 * np.mean(rej['B']):.1f}%  "
+                   f"({N_CIRC} records; MC SE {se:.1f} points)")
+    return out
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "run":
@@ -256,3 +292,5 @@ if __name__ == "__main__":
     elif cmd == "report":
         print("\n".join(report(pd.read_csv(HERE / f"surrogate_test_rows{SFX}.csv", keep_default_na=False,
                                            na_values=["", "nan", "NaN"]))))
+    elif cmd == "circular":
+        print("\n".join(circular_check()))

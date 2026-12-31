@@ -792,6 +792,28 @@ For comparison, pure power-law noise (β 0.5, 1.0, 1.5) gives 0.5%, 5.0% and 7.5
   some records, and it does not exclude a 10-year break anywhere. An earlier version of this section said the
   placebo test shows the case is not common; that was too strong.
 
+**A surrogate-data test does not escape it either.** Surrogate methods build trend-free copies of a record that
+keep its spectrum exactly, so they need no noise model at all; in theory that makes them exact for any spectral
+shape. They were tested on this noise under a protocol written in advance
+([SURROGATE_PROTOCOL.md](../validation/simulation/SURROGATE_PROTOCOL.md),
+[`surrogate_test.py`](../validation/simulation/surrogate_test.py)), on complete monthly records of 25 years, 400 per
+cell, in two versions: copies of the record's residuals with the trend left in (A), and copies of the residuals
+after removing the fitted trend (B).
+
+| Noise | surrogate A | surrogate B | fgta_wq |
+| :--- | :---: | :---: | :---: |
+| 1/f^0.5 / 1/f^1.0 / 1/f^1.5 | 6.5% / 16.5% / 31.5% | 18.8% / 35.8% / 50.2% | 6.0% / 3.8% / 5.5% |
+| flat to 2.5 yr, then f^−1.4 / f^−1.8 | 15.2% / 33.8% | 37.5% / 50.2% | 19.8% / 23.5% |
+| flat to 5 yr / 10 yr, then f^−1.8 | 30.8% / 14.8% | 47.8% / 34.5% | 30.0% / 20.8% |
+
+- **Neither version helps**, and both are worse than `fgta_wq` on ordinary persistent noise. Neither was added.
+- **Version A fails for a reason that cannot be engineered away within the method.** It is exact on noise that
+  really wraps round (5.5–5.6% in a check), but a river record is a window of a longer process. When it is
+  persistent, its two ends sit at different levels, which the Fourier transform sees as a ramp across the record:
+  the very thing the trend test measures. The copies scatter that ramp, so persistence is read as trend.
+- **Version B,** "the same spectrum but no trend", flags too many trends even on white noise (13%): removing the
+  fitted line removes exactly the variation along the trend, so its copies have too little of it.
+
 **What follows.** A trend p-value can be trusted only as far as the noise does not steepen at periods of a few
 years to a decade. Possible causes include multi-year climate cycles, slow land-use legacies, and groundwater lags
 longer than the 3-year storage term. Where this happens, no test on that record can separate the steepening from a
