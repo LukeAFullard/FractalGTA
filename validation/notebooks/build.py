@@ -753,6 +753,7 @@ def script_method_notebook(path, study, method, st, spec):
     about = (f"Study {study} ({st['section']}): {st['title']}.\n\n**Method.** {spec['about']}\n\n{SCRIPT_HOW}\n\n"
              + _commands_md(spec) + (f"\n\n**Note.** {st['notes']}" if st.get("notes") else ""))
     return notebook(path, f"{study} · {spec['title']}", about, [
+        *spec.get("intro", []),
         ("md", "## Run"),
         ("code", f'STUDY, KIND = "{study}", "{method}"\n'
                  'out = vnb.script.run(STUDY, KIND, smoke=SMOKE, workers=WORKERS)'),

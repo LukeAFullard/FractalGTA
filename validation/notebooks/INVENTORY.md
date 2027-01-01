@@ -25,7 +25,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | `regional_test`, `aggregate_direction` | S09, S10, R05, N05 |
 | `decompose`, `decompose_bands`, `predict`, flow normalisation | S11–S14, S23, W01–W04, N01 |
 | memory, washout, load apportionment | S15, R06 |
-| `detectable_trend`, `mdt`, `equivalence` | S03, S04, R08 |
+| `detectable_trend`, `mdt`, `equivalence` | S03, S04, R08, N12 |
 | Sen and seasonal Sen slopes (LWP rule, ATS) | S19, N09, R16 |
 | `fixcheck` | N11 |
 
@@ -75,7 +75,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | Method | Software | Status | Studies |
 | :--- | :--- | :--- | :--- |
 | OLS t-test | `baselines.py` | built for S02 | S02, R01 |
-| GLS with continuous-time AR(1) errors and a nugget | `baselines.py` | built for S02 | S02, R01, N11 |
+| GLS with continuous-time AR(1) errors and a nugget | `baselines.py` | built for S02 | S02, R01, N11, N12 |
 | Regression with ARMA(p, q) errors (Abaurrea et al. 2011) | `statsmodels` | new | S02, R01 |
 | GAM with baytrends' settings (gam2) | `mgcv` via baytrends rules | built for N07 (R) | N07 |
 | GAM with continuous-time AR(1) errors (`gamm`) | `mgcv` | built for N07 (R) | N07 |
@@ -190,6 +190,7 @@ Every method compared anywhere, the notebook folder it lives in, and the studies
 | N09 | Sen placebo | `nz/sen_placebo.py` | §2 | Sen test, MannKS Sen slopes | built |
 | N10 | Trend continuation, stages 1 and 2 | `nz/trend_continuation.py`, `trend_continuation_stage2.py` | §20 | LWP-TRENDS Kendall, fgta_wq | built |
 | N11 | `fixcheck` | `nz/fixcheck_check.py` | §20 | fgta_wq, OLS, GLS AR(1) | built |
+| N12 | Can monitoring detect a 30% fall? | `nz/monitoring_power.py`, `monitoring_power_explore.py` | §20 | McDowell et al. (2024) power calculation, `gw-detect-power`, fgta_wq | built |
 
 ## Not applicable, with the reason
 

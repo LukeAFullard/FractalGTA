@@ -38,7 +38,7 @@ so that every machine runs the same code.
      `result-<study>-<method>` artifact. Download it into the same `incoming/` folder.
    - **Timeouts.** If jobs run out of time, run that notebook again with `resume_run` set to the run's id: its
      finished chunks are kept.
-3. **The Colab queue: [00_queue/run_queue.ipynb](00_queue/run_queue.ipynb).** It runs the 213 notebooks marked
+3. **The Colab queue: [00_queue/run_queue.ipynb](00_queue/run_queue.ipynb).** It runs the 219 notebooks marked
    `colab`, one after another: data notebooks first, then the method notebooks, then the comparisons.
    - **Each notebook** runs unchanged in its own kernel, with the queue's `REF`, `SMOKE` and `WORKERS`. Its
      executed copy, with every output, is saved next to its results, as when it is run by hand.
@@ -148,6 +148,7 @@ W03, and C01 before C04.
 | N09: Sen placebo (§20) | [N04](01_data/N04_nz_records.ipynb) | [Sen test (stage 1) on real LAWA placebos](10_fgta_wq/N09_sen_placebo.ipynb) | [compare](90_compare/N09_compare.ipynb) |
 | N10: Trend continuation, stages 1 and 2 (§20) | [R01](01_data/R01_usgs_records.ipynb), [N04](01_data/N04_nz_records.ipynb) | [LWP-TRENDS Kendall and fgta_wq: do trends found in one decade continue into the next?](20_mann_kendall/N10_trend_continuation.ipynb) | [compare](90_compare/N10_compare.ipynb) |
 | N11: fixcheck (§20) | [N04](01_data/N04_nz_records.ipynb) | [fgta_wq, OLS and GLS AR(1): the fixcheck check](10_fgta_wq/N11_fixcheck.ipynb) | [compare](90_compare/N11_compare.ipynb) |
+| N12: Can monitoring detect a 30% fall? (§20) | [N04](01_data/N04_nz_records.ipynb) | [power to detect a fall, as McDowell et al. (2024) calculated it and with persistence](10_fgta_wq/N12_monitoring_power.ipynb) | [compare](90_compare/N12_compare.ipynb) |
 | W01: Prediction of held-out samples, development records (§15) | [R01](01_data/R01_usgs_records.ipynb) | [WRTDS, WRTDS-K and fgta_wq: cross-validated prediction on the development records](30_usgs/W01_compare_prediction.ipynb) | [compare](90_compare/W01_compare.ipynb) |
 | W02: Loads and flow-normalised change; generalised flow normalisation (§15) | [R01](01_data/R01_usgs_records.ipynb) | [WRTDS, WRTDS-K, WRTDS GFN and fgta_wq: loads and flow-normalised change](30_usgs/W02_loads_and_flow_normalisation.ipynb) | [compare](90_compare/W02_compare.ipynb) |
 | W03: Richer flow terms for prediction (§15) | [R01](01_data/R01_usgs_records.ipynb) | [fgta_wq: prediction with richer flow terms](10_fgta_wq/W03_prediction_flow_terms.ipynb) | [compare](90_compare/W03_compare.ipynb) |

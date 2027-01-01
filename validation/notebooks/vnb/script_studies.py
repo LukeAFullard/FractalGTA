@@ -536,7 +536,7 @@ DATA.update({
                "from their Hilltop servers (`nz/inventory.py`, which also pairs sites with gauges); the LAWA North "
                "Island monitoring workbooks converted by `nz/lawa_data.py prep`; LAWA's published trend workbook; "
                "and the South Island samples of the `fixcheck` check (fetched by its first `south` run). "
-               "Studies N04-N11 and R16 use them.\n\n"
+               "Studies N04-N12 and R16 use them.\n\n"
                "**Before running:** put the three \"LAWA River Water Quality Monitoring Data_North Island\" "
                "workbooks (LAWA download files of 28 October 2026, lawa.org.nz) in "
                "`<shared folder>/sources/lawa_workbooks/`, and LAWA's river state and trend results workbook "
@@ -860,6 +860,45 @@ STUDIES.update(_lawa(
           stdout="persistence_output.txt")],
     {k: NZ + "fixcheck/" + k for k in ("north_output.txt", "south_output.txt", "persistence_output.txt")},
     files=[NZ + "fixcheck/north_rows.csv", NZ + "fixcheck/south_rows.csv"], data=("nz",), pip=()))
+MP = NZ + "monitoring_power.py"
+STUDIES.update(_lawa(
+    "N12", "Can monitoring detect a 30% fall?", "10_fgta_wq/N12_monitoring_power.ipynb",
+    "power to detect a fall, as McDowell et al. (2024) calculated it and with persistence",
+    "`monitoring_power.py` (MONITORING_POWER_PROTOCOL.md): how often New Zealand's monitoring would detect a 30% fall "
+    "in 5 or 20 years if every sample were independent, as McDowell et al. (2024) assumed, and with the persistence "
+    "measured in the records. Results: `validation/nz/MONITORING_POWER_RESULTS.md`.\n\n"
+    "**The first two sections need no data files** and take seconds. Change the settings and run the cell again. "
+    "The last section reruns the whole study on the New Zealand records (run the N04 data notebook first; a few hours).",
+    [dict(args=[MP, "gate", "{out}/w", "{workers}"], smoke="import"),
+     dict(args=[MP, "fit", "{data}/nz", "{out}/w", "{workers}"], env={"FGTA_SITES": "lawa"}, smoke="import"),
+     dict(args=[MP, "power", "{out}/w", "{workers}"], smoke="import"),
+     dict(args=[MP, "check", "{out}/w", "{workers}"], smoke="import"),
+     dict(args=[MP, "decades", LAWA_CSV, "{out}/w", "{workers}"], smoke="import"),
+     dict(args=[MP, "package", "{out}/w", "{workers}"], smoke="import"),
+     dict(args=[MP, "score", "{out}/w", LAWA_CSV + "/sites.csv"], smoke="import",
+          stdout="monitoring_power_output.txt")],
+    {"monitoring_power_output.txt": LW + "monitoring_power_output.txt"}, data=("nz",),
+    pip=("komanawa-gw-detect-power==2.0.2",)))
+STUDIES["N12"]["methods"]["main"]["intro"] = [
+    ("md", "## 1. The published table, recomputed\n\nSamples a year needed to detect a 30% fall with 80% power: the "
+           "medians published by McDowell et al. (2024, Table 2), and the textbook formula at their published median "
+           "standard deviations (Table S5). Both treat every sample as independent."),
+    ("code", 'sys.path.insert(0, REPO + "/validation/nz")\n'
+             'from monitoring_power_explore import plot, published_table, what_if\n'
+             'published_table()'),
+    ("md", "## 2. Try your own plan\n\n"
+           "- `sd`: standard deviation of the noise in natural-log units. Table S5 medians: NO3-N 0.87, NH4-N and TN "
+           "0.50, DRP 0.47, TP 0.63, clarity 0.82, turbidity 1.0, *E. coli* 1.35.\n"
+           "- `beta`: persistence. 0 is none; the median New Zealand record has about 0.8.\n"
+           "- `white_share`: the part of the noise within a year that is independent from sample to sample (0 to 1).\n"
+           "- `fall`: the total fall over the period, as a fraction.\n\n"
+           "**How to read the figure.** Blue is the usual calculation. Green is the most any test could achieve when "
+           "the noise wanders. Orange is how often an ordinary regression would report a fall, and the dotted line how "
+           "often it would report one **when nothing has changed**."),
+    ("code", 'settings = dict(sd=0.5, beta=0.8, white_share=0.2, fall=0.30, years=20)\n'
+             'table = what_if(**settings)\n'
+             'plot(table, title=", ".join(f"{k} {v}" for k, v in settings.items()))\n'
+             'table.round(2)')]
 
 WR = "wrtds/"
 EGRET = ["EGRET"]
