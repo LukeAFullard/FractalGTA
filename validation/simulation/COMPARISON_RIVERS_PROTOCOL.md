@@ -191,7 +191,12 @@ code is a named argument or constant. Anything decided after a result is an amen
 
 ## Amendments
 
-None.
+No rule was changed after a result was seen. One departure was found afterwards:
+
+- **The simulation did not cut the comparison records to river 0's first and last sample day.** The real-record script
+  and the package function do. All simulated records cover the same 20 years, so the cut removes only 0–4 of 240
+  samples. In four datasets run both ways, steps of records with nothing cut were identical, the others moved by at
+  most 0.019 log10, and p moved by at most one river in 20. The simulation was not rerun.
 
 ## Result
 
