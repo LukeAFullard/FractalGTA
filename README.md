@@ -34,6 +34,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Is the load changing, at average flows? | Flow-normalised concentration and flux by water year, with uncertainty bands (as WRTDS does, plus bands) |
 | Before an upgrade: could a fix at this discharge be seen in the river, in which indicator, and how soon? *(experimental)* | The discharge's present effect against the smallest fall that planned upstream and downstream samples would show ([`fixcheck`](docs/user_guide.md#before-an-upgrade-could-a-fix-be-seen)) |
 | Did something change at a known date (an upgrade, a new rule)? | Tests of steps, ramps, driver series and changes in the concentration–flow relation at that date |
+| Did it change more at that date than comparable rivers did? *(experimental)* | The river's step judged against the steps of at least 19 comparison rivers ([`step_against_rivers`](docs/user_guide.md#did-it-change-more-than-other-rivers)) |
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |
 | How much comes from sources that do not rise with flow? How long do wet or dry spells keep acting? | Flow-independent share of concentration and load; half-life of the flow-storage effect; zero-input washout limits *(washout experimental)* |
@@ -118,6 +119,9 @@ runs on a synthetic river, with no downloads.
 - **The unknown-date step scan is experimental.** Its steps are leads, not findings: check every step date
   against laboratory and method changes before reading it as a change in the river. Known-date step tests are
   not affected.
+- **Known-date step tests have one weak spot.** If a river's noise steepens beyond a few years, which its record
+  cannot show, they give 8.5–10% false positives instead of 5%. On real New Zealand records the rate was 5.5%.
+  Comparison rivers give some protection ([validation §6](docs/validation.md#a-change-judged-against-comparison-rivers)).
 - **Load bands are experimental.** The loads themselves are accurate. On short, flashy New Zealand records the bands
   missed the sensor-measured load in 28–46% of years, not 10%. On 32 larger US rivers they missed it in 9–14%. Use
   them to compare years, not as intervals.

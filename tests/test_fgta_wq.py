@@ -893,3 +893,67 @@ def test_compare_sites_measured_design_without_flow():
         s.pop("q"); s.pop("q_day")
     r = compare_sites(a, b, B=19, rng=3)
     assert r.flow is None and r.memory is None and r.persistence.design == "measured"
+
+
+def _twenty_rivers(seed=5, years=12):
+    from fgta_wq.covariance import simulate_daily
+    out, nd = {}, int(years * 365.25)
+    for j in range(20):
+        r = np.random.default_rng([seed, j])
+        t = np.unique(np.clip(np.arange(years * 12) * 30.4375 + 14 + r.integers(-5, 6, years * 12), 0, nd - 1).astype(int))
+        x = simulate_daily(1.0, nd, r)
+        out[f"r{j}"] = (t.astype(float), 0.15 * (x / x.std())[t] + 0.05 * r.standard_normal(t.size))
+    return out
+
+
+def test_step_against_rivers_is_the_validated_method():
+    """Same p, change and phi as the study's own code (validation/simulation/comparison_rivers.py); a shared step
+    changes nothing; a large step at the river alone is found."""
+    import importlib.util
+    import pathlib
+    import sys
+
+    import fgta_wq as fw
+    sim = pathlib.Path(__file__).resolve().parents[1] / "validation" / "simulation"
+    sys.path.insert(0, str(sim))
+    try:
+        spec = importlib.util.spec_from_file_location("comparison_rivers", sim / "comparison_rivers.py")
+        cr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cr)
+    finally:
+        sys.path.remove(str(sim))
+    R, t0 = _twenty_rivers(), 2200
+    river, others = R.pop("r0"), R
+    a = fw.step_against_rivers(river, others, t0, B=39, rng=1)
+    assert np.isclose(a.p, float(cr.p_perm(a.steps, a.sds)))
+    _, d, _, phi = cr.compare(a.steps, a.sds)
+    assert np.isclose(a.change, d) and np.isclose(a.phi, phi)
+    rng = np.random.default_rng(1)
+    row = cr.step_change(river[0], river[1], cr.design(river[0]), t0, rng, B_test=39)
+    assert np.isclose(row["b"], a.steps[0]) and np.isclose(row["s"], a.sds[0]) and np.isclose(row["p0"], a.own_test.p_boot)
+
+    def add(rec, d):
+        return rec[0], rec[1] + d * (rec[0] >= t0)
+    shared = fw.step_against_rivers(add(river, -0.3), {k: add(v, -0.3) for k, v in others.items()}, t0, B=39, rng=1)
+    assert np.isclose(shared.p, a.p) and np.isclose(shared.change, a.change)
+    found = fw.step_against_rivers(add(river, -1.0), others, t0, B=39, rng=1)
+    assert np.isclose(found.change, a.change - 1.0) and np.isclose(found.p, 1 / 20)
+    assert "changed more than comparable rivers did" in found.summary() and "level 0.05" in found.summary()
+
+
+def test_step_against_rivers_refuses_too_few_or_unusable_rivers():
+    import fgta_wq as fw
+    R, t0 = _twenty_rivers(), 2200
+    river, others = R.pop("r0"), R
+    few = dict(list(others.items())[:9])
+    with pytest.raises(ValueError, match="at least 19"):
+        fw.step_against_rivers(river, few, t0)
+    with pytest.raises(ValueError, match="level 0.05 needs 19"):
+        fw.step_against_rivers(river, few, t0, min_rivers=5)
+    with pytest.raises(ValueError, match="level 0.01 needs 99"):
+        fw.step_against_rivers(river, others, t0, alpha=0.01)
+    ok = fw.step_against_rivers(river, few, t0, min_rivers=9, alpha=0.1, B=19, rng=1)
+    assert "level 0.1" in ok.summary() and len(ok.names) == 10
+    t, y = others["r3"]
+    with pytest.raises(ValueError, match="r3"):
+        fw.step_against_rivers(river, {**others, "r3": (t[t < t0 + 300], y[t < t0 + 300])}, t0)

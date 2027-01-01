@@ -416,6 +416,37 @@ Rules:
    date rather than to a gradual drift, put `cq_drift` in X0 as well (as above). Without it, a gradual drift is
    flagged as a dated change about 18% of the time.
 3. No multiplicity correction is applied across a planned set. Apply Holm's method if you want family-wise control.
+4. **A small p on one river is not proof against very slow noise.** If a river's noise steepens beyond a few years,
+   which one record cannot show, the step test gives 8.5–10% false positives instead of 5%
+   ([validation §6](validation.md#a-change-judged-against-comparison-rivers)). Nor can one river tell a change it
+   made alone from one that every river made. Comparison rivers help with both.
+
+### Did it change more than other rivers?
+
+**Experimental.** With records from at least 19 other rivers, `step_against_rivers` asks whether this river changed more
+at the date than they did:
+
+```python
+def rec(t, y, q_day, q):                                         # one river: days, log10 values, and its flow terms
+    return t, y, fw.flow_features(q_day, q, t)["flow"]
+
+r = fw.step_against_rivers(rec(t, y, q_day, q), {name: rec(*d) for name, d in others.items()}, t0, name="Our river")
+print(r.summary())
+```
+
+It answers "more than comparable rivers?", not "did it change?". A change that all the rivers share is not counted.
+
+Choose the comparison rivers **before looking at their values after the date**, and so that they:
+- measure the same thing, in the same units, over the same years;
+- could not have been affected by the change (not downstream of it);
+- have the same weather. With comparison rivers under shared weather that the river did not have, 15.8% of tests were
+  false positives instead of 5%;
+- are sampled about as often as the river;
+- had no similar upgrade. If a few of them improved too, a real change is often missed.
+
+It finds slightly more changes than the test on the river alone (31.5% against 28.4% of 30% falls in New Zealand
+records). The reason to use it is the protection above. It says nothing about the cause, it has not been tried on real
+dated changes, and it gives no interval. At α = 0.05 the river must stand out the most of all 20.
 
 ## 8. A step at an unknown date
 

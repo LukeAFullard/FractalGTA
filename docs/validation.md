@@ -564,6 +564,60 @@ slope drifted at p < 0.05 in 31 of 77 records, against about 4 expected by chanc
 seasonal C–Q and storm-sample terms added). A changing concentration–flow relation is common, which is why the
 default flow-adjusted trend model includes the drift term.
 
+### A change judged against comparison rivers
+
+Did the river change more at the date than comparable rivers did? Two versions of a test were written down, with
+their pass rules, before any code or result
+([protocol and result](../validation/simulation/COMPARISON_RIVERS_PROTOCOL.md)). Scripts:
+[`comparison_rivers.py`](../validation/simulation/comparison_rivers.py) (simulation) and
+[`comparison_rivers_real.py`](../validation/usgs/comparison_rivers_real.py) (real records). Both versions compare the
+river's step with the weighted mean step of 19 comparison rivers, in units of how much those rivers' steps scatter:
+- **T-t** refers the result to Student's t and gives an interval;
+- **T-perm** lets each of the 20 rivers take the river's role, and counts how many stand out at least as much.
+
+**False positives in simulation** (400 datasets a row, 20 years of monthly samples, α = 0.05, B = 199). "Shared" is
+the coherence of the rivers' weather. A row fails if it is above 5% by an exact binomial test at 0.05/10.
+
+| Noise; what is different about the river | T-t | T-perm | the step test on the river alone |
+| :--- | :---: | :---: | :---: |
+| β 1.0, shared 0 / 0.4; nothing | 5.8% / 4.8% | 5.0% / 4.8% | 4.5% / 4.5% |
+| β 0.5 / 1.5, shared 0.4; nothing | 6.2% / 3.8% | 5.5% / 3.2% | 4.8% / 5.8% |
+| steepens beyond 2.5 years, shared 0 / 0.4; nothing | 5.2% / 4.2% | 4.2% / 3.5% | **10.0% / 8.5% (fail)** |
+| β 0.4–1.6; the river's is 1.5 / 0.5 | 5.0% / 4.5% | 4.8% / 4.8% | 3.8% / 6.2% |
+| β 1.0, shared 0.4; sampled quarterly | **9.8% (fail)** | 7.5% | 6.2% |
+| β 1.0, shared 0.4; noise twice as large | 5.5% | 4.5% | 5.0% |
+| *limit:* only the river's noise steepens | 7.0% | 6.0% | 9.5% |
+| *limit:* comparisons share weather (0.6), the river does not | 17.8% | 15.8% | 4.0% |
+| *limit:* the river was chosen because it looked worst before the date | 7.0% | 6.5% | 6.5% |
+
+**On real records** (603 LAWA North Island records at 94 sites, two random dates each, 19 random comparison rivers of
+the same constituent; intervals resample sites):
+
+| | T-t | T-perm | the step test on the river alone |
+| :--- | :---: | :---: | :---: |
+| false positives, all | 5.5% (4.1–6.9) | 4.7% (3.6–6.0), right by arithmetic | 5.5% (4.2–6.8) |
+| range over six groups of rivers unlike their comparisons | 4.0–8.2% (**one fails**) | 2.7–7.7% (none fails) | 2.2–10.9% |
+| a 30% fall found at p ≤ 0.05 | 35.0% | 31.5% | 28.4% |
+| extra 30% falls found at equal false positives, points | +6.2 (4.0–8.5) | +4.6 (2.6–6.7) | — |
+
+- **Outcome, by the rules fixed in advance:** T-t fails, so no interval is offered. T-perm passes and is
+  `step_against_rivers`, labelled experimental, for at least 19 comparison rivers.
+- **Why it was added: protection, not power.** The gain in power misses the 10 points the protocol asked for. It was
+  added because the step test on one river gives 8.5–10% false positives when noise steepens beyond a few years,
+  which one record cannot show (§12), and because it does not count a change that the comparison rivers share.
+- **How far the evidence goes.** Where the river is just like its comparisons, T-perm's rate is right by arithmetic
+  and proves nothing. That includes the two steepening rows where nothing is different. The evidence is in the rows
+  where the river differs, and in the six real groups.
+- **Different weather breaks it** (15.8%). Choose comparison rivers under the same weather.
+- **Quarterly sampling against monthly** gave 7.5%, which passes the rule but may be a small real excess. Match the
+  sampling frequency.
+- **Comparison rivers that also improved hide the change.** With 3 of 19 also falling by 30%, a 30% fall was found
+  16.5% of the time instead of 43.5%.
+- **Not shown:** that it finds real dated changes (§21), or what caused one.
+- **The step test on one river** holds its level on real records overall (5.5%). Its highest rate, 10.9% (6.6–15.4),
+  is among rivers whose fitted β is low compared with other rivers'. A low fitted β is partly chance, and the test
+  then allows for too little persistence.
+
 ## 7. Unknown-date step scan
 
 The step scan is labelled **experimental**: its p-value is calibrated here and on real records, but its date and
@@ -2273,8 +2327,11 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
   years, the trend tests are calibrated, on the safe side (§19). Longer sensor records, other constituents and
   sub-daily data have not been tested.
 - **Washout times against a real shut-off of inputs** (§11).
-- **The noise shape in §12** that no test can handle: a spectrum that steepens beyond a few years. Neither the
-  record itself nor the real-river placebo test can show whether a river has it.
+- **The noise shape in §12** that no trend test can handle: a spectrum that steepens beyond a few years. Neither the
+  record itself nor the real-river placebo test can show whether a river has it. For a change at a known date,
+  comparison rivers give some protection (§6).
+- **`step_against_rivers` on real dated changes** (§6), for the same reason as the real changes above, and with other
+  than 19 comparison rivers.
 
 ## 22. Comparing two sites
 

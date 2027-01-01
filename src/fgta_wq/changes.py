@@ -16,6 +16,7 @@ driver_column(day, value, t, ...)  an external driver (fertiliser sales, populat
                                    mapped to the sample dates, optionally lagged and smoothed
 cq_drift(t, logq)                  logQ x (t - mean)/yr: gradual change of the concentration-discharge slope
 cq_step(t, logq, t0)               logQ x step(t0) with step(t0) returned as a nuisance column: C-Q slope change at t0
+step_against_rivers(river, others, t0)   did the river change more at t0 than comparison rivers? (experimental)
 
 Pre-specify. Choosing t0 (or the driver) after looking at the same data invalidates the p-value; use an
 unknown-date scan (`step_scan`) for that question instead. Report every test that was planned, not only the
@@ -28,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .design import DAYS_PER_YEAR, ewma
+from .design import DAYS_PER_YEAR, ewma, harmonics, trend_column
 from .engine import FractalEngine
 from .trend import SignalTest, signal_test
 
@@ -153,3 +154,119 @@ def change_tests(t_days, y, X0, signals: dict, B: int = 499, rng=None, **engine_
         res.append(signal_test(t_days, y, X0s, x1, B=B, rng=rng, engine=eng))
         names.append(name)
     return ChangeTable(names, res)
+
+
+MIN_RIVERS = 19           # comparison rivers the method was tested with (docs/validation.md, section 6)
+MIN_SIDE, MIN_SIDE_YEARS = 24, 3      # samples, and different years, on each side of t0 in the tested records
+END_GAP_DAYS = DAYS_PER_YEAR          # how far short of the river's first and last sample a comparison may stop
+
+
+@dataclass
+class RiverComparison:
+    """Result of `step_against_rivers`. Changes are in the units of y; on log10 data `percent` converts them."""
+    change: float            # the river's step at t0 minus the comparison rivers' weighted mean step
+    own_change: float        # the river's step at t0
+    others_change: float     # the comparison rivers' weighted mean step
+    p: float                 # share of the K + 1 rivers that stand out from the rest at least as much as this one
+    phi: float               # scatter of the comparison rivers' steps relative to their bootstrap SDs (1: as expected)
+    names: list              # the river first, then its comparisons
+    steps: np.ndarray        # each river's step at t0
+    sds: np.ndarray          # its bootstrap SD
+    stand_out: np.ndarray    # |T| of each river judged against all the others
+    own_test: SignalTest     # the known-date step test on the river alone
+    alpha: float
+
+    @property
+    def percent(self) -> float:
+        """`change` in %, for log10 data."""
+        return 100.0 * (10.0 ** self.change - 1.0)
+
+    def summary(self, log10: bool = True) -> str:
+        """Plain-English result at the level `alpha` the test was run with."""
+        f = (lambda b: f"{100.0 * (10.0 ** b - 1.0):+.0f}%") if log10 else (lambda b: f"{b:+.3g}")
+        n = len(self.names)
+        rank = int(round(self.p * n))
+        verdict = ("changed more than comparable rivers did" if self.p <= self.alpha
+                   else "no clear sign that it changed more than comparable rivers did")
+        return (f"{self.names[0]}: {verdict} (p = {self.p:.3f}, level {self.alpha:g}; {rank} of {n} rivers stand out "
+                f"at least this much).\n"
+                f"  step at the date: this river {f(self.own_change)}, comparison rivers {f(self.others_change)}, "
+                f"difference {f(self.change)} (no interval: see the documentation)\n"
+                f"  this river alone: p = {self.own_test.p_boot:.3f}\n"
+                f"  experimental; says nothing about the cause of a change")
+
+
+def _against_rest(b, s):
+    """(T, b_0 - c, c, phi) of the first river against the others: c is their mean weighted by 1/SD^2, phi their
+    Birge ratio (not floored at 1)."""
+    w = 1.0 / s[1:] ** 2
+    c = float((w * b[1:]).sum() / w.sum())
+    phi = float((w * (b[1:] - c) ** 2).sum() / (w.size - 1))
+    return (b[0] - c) / np.sqrt(phi * (s[0] ** 2 + 1.0 / w.sum())), float(b[0] - c), c, phi
+
+
+def _usable(t, a, b, t0, min_side, min_years, end_gap):
+    if not t.size or t.min() > a + end_gap or t.max() < b - end_gap:
+        return False
+    return all(x.size >= min_side and np.unique(x // DAYS_PER_YEAR).size >= min_years for x in (t[t < t0], t[t >= t0]))
+
+
+def step_against_rivers(river, others, t0, name: str = "river", alpha: float = 0.05, B: int = 199, rng=None,
+                        min_rivers: int = MIN_RIVERS, min_side: int = MIN_SIDE, min_years: int = MIN_SIDE_YEARS,
+                        end_gap: float = END_GAP_DAYS) -> RiverComparison:
+    """Experimental. Did this river change more at the known date t0 than comparable rivers did?
+
+    river : (t_days, y) or (t_days, y, flow columns), e.g. `flow_features(...)["flow"]` of that river.
+    others : {name: the same kind of tuple}, the comparison rivers: same constituent and scale, not affected by what
+        happened at t0, chosen without looking at their values after t0.
+    alpha : level of the verdict. The smallest possible p is 1 / (number of comparisons + 1), so alpha needs at least
+        1 / alpha - 1 comparisons.
+    B : bootstrap replicates behind each river's SD.
+    min_rivers : fewest comparisons accepted. The method was tested with 19 only.
+    min_side, min_years, end_gap : what each record needs (as in the test): samples and different years on each side
+        of t0, and samples reaching within end_gap days of the river's first and last one.
+
+    Each record is cut to the river's years. Its step at t0 is the `signal_test` coefficient of `step_column`, with
+    intercept, linear trend, two annual harmonics and the flow columns in X0; its SD is that of the bootstrap
+    replicates. The river's step is compared with the weighted mean of the others, in units of their real scatter.
+    Each river takes the river's role in turn, and p is the share that stands out at least as much.
+
+    The null is "changed no more than comparable rivers do", not "no change". Its level rests on the river being
+    like its comparisons. In simulation (5% expected) it rejected 15.8% when the comparisons shared weather that the
+    river did not have, and 7.5% for a river sampled quarterly against monthly ones. Comparison rivers that also
+    improved hide a real change. No interval is given: the version that would give one failed its test.
+    docs/validation.md, section 6.
+    """
+    others = dict(others)
+    K = len(others)
+    need = int(np.ceil(1.0 / alpha - 1.0 - 1e-9))
+    if K < max(min_rivers, need, 2):
+        raise ValueError(f"{K} comparison rivers; at least {max(min_rivers, need, 2)} are needed (min_rivers = "
+                         f"{min_rivers}; level {alpha:g} needs {need})")
+    records = {name: river, **others}
+    if len(records) != K + 1:
+        raise ValueError(f"a comparison river has the same name as the river itself: {name!r}")
+    first, last = float(np.min(river[0])), float(np.max(river[0]))
+    day0 = _as_days(t0, None)
+    cut, bad = [], []
+    for nm, rec in records.items():
+        t, y = np.asarray(rec[0], float), np.asarray(rec[1], float)
+        m = (t >= first) & (t <= last)
+        F = None if len(rec) < 3 or rec[2] is None else np.asarray(rec[2], float).reshape(t.size, -1)[m]
+        cut.append((t[m], y[m], F))
+        if not _usable(t[m], first, last, day0, min_side, min_years, end_gap):
+            bad.append(nm)
+    if bad:
+        raise ValueError(f"too few samples around t0, or too short a record within the river's years: {bad}")
+    rng = np.random.default_rng(rng)
+    tests = []
+    for t, y, F in cut:
+        X0 = np.column_stack([np.ones(t.size), trend_column(t), harmonics(t, 2)] + ([] if F is None else [F]))
+        tests.append(signal_test(t, y, X0, step_column(t, day0), B=B, rng=rng))
+    b = np.array([r.estimate for r in tests])
+    s = np.array([np.std(r.t_null * r.se_null, ddof=1) for r in tests])
+    order = [[j] + [k for k in range(K + 1) if k != j] for j in range(K + 1)]
+    T = np.array([abs(_against_rest(b[o], s[o])[0]) for o in order])
+    _, d, c, phi = _against_rest(b, s)
+    return RiverComparison(change=d, own_change=float(b[0]), others_change=c, p=float(np.mean(T >= T[0] * (1 - 1e-12))),
+                           phi=phi, names=list(records), steps=b, sds=s, stand_out=T, own_test=tests[0], alpha=alpha)

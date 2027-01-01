@@ -191,4 +191,33 @@ code is a named argument or constant. Anything decided after a result is an amen
 
 ## Amendments
 
-None yet.
+None.
+
+## Result
+
+Run and scored on 1 January 2027. Full output: `comparison_rivers_output.txt` and `comparison_rivers_real_output.txt`.
+The write-up is in docs/validation.md §6. All 4,800 simulated datasets and all 1,206 record-dates were used.
+
+| Rule | T-t | T-perm |
+| :--- | :--- | :--- |
+| 1. Passes all ten N cells at K = 19 | **no**: N9 9.8% | yes: 3.2–7.5% |
+| 1. Passes on real records | **no**: fails where river 0 has the most samples (8.2%, 5.1–12.0%) | yes: strata 2.7–7.7% |
+| 2(a). 10 points more power at a 30% fall | no: +6.2 (4.0–8.5) | no: +4.6 (2.6–6.7) |
+| 2(b). Passes N5 or N6 where the package's step test fails | (failed rule 1) | **yes**: 4.2% and 3.5%, against 10.0% and 8.5% |
+
+- **Decision:** T-perm is added as `step_against_rivers`, experimental, with at least 19 comparison rivers and no
+  interval. T-t is not.
+- **Rule 7:** the package's known-date step test fails N5 and N6. This is documented.
+
+**How strong is the case for adding it?** Weaker than the table suggests, for a reason this protocol gave for
+placebo rates but did not apply to its own rule 2(b). In N5 and N6, river 0 has the same noise as its comparisons, so
+T-perm's rate there is right by arithmetic. What the two cells do show is that the package's test fails. The evidence
+that T-perm holds for a river *unlike* its comparisons is N7–N10, X1 and the strata:
+- N9, a river sampled quarterly against monthly ones, gave 7.5%. That passes the rule (p = 0.019 against 0.005), but
+  it is the highest of the ten and may be a small real excess.
+- X1, where only river 0 steepens, gave 6.0%, better than expected.
+- X2, comparisons that share weather river 0 does not have, gave 15.8%: a real limit.
+
+**Predictions.** Right: a modest gain that misses the 10-point bar; less power for T-perm than T-t. Wrong: N7 and N8
+were named as the likeliest failures, and both passed; the step test was expected not to need protection, and it
+does.

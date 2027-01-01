@@ -288,6 +288,24 @@ with 1/f noise in place of ARMA noise.
 | C–Q drift | `cq_drift(t, logq)` | change per year of the concentration–flow slope |
 | C–Q step | `cq_step(t, logq, t0)` | change of the concentration–flow slope at t0; returns the level step at t0 as a nuisance column, which must go in X0 |
 
+**Against comparison rivers** (`step_against_rivers`, experimental; validation §6). Comparing with unaffected places is
+standard in impact assessment (Stewart-Oaten et al. 1986; Underwood 1991) and in economics (Conley and Taber 2011;
+Abadie et al. 2010). Null hypothesis: at t0 the river changed no more than comparable rivers do.
+
+1. Every record is cut to the river's years. Its step b_i at t0 is the `signal_test` coefficient of `step_column`,
+   with intercept, linear trend, two annual harmonics and its own flow terms in X0. Its SD s_i is that of the
+   coefficient over the bootstrap replicates, because the stated SE is off by a factor that depends on β (validation
+   §22).
+2. With w_i = 1/s_i², the K comparison rivers have mean step c = Σ w b / Σ w and Birge (1932) ratio
+   φ = Σ w (b − c)² / (K − 1): how much their steps really scatter, relative to their SDs. φ is not floored at 1: it
+   is below 1 when rivers share weather and above 1 when the noise model understates slow noise.
+3. T = (b_0 − c) / √(φ (s_0² + 1/Σ w)).
+4. Each of the K + 1 rivers takes the river's role in turn. p is the share whose |T| is at least the river's own, so
+   level α needs at least 1/α − 1 comparison rivers.
+
+The level holds if the river is like its comparisons apart from the change. Ferman and Pinto (2019) describe what goes
+wrong when it is not.
+
 ## 8. Unknown-date step scan
 
 `step_scan` asks whether the level changed abruptly at some date in the record.
@@ -487,6 +505,9 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 
 - Abaurrea, J., Asín, J., Cebrián, A. C. and García-Vera, M. A. (2011). Trend analysis of water quality series based
   on regression models with correlated errors. *Journal of Hydrology* 400, 341–352.
+- Abadie, A., Diamond, A. and Hainmueller, J. (2010). Synthetic control methods for comparative case studies:
+  estimating the effect of California's tobacco control program. *Journal of the American Statistical Association*
+  105(490), 493–505. doi:10.1198/jasa.2009.ap08746.
 - Akritas, M. G., Murphy, S. A. and LaValley, M. P. (1995). The Theil–Sen estimator with doubly censored data and
   applications to astronomy. *Journal of the American Statistical Association* 90, 170–177.
 - Bayazit, M. and Önöz, B. (2007). To prewhiten or not to prewhiten in trend analysis? *Hydrological Sciences Journal*
@@ -496,6 +517,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Beck, M. W., de Valpine, P., Murphy, R. and Wren, I. (2022). Multi-scale trend analysis of water quality using error
   propagation of generalized additive models. *Science of the Total Environment* 802, 149927.
 - Beran, R. (1987). Prepivoting to reduce level error of confidence sets. *Biometrika* 74, 457–468.
+- Birge, R. T. (1932). The calculation of errors by the method of least squares. *Physical Review* 40(2), 207–227.
+  doi:10.1103/PhysRev.40.207.
 - Blewitt, G., Kreemer, C., Hammond, W. C. and Gazeaux, J. (2016). MIDAS robust trend estimator for accurate GPS
   station velocities without step detection. *Journal of Geophysical Research: Solid Earth* 121, 2054–2068.
 - Bloomfield, P. and Nychka, D. (1992). Climate spectra and detecting climate change. *Climatic Change* 21, 275–287.
@@ -515,6 +538,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
 - Cohn, T. A. and Lins, H. F. (2005). Nature's style: naturally trendy. *Geophysical Research Letters* 32, L23402.
 - Cole, R. G. and McBride, G. (2004). Assessing impacts of dredge spoil disposal using equivalence tests: implications
   of a precautionary (proof of safety) approach. *Marine Ecology Progress Series* 279, 63–72.
+- Conley, T. G. and Taber, C. R. (2011). Inference with "difference in differences" with a small number of policy
+  changes. *Review of Economics and Statistics* 93(1), 113–125. doi:10.1162/REST_a_00049.
 - Craigmile, P. F., Guttorp, P. and Percival, D. B. (2004). Trend assessment in a long memory dependence model using
   the discrete wavelet transform. *Environmetrics* 15, 313–335.
 - Cucci, D. A., Voirol, L., Kermarrec, G., Montillet, J.-P. and Guerrier, S. (2023). The generalized method of
@@ -536,6 +561,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   applications. *Hydrological Processes* 10, 127–149.
 - Fatichi, S., Barbosa, S. M., Caporali, E. and Silva, M. E. (2009). Deterministic versus stochastic trends: detection
   and challenges. *Journal of Geophysical Research: Atmospheres* 114, D18.
+- Ferman, B. and Pinto, C. (2019). Inference in differences-in-differences with few treated groups and
+  heteroskedasticity. *Review of Economics and Statistics* 101(3), 452–467. doi:10.1162/rest_a_00759.
 - Foreman-Mackey, D., Agol, E., Ambikasaran, S. and Angus, R. (2017). Fast and scalable Gaussian process modeling with
   applications to astronomical time series. *The Astronomical Journal* 154, 220.
 - Foster, G. (1996). Wavelets for period analysis of unevenly sampled time series. *The Astronomical Journal* 112,
@@ -663,6 +690,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   computational cost. *Statistics and Computing* 29, 821–833.
 - Sørbye, S. H., Myrvoll-Nilsen, E. and Rue, H. (2026). Bayesian identification of early warning signals for
   long-range dependent climatic time series. arXiv:2602.09731.
+- Stewart-Oaten, A., Murdoch, W. W. and Parker, K. R. (1986). Environmental impact assessment: "pseudoreplication" in
+  time? *Ecology* 67(4), 929–940. doi:10.2307/1939815.
 - Tamazian, A., Ludescher, J. and Bunde, A. (2015). Significance of trends in long-term correlated records. *Physical
   Review E* 91, 032806.
 - Theil, H. (1950). A rank-invariant method of linear and polynomial regression analysis, I, II and III.
@@ -671,6 +700,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   with discrete time data. *Journal of the Royal Statistical Society B* 67, 703–716.
 - Tyralis, H. and Koutsoyiannis, D. (2011). Simultaneous estimation of the parameters of the Hurst–Kolmogorov
   stochastic process. *Stochastic Environmental Research and Risk Assessment* 25, 21–33.
+- Underwood, A. J. (1991). Beyond BACI: experimental designs for detecting human environmental impacts on temporal
+  variations in natural populations. *Marine and Freshwater Research* 42(5), 569–587. doi:10.1071/MF9910569.
 - Uttley, P., McHardy, I. M. and Papadakis, I. E. (2002). Measuring the broad-band power spectra of active galactic
   nuclei with RXTE. *Monthly Notices of the Royal Astronomical Society* 332, 231–250.
 - Vecchia, A. V. (2003). *Water-quality trend analysis and sampling design for streams in North Dakota*. U.S.

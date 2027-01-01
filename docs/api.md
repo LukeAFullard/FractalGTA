@@ -221,6 +221,23 @@ Runs several pre-specified tests on one record, sharing the expensive parts.
 - `ChangeTable[name]` is the `SignalTest` of that signal (`results` holds them in the order of `names`);
   `table(units, level=0.95)` formats them, with the `level` interval of each.
 
+### `step_against_rivers(river, others, t0, name="river", alpha=0.05, B=199, rng=None, min_rivers=19, min_side=24, min_years=3, end_gap=365.25) -> RiverComparison`
+
+*Experimental.* Did the river change more at the known date t0 than comparable rivers did? How to choose the comparison
+rivers: [user guide §7](user_guide.md#did-it-change-more-than-other-rivers); evidence and limits:
+[validation §6](validation.md#a-change-judged-against-comparison-rivers).
+
+- `river` is `(t_days, y)` or `(t_days, y, flow columns)`; `others` is a dict of the same, by name. The season, a
+  trend and the step are added for you.
+- `alpha` is the level of the verdict. It needs at least 1/α − 1 comparison rivers.
+- `min_rivers`, `min_side`, `min_years` and `end_gap` are the smallest inputs accepted: comparison rivers, samples and
+  different years on each side of t0, and how many days short of the river's ends a record may stop. The defaults
+  are what was tested.
+- `RiverComparison` has `p`, `change` (the river's step minus the others' mean step), `percent` (the same in %, for
+  log10 data), `own_change`, `others_change`, `phi`, each river's `steps`, `sds` and `stand_out`, `own_test` (the
+  `SignalTest` of the river alone) and `summary(log10=True)`. There is no interval: the version that gave one failed
+  its test.
+
 ### `step_scan(t_days, y, X0, B=499, rng=None, trim=0.15, null="h0post", ci=True, level=0.9, engine=None, **engine_kw) -> StepScan`
 
 Looks for one level step at an unknown date. Its p-value accounts for searching every date. *Experimental*: the date

@@ -1,0 +1,30 @@
+A dated change against comparison rivers, part B: LAWA North Island records at random dates
+1206 record-dates at 94 sites, K = 19, B = 199; intervals resample whole sites
+
+False positives, p <= 0.05 (T-t fails above 7.5% or with the interval wholly above 5%; T-perm's pooled rate is right by arithmetic and not scored)
+  T-t        5.5% (4.1-6.9%)  ok
+           by constituent: CLAR 6.3%, DRP 5.0%, ECOLI 4.8%, NH4 5.4%, NO3 6.3%, TN 3.9%, TP 5.2%, TURB 6.9%
+  T-perm     4.7% (3.6-6.0%)
+           by constituent: CLAR 5.6%, DRP 4.4%, ECOLI 4.8%, NH4 5.4%, NO3 3.8%, TN 3.2%, TP 5.8%, TURB 5.0%
+  package    5.5% (4.2-6.8%)
+           by constituent: CLAR 4.9%, DRP 6.2%, ECOLI 6.6%, NH4 8.0%, NO3 6.3%, TN 5.8%, TP 4.5%, TURB 1.9%
+
+Strata: river 0 against its comparisons, lowest and highest thirds (99.17% intervals; fails above 10% or with the interval wholly above 5%)
+  beta, lowest       n  402   T-t   8.5% (4.7-12.9%) ok   T-perm   7.7% (4.3-11.6%) ok   package  10.9% (6.6-15.4%)
+  beta, highest      n  402   T-t   4.5% (2.1-7.0%) ok   T-perm   2.7% (0.6-5.4%) ok   package   2.2% (0.6-4.3%)
+  own SD, lowest     n  402   T-t   7.0% (3.6-10.7%) ok   T-perm   7.2% (3.9-10.9%) ok   package   8.0% (4.3-12.1%)
+  own SD, highest    n  402   T-t   4.0% (1.7-6.8%) ok   T-perm   3.0% (1.0-5.8%) ok   package   3.0% (1.1-5.4%)
+  samples, lowest    n  416   T-t   5.0% (2.5-7.9%) ok   T-perm   3.6% (1.3-6.8%) ok   package   6.2% (3.1-9.8%)
+  samples, highest   n  403   T-t   8.2% (5.1-12.0%) FAILS   T-perm   6.9% (4.2-10.5%) ok   package   6.0% (3.7-8.3%)
+
+Falls added at river 0: share found at p <= 0.05 (raw) and at the critical p-value giving 5% false positives here (adjusted): T-t 0.042, T-perm 0.050, package 0.045
+   10%  T-t 8.4% / 7.2%   T-perm 8.0% / 8.0%   package 6.3% / 6.0%
+   20%  T-t 19.3% / 17.6%   T-perm 16.3% / 16.3%   package 12.9% / 11.9%
+   30%  T-t 35.0% / 33.1%   T-perm 31.5% / 31.5%   package 28.4% / 26.9%
+   50%  T-t 71.5% / 69.8%   T-perm 67.7% / 67.7%   package 65.8% / 64.8%
+
+Gain at 30%, adjusted, against the package's test (needs 10 points and a lower limit above 0)
+  T-t    +6.2 points (+4.0 to +8.5)  no
+  T-perm +4.6 points (+2.6 to +6.7)  no
+
+Median phi 0.84 (quartiles 0.62-1.12); median SE of b0 - c over river 0's own SD 0.94

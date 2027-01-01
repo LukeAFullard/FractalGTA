@@ -13,6 +13,7 @@ decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fra
 decompose_bands(t, y, blocks, daily, q=Q)  posterior bands for the daily components, concentration and loads
 flow_features(...)                same-day flow and antecedent-storage ('sponge') covariates
 change_tests(t, y, X0, signals)   several pre-specified change tests (steps, ramps, drivers, C-Q changes)
+step_against_rivers(river, others, t0)  did the river change more at a known date than comparison rivers? (experimental)
 regional_test(sites, B)           pooled regional trend / signal and beta across correlated sites; confidence that
                                   most sites change in one direction (Snelder et al. 2022)
 step_scan(t, y, X0, B)            one level step at an unknown date (experimental): calibrated sup-t test, rough date/size intervals
@@ -39,8 +40,8 @@ from .censor import censored_signal_test, impute_censored
 from .sen import censored_sen_slope, sen_slope
 from .compare import (FlowDifference, MemoryDifference, PersistenceSideBySide, SiteComparison,
                       compare_sites)
-from .changes import (ChangeTable, change_tests, cq_drift, cq_step, driver_column, ramp_column,
-                      step_column)
+from .changes import (ChangeTable, RiverComparison, change_tests, cq_drift, cq_step, driver_column, ramp_column,
+                      step_against_rivers, step_column)
 from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
 from .decompose import Decomposition, Prediction, decompose, predict
 from .design import ewma, flow_features, harmonics, trend_column
@@ -74,6 +75,7 @@ __all__ = [
     "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "monthly_signal_test",
     "estimate_beta",
     "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
+    "RiverComparison", "step_against_rivers",
     "Prediction", "predict", "PooledEstimate", "RegionalResult", "regional_test", "simulate_joint_noise",
     "AggregateDirection", "aggregate_direction",
     "StepScan", "step_scan", "censored_signal_test", "impute_censored",
