@@ -208,4 +208,17 @@ Both New Zealand papers were read as abstracts only.
 
 ## Amendments
 
-None.
+**1 January 2027, before any result.** Made while writing `climate_index.py`. The code was checked on made-up series.
+A trial on the first four records of each set was used for timing and row counts only; its values were not read.
+
+1. **Set B is 88 records, not 97.** Counted from 2004 on, 9 of the 97 have fewer than the 100 sample days the package
+   asks for.
+2. **R² in part 1** is measured after the level and season are removed: the SOI term's variance over the sample dates
+   as a share of its own plus the 1/f noise's. The nugget comes on top.
+3. **Late-window cells** use the sample dates of a record moved forward until its last date reaches July 2025 or later,
+   then cut to the window. A record with fewer than 60 dates in the window is redrawn.
+4. **Part 4, U2** uses one noise model per window, fitted without any index, for the trends with no index, with the SOI
+   and with each shifted SOI, as in part 3. The trend with the noise model refitted is reported beside it.
+5. **Set B is also run through U1,** reported and deciding nothing.
+6. **The index file is not copied here,** because its page states how to cite it but no licence. The code stops if the
+   file's checksum differs.
