@@ -164,4 +164,15 @@ reason.
 
 ## Amendments
 
-None.
+**1 January 2027, before any result was computed** (the code had been tried on 12 records of each country, for errors,
+running time and the two checks; their shares were not looked at):
+
+1. **Counts after the exclusions:** 1,787 US pairs at 512 sites, of which 351 at 180 sites in 32 states are in the main
+   group (315 with flow). New Zealand records with flow: 276 at 77 sites.
+2. **A simulated β is rounded to the package's grid of 0.05,** and an AR(1) time constant to the grid of 25 values of
+   `baselines.py`.
+3. **Indicators with fewer than 10 records** take the spread correction of the whole country.
+4. **Backward forecasts** use the version with one β per indicator as their benchmark.
+5. **S3** averages the product of z over all pairs of sites with the same indicator, region and decades.
+6. The New Zealand samples with flow are those of the power study, with non-detects allowed outside the two windows only.
+7. The scoring script, `decade_misses_score.py`, was committed with this amendment, before the runs.
