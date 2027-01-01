@@ -276,7 +276,8 @@ years. It should be read before publication.
 
 Nothing has been run. Each needs its own protocol first.
 
-12. **The SOI as a covariate** on New Zealand records: does it reduce the slow wander, keep the false-positive rate
+12. **The SOI as a covariate** on New Zealand records
+    ([protocol](../validation/nz/CLIMATE_INDEX_PROTOCOL.md), written and not yet run): does it reduce the slow wander, keep the false-positive rate
     at its nominal level, and sharpen the trend? The effect may be small: ENSO's cycles are mostly shorter than a
     decade, and the strongest mean R² in Scarsbrook et al. was 0.20.
 13. **Power with and without persistence** at the New Zealand sites, in the scenarios of McDowell et al. (2024).
