@@ -10,6 +10,7 @@ Usage, in this order. PREV is the OUT of the sewage works study (effluent_data.p
     python bend_rivers.py gate OUT [workers]         may R1 and R2 be used?
     python bend_rivers.py real OUT [workers]         the real rivers; only after the gate is committed
     python bend_rivers.py score OUT                  R1 to R3 (reads OUT/bend_gate.json)
+    python bend_rivers.py also PREV OUT [workers]    not deciding: the sites of the last study, and searched dates; after the score
 """
 from __future__ import annotations
 
@@ -223,9 +224,9 @@ def stage_predict(raw, prev, out, suffix="", **more):
 
 
 # ---------------------------------------------------------------- the rivers
-def four(t, Y):
+def four(t, Y, flow=None):
     """The bend, and the recent slope in three ways, with their SD, for each column of Y."""
-    E, late = bend.engines(t, (bend.MIDDLE,)), bend.years(t) >= bend.MIDDLE
+    E, late = bend.engines(t, (bend.MIDDLE,), flow), bend.years(t) >= bend.MIDDLE
     e = dict(bend=E["bend", bend.MIDDLE], straight=E["straight"], recent=E["recent", bend.MIDDLE], last=E["last"])
     return {k: np.array(bend.estimates(v, Y[late] if k == "last" else Y)) for k, v in e.items()}
 
@@ -393,6 +394,57 @@ def stage_score(out):
         report(Q, "Not deciding, prediction with " + f.stem[len("bend_x_rows_"):], dict(R1=True, R2=True))
 
 
+# ---------------------------------------------------------------- not deciding
+def old_site(p):
+    F = em.fm.designs(p)
+    o = {}
+    for m in ("raw", "drift"):
+        r = four(np.concatenate(p["t"]).astype(float), np.concatenate(p["y"])[:, None], None if F[m] is None else np.vstack(F[m]))
+        o[m] = dict(record=p["record"]) | {k + e: v[i][0] for k, v in r.items() for i, e in enumerate(("", "_sd"))}
+    return o
+
+
+def best_date(y, f):
+    """Date of the bend that fits a predicted curve best."""
+    c = bend.candidates(y * 365.25 + bend.SPLIT)
+    s = []
+    for d in c:
+        X = np.column_stack([np.ones(y.size), y, np.maximum(y - d, 0)])
+        s.append(((f - X @ np.linalg.lstsq(X, f, rcond=None)[0]) ** 2).sum())
+    return c[int(np.argmin(s))]
+
+
+def search_site(a):
+    p, f = a
+    t = np.concatenate(p["t"]).astype(float)
+    y = bend.years(t)
+    e = fw.FractalEngine(t, y, np.column_stack([np.ones(y.size), bend.harmonics(t, 2)]), y)
+    s = bend.Scan(e, t)(np.concatenate(p["y"]), np.random.default_rng(bend.seed("search", p["record"])))
+    return dict(record=p["record"], predicted_date=best_date(y, f), **{k: s[k] for k in ("date", "p", "bend", "recent")}, lo=s["date_ci"][0], hi=s["date_ci"][1])
+
+
+def stage_also(prev, out, w):
+    D, _ = em.tables(prev)
+    P = {p["record"]: p for p in ed.pairs(prev)}
+    R = dm.run(old_site, [P[r] for r in D.record], w)
+    both = dict(R1=True, R2=True)
+    for m, name in (("raw", "as measured"), ("drift", "flow-adjusted")):
+        Q = pd.DataFrame([r[m] for r in R])
+        Q.to_csv(out / f"bend_old_sites_{m}_rows.csv", index=False, float_format="%.6g")
+        report(D.merge(Q.rename(columns={"bend_sd": "sd"}), on="record"), f"Not deciding, sites of the last study, {name}", both)
+    D, P, C = used(out), {p["record"]: p for p in ed.pairs(out)}, np.load(out / "bend_curves.npz")
+    S = D.merge(pd.DataFrame(dm.run(search_site, [(P[r], C[r]) for r in D.record], w)), on="record")
+    S.drop(columns=["other", "xw"]).to_csv(out / "bend_search_rows.csv", index=False, float_format="%.6g")
+    big = S[S.x.abs() > BIG]
+    d = np.abs(big.date.to_numpy()[:, None] - big.predicted_date.to_numpy())
+    print(f"\nNot deciding, searched date: {(S.p <= bend.ALPHA).sum()} of {len(S)} sites have a bend at p <= {bend.ALPHA:g}, "
+          f"{(big.p <= bend.ALPHA).sum()} of the {len(big)} with a large predicted bend")
+    print(f"  years between the date found and that of the predicted curve: median {np.median(np.diag(d)):.1f}; between the dates of different "
+          f"sites {np.median(d[~np.eye(len(big), dtype=bool)]):.1f}; rank correlation {big.date.corr(big.predicted_date, method='spearman'):+.2f}")
+    print(f"  {100 * bend.LEVEL:g}% interval of the date contains it at {100 * ((big.lo <= big.predicted_date) & (big.predicted_date <= big.hi)).mean():.0f}%"
+          f"; median width {np.median(big.hi - big.lo):.1f} years")
+
+
 def main():
     stage, a = sys.argv[1], sys.argv[2:]
     if stage in ("sites", "river", "predict"):
@@ -407,6 +459,8 @@ def main():
     w = int(a.pop()) if a[-1].isdigit() else 4
     if stage == "sim":
         stage_sim(Path(a[0]), Path(a[1]), w)
+    elif stage == "also":
+        stage_also(Path(a[0]), Path(a[1]), w)
     elif stage == "score":
         stage_score(Path(a[0]))
     else:

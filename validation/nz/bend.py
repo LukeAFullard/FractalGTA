@@ -8,6 +8,7 @@ Usage
     python bend.py sim OUT [workers]                     simulated records on the sample dates of OUT/flow_pairs.pkl (bend_rivers.py)
     python bend.py placebo us|lawa OUT CACHE [workers]   unrelated red series beside a trend with a bend, real records
     python bend.py score OUT                             the checks of stage 1
+    python bend.py late W FLOW OUT [workers]             also reported: late changes added to US records (W, FLOW: wrtds/head_to_head.py)
 """
 from __future__ import annotations
 
@@ -53,10 +54,10 @@ def years(t):
 
 
 # ---------------------------------------------------------------- the three options
-def engines(t, dates=DATES, **kw):
-    """Engines on the dates t, to be given data with load()."""
+def engines(t, dates=DATES, flow=None, **kw):
+    """Engines on the dates t, to be given data with load(). flow: flow terms, one row for each date."""
     y = years(t)
-    base = np.column_stack([np.ones(y.size), harmonics(t, 2)])
+    base = np.column_stack([np.ones(y.size), harmonics(t, 2)] + ([] if flow is None else [flow]))
     zero, trend = np.zeros(y.size), np.column_stack([base, y])
     E = {"straight": fw.FractalEngine(t, zero, base, y, **kw)}
     bend = fw.FractalEngine(t, zero, trend, np.maximum(y, 0), **kw)
@@ -266,6 +267,55 @@ def stage_placebo(which, out, cache, w):
     print(len(R), "placebo tests on", R.groupby(["site", "species"]).ngroups, which, "records")
 
 
+# ---------------------------------------------------------------- late changes in US records (not deciding)
+LATE_KINDS = {"late_p": 1, "late_m": -1, "orig": 0}
+
+
+def late_record(a):
+    import usgs_data  # noqa: F401  (sets the path)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "wrtds"))
+    import head_to_head as hh
+    W, cache, tid, gauge = a
+    D = {k: pd.read_csv(W / "ds" / f"B_{k}_{tid}.csv") for k in LATE_KINDS}
+    if any(d.censored.any() for d in D.values()):
+        return []
+    t = hh.day(D["orig"].date).to_numpy()
+    q = hh.daily_flow(cache, gauge)
+    q = q[(q.date >= hh.LEAD0) & (q.date <= hh.WIN1)]
+    F = fw.flow_features(hh.day(q.date).to_numpy(), q.q.to_numpy(float), t, cq_drift=True)["flow"]
+    a, b = hh.day(hh.WIN0), hh.day(hh.WIN1)
+    c, base = (t - t.mean()) / 365.25, np.column_stack([np.ones(t.size), harmonics(t, 2), F])
+    ramp = {n: np.maximum(t - d, 0) / 365.25 for n, d in (("true", a + (b - a) * 2 / 3), ("middle", (a + b) / 2))}       # hh.shape_fn
+    X = {"straight trend": (base, c), "ramp alone, true date": (base, ramp["true"]),
+         "bend, true date": (np.column_stack([base, c]), ramp["true"]), "bend, middle": (np.column_stack([base, c]), ramp["middle"]),
+         "recent slope, true date": (np.column_stack([base, c - ramp["true"]]), ramp["true"]),
+         "recent slope, middle": (np.column_stack([base, c - ramp["middle"]]), ramp["middle"])}
+    rows = []
+    for n, (X0, x) in X.items():
+        e = fw.FractalEngine(t, np.zeros(t.size), X0, x)
+        for k, sign in LATE_KINDS.items():
+            r = test(e, np.log10(D[k].value.to_numpy(float)), np.random.default_rng(seed("late", tid, n)))      # the same draws for each kind
+            rows.append(dict(tid=tid, test=n, kind=k, sign=sign, estimate=r.estimate, p=r.p_boot))
+    return rows
+
+
+def stage_late(W, cache, out, w):
+    T = pd.read_csv(W / "templates.csv", dtype=str)
+    T = T[[(W / "ds" / f"B_orig_{i}.csv").exists() for i in T.tid]]
+    R = pd.DataFrame([r for q in dm.run(late_record, [(W, cache, i, g) for i, g in zip(T.tid, T.gauge)], w, 1) for r in q])
+    R.to_csv(out / "bend_late_rows.csv", index=False, float_format="%.5g")
+
+
+def report_late(out):
+    R = pd.read_csv(out / "bend_late_rows.csv")
+    print(f"Late changes of +-40% in the last third of 20-year US records without non-detects ({R.tid.nunique()} records), flow-adjusted")
+    Q = R[R.sign != 0]
+    hit = ((Q.p <= ALPHA) & (Q.estimate * Q.sign > 0)).groupby(Q.test, sort=False).mean()
+    own = (R[R.sign == 0].p <= ALPHA).groupby(R[R.sign == 0].test, sort=False).mean()
+    for n in hit.index:
+        print(f"  {n:28s} found in the right direction {100 * hit[n]:5.1f}%; the record before the change was added {100 * own[n]:5.1f}%")
+
+
 # ---------------------------------------------------------------- the checks
 def stage_score(out):
     D = pd.read_csv(out / "bend_sim_rows.csv.gz")
@@ -352,6 +402,9 @@ def main():
         stage_placebo(a[0], Path(a[1]), Path(a[2]), w)
     elif stage == "sim":
         stage_sim(Path(a[0]), w)
+    elif stage == "late":
+        stage_late(*map(Path, a), w)
+        report_late(Path(a[2]))
     else:
         stage_score(Path(a[0]))
 
