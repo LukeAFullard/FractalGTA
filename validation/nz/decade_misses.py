@@ -312,11 +312,11 @@ def same_shapes(F):
     return out
 
 
-def spread_shapes(F, S):
+def spread_shapes(F, S, models=("F", "C", "Ff")):
     """Corrected: pulled towards the indicator's median until the spread is the observed one less the estimation
     error seen in "same"."""
     out, factors = {}, {}
-    for k in ("F", "C", "Ff"):
+    for k in models:
         if f"{k}_shape" not in F:
             continue
         x, m = medians(F, k)
