@@ -6,10 +6,10 @@ Usage, in this order. PREV is the OUT of the sewage works study (effluent_data.p
     python effluent_data.py effluent RAW OUT         effluent of their works
     python effluent_data.py register RAW OUT
     python bend_rivers.py predict RAW PREV OUT       predicted slopes; one site for each separate set of works
-    python bend_rivers.py sim OUT [workers]          simulated rivers on the real dates
+    python bend_rivers.py sim PREV OUT [workers]     simulated rivers on the real dates, with the noise of the sites of PREV
     python bend_rivers.py gate OUT [workers]         may R1 and R2 be used?
     python bend_rivers.py real OUT [workers]         the real rivers; only after the gate is committed
-    python bend_rivers.py score OUT                  R1 to R3
+    python bend_rivers.py score OUT                  R1 to R3 (reads OUT/bend_gate.json)
 """
 from __future__ import annotations
 
@@ -22,8 +22,12 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import flow_misses_data as fd  # noqa: I001  (sets the paths)
+import bend  # noqa: I001  (sets the thread limits and the paths first)
+import decade_misses as dm
 import effluent_data as ed
+import effluent_misses as em
+import fgta_wq as fw
+import flow_misses_data as fd
 import numpy as np
 import pandas as pd
 
@@ -33,6 +37,11 @@ OFF, NEAR, RIVAL = 200.0, 500.0, 3.0         # m to the river link; m around the
 N_GAUGES = 3                                 # nearest gauges, for the median flow per km of river
 MIN_BIG = 20                                 # sites with a large predicted bend that R2 needs
 BIG, LITTLE = 0.03, 0.01                     # abs(x), log10 units a year
+OTHER_BIG = (0.02, 0.04)                     # also reported
+N_STUDIES, GATE = 1000, 0.10
+WAYS = ("straight", "recent", "last")        # the recent slope from the straight line, the bend, the last decade only
+TRUTHS = {"no bend": (0.0, False, False), "no bend, other changes": (0.0, True, False), "no bend, shared changes": (0.0, True, True),
+          "response 0.7": (0.7, True, False), "response 1": (1.0, True, False)}            # response, other changes, shared changes
 
 
 def network(raw):
@@ -173,16 +182,25 @@ def stage_river(raw, prev, out):
     print(len(P), "records pass the river rules; left out:", dict(why))
 
 
+def curve(p, works, par):
+    """Predicted log10 concentration at the sample dates of both decades."""
+    t = np.concatenate(p["t"])
+    q = np.median(ed.window_flow(p)) * 86400
+    return np.log10(par["background"] + sum(w.dwf / q * w.at(ed.decimal_year(t), m) for w, m in works) + np.zeros(t.size))
+
+
 def stage_predict(raw, prev, out, suffix="", **more):
     par = ed.DEFAULTS | more
     U, W, share, n = ed.load_works(raw, out, par)
-    rows = []
+    rows, curves = [], {}
     for p in ed.pairs(out):
         u = U[p["site"]]
         ws = [W[w] for w in u["works"]]
         size = np.array([w.dwf if w.dwf > 0 else 0.0 for w in ws])
         ok = np.array([w.sampled for w in ws], bool)
-        x = ed.predict(p, [(w, None) for w in ws if w.sampled and w.dwf > 0], par)
+        use = [(w, None) for w in ws if w.sampled and w.dwf > 0]
+        x = ed.predict(p, use, par)
+        curves[p["record"]] = curve(p, use, par)
         rows.append(dict(record=p["record"], site=p["site"], ea=p["site"].split("-")[0], region=p["region"], east=u["xy"][0], north=u["xy"][1],
                          works=len(ws), nosize=sum(w.sampled and not w.dwf > 0 for w in ws),
                          sampled=size[ok].sum() / size.sum() if size.sum() else np.nan, km=u["km"], months=p["t"][0].size + p["t"][1].size,
@@ -196,10 +214,183 @@ def stage_predict(raw, prev, out, suffix="", **more):
             D.loc[i, "use"] = True
             taken |= w
     D.to_csv(out / f"bend_x_rows{suffix}.csv", index=False, float_format="%.6g")
+    if not suffix:
+        np.savez_compressed(out / "bend_curves.npz", **curves)
     for name, q in (("pass the works rules", D[D.passes]), ("used, one for each set of works", D[D.use])):
         print(len(q), name + ";", q.region.nunique(), "hydrometric areas; large predicted bend", int((q.x.abs() > BIG).sum()), "(up",
               f"{int((q.x > BIG).sum())}), little", int((q.x.abs() < LITTLE).sum()), q.ea.value_counts().to_dict())
     print(f"orthophosphate share {share:.3f} ({n} paired samples)\n" + D[D.use][["x1", "x2", "x"]].describe().round(4).to_string())
+
+
+# ---------------------------------------------------------------- the rivers
+def four(t, Y):
+    """The bend, and the recent slope in three ways, with their SD, for each column of Y."""
+    E, late = bend.engines(t, (bend.MIDDLE,)), bend.years(t) >= bend.MIDDLE
+    e = dict(bend=E["bend", bend.MIDDLE], straight=E["straight"], recent=E["recent", bend.MIDDLE], last=E["last"])
+    return {k: np.array(bend.estimates(v, Y[late] if k == "last" else Y)) for k, v in e.items()}
+
+
+def used(out, suffix=""):
+    """The sites of the test: one for each set of works, or all that pass if too few of those have a large predicted bend."""
+    D = pd.read_csv(out / f"bend_x_rows{suffix}.csv", dtype={"site": str, "region": str}, keep_default_na=False, na_values=["", "nan"])
+    one = D[D.use]
+    D = one if (one.x.abs() > BIG).sum() >= MIN_BIG else D[D.passes]
+    D = D.reset_index(drop=True)
+    U = json.loads((out / "upstream.json").read_text())
+    D["other"] = em.wrong_works(D, U)
+    D["xw"] = np.where(D.other >= 0, D.x.to_numpy()[D.other], 0.0)
+    group = {r: r for r in D.region}                                 # hydrometric areas that share works are drawn together
+    first = {}
+    for site, r in zip(D.site, D.region):
+        for w in U[site]["works"]:
+            a, b = group[first.setdefault(w, r)], group[r]
+            group = {k: a if v == b else v for k, v in group.items()}
+    return D.assign(region=D.region.map(group))
+
+
+def noise_of(p):
+    """Persistence, nugget and size of the noise of a river's first decade, with a season and a trend."""
+    t, y = p["t"][0], p["y"][0]
+    u = bend.years(t)
+    e = fw.FractalEngine(t, y, np.column_stack([np.ones(u.size), bend.harmonics(t, 2)]), u)
+    f = e.fit(True)
+    return f.beta, f.eta, f.sigma2, e.sc[f.bi]
+
+
+def sim_site(a):
+    p, r, logc, pool = a
+    from fgta_wq.covariance import acf_row, lag_matrix
+    t = np.concatenate(p["t"]).astype(float)
+    y, L = bend.years(t), lag_matrix(t)
+    rng = np.random.default_rng(bend.seed("rivers", p["record"]))
+    k = rng.integers(len(pool), size=N_STUDIES)
+    Z = np.empty((t.size, N_STUDIES))
+    for j in np.unique(k):
+        beta, eta, s2, sc = pool[j]
+        c = np.flatnonzero(k == j)
+        C = s2 * (acf_row(float(beta))[L] / sc + (eta + 1e-9) * np.eye(t.size))
+        Z[:, c] = np.linalg.cholesky(C) @ rng.standard_normal((t.size, c.size))
+    own = rng.normal(0, em.TAU_OTHER, N_STUDIES)
+    common = np.array([np.random.default_rng(bend.seed("shared", g, v)).normal(0, sd, N_STUDIES)
+                       for g, v, sd in (("ea", r["ea"], em.SHARED_EA), ("area", r["region"], em.SHARED_AREA))]).sum(0)
+    out = {}
+    for name, (b, other, shared) in TRUTHS.items():
+        mean = b * logc if b else TRUTHS["response 0.7"][0] * (r["x1"] + r["x2"]) / 2 * y
+        o = four(t, Z + mean[:, None] + np.outer(np.maximum(y, 0), own * other + common * shared))
+        out[name] = np.array([o["bend"][0], o["bend"][1], *(o[w][0] for w in WAYS)], dtype=np.float32)
+    return out
+
+
+def stage_sim(prev, out, w):
+    D, P = used(out), {p["record"]: p for p in ed.pairs(out)}
+    pool = dm.run(noise_of, [p for p in ed.pairs(prev) if p["indicator"] == "Orthophosphate"], w)
+    print("persistence in the pool, quartiles", np.quantile([v[0] for v in pool], [0.25, 0.5, 0.75]).round(2))
+    C = np.load(out / "bend_curves.npz")
+    R = dm.run(sim_site, [(P[r["record"]], r, C[r["record"]], pool) for r in D.to_dict("records")], w, 1)
+    np.savez_compressed(out / "bend_rivers_sim.npz", **{k: np.array([r[k] for r in R]) for k in TRUTHS})
+    print("simulated", len(D), "sites,", N_STUDIES, "studies")
+
+
+# ---------------------------------------------------------------- the tests
+def gains(T, x2):
+    """How much closer to the prediction the bend's recent slope is than the other two."""
+    e = {w: np.abs(T[w] - x2) for w in WAYS}
+    return e["straight"] - e["recent"], e["last"] - e["recent"]
+
+
+def mean_ci(v, region, C):
+    W = C[np.asarray(region)].to_numpy()
+    with np.errstate(invalid="ignore"):
+        m = W @ np.asarray(v) / W.sum(1)
+    return float(m[0]), *map(float, np.nanquantile(m[1:], [(1 - bend.LEVEL) / 2, (1 + bend.LEVEL) / 2]))
+
+
+def judge(T, rng):
+    """T: the sites with bend, sd, the three recent slopes, x, xw, x2, ea, region."""
+    C = em.draws(sorted(set(T.region)), rng)
+    b, tau2 = em.slopes(T.bend.to_numpy(), T.sd.to_numpy() ** 2, T.x.to_numpy(), T.ea, T.region, C)
+    w, _ = em.slopes(T.bend.to_numpy(), T.sd.to_numpy() ** 2, np.vstack([T.x, T.xw]), T.ea, T.region, C)
+    out = dict(slope=em.ci(b[:, 0]), own=em.ci(w[:, 0]), wrong=em.ci(w[:, 1]), other_sd=float(np.sqrt(tau2)))
+    g, h = gains(T, T.x2)
+    big = (T.x.abs() > BIG).to_numpy()
+    out["big"], out["big_last"] = mean_ci(g[big], T.region[big], C), mean_ci(h[big], T.region[big], C)
+    return out | dict(R1=out["slope"][1] > 0 and out["own"][1] > 0, R2=out["big"][1] > 0)
+
+
+def gate_studies(a):
+    out, truth, ks = a
+    D, Z = used(out), np.load(out / "bend_rivers_sim.npz")[truth]
+    R = []
+    for k in ks:
+        T = D.assign(bend=Z[:, 0, k].astype(float), sd=Z[:, 1, k].astype(float), **{w: Z[:, 2 + i, k].astype(float) for i, w in enumerate(WAYS)})
+        o = judge(T, np.random.default_rng(bend.seed("gate", truth, k)))
+        R.append(dict(truth=truth, study=k, slope=o["slope"][0], gain=o["big"][0], R1=o["R1"], R2=o["R2"], worse=o["big"][2] < 0,
+                      beats_last=o["big_last"][1] > 0))
+    return R
+
+
+def stage_gate(out, w):
+    work = [(out, t, range(a, min(a + 25, N_STUDIES))) for t in TRUTHS for a in range(0, N_STUDIES, 25)]
+    R = pd.DataFrame([r for q in dm.run(gate_studies, work, w, 1) for r in q])
+    R.to_csv(out / "bend_gate_rows.csv.gz", index=False, float_format="%.5g")
+    T = R.groupby("truth", sort=False)[["R1", "R2", "worse", "beats_last", "slope", "gain"]].mean()
+    D = used(out)
+    print(f"{N_STUDIES} simulated studies for each truth, {len(D)} sites, {(D.x.abs() > BIG).sum()} with a predicted bend above {BIG:g}\n"
+          + T.round(4).to_string())
+    none = [k for k, v in TRUTHS.items() if not v[0]]
+    ok = {k: bool((T.loc[none, k] <= GATE).all()) for k in ("R1", "R2")}
+    (out / "bend_gate.json").write_text(json.dumps(ok))
+    print("may be used:", ok)
+
+
+def real_site(p):
+    o = four(np.concatenate(p["t"]).astype(float), np.concatenate(p["y"])[:, None])
+    return dict(record=p["record"], site=p["site"]) | {k + e: v[i][0] for k, v in o.items() for i, e in enumerate(("", "_sd"))}
+
+
+def stage_real(out, w):
+    D, P = used(out), {p["record"]: p for p in ed.pairs(out)}
+    pd.DataFrame(dm.run(real_site, [P[r] for r in D.record], w)).to_csv(out / "bend_rivers_rows.csv", index=False, float_format="%.6g")
+
+
+def observed(out, rows, suffix=""):
+    D = used(out, suffix)
+    R = pd.read_csv(rows, dtype={"site": str}).drop(columns="site")
+    return D.merge(R.rename(columns={"bend_sd": "sd"}), on="record", validate="one_to_one")
+
+
+def report(T, name, may):
+    o = judge(T, np.random.default_rng(bend.seed("score", name)))
+    f = lambda c, d=4: f"{c[0]:+.{d}f} [{c[1]:+.{d}f}, {c[2]:+.{d}f}]"  # noqa: E731
+    yes = lambda k: ("yes" if o[k] else "NO") if may[k] else "not used (gate)"  # noqa: E731
+    print(f"\n{name}: {len(T)} sites in {T.region.nunique()} groups of hydrometric areas, {100 * bend.LEVEL:g}% intervals")
+    print(f"  R1 estimated bend on predicted bend, slope {f(o['slope'], 2)}; own works with the wrong works beside {f(o['own'], 2)}, wrong works "
+          f"{f(o['wrong'], 2)}: {yes('R1')}\n     SD of other real bends {o['other_sd']:.4f}")
+    C = em.draws(sorted(set(T.region)), np.random.default_rng(bend.seed("score", name, "gains")))
+    g, h = gains(T, T.x2)
+    groups = [(f"abs(x) > {c:g}", T.x.abs() > c) for c in (BIG, *OTHER_BIG)] + [(f"abs(x) < {LITTLE:g}", T.x.abs() < LITTLE), ("all", T.x.abs() >= 0)]
+    for k, (n, m) in enumerate(groups):
+        m = m.to_numpy()
+        if not m.any():
+            continue
+        err = ", ".join(f"{w} {np.abs(T[w] - T.x2)[m].mean():.4f}" for w in WAYS)
+        ci = o["big"] if k == 0 else mean_ci(g[m], T.region[m], C)
+        print(f"  {'R2' if k == 0 else '  '} {n}: {m.sum()} sites; mean error {err}\n     gain over the straight line {f(ci)}"
+              + (f": {yes('R2')}" if k == 0 else "") + f"; over the last decade only {f(mean_ci(h[m], T.region[m], C))}")
+    return o
+
+
+def stage_score(out):
+    may = json.loads((out / "bend_gate.json").read_text())
+    T = observed(out, out / "bend_rivers_rows.csv")
+    report(T, "THE TEST", may)
+    for f in sorted(out.glob("bend_x_rows_*.csv")):
+        V = pd.read_csv(f, dtype={"site": str}).set_index("record").reindex(T.record)
+        m = V.passes.fillna(False).to_numpy(bool)
+        Q = T.assign(x1=V.x1.to_numpy(), x2=V.x2.to_numpy(), x=V.x.to_numpy())[m].reset_index(drop=True)
+        Q["other"] = em.wrong_works(Q, json.loads((out / "upstream.json").read_text()))
+        Q["xw"] = np.where(Q.other >= 0, Q.x.to_numpy()[Q.other], 0.0)
+        report(Q, "Not deciding, prediction with " + f.stem[len("bend_x_rows_"):], dict(R1=True, R2=True))
 
 
 def main():
@@ -213,8 +404,13 @@ def main():
         else:
             dict(sites=stage_sites, river=stage_river)[stage](raw, prev, out)
         return
-    import bend_rivers_score as bs
-    bs.main(stage, Path(a[0]), int(a[1]) if len(a) > 1 else 4)
+    w = int(a.pop()) if a[-1].isdigit() else 4
+    if stage == "sim":
+        stage_sim(Path(a[0]), Path(a[1]), w)
+    elif stage == "score":
+        stage_score(Path(a[0]))
+    else:
+        dict(gate=stage_gate, real=stage_real)[stage](Path(a[0]), w)
 
 
 if __name__ == "__main__":

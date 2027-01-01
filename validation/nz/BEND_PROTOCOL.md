@@ -204,3 +204,11 @@ are scored.
    of §13 exactly.
 6. The side-channel rule leaves out 51 of the 452 sites, so 401 are left. 251 of them pass the river rules; 137 fail on non-detects and 13 on
    too few months.
+7. **Sites.** 176 records pass the works rules, and 119 remain with one site for each separate set of works (the one with the most months is kept).
+   44 have a predicted bend above 0.03 and 35 one below 0.01, so the 119 sites are used and no fallback is needed. In 31 of the 44 the predicted
+   trend turned upwards, usually because a fall ended; in 13 it turned downwards.
+8. **Simulated rivers.** The noise of each comes from a randomly chosen orthophosphate record of the last study, fitted to its first decade only, so
+   that no fresh record is fitted before the gate. Besides "no bend" and a response of 0.7, the truths include real bends for other reasons (SD 0.0096)
+   and bends shared by whole regions, as in the last study. R1 and R2 each have to stay at or below 10% in all three truths without a response.
+9. Hydrometric areas that share a works would be drawn together in the bootstrap.
+10. Also reported: R1 to R3 with other background concentrations, and with stricter effluent data.
