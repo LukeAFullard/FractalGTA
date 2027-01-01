@@ -1,0 +1,18 @@
+3. Median trend per decade, first -> second decade; misses up and down
+   en Orthophosphate                   n  94: flow-adjusted -39% -> -6%, misses 18 up 4 down; as measured -36% -> -11%, misses 8 up 4 down
+   en Oxidised nitrogen                n 211: flow-adjusted -13% -> +2%, misses 24 up 4 down; as measured -11% -> +2%, misses 15 up 5 down
+   us Dissolved organic carbon         n  12: flow-adjusted -6% -> -1%, misses 1 up 1 down; as measured +1% -> +4%, misses 1 up 0 down
+   us Nitrate                          n  33: flow-adjusted -25% -> +0%, misses 6 up 2 down; as measured -24% -> -0%, misses 2 up 1 down
+   us Orthophosphate, filtered         n  19: flow-adjusted +19% -> -15%, misses 1 up 3 down; as measured +24% -> -19%, misses 1 up 3 down
+   us Suspended sediment concentration n  35: flow-adjusted -10% -> -0%, misses 1 up 2 down; as measured -4% -> +2%, misses 1 up 3 down
+   us Total Nitrogen                   n  35: flow-adjusted -23% -> +2%, misses 6 up 0 down; as measured -24% -> +0%, misses 3 up 0 down
+   us Total Phosphorus                 n  56: flow-adjusted -16% -> -14%, misses 2 up 5 down; as measured -16% -> -16%, misses 4 up 3 down
+   us Total organic carbon             n   8: flow-adjusted +2% -> -11%, misses 0 up 0 down; as measured -7% -> -14%, misses 0 up 0 down
+   us Total suspended solids           n   2: flow-adjusted -10% -> +16%, misses 1 up 0 down; as measured -5% -> +19%, misses 0 up 0 down
+   flow-adjusted: mean z +0.43 [+0.23, +0.63]; excess +6.6 [+2.0, +11.5] points; without the median shift of each country and variable +3.6 [-0.5, +8.2] points
+   as measured: mean z +0.31 [+0.17, +0.45]; excess +1.3 [-1.0, +3.8] points; without the median shift of each country and variable -0.2 [-2.5, +2.3] points
+   last study us flow-adjusted: 315 pairs, mean z -0.27, misses 11 up 35 down
+   last study us as measured: 351 pairs, mean z -0.03, misses 12 up 19 down
+   last study nz as measured: 1473 pairs, mean z +0.01, misses 81 up 76 down
+   last study nzf flow-adjusted: 276 pairs, mean z +0.08, misses 19 up 13 down
+   last study nzf as measured: 276 pairs, mean z +0.23, misses 19 up 11 down

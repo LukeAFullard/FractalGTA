@@ -324,6 +324,39 @@ python validation/nz/decade_misses_score.py validation/nz/decade_misses
 for st in us nz; do python validation/nz/decade_misses_posthoc.py OUT validation/nz/decade_misses $st 4; done
 ```
 
+### Why do flow-adjusted trends change more between decades? (`nz/flow_misses.py`)
+
+RAW is a folder for the downloads (about 30 minutes, from public services), OUT one for the pairs. RAW needs `seen_sites.json`, the list
+of US sites in `decade_misses.py`'s pairs. The computation takes about 15 minutes on 4 cores.
+
+```bash
+for s in sites-us us england; do python validation/nz/flow_misses_data.py $s RAW; done
+```
+
+```bash
+python validation/nz/flow_misses_data.py pairs RAW OUT 2 0
+```
+
+```bash
+for s in noise same spread gate; do python validation/nz/flow_misses.py $s OUT 4; done
+```
+
+```bash
+python validation/nz/flow_misses_score.py gate OUT
+```
+
+```bash
+python validation/nz/flow_misses.py real OUT 4
+```
+
+```bash
+python validation/nz/flow_misses_score.py real OUT
+```
+
+```bash
+for s in run trends; do python validation/nz/flow_misses_posthoc.py $s OUT OUT 4; done
+```
+
 ### A climate index in the trend model (`nz/climate_index.py`)
 
 Protocol: `nz/CLIMATE_INDEX_PROTOCOL.md`; results: `nz/CLIMATE_INDEX_RESULTS.md` (docs/validation.md §20). CACHE as above.

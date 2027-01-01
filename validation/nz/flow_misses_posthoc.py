@@ -3,8 +3,10 @@
 1. The excess of every flow model in 200 simulated studies with no change, and with real changes of the size that gives the
    observed excess: does the observed pattern across models look like either?
 2. Typical size of the change (median |z|) and direction, real and simulated: a few records, or all of them?
+3. Trends of both decades, and the misses left when each country and variable's shared shift of z is taken out.
 
 Usage: python flow_misses_posthoc.py run PAIRS ROWS [workers]; python flow_misses_posthoc.py show ROWS
+       python flow_misses_posthoc.py trends PAIRS ROWS [workers]
 (PAIRS: folder of flow_pairs.pkl; ROWS: folder of the row files)
 """
 import pickle
@@ -18,6 +20,8 @@ import numpy as np
 import pandas as pd
 
 from fgta_wq.design import trend_column
+
+from decade_misses_score import MAIN_US as MAIN  # noqa: E402
 
 WHAT = ("raw", "curve", "storage", "full", "own")
 LABEL = dict(drift="default flow terms", raw="as measured", curve="+ curve and season", storage="+ storage", full="+ both (T2)",
@@ -80,8 +84,55 @@ def show(rows):
     print("   mean z, all: {:+.2f} [{:+.2f}, {:+.2f}]".format(*sc.ci(b.mean(z))))
 
 
+def slopes(p):
+    out = {}
+    D = fm.designs(p)
+    for k in ("raw", "drift"):
+        s = fm.Scorer(p, D[k])
+        o = s.score(s.y)
+        i, j = (int(np.flatnonzero(g == o[v][0])[0]) for g, v in zip(s.grid, ("shape", "nug")))
+        g = s.contrast(i, j)[0]
+        out |= {f"{k}_b1": -(g[: s.n1] @ s.y[: s.n1, 0]), f"{k}_b2": g[s.n1:] @ s.y[s.n1:, 0]}
+    return out
+
+
+def trends(pairs, rows, workers):
+    P = pickle.loads((pairs / "flow_pairs.pkl").read_bytes())
+    T = pd.DataFrame(dm.run(slopes, P, workers))
+    D, _ = sc.load(rows)
+    R = fm.read(rows, "real")
+    T.insert(0, "record", D.record)
+    T.to_csv(rows / "flow_misses_trends_rows.csv.gz", index=False, float_format="%.6g")
+    pct = lambda b: 100 * (10 ** (10 * np.median(b)) - 1)  # noqa: E731
+    print("3. Median trend per decade, first -> second decade; misses up and down")
+    for (c, v), g in D.groupby(["country", "indicator"]):
+        i = g.index
+        print(f"   {c} {v:32s} n {len(i):3d}: " + "; ".join(
+            f"{'flow-adjusted' if k == 'drift' else 'as measured'} {pct(T[f'{k}_b1'][i]):+.0f}% -> {pct(T[f'{k}_b2'][i]):+.0f}%, misses "
+            f"{int((R[f'{k}_z'][i] > dm.Z_MISS).sum())} up {int((R[f'{k}_z'][i] < -dm.Z_MISS).sum())} down" for k in ("drift", "raw")))
+    key = [D.country, D.indicator]
+    for k in ("drift", "raw"):
+        z = R[f"{k}_z"]
+        left = z - z.groupby(key).transform("median")
+        b = sc.Boot(D, sc.N_BOOT, "posthoc shift" + k)
+        bench = D[f"{k}_corrected_miss"]
+        print(f"   {'flow-adjusted' if k == 'drift' else 'as measured'}: mean z {'{:+.2f} [{:+.2f}, {:+.2f}]'.format(*sc.ci(b.mean(z)))}; excess "
+              f"{sc.pts(b.mean((z.abs() > dm.Z_MISS) - bench))}; without the median shift of each country and variable "
+              f"{sc.pts(b.mean((left.abs() > dm.Z_MISS) - bench))}")
+    for st in ("us", "nz", "nzf"):
+        F = dm.read(rows.parent / "decade_misses", st, "fit")
+        for k in ("Ff", "F"):
+            if f"{k}_z" in F and st != "us" or st == "us":
+                z = F[f"{k}_z"][F.indicator.isin(MAIN) | (st != "us")].dropna()
+                if len(z):
+                    print(f"   last study {st} {'flow-adjusted' if k == 'Ff' else 'as measured'}: {len(z)} pairs, mean z {z.mean():+.2f}, misses "
+                          f"{int((z > dm.Z_MISS).sum())} up {int((z < -dm.Z_MISS).sum())} down")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "run":
+    if sys.argv[1] == "trends":
+        trends(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 4)
+    elif sys.argv[1] == "run":
         run(Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]) if len(sys.argv) > 4 else 4)
     else:
         show(Path(sys.argv[2]))

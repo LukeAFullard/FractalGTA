@@ -207,3 +207,10 @@ decades, and the excess for each variable.
    −0.8 points, and a changed noise level of the size seen in real records (F3) gives +0.3. Neither can produce +5.5. T2 and T3
    therefore had nothing to detect.
 10. T1 fails because it refutes F1 in 32% of the studies where F1 is true.
+
+**1 January 2027, after the results.** Descriptive, and entering no decision (`flow_misses_posthoc.py`):
+
+11. The excess of every flow model in simulated studies with and without real changes.
+12. The direction of the misses, the trends of both decades, and the excess left without the median shift of each country and variable.
+13. **Correction.** The protocol says the second decades are new to every study in this repository. That was too strong. No study had
+    compared them with the first decade, but 25 of the 102 US sites appear in other studies, which may have used some of the same samples.

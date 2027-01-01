@@ -2355,8 +2355,24 @@ been used for this question and decided it.
 - **Neighbouring sites change together** in both countries, so they are not separate pieces of evidence.
 - **The package's own allowance for estimated noise is not quite enough for predicting the next decade in New Zealand:** 9.6% of
   pairs fell outside [6.8, 15.0], and 6.6% in the US [3.6, 10.1]. A low β from ten years is often an accident.
-- **Unexplained: flow-adjusted US trends change too much** (14.6% against 9.1% expected), nitrate most of all. Real changes that
-  stand out better, or a flow model that is too simple, would both do this.
+- **Flow-adjusted US trends changed too much** (14.6% against 9.1% expected). The next subsection follows this up.
+
+### Flow-adjusted trends change more between decades than the model allows
+
+This was tested on 505 new record-pairs: US 2003–2012 to 2013–2022, and England 2000–2009 to 2010–2019
+([protocol](../validation/nz/FLOW_MISSES_PROTOCOL.md), [results](../validation/nz/FLOW_MISSES_RESULTS.md)).
+
+| Outside the model's 95% range | Real | Expected if right | Excess, points |
+| :--- | :---: | :---: | :---: |
+| **Flow-adjusted** | **16.0%** | **9.4%** | **+6.6 [+2.1, +11.5]** |
+| As measured, same records | 10.7% | 9.3% | +1.3 [−0.9, +3.8] |
+
+- **Confirmed in new records.** Simulated studies with no change gave this verdict 2% of the time.
+- **A too-simple flow model or a changed noise level does not explain it** at the sizes simulated: neither produced such an excess.
+- **The cause is not proven.** The three tests planned for it failed their own check in simulation and were dropped.
+- **Real changes fit best,** by checks added afterwards. Of the misses 60 went up and 21 down, and noise has no preferred direction.
+  English phosphate fell 39% a decade in the 2000s and 6% in the 2010s. A nationwide change of method or climate could do the same.
+- **A flow-adjusted trend is not a forecast.** This does not concern false alarms, which were at 5.1% (§13).
 
 ## 21. What has not been tested
 

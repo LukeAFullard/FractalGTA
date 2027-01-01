@@ -1,0 +1,17 @@
+1. Excess in points; simulated studies: mean and middle 95%. Real changes of 0.0096 log10 units a year (SD)
+   default flow terms     observed +6.6; no change +0.1 [-2.5, +2.8]; real changes +6.7 [+3.4, +9.6]
+   as measured            observed +1.3; no change -1.6 [-3.6, +0.8]; real changes +3.0 [+0.4, +5.7]
+   + curve and season     observed +3.8; no change +0.0 [-2.7, +2.8]; real changes +6.6 [+3.6, +9.5]
+   + storage              observed +6.1; no change +0.9 [-1.4, +3.5]; real changes +6.2 [+3.7, +9.1]
+   + both (T2)            observed +4.6; no change +0.8 [-1.7, +3.2]; real changes +6.0 [+3.2, +8.8]
+   own noise level (T3)   observed +5.9; no change +0.2 [-2.2, +3.2]; real changes +6.7 [+3.8, +9.9]
+2. Typical change: median |z|, and the share of misses, by group
+   all                    n 505: median |z| 0.77; no change 0.62 [0.56, 0.69]; real changes 0.76 [0.68, 0.84]; mean z +0.43; misses up 60, down 21
+   US                     n 200: median |z| 0.72; no change 0.61 [0.50, 0.72]; real changes 0.71 [0.60, 0.84]; mean z +0.15; misses up 18, down 13
+   England                n 305: median |z| 0.81; no change 0.63 [0.55, 0.71]; real changes 0.80 [0.70, 0.91]; mean z +0.62; misses up 42, down 8
+   en Orthophosphate      n  94: median |z| 1.06; no change 0.64 [0.48, 0.80]; real changes 0.71 [0.52, 0.88]; mean z +0.69; misses up 18, down 4
+   en Oxidised nitrogen   n 211: median |z| 0.62; no change 0.62 [0.54, 0.73]; real changes 0.85 [0.73, 0.99]; mean z +0.59; misses up 24, down 4
+   us Nitrate             n  33: median |z| 0.92; no change 0.62 [0.40, 0.91]; real changes 0.73 [0.43, 1.06]; mean z +0.52; misses up 6, down 2
+   us Total Phosphorus    n  56: median |z| 0.67; no change 0.61 [0.42, 0.78]; real changes 0.69 [0.50, 0.92]; mean z -0.08; misses up 2, down 5
+   us Total Nitrogen      n  35: median |z| 1.02; no change 0.62 [0.39, 0.90]; real changes 0.84 [0.52, 1.23]; mean z +0.90; misses up 6, down 0
+   mean z, all: +0.43 [+0.25, +0.62]

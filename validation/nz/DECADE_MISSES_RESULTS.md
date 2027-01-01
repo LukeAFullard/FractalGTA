@@ -97,6 +97,9 @@ Two explanations fit, and this study cannot separate them. Adjusting for flow re
 as those in US nitrate between the 1980s and 2012, may stand out more. Or the flow model may be too simple when the link between
 concentration and flow changes over time. **It is a lead,** and needs its own protocol.
 
+**Followed up on 1 January 2027** in [FLOW_MISSES_RESULTS.md](FLOW_MISSES_RESULTS.md): confirmed in 505 new record-pairs. Real changes are
+the best explanation so far, not proven.
+
 ## Other results
 
 - **Backwards,** fitted to the second decade and scored on the first: New Zealand 5.1% against 9.4% expected, US 11.4% against

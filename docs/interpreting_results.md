@@ -376,6 +376,7 @@ the raw data, and use the calibrated tests for inference about any one of them.
 | "The flow-normalised flux fell 30%, so loads fell 30%." | Flow-normalised flux removes the effect of the flows that happened. Actual loads also depend on the weather. |
 | "The 90% load band contains the true annual load 9 times in 10." | The load bands are experimental. Against loads measured by sensors they did so only 5 to 7 times in 10, mostly missing storm loads (validation §19). Treat the band as too narrow; the size of the shortfall is known only for those records. |
 | "Very likely degrading, so it will keep getting worse." | C is about the decade tested, not the next, and a trend can come from a slow climate swing that later reverses (Snelder et al. 2022). On 991 New Zealand records, "very likely" trends from either method kept their direction in the next decade only about two times in three (validation §20). |
+| "Adjusted for flow it fell 20% per decade, so it will fall another 20%." | The trend describes its own period. In 505 US and English records, the next decade's flow-adjusted trend differed by more than the model's 95% range 16% of the time (validation §20). Falls often slowed or stopped. |
 | "Ten sites in this region improved, so that is ten pieces of evidence." | Neighbouring sites change together, partly because they share weather (validation §20). Use `regional_test`, which allows for it. |
 | "The trend is significant as measured, so management worked." | Check the flow- and storage-adjusted model; the as-measured trend includes weather. |
 
