@@ -300,7 +300,7 @@ def read(out, st, what):
 
 def medians(F, k):
     x = np.log10(F[f"{k}_shape"]) if k == "C" else F[f"{k}_shape"]
-    return x, x.groupby(F.indicator).transform("median")
+    return x, x.groupby(F.indicator).transform("median").where(x.notna())          # no flow: no flow model
 
 
 def same_shapes(F):
