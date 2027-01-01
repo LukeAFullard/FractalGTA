@@ -1293,7 +1293,7 @@ WRTDS's test needs.
     ends of the record.
   - Even so, its median error is smaller than WRTDS's for both shapes.
   - WRTDS has the smaller RMSE for the late ramp. For curved changes, `fgta_wq`'s known-date step and ramp tests
-    (§6) are the right tool.
+    (§6) are meant for this. A ramp next to a trend has not been tested yet ([protocol](../validation/nz/BEND_PROTOCOL.md)).
 
 **Arena C: annual nitrate loads against measured loads.** The truth is USGS sensor nitrate × discharge at 32 sites.
 Grab samples are taken from the sensor record, weekly at 32 sites and monthly at 12. Each method estimates
