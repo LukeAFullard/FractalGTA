@@ -144,3 +144,5 @@ phosphorus in British rivers. *Journal of Hydrology* 558. https://doi.org/10.101
 
 Data: US Geological Survey; Environment Agency Water Quality Archive, Open Government Licence v3.0; UK National River Flow Archive,
 UK Centre for Ecology & Hydrology.
+
+**Follow-up, not run yet:** [do measured changes at sewage works explain the change in river phosphate trends?](EFFLUENT_PROTOCOL.md)
