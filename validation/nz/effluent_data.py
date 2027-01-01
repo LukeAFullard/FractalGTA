@@ -199,7 +199,8 @@ def stage_register(raw, out):
         v = g[g.dwf > 0].sort_values("date", na_position="first")
         R[w] = dict(dwf=float(v.dwf[v.date == v.date.max()].max()) if v.date.notna().any() else float("nan"),
                     limits=sorted({str(x.date()) for x in g.date[g.VAL_1.notna()].dropna()}))
-    (raw / "effluent" / "register.json").write_text(json.dumps(R))          # not for the repository (licence)
+    f = raw / "effluent" / "register.json"                                  # not for the repository (licence)
+    f.write_text(json.dumps((json.loads(f.read_text()) if f.exists() else {}) | R))          # other studies add their works
     n = len({w for s in phosphate_sites(out) for w in U[s]["works"]})
     print(n, "works upstream,", len(R), "in the register,", sum(r["dwf"] > 0 for r in R.values()), "with a dry weather flow,",
           sum(bool(r["limits"]) for r in R.values()), "with a phosphorus limit")

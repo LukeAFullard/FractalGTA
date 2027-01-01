@@ -191,4 +191,16 @@ are scored.
 
 ## Amendments
 
-None yet.
+**Before any result (1 January 2027), details that the protocol left open:**
+
+1. Option K is tested with given dates of 2005, 2010 and 2015, since a known date is not always in the middle. It has to pass at all three.
+   Option M is 2010 alone.
+2. With a given date, every error is the same whatever the true level, season and slopes are (checked in the code). One noise record therefore
+   serves "no trend", "a straight trend" and "a bend at t₀", and check C is almost the same check as A. Option S gets its own records with a bend.
+3. Simulated residuals have SD 0.2 and a 30% nugget. AR(1) noise has a memory of 90 days, two-pool noise is that of docs/validation.md §1. The step
+   and the curve change the level or the slope as much as the bend does. 199 bootstrap replicates; rejection means p ≤ α.
+4. Option S tries 30 dates, evenly spaced, leaving at least 15% of the samples on either side. Its null and intervals follow `step_scan`.
+5. In the placebo test the bend stays in the model beside the red series. Replacing it, as check E could be read, would repeat the placebo test
+   of §13 exactly.
+6. The side-channel rule leaves out 51 of the 452 sites, so 401 are left. 251 of them pass the river rules; 137 fail on non-detects and 13 on
+   too few months.
