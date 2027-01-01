@@ -197,3 +197,13 @@ decades, and the excess for each variable.
    it is. This gives F2 the best chance. **F3:** the factor has a log₁₀ standard deviation of 0.088, from the two mean scatter ratios
    of the last study (0.082 in real records, 0.043 from the model alone).
 7. The analysis and scoring scripts were committed before the download had finished. They had been tried on made-up concentrations only.
+
+**1 January 2027, after stage 0 and before any real second decade was scored:**
+
+8. **Stage 0 outcome** ([output](flow_misses/stage0_output.txt)). Stage 1 works: it confirms an excess of 5.5 points in 93% of the simulated
+   studies and says "not repeated" in 95% of those with none. **T1, T2 and T3 all fail the rule and are dropped.** They are still
+   computed, and decide nothing.
+9. **Two of the reasons are excluded at the size simulated.** A flow model that is too simple in the way tested (F2) gives an excess of
+   −0.8 points, and a changed noise level of the size seen in real records (F3) gives +0.3. Neither can produce +5.5. T2 and T3
+   therefore had nothing to detect.
+10. T1 fails because it refutes F1 in 32% of the studies where F1 is true.
