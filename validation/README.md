@@ -295,6 +295,35 @@ python validation/nz/monitoring_power.py score validation/nz/lawa CACHE/lawa/sit
 python validation/nz/monitoring_power_figure.py
 ```
 
+### How often should a right model miss the next decade? (`nz/decade_misses.py`)
+
+CSVDIR holds the prepared LAWA records, CACHE the New Zealand records with flow, and NATIONAL the US national data. About 50
+minutes on 4 cores.
+
+```bash
+python validation/nz/decade_misses.py prep-nz CSVDIR OUT
+```
+
+```bash
+FGTA_SITES=lawa python validation/nz/decade_misses.py prep-nzf CACHE OUT
+```
+
+```bash
+python validation/nz/decade_misses.py prep-us NATIONAL OUT 4
+```
+
+```bash
+for st in nzf nz us; do for s in fit same spread; do python validation/nz/decade_misses.py $s OUT $st 4; done; done
+```
+
+```bash
+python validation/nz/decade_misses_score.py validation/nz/decade_misses
+```
+
+```bash
+for st in us nz; do python validation/nz/decade_misses_posthoc.py OUT validation/nz/decade_misses $st 4; done
+```
+
 ### A climate index in the trend model (`nz/climate_index.py`)
 
 Protocol: `nz/CLIMATE_INDEX_PROTOCOL.md`; results: `nz/CLIMATE_INDEX_RESULTS.md` (docs/validation.md §20). CACHE as above.

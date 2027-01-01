@@ -1,0 +1,21 @@
+us: misses by fitted beta (share of records in the class, share outside)
+  beta (-1.0, 0.3]: real 10% of records, 41.7% outside; simulated 12%, 27.4%
+  beta (0.3, 0.7]: real 14% of records, 14.6% outside; simulated 13%, 19.8%
+  beta (0.7, 1.1]: real 41% of records, 5.6% outside; simulated 35%, 8.6%
+  beta (1.1, 2.1]: real 35% of records, 0.8% outside; simulated 39%, 1.3%
+  all: real 8.8%, simulated 9.6%
+nz: misses by fitted beta (share of records in the class, share outside)
+  beta (-1.0, 0.3]: real 26% of records, 19.9% outside; simulated 27%, 15.0%
+  beta (0.3, 0.7]: real 21% of records, 14.0% outside; simulated 21%, 12.1%
+  beta (0.7, 1.1]: real 29% of records, 6.6% outside; simulated 27%, 5.2%
+  beta (1.1, 2.1]: real 24% of records, 2.3% outside; simulated 24%, 0.6%
+  all: real 10.7%, simulated 8.3%
+US nutrients, carbon and sediment, 315 pairs, as measured: real 9.5%, benchmark 9.6%, excess -0.0 [-4.0, +4.5] points; median beta 0.95
+US nutrients, carbon and sediment, 315 pairs, flow-adjusted: real 14.6%, benchmark 9.1%, excess +5.5 [+1.5, +11.0] points; median beta 0.95
+   flow-adjusted by indicator (n, real, benchmark): Ammonia: 1, 0%, 5%; Dissolved organic carbon: 4, 25%, 10%; Nitrate: 107, 19%, 8%; Orthophosphate, filtered: 25, 20%, 10%; Suspended sediment concentration: 31, 23%, 9%; Total Nitrogen: 17, 12%, 10%; Total Phosphorus: 77, 12%, 10%; Total organic carbon: 18, 0%, 9%; Total suspended solids: 35, 6%, 9%
+US major ions and conductance, 1353 pairs, as measured: real 7.4%, benchmark 9.2%, excess -1.8 [-3.9, -0.1] points; median beta 1.05
+US major ions and conductance, 1353 pairs, flow-adjusted: real 10.3%, benchmark 9.5%, excess +0.9 [-1.1, +2.6] points; median beta 1.00
+   flow-adjusted by indicator (n, real, benchmark): Alkalinity: 192, 8%, 9%; Calcium: 74, 9%, 10%; Chloride: 93, 5%, 9%; Magnesium: 72, 12%, 10%; Potassium: 38, 13%, 10%; Sodium: 58, 9%, 9%; Specific conductance: 665, 11%, 10%; Sulfate: 80, 18%, 9%; Total dissolved solids: 81, 6%, 9%
+New Zealand, 276 pairs, as measured: real 10.9%, benchmark 7.9%, excess +3.0 [-1.7, +8.2] points; median beta 0.75
+New Zealand, 276 pairs, flow-adjusted: real 11.6%, benchmark 8.7%, excess +2.9 [-3.3, +7.2] points; median beta 0.85
+   flow-adjusted by indicator (n, real, benchmark): CLAR: 36, 6%, 10%; DRP: 23, 17%, 9%; ECOLI: 34, 9%, 9%; NH4: 7, 29%, 5%; NO3: 26, 15%, 8%; TN: 47, 9%, 10%; TP: 50, 20%, 7%; TURB: 53, 6%, 9%

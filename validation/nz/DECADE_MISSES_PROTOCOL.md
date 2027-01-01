@@ -176,3 +176,14 @@ running time and the two checks; their shares were not looked at):
 5. **S3** averages the product of z over all pairs of sites with the same indicator, region and decades.
 6. The New Zealand samples with flow are those of the power study, with non-detects allowed outside the two windows only.
 7. The scoring script, `decade_misses_score.py`, was committed with this amendment, before the runs.
+
+**During the runs, 1 January 2027, before any result was scored:**
+
+8. Two errors in the code were fixed. The regions of the New Zealand records with flow are now read from the site inventory. The
+   flow model is skipped where a record has no flow. Neither changes a number that had already been computed.
+
+**After the results, 1 January 2027.** These are descriptive and enter no decision:
+
+9. Misses by fitted β, with the simulated records sorted by their own fitted β (`decade_misses_posthoc.py`). The table in the
+   scoring output compares unlike groups and is replaced.
+10. The excess of the flow-adjusted model with its interval, because flow made the US misses more common, not fewer.

@@ -1,0 +1,58 @@
+CHECK nz: misses with the noise known 4.9% to 5.0% -> PASSED
+CHECK nzf: misses with the noise known 4.8% to 5.2% -> PASSED
+CHECK us: misses with the noise known 4.9% to 5.1% -> PASSED
+CHECK published New Zealand shares: {'I': (0.297, 0.297), 'C': (0.147, 0.147), 'F': (0.107, 0.107)}
+US main group: 351 pairs in 32 states -> enough
+
+STAGE 1, US nutrients, carbon and sediment (decides): 351 pairs, 180 sites, 32 regions
+  independent real 34.8%; benchmark 5.4% (versions: same 5.4%); excess +29.4 [+21.4, +36.8] points -> CONTRADICTED
+  AR(1)       real 16.8%; benchmark 7.8% (versions: same 6.2%; corrected 7.8%; fitted 9.8%); excess +9.0 [+2.7, +15.9] points -> not contradicted
+  1/f         real 8.8%; benchmark 9.6% (versions: same 9.4%; corrected 9.6%; fitted 9.9%); excess -0.7 [-4.6, +3.5] points -> not contradicted
+  VERDICT for 1/f: EXPLAINED BY ESTIMATION
+  the package's own way (each record's own simulated range): +6.6 [+3.6, +10.1] points outside, nominal 5
+  backwards: real 11.4%, benchmark (same) 9.1%, excess +2.3 [-2.1, +6.7] points
+  |log10 scatter ratio| between decades: real 0.082, simulated 0.043
+  by fitted beta (n, real, benchmark): (-1.0, 0.3]: 36, 42%, 10%; (0.3, 0.7]: 48, 15%, 10%; (0.7, 1.1]: 144, 6%, 9%; (1.1, 2.1]: 123, 1%, 10%
+  by indicator (n, real, benchmark): Ammonia: 1, 0%, 4%; Dissolved organic carbon: 8, 12%, 8%; Nitrate: 113, 10%, 10%; Orthophosphate, filtered: 30, 10%, 10%; Suspended sediment concentration: 39, 8%, 9%; Total Nitrogen: 22, 9%, 12%; Total Phosphorus: 82, 11%, 10%; Total organic carbon: 20, 0%, 10%; Total suspended solids: 36, 6%, 8%
+
+STAGE 1, New Zealand: 1473 pairs, 394 sites, 9 regions
+  independent real 29.7%; benchmark 5.3% (versions: same 5.3%); excess +24.5 [+17.2, +33.6] points -> CONTRADICTED
+  AR(1)       real 14.7%; benchmark 7.4% (versions: same 4.9%; corrected 7.4%; fitted 9.6%); excess +7.4 [+3.9, +14.5] points -> not contradicted
+  1/f         real 10.7%; benchmark 8.3% (versions: same 8.0%; corrected 8.3%; fitted 9.4%); excess +2.4 [-0.9, +8.5] points -> not contradicted
+  VERDICT for 1/f: UNDECIDED
+  the package's own way (each record's own simulated range): +9.6 [+6.8, +15.0] points outside, nominal 5
+  backwards: real 5.1%, benchmark (same) 9.4%, excess -4.3 [-6.4, -0.9] points
+  |log10 scatter ratio| between decades: real 0.085, simulated 0.037
+  by fitted beta (n, real, benchmark): (-1.0, 0.3]: 387, 20%, 5%; (0.3, 0.7]: 314, 14%, 8%; (0.7, 1.1]: 423, 7%, 9%; (1.1, 2.1]: 349, 2%, 12%
+  by indicator (n, real, benchmark): Clarity (BDISC): 132, 11%, 9%; Dissolved inorganic nitrogen: 75, 12%, 9%; Dissolved reactive phosphorus: 122, 11%, 9%; E.coli: 88, 19%, 4%; Nitrate nitrogen: 51, 14%, 9%; Total nitrogen: 248, 7%, 10%; Total oxidised nitrogen: 166, 10%, 9%; Total phosphorus: 277, 14%, 8%; Turbidity (NTU): 314, 7%, 8%
+
+STAGE 1, US major ions and conductance (reported only): 1436 pairs, 488 sites, 39 regions
+  independent real 39.6%; benchmark 5.3% (versions: same 5.3%); excess +34.2 [+28.4, +39.7] points -> CONTRADICTED
+  AR(1)       real 15.8%; benchmark 8.9% (versions: same 6.7%; corrected 8.9%; fitted 10.5%); excess +7.0 [+3.9, +9.7] points -> not contradicted
+  1/f         real 7.1%; benchmark 9.2% (versions: same 9.6%; corrected 9.2%; fitted 9.9%); excess -2.1 [-4.0, -0.4] points -> not contradicted
+  VERDICT for 1/f: EXPLAINED BY ESTIMATION
+  the package's own way (each record's own simulated range): +5.8 [+3.9, +7.7] points outside, nominal 5
+  backwards: real 6.9%, benchmark (same) 9.4%, excess -2.5 [-4.1, -0.7] points
+  |log10 scatter ratio| between decades: real 0.102, simulated 0.047
+  by fitted beta (n, real, benchmark): (-1.0, 0.3]: 152, 32%, 7%; (0.3, 0.7]: 147, 18%, 10%; (0.7, 1.1]: 531, 5%, 9%; (1.1, 2.1]: 606, 0%, 10%
+  by indicator (n, real, benchmark): Alkalinity: 201, 8%, 9%; Calcium: 82, 6%, 9%; Chloride: 104, 7%, 9%; Magnesium: 80, 2%, 9%; Potassium: 46, 11%, 9%; Sodium: 66, 9%, 9%; Specific conductance: 678, 7%, 9%; Sulfate: 90, 10%, 9%; Total dissolved solids: 89, 6%, 9%
+
+STAGE 2, US nutrients, carbon and sediment
+  S1 recording changed in 119 of 351: difference in excess +2.5 [-9.2, +8.8] points -> fail
+     by indicator (changed, difference): Ammonia: 1, +nan; Nitrate: 46, +6; Orthophosphate, filtered: 11, -1; Suspended sediment concentration: 11, +2; Total Nitrogen: 10, -2; Total Phosphorus: 24, +2; Total organic carbon: 14, -0; Total suspended solids: 2, -8
+  S2 flow, 315 pairs: real 9.5% -> 14.6%; benchmark 9.6% -> 9.1%; excess -0.0 -> +5.5; reduction -5.5 [-10.4, -1.2] points -> fail
+  S3 shared covariance of z 0.65 [0.11, 1.05]; variance of z real 1.84, simulated 1.48, excess 0.36 -> PASS
+  S4 typical |z|, real over simulated 0.92 [0.80, 1.09] (simulated median 0.62) -> fail
+
+STAGE 2, New Zealand
+  S1 recording changed in 254 of 1473: difference in excess -0.7 [-8.3, +16.3] points -> fail
+     by indicator (changed, difference): Dissolved inorganic nitrogen: 6, -14; Nitrate nitrogen: 5, -16; Total nitrogen: 122, -3; Total oxidised nitrogen: 48, +1; Turbidity (NTU): 73, +4
+  S2 flow, 276 pairs: real 10.9% -> 11.6%; benchmark 7.9% -> 8.7%; excess +3.0 -> +2.9; reduction +0.1 [-6.2, +9.4] points -> fail
+  S3 shared covariance of z 0.21 [0.07, 0.64]; variance of z real 1.57, simulated 1.32, excess 0.26 -> PASS
+  S4 typical |z|, real over simulated 1.08 [1.01, 1.22] (simulated median 0.59) -> fail
+
+DECISION (supported only if both pass)
+  S1 recording change: US fail, New Zealand fail -> not supported
+  S2 flow: US fail, New Zealand fail -> not supported
+  S3 shared: US pass, New Zealand pass -> SUPPORTED
+  S4 everywhere: US fail, New Zealand fail -> not supported

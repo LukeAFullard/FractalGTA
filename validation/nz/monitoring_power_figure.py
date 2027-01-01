@@ -42,8 +42,12 @@ def main(regions=HERE / "trend_continuation_stage2_rows.csv"):
         b.plot([100 * lo, 100 * hi], [i, i], color=STYLE[k][0], lw=2)
         b.plot(100 * v.mean(), i, "o", color=STYLE[k][0], ms=9)
         b.annotate(f"{100 * v.mean():.0f}%", (100 * v.mean(), i), xytext=(0, 9), textcoords="offset points", ha="center")
-    b.axvline(100 * sc.Z_ALPHA, color=MUTED, lw=1)
-    b.text(100 * sc.Z_ALPHA + 0.6, 2.62, "expected if the noise\nmodel is right", fontsize=8.5, color=MUTED, va="center")
+    N = pd.read_csv(HERE.parent / "decade_misses" / "decade_misses_nz_same_rows.csv.gz"), \
+        pd.read_csv(HERE.parent / "decade_misses" / "decade_misses_nz_spread_rows.csv.gz")
+    for i, e in enumerate((N[0].I_same_miss, N[1].C_corrected_miss, N[1].F_corrected_miss)):
+        b.plot([100 * e.mean()] * 2, [i - 0.2, i + 0.2], color=INK, lw=2)
+    b.annotate("expected if the noise\nmodel is right", (100 * e.mean(), 2.2), xytext=(100 * e.mean() + 4, 2.62), fontsize=8.5,
+               color=MUTED, va="center", arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.8))
     b.set_yticks(range(3), ["Independent", "AR(1)", "1/f"])
     b.set(ylim=(2.9, -0.6), xlim=(0, 42), xlabel="Record-pairs whose trend changed more\nthan the model allows, %")
     b.set_title("Which noise model do real rivers support?", loc="left", fontsize=11, weight="bold")

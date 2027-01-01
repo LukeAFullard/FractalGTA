@@ -10,8 +10,8 @@ Protocol: [MONITORING_POWER_PROTOCOL.md](MONITORING_POWER_PROTOCOL.md), written 
   unbiased test could do better than about 32% under long-memory noise, or 58% under short-memory noise (medians).
 - **Sampling more often hardly helps.** Going from monthly to weekly for 20 years shrinks the smallest detectable fall
   by 5–8%, not the 52% expected of independent samples.
-- **Real rivers contradict the independence assumption**, and the AR(1) model too. They do not contradict 1/f noise by the
-  rule set in advance, but it does not fit perfectly.
+- **Real rivers contradict the independence assumption.** They do not contradict 1/f noise. AR(1) noise misses more often than it
+  should, but not by enough to be called contradicted (corrected, see part 3).
 - **For falls of this size, `fgta_wq` gets about all the power there is.** Large falls can be detected at one site; a 30%
   fall usually cannot.
 
@@ -77,15 +77,18 @@ decade's trend may differ. If a model is right and true trends do not change, 5%
 | AR(1) | 14.7% [11.1, 21.4] | 1.52 | **contradicted** |
 | 1/f | 10.7% [7.3, 17.0] | 1.25 | neither contradicted nor too cautious |
 
-**Caution, added after publication (1 January 2027): 5% is too strict a yardstick.** It holds when the noise is known. Here
-it is estimated from ten years, so a right model would also miss in more than 5% of pairs. By how much is not yet
-known. The independent model has one well-estimated parameter and is hardly affected. The verdict on AR(1) might change.
-This is stage 1 of [DECADE_MISSES_PROTOCOL.md](DECADE_MISSES_PROTOCOL.md).
+**Corrected on 1 January 2027.** The 5% holds when the noise is known. Here it is estimated from ten years, so a right model
+also misses more often. [DECADE_MISSES_RESULTS.md](DECADE_MISSES_RESULTS.md) works out how often, and tests the models on US
+records not used for this before:
 
-**1/f is the best of the three, and not perfect.** Twice as many pairs fall outside as expected. Real changes of trend
-between the decades would do this, and so would noise wilder than the fitted model. This check cannot separate them. By
-fitted β, 20% fall outside at β up to 0.3 and 2% above 1.1, which is what noisy estimates of β from ten years would
-produce. It errs on the side of too little wander, so the 1/f power figures are not pessimistic on this evidence.
+| Noise model | New Zealand: real / expected if right | US: real / expected if right | Corrected verdict |
+| :--- | :---: | :---: | :--- |
+| Independent | 29.7% / 5.3% | 34.8% / 5.4% | **contradicted** |
+| AR(1) | 14.7% / 7.4% | 16.8% / 7.8% | misses too often, but **no longer called contradicted** |
+| 1/f | 10.7% / 8.3% | 8.8% / 9.6% | not contradicted |
+
+The verdicts in the first table are those of the original rule. That the misses are common at a low fitted β and rare at a
+high one is also what a right model with estimated noise produces.
 
 **This differs from the US records,** where plans were 15% too pessimistic (validation §4). We expected the same here and
 did not find it.
@@ -117,8 +120,8 @@ comparisons are at low power, where there is little to lose. At higher power the
 
 One record estimates β poorly, so the calculation was repeated with one β per indicator (`monitoring_power_posthoc.py`,
 [output](lawa/monitoring_power_posthoc_output.txt)). The conclusions hold: best power 36% [33, 39] at the records claimed to
-reach 80%, a weekly-to-monthly ratio of 0.93, and 12.4% of pairs outside in part 3. So noisy β estimates do not explain the
-excess in part 3.
+reach 80%, a weekly-to-monthly ratio of 0.93, and 12.4% of pairs outside in part 3. Part 3's excess over 5% stays,
+but 5% was the wrong yardstick: see the correction there.
 
 ## What was expected, and what happened
 
@@ -127,7 +130,7 @@ excess in part 3.
 | The gate passes | yes |
 | Part 1 holds for 1/f, median 30–60%; probably for AR(1) with more power | yes (32%; 58%) |
 | Part 2 holds for 1/f, near 0.9; may fail for AR(1) | 1/f yes (0.95); AR(1) held too |
-| Independence is contradicted; 1/f may prove too cautious | yes; 1/f was not too cautious |
+| Independence is contradicted; 1/f may prove too cautious | yes; 1/f was not too cautious in New Zealand |
 | `fgta_wq` has clearly less power than the best | **no,** about the same |
 
 ## What this does not show

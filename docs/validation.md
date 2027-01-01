@@ -2325,13 +2325,10 @@ calculation was repeated with the persistence of 603 North Island records
 | Median power of the best possible test, monthly | 74% | 32% | 20% |
 | Records with at least 80% power: monthly / weekly / daily | 42 / 90 / 100% | 13 / 22 / 24% | 5 / 12 / 15% |
 | Smallest detectable fall, weekly over monthly (log scale) | 0.48 | 0.92 | 0.95 |
-| Decade-to-decade changes of trend outside the model's 95% range (1,473 pairs; 5% if right) | 29.7% | 14.7% | 10.7% |
+| Decade-to-decade changes of trend outside the model's 95% range (1,473 pairs) / expected if the model is right | 29.7 / 5.3% | 14.7 / 7.4% | 10.7 / 8.3% |
 
-- **Independence overstates the power, and real rivers contradict it.** AR(1) is contradicted too. 1/f is not, by the
-  rule set in advance, but twice as many pairs as expected fall outside its range.
-- **Caution:** the 5% assumes that the noise is known. It is estimated from ten years, so a right model would also miss
-  more often than 5%. The verdict on AR(1) might change
-  ([protocol to settle it](../validation/nz/DECADE_MISSES_PROTOCOL.md), not yet run).
+- **Independence overstates the power, and real rivers contradict it.** 1/f noise is not contradicted. AR(1) misses more often
+  than it should, by less than the limit for calling it contradicted. The next subsection explains the yardstick.
 - **Weekly sampling hardly improves trend detection.**
 - **`fgta_wq`'s own test has about the best possible power** for these falls (17% against 17%, monthly for 20 years), with
   5.7% false alarms. Ordinary regression finds more only because it also reports a fall at 28% of typical unchanged sites.
@@ -2339,6 +2336,27 @@ calculation was repeated with the persistence of 603 North Island records
 
 ![Share of records able to show a 30% fall, and which noise model real rivers
 support](../validation/figures/monitoring_power.png)
+
+### How often should a right model miss the next decade?
+
+A model fitted to one decade gives a 95% range for how far the next decade's trend may differ. Because the noise is estimated
+from ten years, even a right model misses in more than 5% of records. Simulation gives the share to expect
+([protocol](../validation/nz/DECADE_MISSES_PROTOCOL.md), [results](../validation/nz/DECADE_MISSES_RESULTS.md)). The US records had not
+been used for this question and decided it.
+
+| Outside the range: real / expected if right | Independent | AR(1) | 1/f |
+| :--- | :---: | :---: | :---: |
+| US nutrients, carbon and sediment (351 pairs) | 34.8 / 5.4% | 16.8 / 7.8% | **8.8 / 9.6%** |
+| New Zealand (1,473 pairs) | 29.7 / 5.3% | 14.7 / 7.4% | 10.7 / 8.3% |
+| US major ions and conductance (1,436 pairs, reported only) | 39.6 / 5.3% | 15.8 / 8.9% | 7.1 / 9.2% |
+
+- **The 1/f model does as well as a right model would** on the US records. New Zealand alone is undecided (excess +2.4 points,
+  95% interval −0.9 to +8.5).
+- **Neighbouring sites change together** in both countries, so they are not separate pieces of evidence.
+- **The package's own allowance for estimated noise is not quite enough for predicting the next decade in New Zealand:** 9.6% of
+  pairs fell outside [6.8, 15.0], and 6.6% in the US [3.6, 10.1]. A low β from ten years is often an accident.
+- **Unexplained: flow-adjusted US trends change too much** (14.6% against 9.1% expected), nitrate most of all. Real changes that
+  stand out better, or a flow model that is too simple, would both do this.
 
 ## 21. What has not been tested
 
