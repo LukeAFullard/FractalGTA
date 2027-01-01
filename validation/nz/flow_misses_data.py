@@ -111,7 +111,7 @@ def fetch_us(raw):
             return
         r = curl(f"{WQP}/Result/search?" + "&".join(f"siteid=USGS-{s}" for s in ch)
                  + "&startDateLo=10-01-2002&startDateHi=09-30-2022&pCode=" + ";".join(US_CODES)
-                 + "&mimeType=csv&dataProfile=resultPhysChem", ok=lambda r: r.startswith("OrganizationIdentifier") and r.endswith("\n"))
+                 + "&mimeType=csv&dataProfile=resultPhysChem", ok=lambda r: r.startswith("OrganizationIdentifier") and r.rstrip().endswith(("NWIS", "ProviderName")))
         pd.read_csv(io.StringIO(r), dtype=str, keep_default_na=False)[keep].to_csv(f, index=False)
 
     with ThreadPoolExecutor(5) as ex:

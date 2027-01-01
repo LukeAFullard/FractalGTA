@@ -181,4 +181,19 @@ decades, and the excess for each variable.
 
 ## Amendments
 
-None yet.
+**1 January 2027, before any trend or noise was computed on the new records:**
+
+1. **Count.** 427 pairs with England within 1 km of the gauge. The first extension (2 km) gives **505 pairs**, above the target, so the
+   others are not used: 200 in the US (102 sites, 31 states, 90 pairs at sites of the last study) and 305 in England (222 sites, 37
+   hydrometric areas; 211 oxidised nitrogen, 94 orthophosphate). The count in the plan was too high for non-detects, because it
+   included quality-control samples.
+2. **Data rules not stated above.** US quality-control samples are left out. English samples are river water reported in mg/l. Daily
+   flow must cover at least 95% of the days. A sampling point near two gauges belongs to the nearer one.
+3. **The bootstrap** resamples states and hydrometric areas within each country, so that both keep their number of regions.
+4. **T1** assumes one normal spread of Δ, in log₁₀ units a year, for all records. It is refitted in every bootstrap draw.
+5. **Stage 0 simplifications.** Each simulated study is compared with the benchmark of the real records instead of a new one. Sites are
+   simulated independently, although real neighbours change together, so the rates found are somewhat optimistic.
+6. **Stage 0, F2:** the coefficients come from ten years of data and are noisy, which makes the relation look more complicated than
+   it is. This gives F2 the best chance. **F3:** the factor has a log₁₀ standard deviation of 0.088, from the two mean scatter ratios
+   of the last study (0.082 in real records, 0.043 from the model alone).
+7. The analysis and scoring scripts were committed before the download had finished. They had been tried on made-up concentrations only.

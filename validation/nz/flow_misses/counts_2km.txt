@@ -1,0 +1,5 @@
+left out: {('us', 'fewer than 60 months'): 1029, ('us', 'non-detects'): 589, ('us', 'flow'): 93, ('en', 'non-detects'): 392, ('en', 'fewer than 60 months'): 503, ('en', 'flow'): 32}
+us 200 pairs 102 sites 31 regions; 90 at sites of the last study; {'Total Phosphorus': 56, 'Suspended sediment concentration': 35, 'Total Nitrogen': 35, 'Nitrate': 33, 'Orthophosphate, filtered': 19, 'Dissolved organic carbon': 12, 'Total organic carbon': 8, 'Total suspended solids': 2}
+en 305 pairs 222 sites 37 regions; 0 at sites of the last study; {'Oxidised nitrogen': 211, 'Orthophosphate': 94}
+TOTAL 505
+done pairs
