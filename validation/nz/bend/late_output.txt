@@ -1,0 +1,7 @@
+Late changes of +-40% in the last third of 20-year US records without non-detects (79 records), flow-adjusted
+  straight trend               found in the right direction  17.1%; the record before the change was added   6.3%
+  ramp alone, true date        found in the right direction  62.7%; the record before the change was added   5.1%
+  bend, true date              found in the right direction  45.6%; the record before the change was added   5.1%
+  bend, middle                 found in the right direction  29.1%; the record before the change was added   6.3%
+  recent slope, true date      found in the right direction  63.9%; the record before the change was added   6.3%
+  recent slope, middle         found in the right direction  48.7%; the record before the change was added   6.3%

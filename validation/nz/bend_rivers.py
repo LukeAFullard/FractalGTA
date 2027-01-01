@@ -299,8 +299,8 @@ def gains(T, x2):
     return e["straight"] - e["recent"], e["last"] - e["recent"]
 
 
-def mean_ci(v, region, C):
-    W = C[np.asarray(region)].to_numpy()
+def mean_ci(v, region, C, w=1.0):
+    W = C[np.asarray(region)].to_numpy() * np.asarray(w)
     with np.errstate(invalid="ignore"):
         m = W @ np.asarray(v) / W.sum(1)
     return float(m[0]), *map(float, np.nanquantile(m[1:], [(1 - bend.LEVEL) / 2, (1 + bend.LEVEL) / 2]))
@@ -314,7 +314,9 @@ def judge(T, rng):
     out = dict(slope=em.ci(b[:, 0]), own=em.ci(w[:, 0]), wrong=em.ci(w[:, 1]), other_sd=float(np.sqrt(tau2)))
     g, h = gains(T, T.x2)
     big = (T.x.abs() > BIG).to_numpy()
-    out["big"], out["big_last"] = mean_ci(g[big], T.region[big], C), mean_ci(h[big], T.region[big], C)
+    w = out["w"] = 1 / (T.sd.to_numpy() ** 2 + tau2)                                        # the weights of R1 (amendment 12)
+    out["big"], out["big_last"] = (mean_ci(v[big], T.region[big], C, w[big]) for v in (g, h))
+    out["plain"] = mean_ci(g[big], T.region[big], C)
     return out | dict(R1=out["slope"][1] > 0 and out["own"][1] > 0, R2=out["big"][1] > 0)
 
 
@@ -325,7 +327,7 @@ def gate_studies(a):
     for k in ks:
         T = D.assign(bend=Z[:, 0, k].astype(float), sd=Z[:, 1, k].astype(float), **{w: Z[:, 2 + i, k].astype(float) for i, w in enumerate(WAYS)})
         o = judge(T, np.random.default_rng(bend.seed("gate", truth, k)))
-        R.append(dict(truth=truth, study=k, slope=o["slope"][0], gain=o["big"][0], R1=o["R1"], R2=o["R2"], worse=o["big"][2] < 0,
+        R.append(dict(truth=truth, study=k, slope=o["slope"][0], gain=o["big"][0], R1=o["R1"], R2=o["R2"], R2_first_version=o["plain"][1] > 0, worse=o["big"][2] < 0,
                       beats_last=o["big_last"][1] > 0))
     return R
 
@@ -334,7 +336,7 @@ def stage_gate(out, w):
     work = [(out, t, range(a, min(a + 25, N_STUDIES))) for t in TRUTHS for a in range(0, N_STUDIES, 25)]
     R = pd.DataFrame([r for q in dm.run(gate_studies, work, w, 1) for r in q])
     R.to_csv(out / "bend_gate_rows.csv.gz", index=False, float_format="%.5g")
-    T = R.groupby("truth", sort=False)[["R1", "R2", "worse", "beats_last", "slope", "gain"]].mean()
+    T = R.groupby("truth", sort=False)[["R1", "R2", "R2_first_version", "worse", "beats_last", "slope", "gain"]].mean()
     D = used(out)
     print(f"{N_STUDIES} simulated studies for each truth, {len(D)} sites, {(D.x.abs() > BIG).sum()} with a predicted bend above {BIG:g}\n"
           + T.round(4).to_string())
@@ -369,15 +371,18 @@ def report(T, name, may):
           f"{f(o['wrong'], 2)}: {yes('R1')}\n     SD of other real bends {o['other_sd']:.4f}")
     C = em.draws(sorted(set(T.region)), np.random.default_rng(bend.seed("score", name, "gains")))
     g, h = gains(T, T.x2)
+    w = o["w"]
     groups = [(f"abs(x) > {c:g}", T.x.abs() > c) for c in (BIG, *OTHER_BIG)] + [(f"abs(x) < {LITTLE:g}", T.x.abs() < LITTLE), ("all", T.x.abs() >= 0)]
     for k, (n, m) in enumerate(groups):
         m = m.to_numpy()
         if not m.any():
             continue
-        err = ", ".join(f"{w} {np.abs(T[w] - T.x2)[m].mean():.4f}" for w in WAYS)
-        ci = o["big"] if k == 0 else mean_ci(g[m], T.region[m], C)
+        err = ", ".join(f"{a} {np.average(np.abs(T[a] - T.x2)[m], weights=w[m]):.4f}" for a in WAYS)
+        ci = o["big"] if k == 0 else mean_ci(g[m], T.region[m], C, w[m])
         print(f"  {'R2' if k == 0 else '  '} {n}: {m.sum()} sites; mean error {err}\n     gain over the straight line {f(ci)}"
-              + (f": {yes('R2')}" if k == 0 else "") + f"; over the last decade only {f(mean_ci(h[m], T.region[m], C))}")
+              + (f": {yes('R2')}" if k == 0 else "") + f"; over the last decade only {f(mean_ci(h[m], T.region[m], C, w[m]))}"
+              f"\n     without weights: {', '.join(f'{a} {np.abs(T[a] - T.x2)[m].mean():.4f}' for a in WAYS)}; gain over the straight line "
+              f"{f(mean_ci(g[m], T.region[m], C))}")
     return o
 
 

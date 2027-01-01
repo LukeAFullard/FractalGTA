@@ -212,3 +212,13 @@ are scored.
    and bends shared by whole regions, as in the last study. R1 and R2 each have to stay at or below 10% in all three truths without a response.
 9. Hydrometric areas that share a works would be drawn together in the bootstrap.
 10. Also reported: R1 to R3 with other background concentrations, and with stricter effluent data.
+
+**After stage 1 and the first run of the gate, before any bend of a real river was estimated (1 January 2027):**
+
+11. **The power stated above for R2 was wrong.** The gate, with the noise of real records, gave 23% at a response of 0.7 and 41% at a response of 1, not 96%. The
+    planning used residuals with an SD of 0.2 and known noise. The real records give the recent slope about twice the error, and it differs much
+    between rivers. A plain average is then ruled by the noisiest rivers.
+12. **R2 therefore weights each river by 1 / (SD² + variance of other real bends), the weights that R1 already uses.** Five summaries of the same simulated
+    studies were compared: plain mean (25% and 43% in this comparison), these weights (89% and 74%), weights 1/SD (82% and 77%), the median, and the
+    share of rivers where the bend is closer (64% to 73%). The weights were chosen because R1 has them, not as the strongest at both responses. The
+    gate is run again with them. The plain average is reported beside it, as "R2, first version", and a difference between the two will be stated.

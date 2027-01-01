@@ -1,0 +1,58 @@
+6000 simulated records, 1000 for each noise; tests at alpha = 0.05, 95% intervals, B = 199
+
+A, B. False positives, %                       b0      b0.5        b1      b1.4       ar1  two_pool   check
+  straight trend                              3.6       7.3       3.2       7.2       0.0       7.3
+  bend at a given date, -5 years              4.7       5.9       5.1       4.4       0.2       8.7   passes
+  bend at a given date, +0 years              4.1       5.6       4.4       4.5       0.1       8.0   passes
+  bend at a given date, +5 years              5.0       5.3       4.0       6.0       0.4       6.1   passes
+  recent slope, date -5 years                 4.4       7.3       3.9       6.3       0.2       8.6   passes
+  recent slope, date +0 years                 4.3       6.3       4.3       5.6       0.4       5.9   passes
+  recent slope, date +5 years                 5.0       5.4       3.8       6.6       0.5       6.5   passes
+  bend, date searched                         2.0       3.8       3.0       1.5       0.0       3.6   passes
+
+C, D. Intervals that contain the truth, %
+  straight trend                             96.4      92.7      96.8      92.8     100.0      92.7
+  bend, date -5 years                        95.3      94.1      94.9      95.6      99.8      91.3   passes
+  bend, date +0 years                        95.9      94.4      95.6      95.5      99.9      92.0   passes
+  bend, date +5 years                        95.0      94.7      96.0      94.0      99.6      93.9   passes
+  recent, date -5 years                      95.6      92.7      96.1      93.7      99.8      91.4   passes
+  recent, date +0 years                      95.7      93.7      95.7      94.4      99.6      94.1   passes
+  recent, date +5 years                      95.0      94.6      96.2      93.4      99.5      93.5   passes
+  searched: bend                             97.4      96.5      90.7      86.7      98.9      87.5   FAILS
+  searched: recent                           93.5      93.3      94.4      91.8      99.5      93.1   passes
+  searched: date                             99.2      98.7      98.2      99.4     100.0      98.5   passes
+
+Found (p <= 0.05) when the bend is 0.03 a year, %
+  date searched                              38.5      30.4       6.0       2.5       0.3       7.2
+
+The habit: the bend if p <= 0.05, else the straight line. Its interval contains the recent slope, %
+  bend 0 a year                              93.7      89.4      94.2      91.2     100.0      89.5   too narrow
+  bend 0.01 a year                           65.4      68.7      93.0      91.2      99.5      87.7   too narrow
+  bend 0.03 a year                           70.5      67.7      79.3      84.5      95.7      79.5   too narrow
+  bend 0.05 a year                           92.5      87.4      69.2      77.6      78.0      66.2   too narrow
+
+Recent slope, root mean square error / mean error, 0.0001 log10 units a year
+  bend at the date, bend                  68/  -3   81/  -2  168/  -3  254/ -18  143/  +9  223/  +1
+  bend at the date, last decade only      91/  +0  105/  -2  190/  -2  273/ -17  186/  +8  238/  +5
+  late bend, straight line               129/-126  132/-126  141/-117  181/-120  129/-112  155/-110
+  late bend, bend                         70/ -10   82/  -8  167/  -1  253/ -13  144/ +13  223/  +4
+  late bend, last decade only             96/ +25  109/ +22  191/ +17  271/  -1  188/ +24  240/ +23
+  early bend, straight line               98/ -94  103/ -97  129/-100  175/-110  116/ -96  146/ -96
+  early bend, bend                        77/ +36   89/ +35  169/ +22  253/  +1  147/ +32  225/ +24
+  early bend, last decade only            91/  +0  105/  -2  190/  -2  273/ -17  186/  +8  238/  +5
+  late step, straight line               134/-127  138/-130  162/-136  203/-148  150/-132  174/-132
+  late step, bend                        107/ +73  113/ +69  176/ +43  255/ +16  157/ +47  229/ +43
+  late step, last decade only            134/ +57  141/ +55  206/ +43  276/ +24  209/ +49  252/ +50
+  early step, straight line              190/+187  189/+184  194/+176  211/+161  190/+178  209/+178
+  early step, bend                        84/ +23   95/ +23  172/ +14  254/  -7  151/ +25  226/ +16
+  early step, last decade only            91/  +0  105/  -2  190/  -2  273/ -17  186/  +8  238/  +5
+  curve, straight line                    84/ -79   89/ -81  112/ -79  160/ -85   98/ -75  132/ -74
+  curve, bend                             68/  +1   81/  +2  167/  +2  253/ -13  144/ +14  223/  +6
+  curve, last decade only                 91/  +2  105/  -0  190/  -0  272/ -15  186/ +10  238/  +7
+
+E. Unrelated red series beside a trend with a bend, real records
+  us:   3.9% [  1.7,   6.5] of 231 tests on 77 records; by persistence of the series {0.5: 2.6, 1.0: 6.5, 1.5: 2.6}
+  lawa:   5.3% [  4.3,   6.4] of 1809 tests on 603 records; by persistence of the series {0.5: 3.5, 1.0: 6.8, 1.5: 5.6}
+  check passes
+
+STAGE 1: K passes, M passes, S FAILS

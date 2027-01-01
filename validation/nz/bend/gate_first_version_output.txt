@@ -1,0 +1,9 @@
+1000 simulated studies for each truth, 119 sites, 44 with a predicted bend above 0.03
+                            R1     R2  worse  beats_last   slope    gain
+truth                                                                   
+no bend                  0.025  0.002  0.384       0.117  0.0004 -0.0061
+no bend, other changes   0.027  0.001  0.423       0.124  0.0016 -0.0065
+no bend, shared changes  0.024  0.000  0.665       0.115  0.0013 -0.0095
+response 0.7             1.000  0.234  0.000       0.060  0.6775  0.0051
+response 1               1.000  0.405  0.000       0.018  0.9614  0.0093
+may be used: {'R1': True, 'R2': True}
