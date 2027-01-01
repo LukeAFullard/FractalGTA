@@ -204,3 +204,8 @@ outputs), `EFFLUENT_RESULTS.md`. Rows are committed before they are scored.
     average slope found is 0.92 at b = 1 and 0.46 at b = 0.5, because of the noise in the effluent data.
 11. **Records for the sensitivity checks.** The observed changes are computed for all 168 phosphate records, because the check with 50% of the
     works' flow sampled uses more of them.
+
+**1 January 2027, after the result:**
+
+12. **Checks added after the decision** (`effluent_posthoc.py`): leaving out one river or one area at a time, shuffled predictions, ranks, and the
+    means by predicted change. They are marked as such in the results and decide nothing.

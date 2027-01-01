@@ -357,6 +357,43 @@ python validation/nz/flow_misses_score.py real OUT
 for s in run trends; do python validation/nz/flow_misses_posthoc.py $s OUT OUT 4; done
 ```
 
+### River phosphate and sewage works (`nz/effluent_misses.py`)
+
+Protocol: `nz/EFFLUENT_PROTOCOL.md`; results: `nz/EFFLUENT_RESULTS.md` (docs/validation.md §20). RAW as in the last section, with all
+downloads made; OUT is a new folder. RAW/effluent needs two files made by hand, named in `nz/effluent_data.py`, and the
+`register` step needs mdbtools. Downloads take about 20 minutes and the rest about 15 on 4 cores.
+
+```bash
+python validation/nz/flow_misses_data.py pairs RAW OUT 2 0.05
+```
+
+```bash
+for s in works effluent register predict; do python validation/nz/effluent_data.py $s RAW OUT; done
+```
+
+```bash
+for s in noise same spread; do python validation/nz/flow_misses.py $s OUT 4; done
+```
+
+```bash
+python validation/nz/effluent_misses.py sim RAW OUT 4
+```
+
+```bash
+for s in gate real; do python validation/nz/effluent_misses.py $s OUT 4; done
+```
+
+```bash
+python validation/nz/effluent_misses.py score OUT
+```
+
+```bash
+python validation/nz/effluent_posthoc.py OUT
+```
+
+The checks with other choices need, before `score`, for example
+`python validation/nz/effluent_data.py predict RAW OUT _share_1 share=1`.
+
 ### A climate index in the trend model (`nz/climate_index.py`)
 
 Protocol: `nz/CLIMATE_INDEX_PROTOCOL.md`; results: `nz/CLIMATE_INDEX_RESULTS.md` (docs/validation.md §20). CACHE as above.

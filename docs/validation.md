@@ -2374,6 +2374,21 @@ This was tested on 505 new record-pairs: US 2003–2012 to 2013–2022, and Engl
   English phosphate fell 39% a decade in the 2000s and 6% in the 2010s. A nationwide change of method or climate could do the same.
 - **A flow-adjusted trend is not a forecast.** This does not concern false alarms, which were at 5.1% (§13).
 
+**For English phosphate, real changes are now supported by separate measurements**
+([protocol](../validation/nz/EFFLUENT_PROTOCOL.md), [results](../validation/nz/EFFLUENT_RESULTS.md)). The Environment Agency also samples the
+effluent of the sewage works. From that, the size of the works and the river flow, the change of each river's trend was predicted
+without looking at the river.
+
+- **Rivers changed where, and as much more as, the effluent did.** The slope of observed on predicted change is 0.42 [0.15, 0.80] in 46
+  records never looked at before, and 0.70 [0.56, 0.80] in all 98. 0 would be no relation and 1 the full predicted change.
+- **Both controls passed:** the works of a neighbouring river do not explain it (narrowly), and nitrate does not follow it.
+- **Most of the extra misses go away.** At the 98 sites 24.5% missed and 10.1% were expected. After subtracting the predicted change it is
+  13.3%.
+- **Nitrate and the US are not covered.**
+
+![Observed change of the phosphate trend against the change predicted from sewage effluent, and the misses before and after taking out the
+predicted change](../validation/figures/effluent_misses.png)
+
 ## 21. What has not been tested
 
 - **Methods found by the third literature search.** That search (28 December 2026) found methods not yet compared:
@@ -2391,8 +2406,9 @@ This was tested on 505 new record-pairs: US 2003–2012 to 2013–2022, and Engl
   Zealand gauges (§20), all with daily flow. In New Zealand it covers all nine North Island regions, but only
   Canterbury in the South Island. Records from other climates or very different monitoring programmes
   should be checked with the placebo test before relying on the p-values.
-- **Real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
-  clean multiples of the record. A test on real dated wastewater upgrades did not succeed.
+- **Single real changes of independently known size.** Injected changes (§14) are found as predicted, but they are
+  clean multiples of the record. Across many English rivers, trends changed as the sewage effluent did (§20), but that does not
+  check the result for one river. A test on real dated wastewater upgrades did not succeed.
   - *Design:* 13 USGS gauges downstream of treatment plants whose nitrogen or phosphorus discharge fell sharply after
     2009, sized from EPA discharge reports ([protocol](../validation/usgs/DATED_CHANGE_PROTOCOL.md),
     [results](../validation/usgs/DATED_CHANGE_RESULTS.md)).

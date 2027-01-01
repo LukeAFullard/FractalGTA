@@ -1,0 +1,18 @@
+fresh: 46 records, slope +0.42
+  without one record: +0.36 (without en_SO-E0001551_Orthophosphate) to +0.59 (without en_SO-G0003858_Orthophosphate)
+  without one hydrometric area: +0.32 (without en33) to +0.59 (without en42)
+  predictions shuffled within regions: 2.5% to 97.5% of the slopes -0.32 to +0.34, one-sided p = 0.0086
+  rank correlation about the regional means +0.56 (p = 0.0000, neighbours taken as independent)
+    predicted to slow or turn up (x > 0.02)    14 records, mean x +0.060, mean observed +0.053, misses 3
+    little change predicted                    29 records, mean x +0.004, mean observed +0.017, misses 6
+    predicted to turn down (x < -0.02)          3 records, mean x -0.030, mean observed -0.029, misses 2
+  mean change, log10 units a year: predicted +0.0187, observed +0.0247
+all: 98 records, slope +0.70
+  without one record: +0.66 (without en_SO-G0003743_Orthophosphate) to +0.73 (without en_SO-E0000807_Orthophosphate)
+  without one hydrometric area: +0.68 (without en42) to +0.72 (without en72)
+  predictions shuffled within regions: 2.5% to 97.5% of the slopes -0.20 to +0.24, one-sided p = 0.0002
+  rank correlation about the regional means +0.59 (p = 0.0000, neighbours taken as independent)
+    predicted to slow or turn up (x > 0.02)    36 records, mean x +0.058, mean observed +0.055, misses 11
+    little change predicted                    58 records, mean x +0.005, mean observed +0.015, misses 10
+    predicted to turn down (x < -0.02)          4 records, mean x -0.034, mean observed -0.040, misses 3
+  mean change, log10 units a year: predicted +0.0227, observed +0.0275

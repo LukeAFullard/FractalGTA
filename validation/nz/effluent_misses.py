@@ -9,6 +9,7 @@ Usage, after effluent_data.py and the noise, same and spread stages of flow_miss
 from __future__ import annotations
 
 import json
+import pickle
 import sys
 from pathlib import Path
 
@@ -182,7 +183,8 @@ def choose(D, N, case):
 def stage_sim(raw, out, w):
     D, N = tables(out)
     P = {p["record"]: p for p in ed.pairs(out)}
-    shapes = dict(zip([p["record"] for p in ed.pairs(out)], pd.read_csv(out / "flow_misses_shapes.csv").drift))
+    every = [p["record"] for p in pickle.loads((out / "flow_pairs.pkl").read_bytes())]           # the shapes are in this order
+    shapes = dict(zip(every, pd.read_csv(out / "flow_misses_shapes.csv").drift, strict=True))
     rec = [*D.record, *N.record]
     R = dm.run(sim_record, [(P[r], shapes[r]) for r in rec], w)
     U, W, _, _ = ed.load_works(raw, out, ed.DEFAULTS)

@@ -1,0 +1,50 @@
+THE DECISION (fresh records, 95% intervals, 2000 draws of hydrometric areas)
+  slope b                                        +0.42 [+0.15, +0.80]   46 records
+  control, own works with the wrong works beside +0.32 [+0.06, +0.69]   46 records
+    the wrong works                              -0.30 [-0.90, +0.06]   46 records
+  control, nitrate slope                         -0.06 [-0.24, +0.09]   40 records
+    phosphate slope less nitrate slope           +0.49 [+0.19, +0.91]   46 records
+  SD of other real changes 0.0000 log10 units a year
+  VERDICT: supported
+
+NOT DECIDING
+ Flow-adjusted change on predicted change
+  fresh                                          +0.42 [+0.15, +0.80]   46 records
+  scored_before                                  +0.81 [+0.72, +1.02]   52 records
+  all                                            +0.70 [+0.56, +0.80]   98 records
+ Same, trends as measured (no flow adjustment)
+  fresh, as measured                             +0.51 [+0.35, +0.79]   46 records
+  scored_before, as measured                     +0.74 [+0.65, +0.97]   52 records
+  all, as measured                               +0.64 [+0.52, +0.78]   98 records
+ First decade alone: trend on predicted trend
+  fresh, first decade                            +0.73 [+0.45, +1.03]   46 records
+  scored_before, first decade                    +0.75 [+0.67, +0.90]   52 records
+  all, first decade                              +0.70 [+0.59, +0.83]   98 records
+ Records with works upstream only
+  fresh, with works                              +0.60 [+0.32, +0.84]   38 records
+  scored_before, with works                      +0.81 [+0.65, +1.01]   39 records
+  all, with works                                +0.72 [+0.55, +0.86]   77 records
+ Other choices for the prediction (flow-adjusted change)
+  fresh, background_0.01                         +0.35 [+0.08, +0.69]   46 records
+  all, background_0.01                           +0.64 [+0.49, +0.73]   98 records
+  fresh, background_0.1                          +0.56 [+0.22, +1.03]   46 records
+  all, background_0.1                            +0.85 [+0.70, +0.97]   98 records
+  fresh, sampled_0.5                             +0.40 [+0.19, +0.71]   52 records
+  all, sampled_0.5                               +0.66 [+0.49, +0.77]   109 records
+  fresh, share_0.7                               +0.42 [+0.14, +0.80]   46 records
+  all, share_0.7                                 +0.69 [+0.56, +0.78]   98 records
+  fresh, share_1                                 +0.43 [+0.13, +0.79]   46 records
+  all, share_1                                   +0.71 [+0.57, +0.82]   98 records
+ Misses in phosphate records
+  fresh: 46 records, expected 10.4%, observed 23.9%, after subtracting x 15.2%
+    excess as observed          +13.5 [+3.6, +24.5] points
+    excess after subtracting x  +4.8 [-4.1, +16.3] points
+    fall                        +8.7 [+2.2, +15.4] points
+  scored_before: 52 records, expected 9.9%, observed 25.0%, after subtracting x 11.5%
+    excess as observed          +15.1 [+2.8, +30.0] points
+    excess after subtracting x  +1.6 [-6.7, +13.2] points
+    fall                        +13.5 [+2.4, +25.6] points
+  all: 98 records, expected 10.1%, observed 24.5%, after subtracting x 13.3%
+    excess as observed          +14.3 [+6.8, +23.2] points
+    excess after subtracting x  +3.1 [-3.5, +11.8] points
+    fall                        +11.2 [+3.4, +19.1] points
