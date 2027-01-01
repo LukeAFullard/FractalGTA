@@ -260,6 +260,33 @@ cd validation/usgs && FGTA_SITES=lawa python trend_designs.py score WORK > ../nz
 python validation/nz/lawa_regions.py pool CACHE 199 4 > validation/nz/lawa/regional_output.txt
 ```
 
+### A climate index in the trend model (`nz/climate_index.py`)
+
+Protocol: `nz/CLIMATE_INDEX_PROTOCOL.md`; results: `nz/CLIMATE_INDEX_RESULTS.md` (docs/validation.md §20). CACHE as above.
+INDEX holds `soi_3dp.dat` (Climatic Research Unit; the code checks that it is the file used) and
+`tpi.timeseries.ersstv5.data` (NOAA PSL). About 80 minutes on 4 cores. The row tables are in `nz/lawa/`, so scoring
+needs only the last two commands.
+
+```bash
+for s in link placebo precise; do for r in lawa nz; do FGTA_SITES=$r python validation/nz/climate_index.py $s CACHE INDEX OUT 4; done; done
+```
+
+```bash
+FGTA_SITES=lawa python validation/nz/climate_index.py sim CACHE INDEX OUT 4
+```
+
+```bash
+for s in decades recent; do python validation/nz/climate_index.py $s CACHE/lawa INDEX OUT 4; done
+```
+
+```bash
+python validation/nz/climate_index_score.py validation/nz/lawa CACHE/lawa/sites.csv > validation/nz/lawa/climate_index_output.txt
+```
+
+```bash
+python validation/nz/climate_index_posthoc.py validation/nz/lawa CACHE/lawa INDEX 4 > validation/nz/lawa/climate_index_posthoc_output.txt
+```
+
 ### `fixcheck` (`nz/fixcheck_check.py`)
 
 Protocol and results: `nz/FIXCHECK_PROTOCOL.md` (docs/validation.md §20). CACHE holds the LAWA files from `lawa_data.py prep` (above)

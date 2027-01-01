@@ -1,0 +1,84 @@
+PART 1. Simulation: false trends at alpha = 0.05
+cell window beta  R2   SOI acts   N     n    with SOI  (p)        without SOI
+C1   long   0.5  0.00  same      1000   220     5.6%  (0.2101)     6.0%   ok
+C2   long   0.8  0.00  same      1000   212     6.4%  (0.0284)     5.3%   ok
+C3   long   1.2  0.00  same      1000   220     6.6%  (0.0149)     6.1%   ok
+C4   late   0.8  0.00  same      1000   117     6.5%  (0.0207)     5.5%   ok
+C5   long   0.8  0.10  same      1000   219     4.3%  (0.8629)     1.6%   ok
+C6   late   0.8  0.10  same      1000   116     5.6%  (0.2101)     4.5%   ok
+C7   late   0.8  0.20  same      1000   117     6.1%  (0.0671)     4.0%   ok
+C8   late   0.8  0.20  late      1000   116     3.6%  (0.9858)     3.3%   ok (limit, does not decide)
+C9   late   0.8  0.20  season    1000   116     4.4%  (0.8267)     5.5%   ok (limit, does not decide)
+Part 1: PASS
+
+PART 2. Placebo test on real rivers, SOI in the model (limit 7.5%)
+  set A as measured                   7236 tests, 94 gauges: 5.5% (95% CI 4.9% to 6.1%)  PASS
+  set A flow-adjusted                 7236 tests, 94 gauges: 5.2% (95% CI 4.7% to 5.7%)  PASS
+  set A flow- and storage-adjusted    7236 tests, 94 gauges: 5.2% (95% CI 4.7% to 5.7%)  -
+  set B as measured                   1056 tests, 22 gauges: 4.5% (95% CI 3.5% to 5.5%)  -
+  set B flow-adjusted                 1056 tests, 22 gauges: 4.4% (95% CI 3.3% to 5.4%)  -
+  set B flow- and storage-adjusted    1056 tests, 22 gauges: 5.2% (95% CI 3.8% to 6.5%)  -
+
+PART 3. Is the SOI linked with the records? D = mean squared t, against the SOI moved back 3 to 135 years
+  set A as measured                 603 records, 94 gauges: D = 1.94; shifted: median 0.95, 95% below 1.56, largest 1.75 (61 years); p = 0.007
+      shifted into before 1936: median 0.94; later: 0.96.  Reported: unsmoothed SOI D = 1.09, Tripole Index D = 1.75
+  set A flow-adjusted               603 records, 94 gauges: D = 1.11; shifted: median 0.98, 95% below 1.20, largest 1.30 (126 years); p = 0.201
+      shifted into before 1936: median 0.98; later: 0.99.  Reported: unsmoothed SOI D = 1.10, Tripole Index D = 1.15
+  set A flow- and storage-adjusted  603 records, 94 gauges: D = 0.98; shifted: median 0.95, 95% below 1.12, largest 1.19 (39 years); p = 0.373
+      shifted into before 1936: median 0.94; later: 0.96.  Reported: unsmoothed SOI D = 1.11, Tripole Index D = 1.10
+  set B as measured                 88 records, 22 gauges: D = 1.13; shifted: median 0.91, 95% below 1.28, largest 1.71 (75 years); p = 0.187
+      shifted into before 1936: median 0.89; later: 0.92.  Reported: unsmoothed SOI D = 0.82, Tripole Index D = 1.13
+  set B flow-adjusted               88 records, 22 gauges: D = 1.08; shifted: median 0.95, 95% below 1.34, largest 1.80 (76 years); p = 0.254
+      shifted into before 1936: median 0.92; later: 0.96.  Reported: unsmoothed SOI D = 0.74, Tripole Index D = 0.97
+  set B flow- and storage-adjusted  88 records, 22 gauges: D = 0.83; shifted: median 0.92, 95% below 1.25, largest 1.42 (52 years); p = 0.731
+      shifted into before 1936: median 0.93; later: 0.91.  Reported: unsmoothed SOI D = 0.73, Tripole Index D = 0.78
+  as measured: linked in set A (Holm): PASS; confirmed in set B: FAIL
+  flow-adjusted: linked in set A (Holm): FAIL; confirmed in set B: not applicable
+
+PART 4, U1. Detectable trend (80% power, alpha 0.05) with the SOI divided by without
+  set A as measured                 median 1.013 (95% CI 0.995 to 1.025), middle half 0.934 to 1.111; SE ratio 1.016; unsmoothed 1.008, Tripole 1.013  FAIL
+  set A flow-adjusted               median 1.028 (95% CI 1.018 to 1.043), middle half 0.952 to 1.122; SE ratio 1.032; unsmoothed 1.024, Tripole 1.032  FAIL
+  set A flow- and storage-adjusted  median 1.031 (95% CI 1.020 to 1.044), middle half 0.948 to 1.121; SE ratio 1.036; unsmoothed 1.020, Tripole 1.034  -
+  set B as measured                 median 1.019 (95% CI 1.007 to 1.067), middle half 0.965 to 1.102; SE ratio 1.024; unsmoothed 1.013, Tripole 1.041  -
+  set B flow-adjusted               median 1.012 (95% CI 0.985 to 1.060), middle half 0.941 to 1.109; SE ratio 1.030; unsmoothed 1.011, Tripole 1.041  -
+  set B flow- and storage-adjusted  median 1.037 (95% CI 1.018 to 1.054), middle half 0.990 to 1.092; SE ratio 1.039; unsmoothed 1.001, Tripole 1.037  -
+
+PART 4, U2. Share of records whose trend keeps its sign from 2005-2015 to 2015-2025, as measured
+  1473 records, 394 sites; region missing for 0
+  C1           991 records: without 60.3%, with 66.5% (noise model refitted 65.9%); gain +6.2 points (95% CI +4.2 to +9.7); shifted SOIs: median -0.8, 95% below +1.9; better than 100% of them
+  C2           482 records: without 52.3%, with 53.5% (noise model refitted 53.3%); gain +1.2 points (95% CI -3.4 to +11.8); shifted SOIs: median -1.0, 95% below +2.9; better than 87% of them
+  C1 and C2   1473 records: without 57.7%, with 62.3% (noise model refitted 61.8%); gain +4.5 points (95% CI +1.4 to +8.2); shifted SOIs: median -1.0, 95% below +2.0; better than 100% of them
+  U2: FAIL
+  median movement of a trend: window 1 0.0004, window 2 0.0063 log10 per year (median size 0.0112, 0.0110)
+
+REPORTED, without a criterion
+  2004-2024, as measured: median |change| / SE 0.05; direction changes 3.2%; confidence category changes 19.4%; p <= 0.05: 6.5% without, 6.6% with (6 lost, 7 gained of 603)
+  2004-2024, flow-adjusted: median |change| / SE 0.03; direction changes 2.8%; confidence category changes 17.6%; p <= 0.05: 9.8% without, 10.1% with (8 lost, 10 gained of 603)
+  2004-2024, flow- and storage-adjusted: median |change| / SE 0.03; direction changes 2.7%; confidence category changes 16.4%; p <= 0.05: 11.1% without, 11.1% with (8 lost, 8 gained of 603)
+  July 2015 - June 2025, as measured: median |change| / SE 0.29; direction changes 12.1%; confidence category changes 44.3%; p <= 0.05: 5.3% without, 10.6% with (17 lost, 95 gained of 1473)
+  as measured: partial R2 of the SOI median 0.007 (90% of records below 0.028); beta 0.79 -> 0.77, nugget 0.05 -> 0.09
+  flow-adjusted: partial R2 of the SOI median 0.003 (90% of records below 0.019); beta 0.84 -> 0.83, nugget 0.06 -> 0.06
+  flow- and storage-adjusted: partial R2 of the SOI median 0.002 (90% of records below 0.017); beta 0.81 -> 0.79, nugget 0.05 -> 0.04
+  SOI coefficient as measured, by species (positive: higher in La Nina):
+    CLAR                     71 records,   10% positive, median -0.030 per SD, median |t| 1.25
+    DRP                      80 records,   61% positive, median +0.011 per SD, median |t| 1.07
+    ECOLI                    83 records,   86% positive, median +0.032 per SD, median |t| 0.82
+    NH4                      56 records,   68% positive, median +0.014 per SD, median |t| 0.77
+    NO3                      79 records,   95% positive, median +0.066 per SD, median |t| 1.57
+    TN                       77 records,   95% positive, median +0.026 per SD, median |t| 1.51
+    TP                       77 records,   75% positive, median +0.016 per SD, median |t| 0.93
+    TURB                     80 records,   91% positive, median +0.047 per SD, median |t| 1.26
+  SOI coefficient as measured, by region (positive: higher in La Nina):
+    Auckland                 60 records,   65% positive, median +0.024 per SD, median |t| 1.22
+    Bay of Plenty             7 records,   71% positive, median +0.020 per SD, median |t| 1.31
+    Gisborne                 40 records,   75% positive, median +0.036 per SD, median |t| 1.17
+    Hawke's Bay              52 records,   71% positive, median +0.035 per SD, median |t| 1.32
+    Manawatū-Whanganui      150 records,   83% positive, median +0.030 per SD, median |t| 1.27
+    Northland                78 records,   79% positive, median +0.029 per SD, median |t| 1.34
+    Taranaki                 64 records,   72% positive, median +0.024 per SD, median |t| 1.37
+    Waikato                 144 records,   67% positive, median +0.013 per SD, median |t| 0.97
+    Wellington                8 records,   38% positive, median -0.005 per SD, median |t| 0.54
+
+DECISIONS (protocol, 'Decisions, fixed now')
+  as measured: decision 3: linked in set A but not confirmed; reported as such
+  flow-adjusted: decision 3: not linked; reported as such

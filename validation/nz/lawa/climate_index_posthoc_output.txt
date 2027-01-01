@@ -1,0 +1,23 @@
+1. Could set B have confirmed the link? Random groups of set A gauges as small as set B, as measured
+   91% of 2000 groups of 22 gauges would have passed p <= 0.05
+2. Direction of the link by indicator: share of records with a positive SOI t
+   CLAR   set A  10% of  71, mean t -1.14;   set B -
+   DO     set A nan% of   0, mean t +nan;   set B  41% of  17, mean t -0.04
+   DRP    set A  62% of  80, mean t +0.45;   set B -
+   ECOLI  set A  86% of  83, mean t +0.82;   set B -
+   NH4    set A  68% of  56, mean t +0.49;   set B 100% of   2, mean t +0.66
+   NO3    set A  95% of  79, mean t +1.54;   set B  47% of  19, mean t -0.08
+   SRP    set A nan% of   0, mean t +nan;   set B  62% of  13, mean t +0.31
+   TN     set A  95% of  77, mean t +1.39;   set B -
+   TP     set A  75% of  77, mean t +0.72;   set B  61% of  18, mean t +0.06
+   TURB   set A  91% of  80, mean t +1.19;   set B  63% of  19, mean t +0.22
+3. July 2015 - June 2025, trends with p <= 0.05: falling / rising
+   without: 58 / 20 of 1473
+   with the SOI: 134 / 22 of 1473
+   median trend: -0.0059 without, -0.0105 with (log10 per year)
+   the same count under one fixed noise model, |t| > 1.96: without 6.7%, SOI 8.8%; shifted SOIs median 6.7%, largest 7.9%; 0 of 133 reach the SOI's
+   shifted SOIs at least as correlated with time as the SOI (|r| >= 0.46): 13, median 6.2%, 0 reach the SOI's
+4. Simulation cells with no SOI effect, pooled (C1 to C4)
+   without the SOI: 5.7% (95% CI 5.0% to 6.5%)
+   with the SOI: 6.3% (95% CI 5.5% to 7.1%)
+   paired: 63 false trends only with it, 41 only without (McNemar p = 0.04)

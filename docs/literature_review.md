@@ -252,7 +252,7 @@ against Crossref. The last column says what was read, because several papers wer
 
 | Work | What it is | Comparison needed? |
 | :--- | :--- | :--- |
-| A climate index as a covariate (Scarsbrook et al. 2003; Snelder et al. 2022) | the SOI beside flow in the trend model | **yes, first.** `driver_column` can already carry the SOI, but this has never been tested. See the test plan |
+| A climate index as a covariate (Scarsbrook et al. 2003; Snelder et al. 2022) | the SOI beside flow in the trend model | yes, validation §20: not recommended |
 | McDowell, Noble, Kittridge, Ausseil, Doscher and Hamilton (2024) | statistical power of New Zealand's river monitoring, by simulation. It finds that more than 95% of sites have enough power and samples to detect change in nutrients and clarity over 20 years. The simulated scatter is a random component with each site's fitted standard deviation; serial dependence is not mentioned | **yes.** It reaches a far more hopeful answer than `plan` and `mdt`, and New Zealand readers will know it |
 | Wellen, Van Cappellen, Gospodyn, Thomas and Mohamed (2020) | sample sizes for acceptable power in water-quality monitoring | no; not read beyond its title. Cite with McDowell et al. |
 | Fang, Caers and Maher (2024) | LSTM against WRTDS, 20 variables, about 500 US catchments; the LSTM "does not markedly outperform WRTDS" | no; prediction, with no trend test |
@@ -274,11 +274,11 @@ years. It should be read before publication.
 
 ### Test plan for the fifth search
 
-Nothing has been run. Each needs its own protocol first.
+Item 12 is done. Item 13 needs its own protocol first.
 
-12. **The SOI as a covariate** on New Zealand records
-    ([protocol](../validation/nz/CLIMATE_INDEX_PROTOCOL.md), written and not yet run): does it reduce the slow wander, keep the false-positive rate
-    at its nominal level, and sharpen the trend? The effect may be small: ENSO's cycles are mostly shorter than a
+12. **The SOI as a covariate** on New Zealand records (**done, not recommended:**
+    [results](../validation/nz/CLIMATE_INDEX_RESULTS.md)): does it reduce the slow wander, keep the false-positive
+    rate at its nominal level, and sharpen the trend? The effect may be small: ENSO's cycles are mostly shorter than a
     decade, and the strongest mean R² in Scarsbrook et al. was 0.20.
 13. **Power with and without persistence** at the New Zealand sites, in the scenarios of McDowell et al. (2024).
 14. **Documentation only:** how to read p-values from many sites (Wilks 2016).

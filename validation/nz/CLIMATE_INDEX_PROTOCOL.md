@@ -222,3 +222,8 @@ A trial on the first four records of each set was used for timing and row counts
 5. **Set B is also run through U1,** reported and deciding nothing.
 6. **The index file is not copied here,** because its page states how to cite it but no licence. The code stops if the
    file's checksum differs.
+7. **A stage was added for the July 2015 – June 2025 confidence categories** that this protocol promises to report: the
+   package's trend test on the second window of set C, with and without the SOI, B = 499.
+
+**1 January 2027, after the results.** Four checks were added to explain them (`climate_index_posthoc.py`). They decide
+nothing and are labelled as such in [the results](CLIMATE_INDEX_RESULTS.md).

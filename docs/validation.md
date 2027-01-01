@@ -2292,6 +2292,25 @@ the interval; false alarms at most 7.5% with 5% in the interval) were fixed firs
   but the median β is 0.70, against 0.78 for downstream alone. So comparing with upstream does not remove persistence.
 - **Not shown:** the South Island pairs are river sites, not known discharges, and only monthly sampling was checked.
 
+### Does a climate index belong in the trend model?
+
+El Niño and La Niña move New Zealand's rivers, so the Southern Oscillation Index (SOI) was tested as an extra term
+([protocol](../validation/nz/CLIMATE_INDEX_PROTOCOL.md), [results](../validation/nz/CLIMATE_INDEX_RESULTS.md)). The link
+was judged against the SOI moved back in time by 3 to 135 years, because all records share one SOI.
+
+| Rule, fixed in advance | As measured | Flow-adjusted |
+| :--- | :--- | :--- |
+| False positives on real rivers, at most 7.5% | 5.5% | 5.2% |
+| Linked, 603 North Island records | yes, p = 0.007 | no, p = 0.20 |
+| Confirmed, 88 Canterbury and Wellington records | **no**, p = 0.19 | not applicable |
+| Detectable trend at least 10% smaller | **no**, 1% larger | **no**, 3% larger |
+| At least 5 points more trends keep their direction into the next decade | **no**, +4.5 (95% interval +1.4 to +8.2) | not tested |
+
+- **It is not recommended, and nothing was added.** The test stays honest with the SOI in it, but gains no power.
+- **20-year trends hardly change** (median 0.05 standard errors). Trends over July 2015 – June 2025 do: with the SOI,
+  10.6% had p ≤ 0.05 against 5.3% without, mostly falls. That comparison had no rule set in advance, so it is a lead
+  for a later test and not evidence.
+
 ## 21. What has not been tested
 
 - **Methods found by the third literature search.** That search (28 December 2026) found methods not yet compared:
