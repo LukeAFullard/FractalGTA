@@ -93,6 +93,38 @@ time scales (correlation about 0.99), so one short and one long filter suffice.
 Flow normalisation, loads and the decomposition use the rich flow terms with the storage terms, which predict
 held-out samples best.
 
+**Where β comes in.** The table lists only the mean model `X b`. All three models also have the noise model of §1,
+with β, the nugget and σ² estimated afresh for each model, jointly with its mean terms (§2). β describes the
+persistence of what the listed terms leave unexplained, and it sets how large a trend must be to stand out.
+
+**Storage terms and β are not the same thing.** Both describe a catchment that remembers, but:
+
+| | Storage terms (S90, S1095) | β |
+| :--- | :--- | :--- |
+| what it is | memory of past flow | persistence left over from any other source |
+| built from | the measured daily flow record | the pattern of the residuals |
+| effect on the trend test | removes the slow variation that past flow explains | allows for the slow variation that remains |
+
+Nothing is counted twice: what the storage terms explain is no longer in the residual. If the two were the same
+thing, adding the storage terms would bring β close to zero. On real records it falls only a little:
+
+| Median over records | As measured | Flow-adjusted | Flow- and storage-adjusted |
+| :--- | :---: | :---: | :---: |
+| β, USGS (78 records) | 0.80 | 0.88 | 0.74 |
+| β, LAWA, New Zealand (682 records) | 0.79 | 0.85 | 0.82 |
+| detectable trend, % per decade, USGS (68 records) | 52 | 49 | 33 |
+| detectable trend, % per decade, LAWA (682 records) | 152 | 117 | 114 |
+
+- **Most persistence is not explained by past flow**, at least not by these two terms, so both parts are needed.
+- **Same-day flow terms raise the median β.** A likely reason is that they remove quick storm scatter, so the slow
+  variation left behind stands out more.
+- **The storage terms change the question slightly.** If flow itself has drifted over the record, S1095 can take up
+  part of a slow change in concentration. The trend is then the change beyond what past and present flow explain.
+
+Sources: `validation/usgs/results_rows.csv` and `validation/nz/lawa/results_rows.csv` (columns `raw_`, `flow_` and
+`sponge_`, `_beta` and `_mdt80`). The USGS detectable trends leave out the 10 dissolved oxygen records, whose trends
+are in mg/L. The detectable trend is the one found with 80% power at the level those reports used (α = 0.05).
+
 ## 4. The bootstrap test
 
 `signal_test(t, y, X0, x1)` tests H0: θ = 0 for a single column x1 (a trend, a step, a driver) given the nuisance
