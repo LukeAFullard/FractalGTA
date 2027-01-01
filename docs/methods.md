@@ -232,7 +232,8 @@ The detectable trend is a property of the record's sampling and persistence. It 
 for any one record (roughly ×0.6 to ×1.7), because it inherits the uncertainty of β.
 
 These are established ideas applied under 1/f noise. Weatherhead et al. (1998) give the number of years needed to
-detect a trend under AR(1) noise, and Lettenmaier (1976) the effective sample size of dependent samples. Equivalence
+detect a trend under AR(1) noise, and Lettenmaier (1976) the effective sample size of dependent samples. Lettenmaier
+(1978) already found that sampling more often than every two weeks adds little to trend detection. Equivalence
 tests were argued for in New Zealand water-quality and environmental management by McBride (1999, 2005) and Cole
 and McBride (2004).
 
@@ -561,6 +562,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   to the WRTDS method* (version 1.0.0). U.S. Geological Survey software release, https://doi.org/10.5066/P14PE5AN.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
+- Dumont, M., Kittridge, M. and McDowell, R. (2026). Gw-detect-power: a Python package to predict the detectability of
+  land management changes on freshwater contaminants despite lag. *Journal of Open Source Software* 11(123), 9390.
 - Dupas, R., Minaudo, C., Gruau, G., Ruiz, L. and Gascuel-Odoux, C. (2018). Multidecadal trajectory of riverine
   nitrogen and phosphorus dynamics in rural catchments. *Water Resources Research* 54, 5327–5340.
 - Esterby, S. R. (1996). Review of methods for the detection and estimation of trends with emphasis on water quality
@@ -650,6 +653,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   doi:10.1093/mnras/staf532. Software: Pioran.jl, https://github.com/mlefkir/Pioran.jl.
 - Lettenmaier, D. P. (1976). Detection of trends in water quality data from records with dependent observations.
   *Water Resources Research* 12, 1037–1046.
+- Lettenmaier, D. P. (1978). Design considerations for ambient stream quality monitoring. *Water Resources Bulletin* 14,
+  884–902.
 - Lettenmaier, D. P. (1988). Multivariate nonparametric tests for trend in water quality. *Water Resources
   Bulletin* 24, 505–512.
 - Lovejoy, S. and Schertzer, D. (2012). Haar wavelets, fluctuations and structure functions: convenient choices for
@@ -668,6 +673,9 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   *Journal of Environmental Quality* 48, 412–420.
 - McDowell, R. W., Noble, A., Kittridge, M., Ausseil, O., Doscher, C. and Hamilton, D. P. (2024). Monitoring to
   detect changes in water quality to meet policy objectives. *Scientific Reports* 14, 1914.
+- Morton, R. and Henderson, B. L. (2008). Estimation of nonlinear trends in water quality: an improved approach using
+  generalized additive models. *Water Resources Research* 44(7).
+  doi:10.1029/2007WR006191.
 - Mudelsee, M. (2000). Ramp function regression: a tool for quantifying climate transitions. *Computers & Geosciences*
   26, 293–307.
 - Mudelsee, M. (2019). Trend analysis of climate time series: a review of methods. *Earth-Science Reviews* 190,
