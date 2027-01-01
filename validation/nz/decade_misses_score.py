@@ -1,10 +1,9 @@
 """Scores of decade_misses.py (validation/nz/DECADE_MISSES_PROTOCOL.md).
 
-Usage: python decade_misses_score.py OUT SITES        (SITES: the LAWA sites.csv)
+Usage: python decade_misses_score.py OUT
 """
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
@@ -35,13 +34,13 @@ def boot(D, stat, name):
     return stat(D), *np.nanquantile(b, [(1 - LEVEL) / 2, (1 + LEVEL) / 2])
 
 
-def load(out, st, sites):
+def load(out, st):
     F, S, C = (dm.read(out, st, k) for k in ("fit", "same", "spread"))
     D = pd.concat([F, S.filter(regex="_same_"), C.filter(regex="_(corrected|fitted)_|own_p|scatter_sim")], axis=1)
     if st == "nzf":
-        reg = pd.read_csv(sites, dtype=str).drop_duplicates("LAWASiteID").set_index("LAWASiteID")["Region"]
-        short = {re.sub(r"[^A-Za-z0-9]", "", k): v for k, v in reg.items()}
-        D["region"] = [next(short[k] for k in sorted(short, key=len, reverse=True) if k in s.split("_")[0]) for s in D.site]
+        import lawa_data
+        D["region"] = D.site.map(lawa_data.regions())
+        assert D.region.notna().all()
     z = np.load(out / f"decade_misses_{st}_z.npz")
     for k in ("F", "C", "I", "Ff", "Fb"):
         if f"{k}_z" in D:
@@ -133,10 +132,10 @@ def stage2(D, zsim, flow, label):
     return out
 
 
-def main(out: Path, sites: Path):
-    N, zN = load(out, "nz", sites)
-    Nf, _ = load(out, "nzf", sites)
-    U, zU = load(out, "us", sites)
+def main(out: Path):
+    N, zN = load(out, "nz")
+    Nf, _ = load(out, "nzf")
+    U, zU = load(out, "us")
     for st, D in (("nz", N), ("nzf", Nf), ("us", U)):
         kn = D.filter(like="_known").mean()
         ok = (kn - dm.LEVEL).abs().max() <= KNOWN_TOL
@@ -158,4 +157,4 @@ def main(out: Path, sites: Path):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    main(Path(sys.argv[1]))
