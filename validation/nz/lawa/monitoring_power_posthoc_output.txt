@@ -1,0 +1,6 @@
+Common beta by indicator, set A: {'CLAR': 0.95, 'DRP': 1.0, 'ECOLI': 0.7, 'NH4': 0.85, 'NO3': 0.95, 'TN': 0.9, 'TP': 0.8, 'TURB': 0.75}
+PART 1: best power among the 254 records claimed to reach 80%: median 0.36 [0.33, 0.39]; all records 0.24; best >= 80% at 2%
+PART 2, 5 years: detectable fall, weekly over monthly: median 0.85 [0.83, 0.86]
+PART 2, 20 years: detectable fall, weekly over monthly: median 0.93 [0.93, 0.94]
+Common beta by indicator, set C: {'Clarity (BDISC)': 0.75, 'Dissolved inorganic nitrogen': 0.85, 'Dissolved reactive phosphorus': 0.8, 'E.coli': 0.3, 'Nitrate nitrogen': 0.85, 'Total nitrogen': 0.85, 'Total oxidised nitrogen': 0.9, 'Total phosphorus': 0.7, 'Turbidity (NTU)': 0.6}
+PART 3: too-large differences 12.4% [8.6%, 19.2%]; SD of z 1.35
