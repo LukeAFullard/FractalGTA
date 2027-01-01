@@ -213,6 +213,13 @@ Kriging imputation. Each non-detect becomes its conditional mean given that it l
 | `pct_per_decade(slope)` | converts a log10 slope per year to % per decade |
 | `confidence_category(p_dir, scale="lwp")` | the wording for a confidence in direction; scales in `CONFIDENCE_SCALES` ("lwp": highly likely > 0.95, very likely > 0.90, likely > 0.67; "lawa": very likely > 0.90, likely > 0.67, indeterminate; "ipcc") |
 
+### `bend_test(t_days, y, X0, t0, B=499, rng=None, min_share=0.25, **engine_kw) -> BendTest`
+
+Two straight lines that meet at `t0`, a date from outside the record or fixed before looking. `X0` has the intercept, season and flow terms and
+**no trend column**. `.recent` is the slope since `t0` and `.bend` the change of slope, both `SignalTest` results (`.ci(level)`, `.p_boot`), and
+`.summary(level=0.95)` prints both. `min_share`: warn if `t0` leaves less than this share of the record on one side. Report `.recent` whether or not the bend is
+significant ([user guide §7](user_guide.md#a-trend-that-changed-at-a-known-date), [validation §20](validation.md#a-trend-with-a-bend)).
+
 ### `change_tests(t_days, y, X0, signals, B=499, rng=None, **engine_kw) -> ChangeTable`
 
 Runs several pre-specified tests on one record, sharing the expensive parts.

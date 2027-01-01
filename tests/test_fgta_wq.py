@@ -957,3 +957,29 @@ def test_step_against_rivers_refuses_too_few_or_unusable_rivers():
     t, y = others["r3"]
     with pytest.raises(ValueError, match="r3"):
         fw.step_against_rivers(river, {**others, "r3": (t[t < t0 + 300], y[t < t0 + 300])}, t0)
+
+
+def test_bend_test_finds_both_slopes_and_checks_its_date():
+    from fgta_wq import bend_test
+    rng = np.random.default_rng(5)
+    t = np.round(np.arange(240) * 30.4375)
+    t0 = 3650.0
+    yr = (t - t0) / 365.25
+    X0 = np.column_stack([np.ones(t.size), harmonics(t, 2)])
+    e = 0.1 * rng.standard_normal(t.size)
+    r = bend_test(t, e - 0.08 * np.minimum(yr, 0) + 0.02 * np.maximum(yr, 0), X0, t0, B=99, rng=1)
+    assert r.bend.p_boot <= 0.05 and abs(r.bend.estimate - 0.10) < 0.02
+    assert abs(r.recent.estimate - 0.02) < 0.015
+    # adding a level, a straight trend or a bend at t0 shifts the estimates and changes nothing else
+    q = bend_test(t, e + 3 - 0.01 * yr + 0.05 * np.maximum(yr, 0), X0, t0, B=99, rng=1)
+    p = bend_test(t, e, X0, t0, B=99, rng=1)
+    assert np.isclose(q.bend.estimate - p.bend.estimate, 0.05) and np.isclose(q.recent.estimate - p.recent.estimate, 0.04)
+    assert np.isclose(q.bend.ci(0.8)[1] - q.bend.ci(0.8)[0], p.bend.ci(0.8)[1] - p.bend.ci(0.8)[0])
+    assert "80% CI" in r.summary(level=0.8) and "does not forecast" in r.summary()
+    with pytest.raises(ValueError):
+        bend_test(t, e, X0, t[-1] + 10, B=19)
+    with pytest.raises(ValueError):
+        bend_test(t, e, np.column_stack([X0, yr]), t0, B=19)
+    with pytest.warns(UserWarning, match="validated"):
+        bend_test(t, e, X0, t[20], B=19, rng=0)
+    bend_test(t, e, X0, t[40], B=19, rng=0, min_share=0.1)

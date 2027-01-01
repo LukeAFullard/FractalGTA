@@ -1,0 +1,8 @@
+One hydrometric area left out at a time: R1 slope 0.42 to 0.52, lowest lower end 0.25; R2 gain 0.0080 to 0.0114, lowest lower end 0.0029
+Large predicted bend upwards: 31 rivers, gain over the straight line +0.0173 [+0.0119, +0.0221]
+Large predicted bend downwards: 13 rivers, gain over the straight line +0.0046 [-0.0065, +0.0109]
+Rivers where the bend is closer to the prediction: than the straight line 35 of 44, than the last decade only 19
+Single rivers, tests at p <= 0.05
+  all: 119 rivers; bend 1; recent slope from the bend 9, from the last decade 4; straight trend 28
+  abs(x) > 0.03: 44 rivers; bend 1; recent slope from the bend 4, from the last decade 0; straight trend 15
+  median width of the 95% interval of the recent slope: bend 0.1196, last decade only 0.1583; narrower with the bend in 97 of 119 rivers

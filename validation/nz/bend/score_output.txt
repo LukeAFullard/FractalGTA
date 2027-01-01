@@ -1,0 +1,76 @@
+
+THE TEST: 119 sites in 33 groups of hydrometric areas, 95% intervals
+  R1 estimated bend on predicted bend, slope +0.48 [+0.28, +0.64]; own works with the wrong works beside +0.49 [+0.28, +0.67], wrong works -0.04 [-0.19, +0.09]: yes
+     SD of other real bends 0.0000
+  R2 abs(x) > 0.03: 44 sites; mean error straight 0.0327, recent 0.0229, last 0.0211
+     gain over the straight line +0.0098 [+0.0043, +0.0150]: yes; over the last decade only -0.0018 [-0.0042, +0.0005]
+     without weights: straight 0.0394, recent 0.0209, last 0.0184; gain over the straight line +0.0185 [+0.0112, +0.0251]
+     abs(x) > 0.02: 62 sites; mean error straight 0.0262, recent 0.0210, last 0.0212
+     gain over the straight line +0.0052 [+0.0004, +0.0106]; over the last decade only +0.0002 [-0.0021, +0.0025]
+     without weights: straight 0.0325, recent 0.0201, last 0.0192; gain over the straight line +0.0124 [+0.0062, +0.0175]
+     abs(x) > 0.04: 34 sites; mean error straight 0.0370, recent 0.0262, last 0.0240
+     gain over the straight line +0.0108 [+0.0048, +0.0175]; over the last decade only -0.0022 [-0.0052, +0.0009]
+     without weights: straight 0.0452, recent 0.0219, last 0.0193; gain over the straight line +0.0233 [+0.0154, +0.0299]
+     abs(x) < 0.01: 35 sites; mean error straight 0.0091, recent 0.0073, last 0.0075
+     gain over the straight line +0.0017 [-0.0025, +0.0051]; over the last decade only +0.0002 [-0.0022, +0.0030]
+     without weights: straight 0.0102, recent 0.0140, last 0.0152; gain over the straight line -0.0038 [-0.0077, +0.0009]
+     all: 119 sites; mean error straight 0.0134, recent 0.0123, last 0.0130
+     gain over the straight line +0.0011 [-0.0015, +0.0039]; over the last decade only +0.0007 [-0.0009, +0.0019]
+     without weights: straight 0.0218, recent 0.0181, last 0.0183; gain over the straight line +0.0037 [-0.0010, +0.0084]
+
+Not deciding, prediction with background_015: 119 sites in 33 groups of hydrometric areas, 95% intervals
+  R1 estimated bend on predicted bend, slope +0.43 [+0.25, +0.61]; own works with the wrong works beside +0.45 [+0.26, +0.64], wrong works -0.03 [-0.18, +0.10]: yes
+     SD of other real bends 0.0000
+  R2 abs(x) > 0.03: 48 sites; mean error straight 0.0323, recent 0.0227, last 0.0216
+     gain over the straight line +0.0096 [+0.0042, +0.0149]: yes; over the last decade only -0.0011 [-0.0036, +0.0014]
+     without weights: straight 0.0391, recent 0.0211, last 0.0185; gain over the straight line +0.0180 [+0.0118, +0.0232]
+     abs(x) > 0.02: 65 sites; mean error straight 0.0264, recent 0.0220, last 0.0224
+     gain over the straight line +0.0044 [-0.0006, +0.0097]; over the last decade only +0.0004 [-0.0017, +0.0023]
+     without weights: straight 0.0331, recent 0.0210, last 0.0198; gain over the straight line +0.0120 [+0.0058, +0.0176]
+     abs(x) > 0.04: 38 sites; mean error straight 0.0376, recent 0.0258, last 0.0245
+     gain over the straight line +0.0118 [+0.0058, +0.0183]; over the last decade only -0.0013 [-0.0044, +0.0016]
+     without weights: straight 0.0449, recent 0.0222, last 0.0199; gain over the straight line +0.0227 [+0.0161, +0.0287]
+     abs(x) < 0.01: 31 sites; mean error straight 0.0068, recent 0.0074, last 0.0091
+     gain over the straight line -0.0006 [-0.0037, +0.0024]; over the last decade only +0.0017 [-0.0005, +0.0040]
+     without weights: straight 0.0093, recent 0.0137, last 0.0160; gain over the straight line -0.0044 [-0.0086, +0.0010]
+     all: 119 sites; mean error straight 0.0140, recent 0.0129, last 0.0136
+     gain over the straight line +0.0011 [-0.0016, +0.0042]; over the last decade only +0.0007 [-0.0008, +0.0019]
+     without weights: straight 0.0228, recent 0.0187, last 0.0188; gain over the straight line +0.0042 [-0.0005, +0.0091]
+
+Not deciding, prediction with background_06: 119 sites in 33 groups of hydrometric areas, 95% intervals
+  R1 estimated bend on predicted bend, slope +0.54 [+0.31, +0.69]; own works with the wrong works beside +0.55 [+0.31, +0.71], wrong works -0.04 [-0.22, +0.12]: yes
+     SD of other real bends 0.0000
+  R2 abs(x) > 0.03: 38 sites; mean error straight 0.0303, recent 0.0189, last 0.0159
+     gain over the straight line +0.0115 [+0.0056, +0.0162]: yes; over the last decade only -0.0030 [-0.0057, -0.0002]
+     without weights: straight 0.0402, recent 0.0197, last 0.0164; gain over the straight line +0.0206 [+0.0134, +0.0265]
+     abs(x) > 0.02: 57 sites; mean error straight 0.0240, recent 0.0197, last 0.0191
+     gain over the straight line +0.0043 [-0.0006, +0.0097]; over the last decade only -0.0006 [-0.0031, +0.0018]
+     without weights: straight 0.0325, recent 0.0200, last 0.0183; gain over the straight line +0.0125 [+0.0056, +0.0185]
+     abs(x) > 0.04: 28 sites; mean error straight 0.0345, recent 0.0209, last 0.0188
+     gain over the straight line +0.0136 [+0.0065, +0.0236]; over the last decade only -0.0021 [-0.0061, +0.0022]
+     without weights: straight 0.0461, recent 0.0198, last 0.0169; gain over the straight line +0.0262 [+0.0184, +0.0325]
+     abs(x) < 0.01: 38 sites; mean error straight 0.0084, recent 0.0071, last 0.0080
+     gain over the straight line +0.0012 [-0.0022, +0.0042]; over the last decade only +0.0009 [-0.0015, +0.0034]
+     without weights: straight 0.0106, recent 0.0147, last 0.0167; gain over the straight line -0.0041 [-0.0079, +0.0005]
+     all: 119 sites; mean error straight 0.0127, recent 0.0117, last 0.0125
+     gain over the straight line +0.0009 [-0.0015, +0.0035]; over the last decade only +0.0008 [-0.0008, +0.0022]
+     without weights: straight 0.0207, recent 0.0177, last 0.0181; gain over the straight line +0.0031 [-0.0017, +0.0076]
+
+Not deciding, prediction with sampled_95: 108 sites in 32 groups of hydrometric areas, 95% intervals
+  R1 estimated bend on predicted bend, slope +0.48 [+0.29, +0.66]; own works with the wrong works beside +0.50 [+0.29, +0.68], wrong works -0.04 [-0.20, +0.10]: yes
+     SD of other real bends 0.0000
+  R2 abs(x) > 0.03: 43 sites; mean error straight 0.0329, recent 0.0229, last 0.0212
+     gain over the straight line +0.0100 [+0.0043, +0.0153]: yes; over the last decade only -0.0017 [-0.0043, +0.0007]
+     without weights: straight 0.0402, recent 0.0210, last 0.0187; gain over the straight line +0.0192 [+0.0118, +0.0256]
+     abs(x) > 0.02: 59 sites; mean error straight 0.0266, recent 0.0211, last 0.0214
+     gain over the straight line +0.0055 [+0.0004, +0.0108]; over the last decade only +0.0003 [-0.0021, +0.0026]
+     without weights: straight 0.0339, recent 0.0204, last 0.0197; gain over the straight line +0.0135 [+0.0067, +0.0193]
+     abs(x) > 0.04: 34 sites; mean error straight 0.0370, recent 0.0262, last 0.0240
+     gain over the straight line +0.0108 [+0.0047, +0.0185]; over the last decade only -0.0022 [-0.0053, +0.0009]
+     without weights: straight 0.0452, recent 0.0219, last 0.0193; gain over the straight line +0.0233 [+0.0158, +0.0298]
+     abs(x) < 0.01: 28 sites; mean error straight 0.0096, recent 0.0072, last 0.0071
+     gain over the straight line +0.0024 [-0.0024, +0.0055]; over the last decade only -0.0001 [-0.0026, +0.0030]
+     without weights: straight 0.0107, recent 0.0157, last 0.0162; gain over the straight line -0.0050 [-0.0099, +0.0004]
+     all: 108 sites; mean error straight 0.0139, recent 0.0126, last 0.0132
+     gain over the straight line +0.0013 [-0.0014, +0.0042]; over the last decade only +0.0007 [-0.0009, +0.0019]
+     without weights: straight 0.0232, recent 0.0190, last 0.0192; gain over the straight line +0.0042 [-0.0008, +0.0094]

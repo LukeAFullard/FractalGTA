@@ -1293,7 +1293,8 @@ WRTDS's test needs.
     ends of the record.
   - Even so, its median error is smaller than WRTDS's for both shapes.
   - WRTDS has the smaller RMSE for the late ramp. For curved changes, `fgta_wq`'s known-date step and ramp tests
-    (§6) are meant for this. A ramp next to a trend has not been tested yet ([protocol](../validation/nz/BEND_PROTOCOL.md)).
+    (§6) are meant for this, as is a trend with a bend (`bend_test`, §20): at the true date the slope since the bend is found in
+    64% of late changes where the straight trend finds 17% (79 of these records, without non-detects).
 
 **Arena C: annual nitrate loads against measured loads.** The truth is USGS sensor nitrate × discharge at 32 sites.
 Grab samples are taken from the sensor record, weekly at 32 sites and monthly at 12. Each method estimates
@@ -2388,6 +2389,25 @@ without looking at the river.
 
 ![Observed change of the phosphate trend against the change predicted from sewage effluent, and the misses before and after taking out the
 predicted change](../validation/figures/effluent_misses.png)
+
+### A trend with a bend
+
+Trends often slow or stop. `bend_test` fits two straight lines that meet at a date the user gives
+([protocol](../validation/nz/BEND_PROTOCOL.md), [results](../validation/nz/BEND_RESULTS.md)).
+
+- **Valid at a given date.** False positives for the bend and for the slope since the bend are at most 7.3% for β from 0 to 1.4 and 8.7% under noise the
+  model does not assume, like the straight trend's. With a bend in the model, placebo tests on real records gave 3.9% (77 US records) and 5.3% (603 North
+  Island records).
+- **Real bends are followed.** In 119 English rivers not used before, the slope of estimated bends on those predicted from sewage effluent is 0.48 [0.28, 0.64].
+- **The recent trend is better stated where a bend is expected.** At 44 rivers with a large predicted bend its mean error is 0.023 log₁₀ units a
+  year, against 0.033 for the straight line. Over all 119 rivers there is no detectable gain.
+- **One river can hardly prove a bend:** 1 of 119 had p ≤ 0.05.
+- **The last decade on its own does as well,** but its interval is about a third wider.
+- **Choosing by the p-value fails.** Keeping the bend only if it is significant gives 95% intervals that contain the recent slope as rarely as 65% of the time.
+- **Searching for the date failed** its test (intervals for the size of the bend as low as 87%) and is not in the package.
+
+![Estimated bends against the change predicted from sewage effluent, and the error of the recent trend for a straight line, a bend and the last
+decade only](../validation/figures/bend_rivers.png)
 
 ## 21. What has not been tested
 

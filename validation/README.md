@@ -554,3 +554,54 @@ python -I validation/competitors/qwtrend_score.py W WD
 
 Every script uses fixed random seeds, so a rerun gives the same numbers.
 USGS data are revised from time to time, so a fresh download can change the real-river results slightly.
+
+### A trend with a bend (`nz/bend.py`, `nz/bend_rivers.py`)
+
+Protocol: `nz/BEND_PROTOCOL.md`; results: `nz/BEND_RESULTS.md` (docs/validation.md §20). RAW and PREV are RAW and OUT of the last section; OUT is a new
+folder. Downloads take about an hour. The simulation of stage 1 takes about 75 minutes on 4 cores, the simulated rivers 10 and the rest 5.
+
+```bash
+for s in sites river; do python validation/nz/bend_rivers.py $s RAW PREV OUT; done
+```
+
+```bash
+for s in effluent register; do python validation/nz/effluent_data.py $s RAW OUT; done
+```
+
+```bash
+python validation/nz/bend_rivers.py predict RAW PREV OUT
+```
+
+```bash
+python validation/nz/bend.py sim OUT 4
+```
+
+The placebo tests need the caches of the USGS and LAWA studies:
+
+```bash
+python validation/nz/bend.py placebo us OUT USGS_CACHE 4
+```
+
+```bash
+python validation/nz/bend.py placebo lawa OUT LAWA_CACHE 4
+```
+
+```bash
+python validation/nz/bend.py score OUT
+```
+
+```bash
+python validation/nz/bend_rivers.py sim PREV OUT 4
+```
+
+```bash
+for s in gate real; do python validation/nz/bend_rivers.py $s OUT 4; done
+```
+
+```bash
+python validation/nz/bend_rivers.py score OUT
+```
+
+Reports that decide nothing: `bend.py late W FLOW OUT` (W and FLOW from `wrtds/head_to_head.py`), `bend_rivers.py also PREV OUT`, `bend_posthoc.py OUT` and
+`bend_figure.py OUT`. Another choice for the prediction needs, before `score`, for example
+`python validation/nz/bend_rivers.py predict RAW PREV OUT _background_06 background=0.06`.

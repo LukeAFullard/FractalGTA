@@ -421,6 +421,27 @@ Rules:
    ([validation §6](validation.md#a-change-judged-against-comparison-rivers)). Nor can one river tell a change it
    made alone from one that every river made. Comparison rivers help with both.
 
+### A trend that changed at a known date
+
+A straight trend reports about the average of the whole record. If you know from outside that something changed at a date, `bend_test` states the trend since then:
+
+```python
+X0 = np.column_stack([one, H, f["flow"]])                           # no trend column: both slopes are added
+r = fw.bend_test(t, y, X0, t0)                                      # t0 fixed BEFORE looking at the data
+print(r.summary())                                                  # slope since t0, and the change of slope
+print(fw.pct_per_decade(r.recent.estimate), r.recent.ci(0.90))
+```
+
+- **Use it only with a reason to expect a bend.** The slope since t0 is about twice as uncertain as a straight trend. With a residual SD of 0.2 log10 units
+  and 20 years of monthly samples, it pays off if the trend changed by more than a factor of about 1.3 a decade (β = 0.5) or 1.8 (β = 1).
+- **Do not expect one river to prove the bend.** Of 119 English rivers, many with real changes, 1 had p ≤ 0.05.
+- **Report the slope since t0 whatever the p-value of the bend is.** Going back to the straight line when the bend is not significant gives 95% intervals that
+  miss the recent slope in up to 35% of records.
+- **Do not choose the date from the record.** Searching for it failed its test.
+- **It is not a forecast.**
+
+Evidence: [validation §20](validation.md#a-trend-with-a-bend).
+
 ### Did it change more than other rivers?
 
 **Experimental.** With records from at least 19 other rivers, `step_against_rivers` asks whether this river changed more

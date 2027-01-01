@@ -1,0 +1,42 @@
+
+Not deciding, sites of the last study, as measured: 98 sites in 27 groups of hydrometric areas, 95% intervals
+  R1 estimated bend on predicted bend, slope +0.62 [+0.48, +0.77]; own works with the wrong works beside +0.64 [+0.49, +0.79], wrong works +0.07 [-0.11, +0.22]: yes
+     SD of other real bends 0.0000
+  R2 abs(x) > 0.03: 23 sites; mean error straight 0.0287, recent 0.0077, last 0.0079
+     gain over the straight line +0.0211 [+0.0130, +0.0344]: yes; over the last decade only +0.0003 [-0.0018, +0.0021]
+     without weights: straight 0.0331, recent 0.0090, last 0.0089; gain over the straight line +0.0241 [+0.0158, +0.0325]
+     abs(x) > 0.02: 40 sites; mean error straight 0.0200, recent 0.0090, last 0.0085
+     gain over the straight line +0.0110 [+0.0048, +0.0201]; over the last decade only -0.0004 [-0.0023, +0.0010]
+     without weights: straight 0.0242, recent 0.0126, last 0.0129; gain over the straight line +0.0116 [+0.0041, +0.0202]
+     abs(x) > 0.04: 19 sites; mean error straight 0.0379, recent 0.0086, last 0.0083
+     gain over the straight line +0.0293 [+0.0179, +0.0390]; over the last decade only -0.0003 [-0.0028, +0.0016]
+     without weights: straight 0.0362, recent 0.0092, last 0.0082; gain over the straight line +0.0270 [+0.0178, +0.0350]
+     abs(x) < 0.01: 34 sites; mean error straight 0.0110, recent 0.0126, last 0.0144
+     gain over the straight line -0.0016 [-0.0105, +0.0050]; over the last decade only +0.0018 [-0.0003, +0.0039]
+     without weights: straight 0.0117, recent 0.0124, last 0.0143; gain over the straight line -0.0007 [-0.0065, +0.0044]
+     all: 98 sites; mean error straight 0.0132, recent 0.0118, last 0.0127
+     gain over the straight line +0.0014 [-0.0039, +0.0057]; over the last decade only +0.0009 [-0.0004, +0.0022]
+     without weights: straight 0.0164, recent 0.0134, last 0.0143; gain over the straight line +0.0030 [-0.0006, +0.0070]
+
+Not deciding, sites of the last study, flow-adjusted: 98 sites in 27 groups of hydrometric areas, 95% intervals
+  R1 estimated bend on predicted bend, slope +0.65 [+0.52, +0.76]; own works with the wrong works beside +0.66 [+0.50, +0.77], wrong works +0.00 [-0.19, +0.15]: yes
+     SD of other real bends 0.0000
+  R2 abs(x) > 0.03: 23 sites; mean error straight 0.0308, recent 0.0071, last 0.0074
+     gain over the straight line +0.0237 [+0.0148, +0.0357]: yes; over the last decade only +0.0003 [-0.0024, +0.0027]
+     without weights: straight 0.0341, recent 0.0082, last 0.0084; gain over the straight line +0.0259 [+0.0170, +0.0346]
+     abs(x) > 0.02: 40 sites; mean error straight 0.0174, recent 0.0086, last 0.0076
+     gain over the straight line +0.0088 [+0.0031, +0.0160]; over the last decade only -0.0010 [-0.0033, +0.0010]
+     without weights: straight 0.0249, recent 0.0100, last 0.0098; gain over the straight line +0.0149 [+0.0077, +0.0238]
+     abs(x) > 0.04: 19 sites; mean error straight 0.0402, recent 0.0080, last 0.0086
+     gain over the straight line +0.0322 [+0.0192, +0.0412]; over the last decade only +0.0006 [-0.0027, +0.0032]
+     without weights: straight 0.0377, recent 0.0088, last 0.0088; gain over the straight line +0.0289 [+0.0185, +0.0370]
+     abs(x) < 0.01: 34 sites; mean error straight 0.0093, recent 0.0100, last 0.0114
+     gain over the straight line -0.0007 [-0.0073, +0.0047]; over the last decade only +0.0014 [-0.0010, +0.0041]
+     without weights: straight 0.0118, recent 0.0115, last 0.0132; gain over the straight line +0.0003 [-0.0062, +0.0046]
+     all: 98 sites; mean error straight 0.0122, recent 0.0097, last 0.0102
+     gain over the straight line +0.0025 [-0.0015, +0.0061]; over the last decade only +0.0005 [-0.0009, +0.0020]
+     without weights: straight 0.0170, recent 0.0113, last 0.0120; gain over the straight line +0.0057 [+0.0022, +0.0098]
+
+Not deciding, searched date: 2 of 119 sites have a bend at p <= 0.05, 1 of the 44 with a large predicted bend
+  years between the date found and that of the predicted curve: median 1.7; between the dates of different sites 4.2; rank correlation +0.57
+  95% interval of the date contains it at 100%; median width 13.0 years

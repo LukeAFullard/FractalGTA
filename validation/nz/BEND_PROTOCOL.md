@@ -222,3 +222,8 @@ are scored.
     studies were compared: plain mean (25% and 43% in this comparison), these weights (89% and 74%), weights 1/SD (82% and 77%), the median, and the
     share of rivers where the bend is closer (64% to 73%). The weights were chosen because R1 has them, not as the strongest at both responses. The
     gate is run again with them. The plain average is reported beside it, as "R2, first version", and a difference between the two will be stated.
+
+**After the result (1 January 2027), deciding nothing:**
+
+13. Added: one hydrometric area left out at a time, bends up and down separately, tests of single rivers, and the widths of the intervals
+    (`bend_posthoc.py`).

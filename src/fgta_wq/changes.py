@@ -14,6 +14,7 @@ step_column(t, t0)                 0 before t0, 1 after: coefficient = size of a
 ramp_column(t, t0, t1=None)        0 before t0, years since t0 after (capped at t1): change per year after t0
 driver_column(day, value, t, ...)  an external driver (fertiliser sales, population served, point-source load...)
                                    mapped to the sample dates, optionally lagged and smoothed
+bend_test(t, y, X0, t0)            a trend whose slope changes at t0: the bend, and the slope since t0
 cq_drift(t, logq)                  logQ x (t - mean)/yr: gradual change of the concentration-discharge slope
 cq_step(t, logq, t0)               logQ x step(t0) with step(t0) returned as a nuisance column: C-Q slope change at t0
 step_against_rivers(river, others, t0)   did the river change more at t0 than comparison rivers? (experimental)
@@ -154,6 +155,56 @@ def change_tests(t_days, y, X0, signals: dict, B: int = 499, rng=None, **engine_
         res.append(signal_test(t_days, y, X0s, x1, B=B, rng=rng, engine=eng))
         names.append(name)
     return ChangeTable(names, res)
+
+
+MIN_SHARE = 0.25          # share of the record on each side of a bend in the tested records (docs/validation.md, section 20)
+
+
+@dataclass
+class BendTest:
+    """Result of `bend_test`. Slopes are in the units of y per year; on log10 data 100 * (10 ** (10 * slope) - 1) is % per decade."""
+    t0: float                # day number of the bend
+    bend: SignalTest         # slope after t0 minus slope before t0
+    recent: SignalTest       # slope after t0
+
+    def summary(self, level: float = 0.95, units: str = "per year") -> str:
+        """Both answers, with intervals at `level`."""
+        def line(r):
+            lo, hi = r.ci(level)
+            return f"{r.estimate:+.4g} {units} ({100 * level:g}% CI {lo:+.4g} to {hi:+.4g}), p_boot={r.p_boot:.3f}"
+        return (f"slope since the bend: {line(self.recent)}\nchange of slope at the bend: {line(self.bend)}\n"
+                "describes the record only: it does not forecast")
+
+
+def bend_test(t_days, y, X0, t0, B: int = 499, rng=None, min_share: float = MIN_SHARE, **engine_kw) -> BendTest:
+    """A trend made of two straight lines that meet at t0: did the slope change, and what is it since t0?
+
+    X0 : nuisance design with an intercept (season, flow terms), WITHOUT a trend column: both slopes are added here.
+    t0 : date of the bend (day number, or a date if t_days counts from 1970-01-01). It must come from outside the record (an
+         upgrade, a new rule) or be fixed before looking (the middle). A date chosen by looking at the record invalidates
+         both p-values and intervals.
+    min_share : a warning is given if t0 leaves less than this share of the record's length on either side.
+
+    Report the slope since t0 whatever the p-value of the bend is. Going back to a straight line when the bend is not
+    significant gives intervals that are much too narrow. A straight trend stays the better choice without a reason to expect a
+    bend: the slope since t0 is about twice as uncertain as a straight trend (docs/validation.md, section 20).
+    """
+    t, X0 = np.asarray(t_days, float), np.asarray(X0, float)
+    a = _as_days(t0, t)
+    share = min(a - t.min(), t.max() - a) / (t.max() - t.min())
+    if share <= 0:
+        raise ValueError("t0 must lie inside the record")
+    c = trend_column(t)
+    if np.linalg.matrix_rank(np.column_stack([X0, c])) == np.linalg.matrix_rank(X0):
+        raise ValueError("X0 must not contain a trend column: bend_test adds both slopes")
+    if share < min_share:
+        import warnings
+        warnings.warn(f"t0 leaves {100 * share:.0f}% of the record on one side; bend_test was validated with at least "
+                      f"{100 * min_share:g}%", stacklevel=2)
+    rng = np.random.default_rng(rng)
+    after = ramp_column(t, a)
+    return BendTest(a, signal_test(t, y, np.column_stack([X0, c]), after, B=B, rng=rng, **engine_kw),
+                    signal_test(t, y, np.column_stack([X0, c - after]), after, B=B, rng=rng, **engine_kw))
 
 
 MIN_RIVERS = 19           # comparison rivers the method was tested with (docs/validation.md, section 6)

@@ -12,6 +12,7 @@ predict(t, y, X, t_new, X_new)    kriged prediction of new grabs (held-out skill
 decompose(t, y, blocks)           level + seasonal + flow + sponge + trend + fractal + noise
 decompose_bands(t, y, blocks, daily, q=Q)  posterior bands for the daily components, concentration and loads
 flow_features(...)                same-day flow and antecedent-storage ('sponge') covariates
+bend_test(t, y, X0, t0)           a trend whose slope changes at a date given in advance
 change_tests(t, y, X0, signals)   several pre-specified change tests (steps, ramps, drivers, C-Q changes)
 step_against_rivers(river, others, t0)  did the river change more at a known date than comparison rivers? (experimental)
 regional_test(sites, B)           pooled regional trend / signal and beta across correlated sites; confidence that
@@ -40,7 +41,7 @@ from .censor import censored_signal_test, impute_censored
 from .sen import censored_sen_slope, sen_slope
 from .compare import (FlowDifference, MemoryDifference, PersistenceSideBySide, SiteComparison,
                       compare_sites)
-from .changes import (ChangeTable, RiverComparison, change_tests, cq_drift, cq_step, driver_column, ramp_column,
+from .changes import (BendTest, ChangeTable, RiverComparison, bend_test, change_tests, cq_drift, cq_step, driver_column, ramp_column,
                       step_against_rivers, step_column)
 from .covariance import BETA_GRID_DEFAULT, M_DEFAULT, acf_row, simulate_daily
 from .decompose import Decomposition, Prediction, decompose, predict
@@ -74,7 +75,7 @@ __all__ = [
     "flow_features", "harmonics", "trend_column", "FitResult", "FractalEngine",
     "CONFIDENCE_SCALES", "SignalTest", "confidence_category", "pct_per_decade", "signal_test", "monthly_signal_test",
     "estimate_beta",
-    "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
+    "BendTest", "bend_test", "ChangeTable", "change_tests", "cq_drift", "cq_step", "driver_column", "ramp_column", "step_column",
     "RiverComparison", "step_against_rivers",
     "Prediction", "predict", "PooledEstimate", "RegionalResult", "regional_test", "simulate_joint_noise",
     "AggregateDirection", "aggregate_direction",

@@ -34,6 +34,7 @@ statistical ingredients are standard; how they relate to existing methods, and t
 | Is the load changing, at average flows? | Flow-normalised concentration and flux by water year, with uncertainty bands (as WRTDS does, plus bands) |
 | Before an upgrade: could a fix at this discharge be seen in the river, in which indicator, and how soon? *(experimental)* | The discharge's present effect against the smallest fall that planned upstream and downstream samples would show ([`fixcheck`](docs/user_guide.md#before-an-upgrade-could-a-fix-be-seen)) |
 | Did something change at a known date (an upgrade, a new rule)? | Tests of steps, ramps, driver series and changes in the concentration–flow relation at that date |
+| What is the trend since a known date? | The slope since that date and the change of slope, for when a straight line over the whole record would hide that a fall stopped ([`bend_test`](docs/user_guide.md#a-trend-that-changed-at-a-known-date)) |
 | Did it change more at that date than comparable rivers did? *(experimental)* | The river's step judged against the steps of at least 19 comparison rivers ([`step_against_rivers`](docs/user_guide.md#did-it-change-more-than-other-rivers)) |
 | Did the level change abruptly at some unknown date? *(experimental)* | Date and size of the most likely step, with a p-value that pays for searching every date; the date and size intervals are too narrow on real records |
 | Is a change regional? | One trend pooled across sites that share weather, without the false regional trends of a standard meta-analysis |

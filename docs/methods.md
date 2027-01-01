@@ -289,6 +289,11 @@ with 1/f noise in place of ARMA noise.
 | C–Q drift | `cq_drift(t, logq)` | change per year of the concentration–flow slope |
 | C–Q step | `cq_step(t, logq, t0)` | change of the concentration–flow slope at t0; returns the level step at t0 as a nuisance column, which must go in X0 |
 
+**A trend with a bend** (`bend_test`; validation §20) is y = X0·γ + b₁·min(t − t0, 0) + b₂·max(t − t0, 0) + noise, two lines that meet at a given t0, as Reinsel
+et al. (2002) used for ozone. Each answer is an ordinary `signal_test`. The slope since t0, b₂, tests max(t − t0, 0) with min(t − t0, 0) in X0; the bend, b₂ − b₁,
+tests the same column with a linear trend in X0. The errors do not depend on the true level, slopes or bend. If t0 were searched, it would not exist under the null
+hypothesis and these p-values would be wrong (Davies 1987).
+
 **Against comparison rivers** (`step_against_rivers`, experimental; validation §6). Comparing with unaffected places is
 standard in impact assessment (Stewart-Oaten et al. 1986; Underwood 1991) and in economics (Conley and Taber 2011;
 Abadie et al. 2010). Null hypothesis: at t0 the river changed no more than comparable rivers do.
@@ -554,6 +559,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   variables: estimation and implications for trend analysis. *Water Resources Research* 38(7), 1117.
 - Davidson, R. and MacKinnon, J. G. (2007). Improving the reliability of bootstrap tests with the fast double
   bootstrap. *Computational Statistics & Data Analysis* 51, 3259–3281.
+- Davies, R. B. (1987). Hypothesis testing when a nuisance parameter is present only under the alternative.
+  *Biometrika* 74, 33–43. doi:10.1093/biomet/74.1.33.
 - De Cicco, L. A., Sprague, L. A., Murphy, J. C., Riskin, M. L., Falcone, J. A., Stets, E. G., Oelsner, G. P. and
   Johnson, H. M. (2017). *Water-quality and streamflow datasets used in the Weighted Regressions on Time,
   Discharge, and Season (WRTDS) models to determine trends in the Nation's rivers and streams, 1972–2012* (ver.
@@ -701,6 +708,9 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   *Hydrological Processes* 26, 3552–3560.
 - Patterson, H. D. and Thompson, R. (1971). Recovery of inter-block information when block sizes are unequal.
   *Biometrika* 58, 545–554.
+- Reinsel, G. C., Weatherhead, E. C., Tiao, G. C., Miller, A. J., Nagatani, R. M., Wuebbles, D. J. and Flynn, L. E. (2002).
+  On detection of turnaround and recovery in trend for ozone. *Journal of Geophysical Research: Atmospheres* 107(D10).
+  doi:10.1029/2001JD000500.
 - Rybski, D. and Bunde, A. (2009). On the detection of trends in long-term correlated records. *Physica A* 388,
   1687–1695.
 - Sayginsoy, Ö. and Vogelsang, T. J. (2011). Testing for a shift in trend at an unknown date: a fixed-b analysis of
