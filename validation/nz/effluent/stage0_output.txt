@@ -1,0 +1,14 @@
+simulated 98 phosphate and 89 nitrate records; error of x from effluent samples, median SD 0.0054, spread of x 0.0382
+Stage 0: 1000 simulated studies for each truth
+                 above0  supported  not_supported  mean_b   sd_b
+case  truth                                                     
+all   b0          0.046      0.015          0.947  -0.001  0.103
+      b05         0.985      0.957          0.009   0.483  0.100
+      b0_shared   0.045      0.012          0.948  -0.001  0.103
+      b1          1.000      1.000          0.000   0.970  0.105
+fresh b0          0.034      0.010          0.654  -0.004  0.213
+      b05         0.605      0.410          0.048   0.460  0.215
+      b0_shared   0.023      0.010          0.640  -0.007  0.216
+      b1          0.981      0.944          0.001   0.923  0.217
+passes: {'fresh': {'b0': True, 'b0_shared': True, 'b05': False, 'b1': True}, 'all': {'b0': True, 'b0_shared': True, 'b05': True, 'b1': True}} 
+decides: fresh

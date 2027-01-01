@@ -1,0 +1,17 @@
+{
+ "passes": {
+  "fresh": {
+   "b0": true,
+   "b0_shared": true,
+   "b05": false,
+   "b1": true
+  },
+  "all": {
+   "b0": true,
+   "b0_shared": true,
+   "b05": true,
+   "b1": true
+  }
+ },
+ "decides": "fresh"
+}

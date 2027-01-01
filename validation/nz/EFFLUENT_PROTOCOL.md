@@ -177,4 +177,30 @@ outputs), `EFFLUENT_RESULTS.md`. Rows are committed before they are scored.
 
 ## Amendments
 
-None yet.
+**1 January 2027, before any observed change of a river trend was computed for this study:**
+
+1. **Correction: the Midlands.** The archive calls the Midlands `MD`, the permit register `MI`, and the first count missed this. With it
+   corrected, 1,348 of the 1,375 works upstream of a phosphate record are in the register (not about 70%), 1,189 with a dry weather
+   flow and 364 (not 227) with a phosphorus limit. The reason for not using permit dates is unchanged.
+2. **Attaching river points.** The nearest river link was sometimes a side channel: a point on the Trent, draining 7,486 km², had 8.6 km of
+   river upstream. Among the links within 500 m, the one whose length of river upstream fits the gauge's catchment area best is now
+   taken. This uses the map only. The network check is unchanged and still leaves out 20 of the 168 records.
+3. **Count.** 98 records pass all rules, 46 of them fresh (55 were expected), in 20 hydrometric areas. 21 of the 98 have no works upstream.
+4. **Size of the works.** A works with effluent data but no dry weather flow in the register has an unknown size, and its records are left
+   out. Works with neither are left out of the sums: a permit without numbers is normally for a very small works.
+5. **"Taking effect from 2010 to 2019"** means any permit version with a phosphorus limit that starts in those years, also if it replaces an
+   earlier limit. Effluent non-detects are entered at half their limit.
+6. **Stage 0, all four rows,** also contain independent real changes for other reasons (SD 0.0096 log₁₀ units a year, the spread found in the
+   last study). The shared change has an SD of 0.02 for each Environment Agency region and 0.01 for each hydrometric area, separately for
+   phosphate and nitrate. The noise is simulated with the corrected shapes of the last study's method, fitted to the first decades.
+   The effluent data are treated as the truth and their samples drawn again, each year around its median.
+7. **Non-detects in simulated river records:** as many of the lowest values of each decade as the real record has non-detects are replaced
+   by half of the next lowest value.
+8. **The variance of other real changes** is estimated once from the sample (method of Paule and Mandel) and kept in the bootstrap draws.
+9. **Nitrate:** 40 fresh records have both variables, above the minimum of 30, so the fresh records are used.
+10. **Stage 0 passed, and the fresh records decide.** "Supported" came out in 1.0% of 1,000 studies without an effect, with and without
+    shared changes. The lower end was above 0 in 98% at b = 1, but in only 60% at b = 0.5, below the 80% asked for. So a "not decided"
+    has to say that half of the effect would often be missed. With all 98 records the same numbers are 1.5%, 1.2%, 100% and 98%. The
+    average slope found is 0.92 at b = 1 and 0.46 at b = 0.5, because of the noise in the effluent data.
+11. **Records for the sensitivity checks.** The observed changes are computed for all 168 phosphate records, because the check with 50% of the
+    works' flow sampled uses more of them.
