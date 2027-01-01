@@ -260,6 +260,41 @@ cd validation/usgs && FGTA_SITES=lawa python trend_designs.py score WORK > ../nz
 python validation/nz/lawa_regions.py pool CACHE 199 4 > validation/nz/lawa/regional_output.txt
 ```
 
+### Can monitoring detect a 30% fall? (`nz/monitoring_power.py`)
+
+Protocol: `nz/MONITORING_POWER_PROTOCOL.md`; results: `nz/MONITORING_POWER_RESULTS.md` (docs/validation.md §20); notebook
+N12. CACHE as above. `gate` needs `pip install komanawa-gw-detect-power==2.0.2`, best in an environment of its own. About
+90 minutes on 4 cores, most of it `package`. The row tables are in `nz/lawa/`, so scoring and the figure need only the last
+two commands.
+
+```bash
+python validation/nz/monitoring_power.py gate OUT 4
+```
+
+```bash
+FGTA_SITES=lawa python validation/nz/monitoring_power.py fit CACHE OUT 4
+```
+
+```bash
+for s in power check package; do python validation/nz/monitoring_power.py $s OUT 4; done
+```
+
+```bash
+python validation/nz/monitoring_power.py decades CACHE/lawa OUT 4
+```
+
+```bash
+FGTA_SITES=lawa python validation/nz/monitoring_power_posthoc.py CACHE CACHE/lawa OUT 4
+```
+
+```bash
+python validation/nz/monitoring_power.py score validation/nz/lawa CACHE/lawa/sites.csv > validation/nz/lawa/monitoring_power_output.txt
+```
+
+```bash
+python validation/nz/monitoring_power_figure.py
+```
+
 ### A climate index in the trend model (`nz/climate_index.py`)
 
 Protocol: `nz/CLIMATE_INDEX_PROTOCOL.md`; results: `nz/CLIMATE_INDEX_RESULTS.md` (docs/validation.md §20). CACHE as above.

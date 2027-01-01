@@ -253,7 +253,7 @@ against Crossref. The last column says what was read, because several papers wer
 | Work | What it is | Comparison needed? |
 | :--- | :--- | :--- |
 | A climate index as a covariate (Scarsbrook et al. 2003; Snelder et al. 2022) | the SOI beside flow in the trend model | yes, validation §20: not recommended |
-| McDowell, Noble, Kittridge, Ausseil, Doscher and Hamilton (2024) | statistical power of New Zealand's river monitoring, by simulation with independent noise. More than 95% of sites had enough power over 20 years *to reach threshold levels*. To detect a 30% fall in 20 years, the median site needed monthly (NH₄-N, TN, DRP, TP), fortnightly (NO₃-N, clarity) or weekly (turbidity, *E. coli*) samples. Full text and supplement now read | **yes:** [protocol](../validation/nz/MONITORING_POWER_PROTOCOL.md) written, not yet run |
+| McDowell, Noble, Kittridge, Ausseil, Doscher and Hamilton (2024) | statistical power of New Zealand's river monitoring, by simulation with independent noise. More than 95% of sites had enough power over 20 years *to reach threshold levels*. To detect a 30% fall in 20 years, the median site needed monthly (NH₄-N, TN, DRP, TP), fortnightly (NO₃-N, clarity) or weekly (turbidity, *E. coli*) samples. Full text and supplement now read | **done:** reproduced, then repeated with persistence ([results](../validation/nz/MONITORING_POWER_RESULTS.md)) |
 | Wellen, Van Cappellen, Gospodyn, Thomas and Mohamed (2020) | sample sizes for acceptable power in water-quality monitoring | no; not read beyond its title. Cite with McDowell et al. |
 | Fang, Caers and Maher (2024) | LSTM against WRTDS, 20 variables, about 500 US catchments; the LSTM "does not markedly outperform WRTDS" | no; prediction, with no trend test |
 | Alexander, Smith and Schwarz (1993) | corrects trends for drift in laboratory measurement error | no; it needs quality-assurance data. Cite where the guides say to check laboratory changes |
@@ -274,14 +274,14 @@ years. It should be read before publication.
 
 ### Test plan for the fifth search
 
-Item 12 is done. Item 13 has a protocol.
+Items 12 and 13 are done.
 
 12. **The SOI as a covariate** on New Zealand records (**done, not recommended:**
     [results](../validation/nz/CLIMATE_INDEX_RESULTS.md)): does it reduce the slow wander, keep the false-positive
     rate at its nominal level, and sharpen the trend? The effect may be small: ENSO's cycles are mostly shorter than a
     decade, and the strongest mean R² in Scarsbrook et al. was 0.20.
 13. **Power with and without persistence** at the New Zealand sites, in the scenarios of McDowell et al. (2024)
-    ([protocol](../validation/nz/MONITORING_POWER_PROTOCOL.md), not yet run).
+    (**done:** [results](../validation/nz/MONITORING_POWER_RESULTS.md)).
 14. **Documentation only:** how to read p-values from many sites (Wilks 2016).
 
 ## Found by the sixth search
@@ -296,7 +296,7 @@ were run.
 
 | Work | What it is | Comparison needed? |
 | :--- | :--- | :--- |
-| **Dumont, Kittridge and McDowell (2026), `gw-detect-power`** | a New Zealand Python package for the power of water-quality monitoring, with groundwater lag. Independent normal noise only (code read, version 2.0.2) | **yes,** the closest rival to `detectable_trend`. In the [power protocol](../validation/nz/MONITORING_POWER_PROTOCOL.md). It handles lag, which `detectable_trend` does not |
+| **Dumont, Kittridge and McDowell (2026), `gw-detect-power`** | a New Zealand Python package for the power of water-quality monitoring, with groundwater lag. Independent normal noise only (code read, version 2.0.2) | **done:** reproduced within 2.6 points ([results](../validation/nz/MONITORING_POWER_RESULTS.md)). The closest rival to `detectable_trend`. It handles lag, which `detectable_trend` does not |
 | **Lettenmaier (1978)** | sampling more often than every two weeks adds little information, and there is an upper limit to trend detection | no, but **it must be cited** wherever `fgta_wq`'s documents say the same |
 | Dumont, Etheridge and McDowell (2024); Patil et al. (2024) | the same power approach for 948 groundwater sites, and for lakes | no; covered by the protocol |
 | **Morton and Henderson (2008)** | nonlinear water-quality trends by GAM with serially correlated errors, flow-adjusted | no new runs; GAMs with AR(1) errors are compared in validation §20. It is the original for water quality and was not cited. James et al. (2026) apply GAMs with autocorrelation to 40 years of Great Barrier Reef rivers |

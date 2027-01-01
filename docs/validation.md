@@ -492,6 +492,8 @@ Noise: 1/f^β with a 25% white share; 10% of samples missing.
   monthly hardly matters (−43% → −42%). The real test gains more (−66% → −53%), because more samples estimate the
   noise better. Doubling the length gains most (−66% → −32%).
 
+For New Zealand records, see "Can monitoring detect a 30% fall?" in §20.
+
 **On real rivers** (`monitoring_design_check.py`): for the 75 development records spanning at least 20 years, the
 noise is estimated from the first half of the record only, and the detectable trend of the whole record is
 predicted on its actual sample days, then compared with what the whole record reports (season-only model).
@@ -2310,6 +2312,30 @@ was judged against the SOI moved back in time by 3 to 135 years, because all rec
 - **20-year trends hardly change** (median 0.05 standard errors). Trends over July 2015 – June 2025 do: with the SOI,
   10.6% had p ≤ 0.05 against 5.3% without, mostly falls. That comparison had no rule set in advance, so it is a lead
   for a later test and not evidence.
+
+### Can monitoring detect a 30% fall?
+
+McDowell et al. (2024) calculated the samples needed to detect a 30% fall, treating every sample as independent. The
+calculation was repeated with the persistence of 603 North Island records
+([protocol](../validation/nz/MONITORING_POWER_PROTOCOL.md), [results](../validation/nz/MONITORING_POWER_RESULTS.md),
+[notebook](../validation/notebooks/10_fgta_wq/N12_monitoring_power.ipynb)).
+
+| 20 years, 30% fall | Independent | AR(1) | 1/f |
+| :--- | :---: | :---: | :---: |
+| Median power of the best possible test, monthly | 74% | 32% | 20% |
+| Records with at least 80% power: monthly / weekly / daily | 42 / 90 / 100% | 13 / 22 / 24% | 5 / 12 / 15% |
+| Smallest detectable fall, weekly over monthly (log scale) | 0.48 | 0.92 | 0.95 |
+| Decade-to-decade changes of trend outside the model's 95% range (1,473 pairs; 5% if right) | 29.7% | 14.7% | 10.7% |
+
+- **Independence overstates the power, and real rivers contradict it.** AR(1) is contradicted too. 1/f is not, by the
+  rule set in advance, but twice as many pairs as expected fall outside its range.
+- **Weekly sampling hardly improves trend detection.**
+- **`fgta_wq`'s own test has about the best possible power** for these falls (17% against 17%, monthly for 20 years), with
+  5.7% false alarms. Ordinary regression finds more only because it also reports a fall at 28% of typical unchanged sites.
+- **Large falls are detectable:** median best power for a 70% fall is 86% under 1/f noise.
+
+![Share of records able to show a 30% fall, and which noise model real rivers
+support](../validation/figures/monitoring_power.png)
 
 ## 21. What has not been tested
 

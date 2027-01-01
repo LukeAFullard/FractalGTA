@@ -1,0 +1,85 @@
+GATE. gw-detect-power against the formula, 96 scenarios: largest difference 2.6 points; PASSED (limit 3)
+CHECK 5 yr AR(1): simulation minus formula, mean: false +0.2, actual +0.1 points (limit 2)
+CHECK 5 yr 1/f: simulation minus formula, mean: false +0.4, actual +0.3 points (limit 2)
+CHECK 20 yr AR(1): simulation minus formula, mean: false +0.1, actual +0.0 points (limit 2)
+CHECK 20 yr 1/f: simulation minus formula, mean: false +0.0, actual +0.2 points (limit 2)
+
+===== design raw: 603 records at 94 gauges =====
+PART 1. 20 years monthly, 30% fall. Claimed power: median 0.74; at least 80% at 254 records
+  AR(1)  best among these: median 0.58 [0.53, 0.68] -> HOLDS; all records: best 0.32, honest 0.32, actual 0.60, false alarms median 17.1%, mean 19.4%; best >= 80% at 13% of records
+  1/f    best among these: median 0.32 [0.25, 0.34] -> HOLDS; all records: best 0.20, honest 0.20, actual 0.56, false alarms median 28.0%, mean 26.3%; best >= 80% at 5% of records
+PART 2. Detectable fall, weekly over monthly (independence: 0.48)
+   5 yr AR(1)  median 0.85 [0.84, 0.86], middle half 0.79-0.90 -> reported; best >= 80%: monthly 1%, weekly 4%
+   5 yr 1/f    median 0.86 [0.85, 0.87], middle half 0.77-0.92 -> reported; best >= 80%: monthly 1%, weekly 5%
+  20 yr AR(1)  median 0.92 [0.91, 0.93], middle half 0.82-0.94 -> HOLDS; best >= 80%: monthly 13%, weekly 22%
+  20 yr 1/f    median 0.95 [0.94, 0.96], middle half 0.88-0.97 -> HOLDS; best >= 80%: monthly 5%, weekly 12%
+TABLE. Median samples a year needed (I claimed, C best, F best), and share of records not reached by daily
+   5 yr CLAR   n= 71  I  104 (0%)  C >364 (96%)  F >364 (92%)
+   5 yr DRP    n= 80  I   52 (0%)  C >364 (91%)  F >364 (92%)
+   5 yr ECOLI  n= 83  I  364 (5%)  C >364 (98%)  F >364 (86%)
+   5 yr NH4    n= 56  I  104 (0%)  C >364 (93%)  F >364 (82%)
+   5 yr NO3    n= 79  I  104 (0%)  C >364 (95%)  F >364 (91%)
+   5 yr TN     n= 77  I   26 (0%)  C >364 (82%)  F >364 (79%)
+   5 yr TP     n= 77  I   52 (0%)  C >364 (91%)  F >364 (87%)
+   5 yr TURB   n= 80  I  104 (4%)  C >364 (96%)  F >364 (92%)
+   5 yr all    n=603  I  104 (1%)  C >364 (93%)  F >364 (88%)
+  20 yr CLAR   n= 71  I   26 (0%)  C >364 (85%)  F >364 (90%)
+  20 yr DRP    n= 80  I   12 (0%)  C >364 (72%)  F >364 (90%)
+  20 yr ECOLI  n= 83  I   52 (0%)  C >364 (89%)  F >364 (80%)
+  20 yr NH4    n= 56  I   26 (0%)  C >364 (82%)  F >364 (80%)
+  20 yr NO3    n= 79  I   26 (0%)  C >364 (78%)  F >364 (91%)
+  20 yr TN     n= 77  I   12 (0%)  C   26 (43%)  F >364 (77%)
+  20 yr TP     n= 77  I   12 (0%)  C >364 (70%)  F >364 (82%)
+  20 yr TURB   n= 80  I   26 (0%)  C >364 (88%)  F >364 (90%)
+  20 yr all    n=603  I   26 (0%)  C >364 (76%)  F >364 (85%)
+YEARS of monthly sampling needed for a fall of the same size (median over records; best)
+  AR(1)  median inf; not within 50 years: 68%
+  1/f    median inf; not within 50 years: 90%
+
+===== design flow (reported only): 603 records at 94 gauges =====
+PART 1. 20 years monthly, 30% fall. Claimed power: median 0.92; at least 80% at 398 records
+  AR(1)  best among these: median 0.65 [0.57, 0.71] -> HOLDS; all records: best 0.44, honest 0.43, actual 0.71, false alarms median 19.4%, mean 20.4%; best >= 80% at 24% of records
+  1/f    best among these: median 0.36 [0.31, 0.40] -> HOLDS; all records: best 0.26, honest 0.25, actual 0.65, false alarms median 28.2%, mean 27.6%; best >= 80% at 10% of records
+PART 2. Detectable fall, weekly over monthly (independence: 0.48)
+   5 yr AR(1)  median 0.86 [0.85, 0.86], middle half 0.80-0.90 -> reported; best >= 80%: monthly 4%, weekly 9%
+   5 yr 1/f    median 0.87 [0.86, 0.88], middle half 0.81-0.92 -> reported; best >= 80%: monthly 2%, weekly 7%
+  20 yr AR(1)  median 0.92 [0.91, 0.93], middle half 0.85-0.95 -> HOLDS; best >= 80%: monthly 24%, weekly 32%
+  20 yr 1/f    median 0.96 [0.94, 0.97], middle half 0.90-0.97 -> HOLDS; best >= 80%: monthly 10%, weekly 17%
+TABLE. Median samples a year needed (I claimed, C best, F best), and share of records not reached by daily
+   5 yr CLAR   n= 71  I   26 (0%)  C >364 (92%)  F >364 (93%)
+   5 yr DRP    n= 80  I   26 (0%)  C >364 (91%)  F >364 (94%)
+   5 yr ECOLI  n= 83  I  364 (0%)  C >364 (95%)  F >364 (93%)
+   5 yr NH4    n= 56  I  104 (0%)  C >364 (95%)  F >364 (91%)
+   5 yr NO3    n= 79  I  104 (0%)  C >364 (89%)  F >364 (92%)
+   5 yr TN     n= 77  I   12 (0%)  C >364 (61%)  F >364 (74%)
+   5 yr TP     n= 77  I   26 (0%)  C >364 (82%)  F >364 (82%)
+   5 yr TURB   n= 80  I   52 (1%)  C >364 (96%)  F >364 (90%)
+   5 yr all    n=603  I   52 (0%)  C >364 (87%)  F >364 (89%)
+  20 yr CLAR   n= 71  I   12 (0%)  C >364 (65%)  F >364 (83%)
+  20 yr DRP    n= 80  I   12 (0%)  C >364 (75%)  F >364 (89%)
+  20 yr ECOLI  n= 83  I   52 (0%)  C >364 (90%)  F >364 (86%)
+  20 yr NH4    n= 56  I   26 (0%)  C >364 (79%)  F >364 (86%)
+  20 yr NO3    n= 79  I   26 (0%)  C >364 (68%)  F >364 (90%)
+  20 yr TN     n= 77  I    4 (0%)  C   12 (36%)  F >364 (64%)
+  20 yr TP     n= 77  I   12 (0%)  C  104 (47%)  F >364 (73%)
+  20 yr TURB   n= 80  I   12 (0%)  C >364 (71%)  F >364 (84%)
+  20 yr all    n=603  I   12 (0%)  C >364 (66%)  F >364 (82%)
+YEARS of monthly sampling needed for a fall of the same size (median over records; best)
+  AR(1)  median inf; not within 50 years: 55%
+  1/f    median inf; not within 50 years: 83%
+
+NOISE. Record SD (natural log) against Table S5: {'CLAR': 0.76, 'DRP': 0.51, 'ECOLI': 1.25, 'NH4': 0.79, 'NO3': 0.87, 'TN': 0.43, 'TP': 0.61, 'TURB': 0.91}
+  beta median 0.90, white share median 0.05; AR(1) days median 126
+
+FGTA_WQ's own test under 1/f noise
+  5 yr, 12 a year, 100 records: median power 0.16 (best 0.14, honest 0.14, claimed 0.27); false alarms mean 6.9%
+  20 yr, 12 a year, 100 records: median power 0.17 (best 0.17, honest 0.17, claimed 0.68); false alarms mean 5.7%
+  20 yr, 52 a year, 100 records: median power 0.18 (best 0.19, honest 0.18, claimed 1.00); false alarms mean 4.7%
+
+PART 3. 1473 record-pairs, 394 sites, 9 regions (0 without a region)
+  independent |z| > 1.96: 29.7% [22.6%, 39.4%] -> CONTRADICTED; SD of z 2.24, middle half of z -1.13 to +1.15 (0.67 expected)
+              by indicator: Clarity (BDISC) 23%  Dissolved inorganic nitrogen 32%  Dissolved reactive phosphorus 36%  E.coli 34%  Nitrate nitrogen 37%  Total nitrogen 30%  Total oxidised nitrogen 37%  Total phosphorus 33%  Turbidity (NTU) 21%
+  AR(1)       |z| > 1.96: 14.7% [11.1%, 21.4%] -> CONTRADICTED; SD of z 1.52, middle half of z -0.73 to +0.81 (0.67 expected)
+              by indicator: Clarity (BDISC) 12%  Dissolved inorganic nitrogen 16%  Dissolved reactive phosphorus 23%  E.coli 26%  Nitrate nitrogen 14%  Total nitrogen 13%  Total oxidised nitrogen 13%  Total phosphorus 17%  Turbidity (NTU) 10%
+  1/f         |z| > 1.96: 10.7% [7.3%, 17.0%] -> neither; SD of z 1.25, middle half of z -0.60 to +0.67 (0.67 expected)
+              by indicator: Clarity (BDISC) 11%  Dissolved inorganic nitrogen 12%  Dissolved reactive phosphorus 11%  E.coli 19%  Nitrate nitrogen 14%  Total nitrogen 7%  Total oxidised nitrogen 10%  Total phosphorus 14%  Turbidity (NTU) 7%
