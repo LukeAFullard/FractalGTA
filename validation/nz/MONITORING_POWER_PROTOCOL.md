@@ -180,4 +180,15 @@ result is an amendment below, with its reason.
 
 ## Amendments
 
-None.
+**1 January 2027, before the gate output was read or any result computed for the records** (the code had been tried on
+at most 8 files, for errors and running time):
+
+1. **Daily sampling is 364 consecutive days a year** (7,280 days for 20 years), which allows an exact fast calculation.
+   Planned samples are otherwise evenly spaced, rounded to whole days. Quarterly plans use one seasonal harmonic instead
+   of two, because four samples a year cannot estimate two.
+2. **`fgta_wq` is simulated with 100 datasets per record for the weekly plan** instead of 200, because that plan
+   alone would take two hours. The result is a median over 100 records, so little precision is lost.
+3. **Simulated plans round β to the package's grid of 0.05**, where the fits already lie.
+4. **Years of monthly sampling needed** are searched at 5, 10, 15, 20, 25, 30, 40 and 50 years.
+5. **Part 3 uses the exact normal quantile,** of which 1.96 is the rounded value.
+6. The scoring script, `monitoring_power_score.py`, was committed together with this amendment, before the runs.
