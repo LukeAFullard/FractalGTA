@@ -227,6 +227,61 @@ Added to the test plan of the third search, under its own protocol before any co
 10. **Pettitt and Buishand** beside the step scan, on the simulated and placebo records of validation §7.
 11. **LWP-Trends 2025:** the Sen slopes recomputed and compared.
 
+## Found by the fifth search
+
+**Searched a fifth time on 1 January 2027,** in areas the first four had not covered: climate variability and trends,
+critiques of trend testing, statistical power of monitoring, policy evaluation with comparison rivers, deep learning,
+laboratory changes, legacy and lag times, spatial models, and work from 2024–2026. Bibliographic details were checked
+against Crossref. The last column says what was read, because several papers were reached only as abstracts.
+
+### Work that bears on what a trend means
+
+| Work | What it says | What it means for `fgta_wq` | Read |
+| :--- | :--- | :--- | :--- |
+| Serinaldi, Kilsby and Lombardo (2018) | Trend tests cannot show that a process is non-stationary without prior knowledge of it. A rejection may have causes that neither hypothesis includes. Tests are for preliminary screening, to pick out records for attribution | **The most serious omission so far.** It applies to `fgta_wq` too. A small p says that the noise model fitted to this record would seldom drift this far. It does not show a cause, or that the change will go on | abstract and conclusions |
+| Scarsbrook, McBride, McBride and Bryers (2003) | 77 New Zealand rivers, 1989–2001. All 13 variables were related to the Southern Oscillation Index (SOI; the strongest mean R² was 0.20). Trends followed the SOI's own trend, even with flow removed and at upstream sites | flow adjustment does not remove all of the climate | abstract |
+| Snelder, Larned, Fraser and De Malmanche (2022) | 56 New Zealand rivers, 1989–2019. Trends over rolling 5-, 10- and 15-year windows rose and fell with the SOI's trend over the same window | a direct physical account of the slow wander `fgta_wq` models as 1/f noise | abstract |
+| Snelder, Fraser, Larned, Monaghan, De Malmanche and Whitehead (2022) | 1,051 New Zealand sites. In 10-year windows, land-use signals were generally swamped by climate variability. In 20-year windows some land-use indicators contributed consistently | agrees with our finding that one decade's trend says little about the next (validation §20) | abstract |
+| Stats NZ, *River water quality* (2022 notes) | its key findings use 20-year trends, to reduce the influence of natural climate cycles | official practice already treats 10-year trends with caution | the 2022 page; a 2026 revision exists |
+| Burt, Howden, Worrall and Whelan (2008); Dupas, Minaudo, Gruau, Ruiz and Gascuel-Odoux (2018) | short windows mislead: an English river, and rural French catchments with 5- to 10-year wet–dry cycles | the same point from Europe | search summaries |
+| McBride (2019) | the trend direction assessment behind New Zealand's confidence categories | `C` is reported on this scale. It should have been cited before | abstract |
+| Franzke (2012) | whether a temperature trend is significant depends on the null model; recommends more than one | supports showing short- and long-memory answers side by side | abstract |
+| Onderka, Mrafková, Krein and Hoffmann (2012); Koirala, Gentry, Perfect, Mulholland and Schwartz (2011) | estimates of long-term persistence in stream nitrate and other solutes | independent evidence for the noise model | search summaries |
+
+### Work that bears on methods
+
+| Work | What it is | Comparison needed? |
+| :--- | :--- | :--- |
+| A climate index as a covariate (Scarsbrook et al. 2003; Snelder et al. 2022) | the SOI beside flow in the trend model | **yes, first.** `driver_column` can already carry the SOI, but this has never been tested. See the test plan |
+| McDowell, Noble, Kittridge, Ausseil, Doscher and Hamilton (2024) | statistical power of New Zealand's river monitoring, by simulation. It finds that more than 95% of sites have enough power and samples to detect change in nutrients and clarity over 20 years. The simulated scatter is a random component with each site's fitted standard deviation; serial dependence is not mentioned | **yes.** It reaches a far more hopeful answer than `plan` and `mdt`, and New Zealand readers will know it |
+| Wellen, Van Cappellen, Gospodyn, Thomas and Mohamed (2020) | sample sizes for acceptable power in water-quality monitoring | no; not read beyond its title. Cite with McDowell et al. |
+| Fang, Caers and Maher (2024) | LSTM against WRTDS, 20 variables, about 500 US catchments; the LSTM "does not markedly outperform WRTDS" | no; prediction, with no trend test |
+| Alexander, Smith and Schwarz (1993) | corrects trends for drift in laboratory measurement error | no; it needs quality-assurance data. Cite where the guides say to check laboratory changes |
+| Wilks (2016) | false discovery rate for tests at many places | no new runs, but **the guides do not mention it.** They should say how to read p-values from many sites |
+| Lamon, Qian and Richter (2004) | a Bayesian dynamic linear model of sediment against flow, where the relation itself can drift | no; short memory. The same question as `cq_drift` |
+| Synthetic difference-in-differences and network-spillover designs for nitrate policy (a US state rule; the EU Nitrates Directive) | many comparison rivers, for the average effect of a policy | no; theses and working papers, seen in search summaries only. They warn that a policy's effect can spill downstream into the comparison rivers, which also applies to `step_against_rivers` |
+
+### What the fifth search did not find
+
+- A water-quality trend test with long memory, irregular samples and flow terms, other than those already listed.
+- An independent check of WRTDS's false-positive rate on simulated or placebo records.
+
+Absence from a search is not proof, and this one relied on web search and Crossref, not Scopus or Web of Science.
+**Not reached:** the full text of the two Snelder papers (the publisher refused automated access), and a Cawthron
+Institute report (No. 3948, 2023) on alternative ways to calculate LAWA trends. Search summaries say that it
+compares the current method with quantile regression and discusses sites whose trend switched direction between
+years. It should be read before publication.
+
+### Test plan for the fifth search
+
+Nothing has been run. Each needs its own protocol first.
+
+12. **The SOI as a covariate** on New Zealand records: does it reduce the slow wander, keep the false-positive rate
+    at its nominal level, and sharpen the trend? The effect may be small: ENSO's cycles are mostly shorter than a
+    decade, and the strongest mean R² in Scarsbrook et al. was 0.20.
+13. **Power with and without persistence** at the New Zealand sites, in the scenarios of McDowell et al. (2024).
+14. **Documentation only:** how to read p-values from many sites (Wilks 2016).
+
 ## Loads and prediction
 
 | Method | Compared? |
@@ -234,7 +289,7 @@ Added to the test plan of the third search, under its own protocol before any co
 | WRTDS, WRTDS-K (Zhang and Hirsch 2019) | yes, validation §15 and §19 |
 | WRTDSplus with antecedent flow | yes, validation §15 |
 | LOADEST, Beale's ratio, composite method (loadflex) | no; Lee, Hirsch and Crawford (2019) found WRTDS-K as good or better |
-| Machine learning (random forest, XGBoost, LSTM) | no. The 2026 WRTDS review reports that they sometimes predict better than WRTDS-K, mostly with many covariates, but they give no trend test |
+| Machine learning (random forest, XGBoost, LSTM) | no. Fang, Caers and Maher (2024) found an LSTM about as good as WRTDS across 20 variables. The 2026 WRTDS review reports that they sometimes predict better than WRTDS-K, mostly with many covariates, but they give no trend test |
 
 ## What this means for the claims
 
