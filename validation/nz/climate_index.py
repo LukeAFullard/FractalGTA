@@ -6,6 +6,7 @@ Usage (INDEX: a folder with soi_3dp.dat of the Climatic Research Unit and tpi.ti
     python climate_index.py link    CACHE INDEX OUT [workers]     part 3 (FGTA_SITES=lawa: set A; nz: set B)
     python climate_index.py precise CACHE INDEX OUT [workers]     part 4, U1 (FGTA_SITES=lawa: set A; nz: set B)
     python climate_index.py decades CSVDIR INDEX OUT [workers]    part 4, U2 (set C)
+    python climate_index.py recent  CSVDIR INDEX OUT [workers]    set C, July 2015 on: confidence with and without the SOI
 Each writes one row table to OUT; climate_index_score.py scores them.
 """
 from __future__ import annotations
@@ -284,6 +285,25 @@ def decades_one(a):
     return [row]
 
 
+def recent_one(a):
+    """Window 2 of set C: the package's trend test as measured, with and without the SOI (reported only)."""
+    import trend_continuation as tc
+    import trend_continuation_stage2 as s2
+    f, folder = a
+    f = Path(f)
+    d = tc.nz_raw(f)
+    ms = [None if d is None else tc.monthly(d, *tc.NZ_WINDOWS[w]) for w in (1, 2)]
+    if any(m is None or len(m) < s2.MIN_FRESH for m in ms):
+        return []
+    t, y, _ = s2.arrays(ms[1], True)
+    X = np.column_stack([np.ones(t.size), harmonics(t, 2)])
+    row = dict(record=f.stem, n=t.size)
+    for c, X0 in (("none", X), ("soi", np.column_stack([X, column(indices(folder)[0], t)]))):
+        r = fw.signal_test(t, y, X0, trend_column(t), B=B_MDT, rng=seed("recent", f.stem))
+        row.update({f"est_{c}": r.estimate, f"se_{c}": r.se, f"p_{c}": r.p_boot, f"C_{c}": r.p_direction})
+    return [row]
+
+
 # ---------------------------------------------------------------- main
 def run(fn, work, workers, chunk=2):
     rows = []
@@ -307,10 +327,10 @@ def main():
         print(len(T), "templates", flush=True)
         rows = run(sim_one, [(c, i, T, folder) for c in CELLS for i in range(limit or N_SIM)], workers, 10)
         name = "sim"
-    elif stage == "decades":
+    elif stage in ("decades", "recent"):
         import trend_continuation_stage2 as s2
-        rows = run(decades_one, [(str(f), folder) for f in s2.nz_pairs(src)][:limit], workers, 8)
-        name = "decades"
+        rows = run({"decades": decades_one, "recent": recent_one}[stage], [(str(f), folder) for f in s2.nz_pairs(src)][:limit], workers, 8)
+        name = stage
     else:
         fn = {"link": link_one, "placebo": placebo_one, "precise": precise_one}[stage]
         rows = run(fn, [(j, src, folder) for j in jobs()[0]][:limit], workers)
