@@ -77,6 +77,11 @@ decade's trend may differ. If a model is right and true trends do not change, 5%
 | AR(1) | 14.7% [11.1, 21.4] | 1.52 | **contradicted** |
 | 1/f | 10.7% [7.3, 17.0] | 1.25 | neither contradicted nor too cautious |
 
+**Caution, added after publication (1 January 2027): 5% is too strict a yardstick.** It holds when the noise is known. Here
+it is estimated from ten years, so a right model would also miss in more than 5% of pairs. By how much is not yet
+known. The independent model has one well-estimated parameter and is hardly affected. The verdict on AR(1) might change.
+This is stage 1 of [DECADE_MISSES_PROTOCOL.md](DECADE_MISSES_PROTOCOL.md).
+
 **1/f is the best of the three, and not perfect.** Twice as many pairs fall outside as expected. Real changes of trend
 between the decades would do this, and so would noise wilder than the fitted model. This check cannot separate them. By
 fitted β, 20% fall outside at β up to 0.3 and 2% above 1.1, which is what noisy estimates of β from ten years would

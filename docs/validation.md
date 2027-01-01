@@ -2329,6 +2329,9 @@ calculation was repeated with the persistence of 603 North Island records
 
 - **Independence overstates the power, and real rivers contradict it.** AR(1) is contradicted too. 1/f is not, by the
   rule set in advance, but twice as many pairs as expected fall outside its range.
+- **Caution:** the 5% assumes that the noise is known. It is estimated from ten years, so a right model would also miss
+  more often than 5%. The verdict on AR(1) might change
+  ([protocol to settle it](../validation/nz/DECADE_MISSES_PROTOCOL.md), not yet run).
 - **Weekly sampling hardly improves trend detection.**
 - **`fgta_wq`'s own test has about the best possible power** for these falls (17% against 17%, monthly for 20 years), with
   5.7% false alarms. Ordinary regression finds more only because it also reports a fall at 28% of typical unchanged sites.
