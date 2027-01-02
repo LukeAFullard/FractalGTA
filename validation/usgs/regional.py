@@ -9,7 +9,11 @@ Reported for each: cross-site coherence of the fractal noise, the common (GLS) a
 with bootstrap CI and p, the naive independent meta-analysis (for comparison), and the regional beta.
 Slopes are converted to % per decade (log10 species). DO is in mg/L, so its trend is in mg/L per decade.
 
-Usage: python regional.py CACHE [B] > regional_output.txt
+The pooled estimates depend a little on the random draws. With SEED_ERROR, a test that needs more than B draws for a
+seed error of SEED_ERROR standard errors (RegionalResult.draws_needed) is run again with that number. SEED_LABEL: another
+set of seeds, written to regional_rows_<SEED_LABEL>.csv, as a check (simulation/POOLING_WEIGHTS_PROTOCOL.md, 15).
+
+Usage: python regional.py CACHE [B] [SEED_ERROR] [SEED_LABEL] > regional_output.txt      documented run: 499 0.05
 """
 from __future__ import annotations
 
@@ -32,6 +36,20 @@ from fgta_wq.design import harmonics, trend_column  # noqa: E402
 REGION = [s for s in ud.SITES if s[2] != "Kansas"]
 
 
+def pooled(sites, B, label, seed_error=None):
+    """regional_test with B draws, or with the number that seed_error asks for if that is larger."""
+    r = fw.regional_test(sites, B=B, rng=zlib.crc32(label.encode()))
+    if seed_error and r.draws_needed(seed_error) > B:
+        r = fw.regional_test(sites, B=r.draws_needed(seed_error), rng=zlib.crc32(label.encode()))
+    return r
+
+
+def draws_columns(r):
+    """B, and the pooled estimates and SEs in the units of the fit, for comparing runs with different draws."""
+    return dict(B=r.B, seed_sd_common=r.common.seed_sd / r.common.se,
+                **{f"{e.name}_{k}_fit": v for e in (r.common, r.random) for k, v in (("est", e.estimate), ("se", e.se))})
+
+
 def per_decade(v, sp):
     return 10 * v if sp == "DO" else fw.pct_per_decade(v)
 
@@ -39,9 +57,13 @@ def per_decade(v, sp):
 if __name__ == "__main__":
     cache = Path(sys.argv[1])
     B = int(sys.argv[2]) if len(sys.argv) > 2 else 499
+    seed_error = float(sys.argv[3]) if len(sys.argv) > 3 else None
+    tag = sys.argv[4] if len(sys.argv) > 4 else ""
     rows, site_rows = [], []
     unit = lambda sp: "mg/L/dec" if sp == "DO" else "%/dec"
-    print(f"# Chesapeake regional pooling (fgta_wq.regional_test, B = {B}); {len(REGION)} candidate sites per species")
+    print(f"# Chesapeake regional pooling (fgta_wq.regional_test, B = {B}"
+          + (f" or more, for a seed error of {seed_error:g} standard errors" if seed_error else "")
+          + f"); {len(REGION)} candidate sites per species")
     for sp in ud.SPECIES:
         data = {}
         for w, q, lab in REGION:
@@ -61,7 +83,7 @@ if __name__ == "__main__":
                 else:
                     X0 = np.column_stack(base + [feats["sponge"], trend_column(t)])
                     sites[lab] = (t, y, X0, fw.cq_drift(t, feats["flow"][:, 0]))
-            r = fw.regional_test(sites, B=B, rng=zlib.crc32(f"b2{sp}{test}".encode()))
+            r = pooled(sites, B, f"b2{sp}{test}{tag}", seed_error)
             conv = (lambda v: 10 * v) if test == "cq_drift" else (lambda v, sp=sp: per_decade(v, sp))
             u = "per decade" if test == "cq_drift" else unit(sp)
             print(f"\n## {sp} {test}  ({len(sites)} sites; estimates in {u})")
@@ -74,7 +96,8 @@ if __name__ == "__main__":
             print(f"sites with p_boot < 0.05: {n_sig}/{len(r.sites)}; site estimates: "
                   + ", ".join(f"{s.name} {conv(s.estimate):+.3g} (w {s.weight_common:+.2f})" for s in r.sites))
             print(f"coherence rho = {r.rho_exchangeable:.2f} (raw {r.rho_raw:.2f}); regional beta {r.beta_mu:.2f} "
-                  f"({r.beta_mu_ci95[0]:.2f}-{r.beta_mu_ci95[1]:.2f}), tau_beta {r.beta_tau:.2f}")
+                  f"({r.beta_mu_ci95[0]:.2f}-{r.beta_mu_ci95[1]:.2f}), tau_beta {r.beta_tau:.2f}"
+                  + (f"; B = {r.B}" if seed_error else ""))
             for e in (r.common, r.random, r.naive):
                 print(f"  {e.name:7s} {conv(e.estimate):+8.3g} (95% CI {conv(e.ci95[0]):+.3g} to {conv(e.ci95[1]):+.3g})"
                       f"  p = {e.p:.4f}" + (f"  tau = {conv(e.tau):.3g}"
@@ -85,6 +108,7 @@ if __name__ == "__main__":
                              **{f"{e.name}_{k}": v for e in (r.common, r.random, r.naive)
                                 for k, v in (("est", conv(e.estimate)), ("lo", conv(e.ci95[0])),
                                              ("hi", conv(e.ci95[1])), ("p", e.p))},
-                             random_tau=r.random.tau))
-    pd.DataFrame(rows).to_csv(HERE / "regional_rows.csv", index=False)
-    pd.DataFrame(site_rows).to_csv(HERE / "regional_sites.csv", index=False)
+                             random_tau=r.random.tau, **draws_columns(r)))
+    pd.DataFrame(rows).to_csv(HERE / f"regional_rows{'_' + tag if tag else ''}.csv", index=False)
+    if not tag:
+        pd.DataFrame(site_rows).to_csv(HERE / "regional_sites.csv", index=False)

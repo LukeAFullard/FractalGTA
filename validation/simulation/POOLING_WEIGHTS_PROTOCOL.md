@@ -206,3 +206,11 @@ outputs.
 14. **The run for 20 rivers stopped after 160 of its 200 fits**, at a region whose coherence draws include negative values, which the faster draws of amendment 12 could not make. Such draws now come
     from the package's own sampler. The 160 finished fits are unaffected and were committed before scoring. They already decide S1: three of the 16 complete regions are above the limit, and
     at most two of 20 may be. The other 40 fits are run to complete the record.
+15. **The documented regional results are computed again with more draws (2 January 2027, before any new value was seen).** The method stays the same. Only B changes, by a rule
+    that does not look at the estimates or p-values:
+    - Each group of rivers is first run with 499 draws, the package default. If `draws_needed(0.05)` is larger, the group is run again with that number. There is no upper limit.
+    - It covers the 24 Chesapeake tests (§8, 499 draws before) and the 58 North Island groups (§20, 199 before). The seed labels stay as they were.
+    - **The new values replace the old ones, whichever way they move.** Every estimate that moves by more than 0.2 of its standard error, and every p-value that crosses 0.05, is listed.
+    - **Check with a second seed.** Everything is run once more with another seed label, fixed now (`second`). For the common and random-effects estimates the SD between seeds, estimated from
+      the differences as root mean square / √2, should be at most 0.05 and 0.10 standard errors. The second run is a check only. Its values are not used, and results whose p-value
+      lies on both sides of 0.05 in the two runs are marked as borderline.

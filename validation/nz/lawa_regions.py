@@ -6,10 +6,11 @@
   constituents      exploratory, added after the protocol's analyses: does beta differ between constituents?
                     medians with gauge-bootstrap intervals, paired differences within gauges, and a permutation test
                     shuffling constituent labels within gauges
-  pool CACHE [B]    regional_test per region and constituent with at least 4 records, flow- and storage-adjusted
-                    design (site_report's sponge_drift); rows to lawa/regional_rows.csv
+  pool CACHE [B] [workers] [SEED_ERROR] [SEED_LABEL]   regional_test per region and constituent with at least 4 records, flow- and storage-adjusted
+                    design (site_report's sponge_drift); rows to lawa/regional_rows.csv. SEED_ERROR and
+                    SEED_LABEL as in usgs/regional.py; documented run: 499 4 0.05
 
-Usage: FGTA_SITES=lawa python lawa_regions.py describe|test|constituents|pool CACHE [B] [workers]
+Usage: FGTA_SITES=lawa python lawa_regions.py describe|test|constituents|pool ...
 """
 from __future__ import annotations
 
@@ -160,7 +161,8 @@ def constituents():
 
 
 def _pool_one(args):
-    reg, sp, members, cache, B = args
+    reg, sp, members, cache, B, seed_error, tag = args
+    from regional import draws_columns, pooled
     import fgta_wq as fw
     import trend_designs as td
     from fgta_wq.design import trend_column
@@ -172,17 +174,17 @@ def _pool_one(args):
             sites[lab] = (t, y, X["sponge_drift"], trend_column(t))
     if len(sites) < 4:
         return None
-    r = fw.regional_test(sites, B=B, rng=zlib.crc32(f"lawa{reg}{sp}".encode()))
+    r = pooled(sites, B, f"lawa{reg}{sp}{tag}", seed_error)
     conv = fw.pct_per_decade
     e = r.random
     return dict(region=reg, species=sp, K=len(sites), rho=r.rho_exchangeable,
                 random_est=conv(e.estimate), random_lo=conv(e.ci95[0]), random_hi=conv(e.ci95[1]), random_p=e.p,
                 random_tau=conv(e.tau), common_est=conv(r.common.estimate), common_p=r.common.p,
                 naive_p=r.naive.p, modal=r.direction.direction, share=r.direction.share,
-                n_site_p05=sum(s.p_boot < 0.05 for s in r.sites), beta_mu=r.beta_mu)
+                n_site_p05=sum(s.p_boot < 0.05 for s in r.sites), beta_mu=r.beta_mu, **draws_columns(r))
 
 
-def pool(cache, B, workers):
+def pool(cache, B, workers, seed_error=None, tag=""):
     import usgs_data as ud
     from concurrent.futures import ProcessPoolExecutor
     reg = ld.regions()
@@ -191,12 +193,13 @@ def pool(cache, B, workers):
         for sp in ud.SPECIES:
             if not ud.left_out(lab, sp, "pool"):
                 by.setdefault((reg[lab], sp), []).append((w, q, lab))
-    jobs = [(r, sp, m, cache, B) for (r, sp), m in sorted(by.items()) if len(m) >= 4]
+    jobs = [(r, sp, m, cache, B, seed_error, tag) for (r, sp), m in sorted(by.items()) if len(m) >= 4]
     with ProcessPoolExecutor(workers) as ex:
         res = [x for x in ex.map(_pool_one, jobs, chunksize=1) if x]
     R = pd.DataFrame(res)
-    R.to_csv(ld.OUT / "regional_rows.csv", index=False)
-    print(f"# Regional pooled trends (regional_test, B = {B}), flow- and storage-adjusted design, records with at most "
+    R.to_csv(ld.OUT / f"regional_rows{'_' + tag if tag else ''}.csv", index=False)
+    print(f"# Regional pooled trends (regional_test, B = {B}"
+          + (f" or more, for a seed error of {seed_error:g} standard errors" if seed_error else "") + "), flow- and storage-adjusted design, records with at most "
           f"40% non-detects; region x constituent with at least 4 records. Trends in % per decade. Random-effects "
           f"pooled estimate; share = share of site estimates in the modal direction (C_T is not reported).")
     for sp, D in R.groupby("species"):
@@ -204,7 +207,8 @@ def pool(cache, B, workers):
         for _, x in D.iterrows():
             print(f"  {x.region:20s} K {x.K:2d}  rho {x.rho:.2f}  random {x.random_est:+7.1f} "
                   f"({x.random_lo:+.1f} to {x.random_hi:+.1f}), p = {x.random_p:.3f}; "
-                  f"{x.share:.0%} of sites {'up' if x.modal > 0 else 'down'}; sites p<0.05: {x.n_site_p05}")
+                  f"{x.share:.0%} of sites {'up' if x.modal > 0 else 'down'}; sites p<0.05: {x.n_site_p05}"
+                  + (f"; B = {x.B}" if seed_error else ""))
 
 
 if __name__ == "__main__":
@@ -217,4 +221,5 @@ if __name__ == "__main__":
         constituents()
     else:
         pool(Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 199,
-             int(sys.argv[4]) if len(sys.argv) > 4 else 4)
+             int(sys.argv[4]) if len(sys.argv) > 4 else 4, float(sys.argv[5]) if len(sys.argv) > 5 else None,
+             sys.argv[6] if len(sys.argv) > 6 else "")
