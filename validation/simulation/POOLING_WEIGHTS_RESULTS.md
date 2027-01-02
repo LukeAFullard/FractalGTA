@@ -26,11 +26,9 @@ noise, as the protocol had assumed.
 | | Rivers | Present, 199 draws: median (largest) | F: median (largest) | F: regions within the limit | Needed |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | common (limit 0.05) | 8 | 0.121 (0.239) | 0.032 (0.056) | 90% | 90%: passes |
-| common (limit 0.05) | 20 | 0.237 (0.387) | 0.036 (0.061)* | 81%* | 90%: **fails** |
+| common (limit 0.05) | 20 | 0.237 (0.387) | 0.037 (0.061) | 80% | 90%: **fails** |
 | random effects (limit 0.10) | 8 | 0.105 (0.195) | 0.029 (0.051) | 100% | 90%: passes |
-| random effects (limit 0.10) | 20 | 0.185 (0.374) | 0.033 (0.072)* | 100%* | 90%: passes |
-
-*16 of the 20 regions; the other four are running and cannot change the verdict (amendment 14).
+| random effects (limit 0.10) | 20 | 0.185 (0.374) | 0.033 (0.072) | 100% | 90%: passes |
 
 **F misses narrowly, and the protocol set it up badly.** Its number of draws aims at an *average* SD of 0.05, while the criterion asks nearly every region to be below 0.05. It is still
 four to seven times steadier than the present estimate with 199 draws, mostly because it uses many more draws. The present method gets the same gain from a larger B, without a second set of draws.

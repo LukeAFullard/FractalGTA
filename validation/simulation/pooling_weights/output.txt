@@ -12,20 +12,20 @@ S1  SD of the estimate over 10 seeds, in standard errors
     common K  8 draws    median 0.121, largest 0.239; at or below 0.05 in 0% of 20 regions
     common K  8 separate median 0.032, largest 0.056; at or below 0.05 in 90% of 20 regions: PASS
     common K 20 draws    median 0.237, largest 0.387; at or below 0.05 in 0% of 20 regions
-    common K 20 separate median 0.036, largest 0.061; at or below 0.05 in 81% of 16 regions: FAIL
+    common K 20 separate median 0.037, largest 0.061; at or below 0.05 in 80% of 20 regions: FAIL
     random K  8 draws    median 0.105, largest 0.195; at or below 0.1 in 50% of 20 regions
     random K  8 separate median 0.029, largest 0.051; at or below 0.1 in 100% of 20 regions: PASS
     random K 20 draws    median 0.185, largest 0.374; at or below 0.1 in 10% of 20 regions
-    random K 20 separate median 0.033, largest 0.072; at or below 0.1 in 100% of 16 regions: PASS
+    random K 20 separate median 0.033, largest 0.072; at or below 0.1 in 100% of 20 regions: PASS
 
 Error formula: root mean square over regions of the SD over seeds, in standard errors, observed and sqrt(Q / B)
     common K  8 draws    observed 0.132, formula 0.152, ratio 0.87: PASS
     common K  8 separate observed 0.035, formula 0.040, ratio 0.88
     common K 20 draws    observed 0.256, formula 0.267, ratio 0.96: PASS
-    common K 20 separate observed 0.038, formula 0.040, ratio 0.95
+    common K 20 separate observed 0.040, formula 0.041, ratio 0.97
     random K  8 draws    observed 0.111, formula 0.141, ratio 0.78: FAIL
     random K  8 separate observed 0.032, formula 0.037, ratio 0.86
     random K 20 draws    observed 0.203, formula 0.235, ratio 0.86: PASS
-    random K 20 separate observed 0.038, formula 0.038, ratio 1.00
+    random K 20 separate observed 0.037, formula 0.038, ratio 0.99
 
 S2, S3 not run (amendment 9)
