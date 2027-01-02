@@ -765,7 +765,7 @@ STUDIES.update({
         "fgta_wq": _fg("10_fgta_wq/N05_lawa.ipynb", "fgta_wq on the LAWA North Island records",
                        "LAWA_PROTOCOL.md: `lawa_data.py inventory`, `nz_reports.py run` with FGTA_SITES=lawa "
                        "(B = 499), `lawa_regions.py describe`, `test`, `constituents` (exploratory) and `pool` "
-                       "(B = 199), and the placebo test of each flow design (B = 199).",
+                       "(B = 499 or more, for a seed error of 0.05 standard errors), and the placebo test of each flow design (B = 199).",
                        [dict(args=[NZ + "lawa_data.py", "inventory", "{data}/nz"], stdout="inventory_output.txt"),
                         dict(args=[NZ + "nz_reports.py", "run", "{data}/nz", "{workers}", "499"],
                              env={"FGTA_SITES": "lawa", "REPORT_OUT": "{out}/reports"}, smoke="import"),
