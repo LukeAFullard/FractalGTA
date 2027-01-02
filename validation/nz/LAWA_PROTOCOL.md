@@ -100,6 +100,11 @@ at least 4 records, on the flow- and storage-adjusted design. For each it report
 
 C_T is not reported (validation §8).
 
+*Amended 2 January 2027, after the results.* A study of the pooling weights showed that 199 draws are too few for a stable pooled estimate.
+Analysis 4 was run again with the number of draws that `RegionalResult.draws_needed(0.05)` asks for (at least 499), by a rule
+fixed before any new value was seen ([POOLING_WEIGHTS_PROTOCOL.md](../simulation/POOLING_WEIGHTS_PROTOCOL.md), amendment 15). The first rows
+are kept in `lawa/regional_rows_B199.csv`.
+
 ## What follows from the result
 
 A failed criterion is reported as failed, here and in `docs/validation.md`. It is not fixed by changing the

@@ -513,7 +513,8 @@ r.common.seed_sd               # SD of the common estimate over seeds, in the un
 r.draws_needed(0.05)           # B for an SD of 0.05 standard errors; then run regional_test again with that B
 ```
 
-In simulation an SD of 0.05 standard errors needed about 1,400 draws with 8 sites and 5,200 with 20 ([validation §8](validation.md#8-regional-pooling)).
+In simulation an SD of 0.05 standard errors needed about 1,400 draws with 8 sites and 5,200 with 20. Real sites whose trends differ need more:
+in 82 groups of real rivers (5 to 21 sites) the median was about 3,700 draws, a tenth needed more than 17,000, and 499 were enough in only 3 ([validation §8](validation.md#8-regional-pooling)). That can take from minutes to an hour or so, and several GB of memory for the largest.
 Do not choose between seeds: set `rng` once, and report B.
 
 The pooled tests run at 2.5–9.5% false positives in simulation; treat a pooled p between 0.01 and 0.05 as moderate

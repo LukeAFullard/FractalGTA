@@ -82,6 +82,14 @@ python validation/simulation/pooling_weights.py score validation/simulation/pool
 ```
 
 ```bash
+python validation/usgs/regional.py CACHE 499 0.05 second            # second seed, as a check; also lawa_regions.py pool CACHE 499 4 0.05 second
+```
+
+```bash
+python validation/simulation/pooling_rerun.py > validation/simulation/pooling_weights/rerun_output.txt      # old, new and second-seed values
+```
+
+```bash
 python validation/simulation/catchment_memory.py flow > validation/simulation/catchment_memory_flow_output.txt
 ```
 
@@ -100,7 +108,7 @@ CSV in the directory you give (a few MB).
 | `trend_designs.py` | the same for each `site_report` flow design (and with no flow terms), and their detectable trends | §13 |
 | `injected_trends.py` | known changes (gradual, step, effluent-like) added to the real records: found, dated and sized? | §14 |
 | `cq_drift.py` | drift of the concentration–flow slope on real rivers | §6 |
-| `regional.py` | regional pooling on the 9 Chesapeake rivers | §8 |
+| `regional.py` | regional pooling on the 9 Chesapeake rivers, with as many draws as the seed error asks for (499 0.05; about 4 hours) | §8 |
 | `site_reports.py` | `site_report` on all 78 records: `results_table.md`, `site_reports.md` | §16 |
 | `specification_range.py` | the trend tests under alternative analysis settings | §17 |
 | `monitoring_design_check.py` | the whole record's detectable trend predicted from its first half | §4 |

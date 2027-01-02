@@ -193,6 +193,9 @@ Known before the full runs, and reported by the comparison notebooks rather than
   comparing that run with the committed output. The command now gives `4 199`, and R01 is run again. The first run's rate
   for `fgta_wq` was 4.3% [2.6, 6.3]; the documented rate is 5.3% [3.8, 6.9]. No other study's command relies on a default
   that differs from its documented run (all commands checked).
+- **R05 and N05's regional step.** The documented pooled results were computed again on 2 January 2027 with more draws
+  (`simulation/POOLING_WEIGHTS_PROTOCOL.md`, amendment 15). Colab runs from earlier code used 499 and 199 draws and must be
+  compared with `regional_rows_B499.csv` and `regional_rows_B199.csv`, or run again.
 - **Revised source data.** USGS and council data are revised from time to time; each data notebook reports where
   its download differs from the documented inputs.
 

@@ -48,6 +48,12 @@ It is printed for the common estimate only. It errs on the large side.
 
 **What it means for a p-value.** With 20 rivers and 199 draws, 4 of the 20 trend-free regions had a common p-value on both sides of 0.05 in their ten seeds.
 
+## The documented regional results, computed again (amendment 15)
+
+The 24 Chesapeake tests and the 58 North Island groups were run again with the number of draws that the formula asks for. What changed is in
+[docs/validation.md](../../docs/validation.md) §8, and every moved value is in [rerun_output.txt](pooling_weights/rerun_output.txt). The check with a second seed
+is also there.
+
 ## Not tested
 
 - **S2, S3 and stage 2 were not run,** because no candidate was left. The planning calculation says that the present weights give too many false positives when rivers are many and draws

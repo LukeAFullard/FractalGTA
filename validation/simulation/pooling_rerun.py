@@ -10,6 +10,7 @@ import pandas as pd
 
 V = Path(__file__).resolve().parents[1]
 ALPHA, MOVED = 0.05, 0.2                      # level of the tests; listed if the estimate moves by more than this (SE)
+START = 499                                   # draws of the first run (amendment 15)
 LIMIT = {"common": 0.05, "random": 0.10}      # largest accepted SD between seeds, in standard errors
 RUNS = {"Chesapeake (B = 499 before)": (V / "usgs", "B499", ["species", "test"]),
         "North Island (B = 199 before)": (V / "nz" / "lawa", "B199", ["region", "species"])}
@@ -17,6 +18,11 @@ RUNS = {"Chesapeake (B = 499 before)": (V / "usgs", "B499", ["species", "test"])
 
 def read(d, tag, keys):
     return pd.read_csv(d / f"regional_rows{'_' + tag if tag else ''}.csv", keep_default_na=False, na_values=["", "nan", "NaN"]).set_index(keys)
+
+
+def p_text(p, digits=4):
+    """A p-value with the digits given; below the last digit it is shown as a bound, never as zero."""
+    return f"{p:.{digits}f}" if p >= 10.0 ** -digits else f"<{10.0 ** -digits:.{digits}f}"
 
 
 def to_fit(r, old, m):
@@ -30,7 +36,7 @@ for name, (d, tag, keys) in RUNS.items():
     new, old, two = read(d, "", keys), read(d, tag, keys), read(d, "second", keys)
     assert new.index.equals(old.index) and new.index.equals(two.index)
     print(f"\n=== {name}: {len(new)} tests; draws now {new.B.min()} to {new.B.max()}, median {new.B.median():g}; "
-          f"{(new.B > new.B.min()).sum()} above the minimum")
+          f"{(new.B > START).sum()} needed more than {START}")
     for m in LIMIT:
         se = new[f"{m}_se_fit"]
         sd = np.sqrt(np.mean(((new[f"{m}_est_fit"] - two[f"{m}_est_fit"]) / se) ** 2) / 2)
@@ -45,5 +51,5 @@ for name, (d, tag, keys) in RUNS.items():
         for k in new.index[side | border | (move.abs() > MOVED)]:
             why = [w for w, s in (("CROSSES", side[k]), ("borderline", border[k])) if s]
             print(f"    {' / '.join(map(str, k)):32s} {old.loc[k, f'{m}_est']:+8.3g} (p {old.loc[k, f'{m}_p']:.3f}) -> {new.loc[k, f'{m}_est']:+8.3g} "
-                  f"(p {new.loc[k, f'{m}_p']:.4f}); second seed {two.loc[k, f'{m}_est']:+8.3g} (p {two.loc[k, f'{m}_p']:.4f}); "
+                  f"(p {p_text(new.loc[k, f'{m}_p'])}); second seed {two.loc[k, f'{m}_est']:+8.3g} (p {p_text(two.loc[k, f'{m}_p'])}); "
                   f"moved {move[k]:+.2f} SE  {' '.join(why)}")

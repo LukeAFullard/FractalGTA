@@ -673,12 +673,12 @@ Rejection rate at 5%:
 - Pooling β cuts per-site β RMSE from 0.20–0.22 to 0.14–0.16 when the true βs differ, and to 0.03 when they are
   equal.
 
-**On real rivers** (`validation/usgs/regional.py`, the 9 Chesapeake Bay rivers, B = 499): estimated coherence
-between sites is 0.14–0.62. The common regional C–Q drift is significant for NO3, TP, SRP, DO and DOC
-(p = 0.002); the regional trend is significant only for DOC (+4–5% per decade, p = 0.008–0.02). SSC rises by
-about 11% per decade in the flow-adjusted model, short of significance (p = 0.06). The naive meta-analysis would
-also have reported regional declines in NH4 and SRP (p = 0.0001–0.03 in both models), and a rise in SSC
-(p = 0.001–0.009), that the bootstrap test does not support (p = 0.06–0.55).
+**On real rivers** (`validation/usgs/regional.py`, the 9 Chesapeake Bay rivers; 1,209 to 100,380 draws, enough for a seed error of 0.05
+standard errors): estimated coherence between sites is 0.14–0.62. The common regional C–Q drift is significant for NO3, TP, SRP, DO
+and DOC (p ≤ 0.0003). The common regional trend is significant only for DOC (+4–5% per decade, p = 0.01–0.02). SSC rises by
+about 11% per decade in the flow-adjusted model, which is borderline: p = 0.053, and 0.036 with a second seed. The naive meta-analysis
+would also have reported regional declines in NH4 and SRP (p = 0.0001–0.03 in both models), and a rise in SSC
+(p = 0.001–0.009), that the bootstrap test does not support (p = 0.05–0.48).
 
 ### How much the pooled estimate depends on the random draws
 
@@ -701,8 +701,25 @@ SD of the estimate over 10 seeds, in standard errors, in 20 simulated trend-free
 - **Two other ways to set the weights were tested, and neither was adopted.** Weights computed from the noise model do not reproduce the present ones,
   because the draws' t-values are less correlated than the formula says. Separate draws for the weights passed with 8 sites but missed
   the criterion with 20.
-- **The pooled results above and in §20 were made with one seed.** With B = 499 and 9 sites (Chesapeake) the error is about 0.1 standard errors.
-  With B = 199 and up to 21 sites (North Island regions, §20) it is 0.1–0.4.
+
+**The pooled results of this section and §20 were therefore computed again**, each with the number of draws that `draws_needed(0.05)` asks for
+(rule and checks fixed first, [protocol](../validation/simulation/POOLING_WEIGHTS_PROTOCOL.md), amendment 15; every change in
+[rerun_output.txt](../validation/simulation/pooling_weights/rerun_output.txt), from `pooling_rerun.py`):
+
+| | Chesapeake, 24 tests | North Island, 58 groups |
+| :--- | :---: | :---: |
+| Draws before | 499 | 199 |
+| Draws now: median (range) | 5,847 (1,209–100,380) | 3,373 (499–27,084) |
+| Common estimate moved by, root mean square (largest), in SE | 0.20 (0.51) | 0.24 (1.06) |
+| Random-effects estimate moved by, root mean square (largest), in SE | 0.09 (0.35) | 0.13 (0.31) |
+| Common p ≤ 0.05: before, now | 7, 7 (the same tests) | 15, 16 (one left, two came in) |
+| Random-effects p ≤ 0.05: before, now | 4, 4 (the same tests) | 9, 11 (two came in) |
+| SD between two seeds now, in SE: common (limit 0.05), random effects (limit 0.10) | 0.045, 0.039 (21 of the tests; three are running) | 0.038, 0.035 |
+
+- **499 draws were enough in only 3 of the 82 groups.** Real sites have different trends, which raises Q, so they need more draws than the
+  trend-free simulations above.
+- **No Chesapeake conclusion changed.** In the North Island, the results that changed sides of 0.05 are listed in
+  [LAWA_RESULTS.md](../validation/nz/LAWA_RESULTS.md) §4. Results this close to 0.05 are weak evidence with any number of draws.
 
 ### Confidence that most sites change in one direction
 

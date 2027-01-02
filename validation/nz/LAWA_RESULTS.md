@@ -111,30 +111,38 @@ By region (no criterion; the flow- and storage-adjusted model):
 
 ## 4. Regional pooled trends (descriptive)
 
-From [lawa/regional_output.txt](lawa/regional_output.txt) (`regional_test`, B = 199, flow- and storage-adjusted
-model, records with at most 40% non-detects). Random-effects pooled trend, % per decade (95% interval).
+From [lawa/regional_output.txt](lawa/regional_output.txt) (`regional_test`, flow- and storage-adjusted model, records
+with at most 40% non-detects). Computed again in January 2027 with 499 to 27,084 draws instead of 199, so that the random draws
+add at most about 0.05 standard errors (last bullets below). Random-effects pooled trend, % per decade (95% interval).
 
 **Pooled trends with p ≤ 0.05:**
 
 | Region | Constituent | Sites | Pooled trend | p | Sites in the modal direction |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| Auckland | DRP | 8 | −26% (−39 to −11) | 0.010 | 75% down |
-| Auckland | TP | 8 | −23% (−41 to −1) | 0.050 | 100% down |
-| Auckland | turbidity | 8 | −24% (−38 to −5) | 0.015 | 100% down |
-| Waikato | DRP | 16 | −13% (−21 to −3) | 0.025 | 100% down |
-| Manawatū-Whanganui | TN | 20 | −15% (−24 to −4) | 0.015 | 80% down |
-| Wellington | TN | 8 | −11% (−17 to −4) | 0.005 | 100% down |
-| Wellington | TP | 9 | −18% (−26 to −9) | 0.005 | 89% down |
-| Northland | NH4 | 8 | +29% (+3 to +63) | 0.040 | 62% up |
-| Hawke's Bay | E. coli | 8 | +115% (+15 to +302) | 0.025 | 88% up |
+| Auckland | DRP | 8 | −27% (−40 to −11) | 0.007 | 75% down |
+| Auckland | TP | 8 | −23% (−38 to −4) | 0.025 | 100% down |
+| Auckland | turbidity | 8 | −23% (−36 to −7) | 0.011 | 100% down |
+| Waikato | DRP | 16 | −12% (−19 to −5) | 0.008 | 100% down |
+| Manawatū-Whanganui | TN | 20 | −14% (−24 to −4) | 0.012 | 80% down |
+| Wellington | TN | 8 | −11% (−17 to −4) | 0.008 | 100% down |
+| Wellington | TP | 9 | −17% (−26 to −6) | 0.003 | 89% down |
+| Wellington | E. coli | 9 | +35% (+1 to +79) | 0.043 | 78% up |
+| Wellington | clarity | 9 | +52% (+4 to +123) | 0.036 (0.051 with a second seed) | 89% up |
+| Northland | NH4 | 8 | +29% (+3 to +63) | 0.028 | 62% up |
+| Hawke's Bay | E. coli | 8 | +108% (+13 to +283) | 0.023 | 88% up |
 
-- **About 3 of the 56 region × constituent tests would reach p ≤ 0.05 by chance; 9 did.** The pattern is mostly
+- **About 3 of the 58 region × constituent tests would reach p ≤ 0.05 by chance; 11 did.** The pattern is mostly
   consistent: falling phosphorus (Auckland, Waikato, Wellington) and nitrogen (Manawatū-Whanganui, Wellington).
-- **The rises are in E. coli** (Hawke's Bay, with a wide interval; Northland, Waikato, Wellington and Taranaki
-  lean upward but are not significant) and Northland ammoniacal nitrogen.
-- **The estimates carry an error from the random draws.** With 199 draws it is about 0.1 standard errors with 8 sites and 0.2–0.4
-  with 20, and a p-value near 0.05 can change sides with another seed (validation §8, found in January 2027).
-  Auckland TP and Northland NH4 are the closest to that.
+- **The rises are in E. coli** (Hawke's Bay, with a wide interval, and Wellington; Northland, Waikato and Taranaki
+  lean upward but are not significant), Northland ammoniacal nitrogen and Wellington clarity (clearer water).
+- **Wellington E. coli and clarity are weak evidence.** Both are only just below 0.05 and were above it with 199 draws (0.075
+  and 0.065). Clarity is above it again with a second seed (0.051).
+- **More draws moved the results a little.** The first version used 199 draws, which left an error of 0.1–0.4 standard errors in
+  the common estimate (validation §8). The random-effects trends above moved by 0.13 standard errors (root mean square; at most 0.31), the
+  common trends by 0.24 (at most 1.06, Manawatū-Whanganui NO3, not significant before or after). Two random-effects results came below 0.05
+  and none left. For the common trend, Auckland NO3 left (p = 0.040 before, 0.081 now), and Taranaki (0.037) and Wellington (0.035)
+  E. coli came in. A second seed now moves the estimates by about 0.04 standard errors. All changes:
+  [rerun_output.txt](../simulation/pooling_weights/rerun_output.txt).
 - **These are flow- and storage-adjusted trends over 2004–2024, with persistence and cross-site correlation
   allowed for.** They are not LAWA's published trends, which are not flow-adjusted and use other periods.
 - The three Auckland results (DRP, TP and turbidity) should be read with the Auckland placebo result above in
@@ -195,7 +203,7 @@ the medians.
 | `lawa/test_output.txt` | the region test |
 | `lawa/constituents_output.txt` | exploratory: β by constituent (§5) |
 | `lawa/trend_designs_placebo_rows.csv`, `lawa/placebo_output.txt` | placebo p-values; their summary |
-| `lawa/regional_rows.csv`, `lawa/regional_output.txt` | regional pooled trends |
+| `lawa/regional_rows.csv`, `lawa/regional_output.txt` | regional pooled trends; `_B199` and `_second`: the first version (199 draws) and the second-seed check |
 
 **Deviation from the protocol.** The protocol lists "the share of pasture in the catchment" as context. CAMELS-NZ
 gives one dominant land-cover class per catchment, not shares. The description shows instead the share of gauges
