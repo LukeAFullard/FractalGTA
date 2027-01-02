@@ -9,6 +9,7 @@ Usage
     python pooling_weights.py gates OUT [workers]     G1, G2
     python pooling_weights.py sim   OUT [workers]     false positives, coverage, power, accuracy (resumable)
     python pooling_weights.py seeds OUT [workers]     the same region with other seeds (resumable)
+    python pooling_weights.py seeds20 OUT [workers]   the fallback F for 20 rivers (resumable)
     python pooling_weights.py score OUT               the tables and the criteria
 """
 import copy
@@ -40,6 +41,7 @@ N_SEED_REGIONS, N_SEEDS = 20, 10
 GATE = dict(regions=10, K=8, B1=5000, B2=2000, pairs=0.93, z=2.0, zmax=5.0, bias=0.03, est=0.1, share=0.9)
 S1 = {"common": 0.05, "random": 0.10}        # largest accepted SD over seeds, in standard errors
 X_FALLBACK, FALLBACK_K = 0.05, (8,)         # F: accepted SD of the estimate (sets its draws); sizes it is run for
+JITTER = 1e-10                               # relative; keeps the Cholesky factors of near-singular covariances real
 RATIO = (0.8, 1.25)                          # accepted observed / predicted SD (amendment 10)
 S1_SHARE, S2_MARGIN, S3_RATIO = 0.90, 0.01, 1.02
 ARMS = ("draws", "exact", "iv")
@@ -129,6 +131,46 @@ def pool_separate(st, n):
     return _regional_pool(st, np.corrcoef(extra[..., 2].T))
 
 
+def fast_draws(st, n, rng, chunk=500):
+    """t statistics of n further null draws, from the same distribution as _regional_draws but drawn at the sample
+    dates only, with the covariance that gate G1 checks. One coherence rho >= 0 a draw: shared part sqrt(rho), own part
+    sqrt(1 - rho). Returns (n, K)."""
+    tt = [np.rint(t).astype(np.int64) for t in st.T]
+    at = np.concatenate([[0], np.cumsum([t.size for t in tt])])
+    C = np.empty((at[-1], at[-1]))
+    own = []
+    for i in range(st.K):
+        for j in range(i, st.K):
+            k = acf_row(0.5 * (st.betas_fit[i] + st.betas_fit[j]), st.M)[np.abs(tt[i][:, None] - tt[j][None, :])]
+            C[at[i]:at[i + 1], at[j]:at[j + 1]] = st.scale[i] * st.scale[j] * k
+            C[at[j]:at[j + 1], at[i]:at[i + 1]] = C[at[i]:at[i + 1], at[j]:at[j + 1]].T
+        D = C[at[i]:at[i + 1], at[i]:at[i + 1]]
+        own.append(np.linalg.cholesky(D + JITTER * np.trace(D) / len(D) * np.eye(len(D))))
+    L = np.linalg.cholesky(C + JITTER * np.trace(C) / len(C) * np.eye(len(C)))
+    rho = rng.choice(st.rho_spread, n)
+    if rho.min() < 0:
+        raise ValueError("fast_draws needs rho >= 0")
+    out = []
+    for c0 in range(0, n, chunk):
+        r = rho[c0:c0 + chunk]
+        g = L @ rng.standard_normal((len(C), r.size))
+        out.append(np.column_stack([e.refit_tstats(e.U0.T @ (
+            np.sqrt(r) * g[at[i]:at[i + 1]] + np.sqrt(1 - r) * (own[i] @ rng.standard_normal((len(own[i]), r.size)))
+            + st.sdn[i] * rng.standard_normal((len(own[i]), r.size))))[:, 2] for i, e in enumerate(st.engs)]))
+    return np.vstack(out)
+
+
+def fallback_region(a):
+    """S1 for F with more sites: B draws for the null, fast_draws for the weights."""
+    K, i, k = a
+    s = region_seed("coh05", 0, K, 80_000 + i)
+    sites, _, _ = rp.gen("coh05", 0, s, K)
+    st = _regional_draws(sites, B=B, rng=[s, 10 + k], **DEFAULTS)
+    n = int(np.ceil((K - 1) / X_FALLBACK ** 2))
+    r = _regional_pool(st, np.corrcoef(fast_draws(st, n, np.random.default_rng([s, 1000 + k])).T))
+    return [dict(d, arm="separate", sd_theory=predicted_sd(r, d["model"], n)) for d in rows_of({"separate": r}, K=K, i=i, seed=k)]
+
+
 def predicted_sd(r, model, n):
     """Theory: SD of the pooled estimate from n draws, sqrt(Q / n) standard errors."""
     e = getattr(r, model)
@@ -203,7 +245,9 @@ def score_gates(out):
 
 
 def score_seeds(out):
-    Q = pd.read_csv(out / "pool_seed_rows.csv")
+    Q = pd.concat([pd.read_csv(f) for f in sorted(out.glob("pool_seed*_rows.csv"))], ignore_index=True)
+    full = Q.groupby(["K", "arm", "i"]).seed.transform("nunique") == N_SEEDS
+    Q = Q[full]
     g = Q.groupby(["model", "K", "arm", "i"]).agg(sd=("est", "std"), se=("se", "mean"), th=("sd_theory", lambda v: np.sqrt(np.mean(v ** 2))))
     g["r"] = g.sd / g.se
     print(f"\nS1  SD of the estimate over {N_SEEDS} seeds, in standard errors")
@@ -266,5 +310,8 @@ if __name__ == "__main__":
     elif stage == "seeds":
         execute(seed_region, [(K, i) for i in range(N_SEED_REGIONS) for K in NULLS], ["K", "i"],
                 out / "pool_seed_rows.csv", workers)
+    elif stage == "seeds20":
+        execute(fallback_region, [(20, i, k) for i in range(N_SEED_REGIONS) for k in range(N_SEEDS)], ["K", "i", "seed"],
+                out / "pool_seed20_rows.csv", workers)
     elif stage == "score":
         score(out)

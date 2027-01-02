@@ -193,3 +193,14 @@ outputs.
     B = 199, 10 seeds) the observed SD over seeds is compared with √(Q/B) × SE. For the random-effects estimate Q uses the covariance with the between-river variance added.
     The formula is printed for an estimate only if the ratio of root mean squares, observed over predicted, lies between 0.8 and 1.25 for both numbers of rivers.
 
+**After the first seed study (2 January 2027):**
+
+11. **F passed S1 for 8 rivers; amendment 8 was wrong.** The SD over seeds was within the limit in 18 of 20 regions for the common estimate (exactly the 90% needed) and in all 20 for the
+    random-effects estimate. Amendment 8 took Q to average K − 1. In these regions it averaged 0.63–0.66 of that, because the single-river standard errors include the uncertainty of β and are
+    wider than the scatter of the estimates. F therefore stays a candidate, and amendment 9 is withdrawn for it: S1 for 20 rivers comes next, and S2, S3 and
+    stage 2 follow if it passes.
+12. **Faster draws for F's weights.** They are drawn at the sample dates only, from the covariance checked in G1, and not as full daily series. The distribution is the same: with 6,000
+    draws for each method in two regions the mean correlations differ by 0.005 (SE 0.009) and 0.004 (SE 0.008). F for 20 rivers uses the same regions and seeds as the present weights.
+13. **Error formula (amendment 10):** the ratio was 0.87 and 0.96 for the common estimate (passes), and 0.78 and 0.86 for the random-effects estimate (fails at 8 rivers, where the formula is too
+    large). If the formula is needed, it is printed for the common estimate only.
+

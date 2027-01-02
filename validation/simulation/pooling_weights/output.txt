@@ -1,0 +1,27 @@
+Pooled regional trends with weights computed exactly from the noise model, instead of from the bootstrap draws.
+
+Protocol: validation/simulation/POOLING_WEIGHTS_PROTOCOL.md. Three sets of weights are applied to the SAME draws:
+  draws  the present ones: the correlation of the sites' trend errors is estimated from the B bootstrap draws
+  exact  E: the same correlation, computed from the fitted noise model
+  iv     W: the correlation ignored (inverse-variance weights); for comparison only
+
+G1  formula against simulation, 560 pairs: within 2 Monte Carlo SE 95.2%, largest 3.7 SE, mean -0.06 SE: PASS
+G2  formula against refitted draws: mean difference +0.056 (by noise: coh05 +0.054, storage +0.059); common estimates within 0.1 SE in 85% of 20 regions, largest 0.22: FAIL
+
+S1  SD of the estimate over 10 seeds, in standard errors
+    common K  8 draws    median 0.121, largest 0.239; at or below 0.05 in 0% of 20 regions
+    common K  8 separate median 0.032, largest 0.056; at or below 0.05 in 90% of 20 regions: PASS
+    common K 20 draws    median 0.237, largest 0.387; at or below 0.05 in 0% of 20 regions
+    random K  8 draws    median 0.105, largest 0.195; at or below 0.1 in 50% of 20 regions
+    random K  8 separate median 0.029, largest 0.051; at or below 0.1 in 100% of 20 regions: PASS
+    random K 20 draws    median 0.185, largest 0.374; at or below 0.1 in 10% of 20 regions
+
+Error formula: root mean square over regions of the SD over seeds, in standard errors, observed and sqrt(Q / B)
+    common K  8 draws    observed 0.132, formula 0.152, ratio 0.87: PASS
+    common K  8 separate observed 0.035, formula 0.040, ratio 0.88
+    common K 20 draws    observed 0.256, formula 0.267, ratio 0.96: PASS
+    random K  8 draws    observed 0.111, formula 0.141, ratio 0.78: FAIL
+    random K  8 separate observed 0.032, formula 0.037, ratio 0.86
+    random K 20 draws    observed 0.203, formula 0.235, ratio 0.86: PASS
+
+S2, S3 not run (amendment 9)

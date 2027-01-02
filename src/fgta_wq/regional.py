@@ -521,14 +521,15 @@ def _regional_draws(sites, B, rng, rho, bias_correct, pilot, propagate_rho, rho_
     # ---- propagate the uncertainty of the estimated coherence: each null draw gets its own rho, the estimate
     # shifted by one simulated estimation error of the annual-mean estimator. With the true rho plugged in the pooled
     # tests ran at 6-7%; with the estimate plugged in, at 8.5-9.5% (coherence 0.5). See validation/simulation/regional_pooling.py.
-    R_draws = R
+    R_draws, rho_spread = R, None
     if isinstance(rho, str) and propagate_rho:
         rs = pilot_bias(R)                                       # (K, K, pilot) estimates when the truth is R
         pick = rng.integers(0, rs.shape[2], B)
         if rho == "exchangeable":
             ex = _exchangeable(rs, nn)
             lo = -1.0 / (K - 1) + RHO_MARGIN
-            rb = np.clip(r_hat - (ex - ex.mean())[pick], lo, RHO_MAX)
+            rho_spread = np.clip(r_hat - (ex - ex.mean()), lo, RHO_MAX)
+            rb = rho_spread[pick]
             R_draws = np.repeat(rb[:, None, None], K, 1).repeat(K, 2)
             R_draws[:, np.arange(K), np.arange(K)] = 1.0
         else:
@@ -541,7 +542,7 @@ def _regional_draws(sites, B, rng, rho, bias_correct, pilot, propagate_rho, rho_
     return SimpleNamespace(names=names, K=K, B=B, M=M, T=T, X0s=X0s, X1s=X1s, engs=engs, fits=fits, est=est, bis=bis,
                            eis=eis, betas_fit=betas_fit, scale=scale, sdn=sdn, R=R, r_hat=r_hat, rho_raw=rho_raw,
                            star=star, rng=rng, bmu=bmu, bci=bci, btau=btau, bmed=bmed, b05=b05, b95=b95,
-                           bdetail=bdetail)
+                           bdetail=bdetail, rho_spread=rho_spread)
 
 
 def _regional_pool(st, Rt=None):
