@@ -1,75 +1,75 @@
-# Regional pooled trends (regional_test, B = 199), flow- and storage-adjusted design, records with at most 40% non-detects; region x constituent with at least 4 records. Trends in % per decade. Random-effects pooled estimate; share = share of site estimates in the modal direction (C_T is not reported).
+# Regional pooled trends (regional_test, B = 499 or more, for a seed error of 0.05 standard errors), flow- and storage-adjusted design, records with at most 40% non-detects; region x constituent with at least 4 records. Trends in % per decade. Random-effects pooled estimate; share = share of site estimates in the modal direction (C_T is not reported).
 
 ## CLAR
-  Hawke's Bay          K  8  rho 0.54  random    +3.8 (-20.0 to +34.5), p = 0.715; 75% of sites down; sites p<0.05: 0
-  Manawatū-Whanganui   K 19  rho 0.15  random   -13.3 (-26.7 to +2.5), p = 0.110; 89% of sites down; sites p<0.05: 2
-  Northland            K 10  rho 0.24  random    +7.4 (-8.6 to +26.1), p = 0.360; 60% of sites down; sites p<0.05: 1
-  Taranaki             K  8  rho 0.49  random    +3.5 (-20.4 to +34.7), p = 0.725; 75% of sites up; sites p<0.05: 0
-  Waikato              K 20  rho 0.47  random    -1.9 (-16.7 to +15.7), p = 0.735; 70% of sites down; sites p<0.05: 0
-  Wellington           K  9  rho 0.46  random   +51.7 (-0.9 to +132.3), p = 0.065; 89% of sites up; sites p<0.05: 2
+  Hawke's Bay          K  8  rho 0.54  random    +3.7 (-17.7 to +30.6), p = 0.723; 75% of sites down; sites p<0.05: 0; B = 569
+  Manawatū-Whanganui   K 19  rho 0.15  random   -14.2 (-26.7 to +0.6), p = 0.059; 89% of sites down; sites p<0.05: 2; B = 6392
+  Northland            K 10  rho 0.24  random    +7.5 (-8.0 to +25.6), p = 0.334; 60% of sites down; sites p<0.05: 0; B = 3621
+  Taranaki             K  8  rho 0.49  random    +2.3 (-18.2 to +28.1), p = 0.822; 75% of sites up; sites p<0.05: 0; B = 1080
+  Waikato              K 20  rho 0.47  random    -0.9 (-15.1 to +15.7), p = 0.910; 70% of sites down; sites p<0.05: 1; B = 5875
+  Wellington           K  9  rho 0.46  random   +52.5 (+4.0 to +123.5), p = 0.036; 89% of sites up; sites p<0.05: 2; B = 3919
 
 ## DRP
-  Auckland             K  8  rho 0.34  random   -26.3 (-38.9 to -11.1), p = 0.010; 75% of sites down; sites p<0.05: 3
-  Gisborne             K  8  rho 0.55  random    -1.6 (-17.7 to +17.6), p = 0.855; 88% of sites down; sites p<0.05: 0
-  Hawke's Bay          K  8  rho 0.28  random    +2.3 (-19.1 to +29.3), p = 0.850; 62% of sites down; sites p<0.05: 0
-  Manawatū-Whanganui   K 20  rho 0.70  random    -5.4 (-25.7 to +20.5), p = 0.620; 85% of sites down; sites p<0.05: 0
-  Northland            K 10  rho 0.39  random    -3.7 (-25.1 to +23.8), p = 0.740; 100% of sites down; sites p<0.05: 0
-  Taranaki             K  8  rho 0.50  random    -6.2 (-30.5 to +26.7), p = 0.665; 62% of sites down; sites p<0.05: 1
-  Waikato              K 16  rho 0.16  random   -12.7 (-21.2 to -3.1), p = 0.025; 100% of sites down; sites p<0.05: 5
-  Wellington           K  9  rho 0.32  random    -6.9 (-23.0 to +12.7), p = 0.480; 78% of sites up; sites p<0.05: 0
+  Auckland             K  8  rho 0.34  random   -27.1 (-40.4 to -10.8), p = 0.007; 75% of sites down; sites p<0.05: 5; B = 2017
+  Gisborne             K  8  rho 0.55  random    -0.9 (-16.3 to +17.3), p = 0.880; 88% of sites down; sites p<0.05: 0; B = 499
+  Hawke's Bay          K  8  rho 0.28  random    +2.2 (-17.9 to +27.4), p = 0.835; 62% of sites down; sites p<0.05: 0; B = 1433
+  Manawatū-Whanganui   K 20  rho 0.70  random    -4.9 (-23.9 to +18.9), p = 0.641; 85% of sites down; sites p<0.05: 0; B = 4370
+  Northland            K 10  rho 0.39  random    -2.8 (-24.1 to +24.5), p = 0.805; 100% of sites down; sites p<0.05: 0; B = 1123
+  Taranaki             K  8  rho 0.50  random    -6.1 (-30.2 to +26.1), p = 0.609; 62% of sites down; sites p<0.05: 1; B = 7371
+  Waikato              K 16  rho 0.16  random   -12.2 (-19.3 to -4.5), p = 0.008; 100% of sites down; sites p<0.05: 4; B = 6121
+  Wellington           K  9  rho 0.32  random    -4.3 (-22.7 to +18.6), p = 0.658; 78% of sites up; sites p<0.05: 0; B = 2829
 
 ## ECOLI
-  Auckland             K  8  rho 0.22  random   -13.9 (-46.0 to +37.2), p = 0.400; 88% of sites down; sites p<0.05: 2
-  Gisborne             K  8  rho 0.47  random   -28.1 (-52.8 to +9.5), p = 0.085; 88% of sites down; sites p<0.05: 2
-  Hawke's Bay          K  8  rho 0.59  random  +115.0 (+15.0 to +302.0), p = 0.025; 88% of sites up; sites p<0.05: 1
-  Manawatū-Whanganui   K 20  rho 0.16  random   -10.1 (-30.7 to +16.7), p = 0.445; 60% of sites down; sites p<0.05: 5
-  Northland            K 10  rho 0.36  random   +27.4 (-0.1 to +62.4), p = 0.055; 80% of sites up; sites p<0.05: 1
-  Taranaki             K  8  rho 0.79  random   +21.7 (-9.4 to +63.5), p = 0.165; 88% of sites up; sites p<0.05: 2
-  Waikato              K 19  rho 0.62  random   +34.9 (-6.1 to +93.8), p = 0.135; 84% of sites up; sites p<0.05: 1
-  Wellington           K  9  rho 0.03  random   +30.8 (-2.1 to +74.8), p = 0.075; 78% of sites up; sites p<0.05: 2
+  Auckland             K  8  rho 0.22  random   -14.2 (-45.8 to +35.9), p = 0.445; 88% of sites down; sites p<0.05: 2; B = 9261
+  Gisborne             K  8  rho 0.47  random   -27.8 (-51.4 to +7.3), p = 0.096; 88% of sites down; sites p<0.05: 2; B = 8616
+  Hawke's Bay          K  8  rho 0.58  random  +108.1 (+13.0 to +283.3), p = 0.023; 88% of sites up; sites p<0.05: 1; B = 3440
+  Manawatū-Whanganui   K 20  rho 0.16  random   -11.6 (-31.9 to +14.6), p = 0.335; 60% of sites down; sites p<0.05: 4; B = 26645
+  Northland            K 10  rho 0.36  random   +27.7 (-1.1 to +64.9), p = 0.063; 80% of sites up; sites p<0.05: 1; B = 1327
+  Taranaki             K  8  rho 0.79  random   +24.0 (-9.0 to +69.0), p = 0.148; 88% of sites up; sites p<0.05: 2; B = 5181
+  Waikato              K 19  rho 0.62  random   +32.9 (-7.6 to +91.2), p = 0.125; 84% of sites up; sites p<0.05: 1; B = 5182
+  Wellington           K  9  rho 0.03  random   +34.6 (+1.0 to +79.2), p = 0.043; 78% of sites up; sites p<0.05: 2; B = 3563
 
 ## NH4
-  Auckland             K  8  rho 0.25  random   -26.2 (-56.8 to +26.1), p = 0.195; 88% of sites down; sites p<0.05: 2
-  Gisborne             K  8  rho 0.28  random    +0.9 (-17.8 to +23.8), p = 0.955; 62% of sites down; sites p<0.05: 2
-  Manawatū-Whanganui   K 11  rho 0.64  random   +31.3 (-8.4 to +88.2), p = 0.115; 64% of sites up; sites p<0.05: 3
-  Northland            K  8  rho 0.21  random   +29.2 (+2.6 to +62.6), p = 0.040; 62% of sites up; sites p<0.05: 1
-  Taranaki             K  8  rho 0.29  random   -11.7 (-32.3 to +15.2), p = 0.320; 62% of sites down; sites p<0.05: 0
-  Waikato              K 11  rho 0.28  random   +20.5 (-19.1 to +79.4), p = 0.240; 64% of sites up; sites p<0.05: 2
-  Wellington           K  5  rho 0.31  random   +24.3 (-16.6 to +85.3), p = 0.295; 60% of sites down; sites p<0.05: 0
+  Auckland             K  8  rho 0.25  random   -26.2 (-56.4 to +25.1), p = 0.191; 88% of sites down; sites p<0.05: 1; B = 5200
+  Gisborne             K  8  rho 0.27  random    +0.8 (-18.7 to +24.9), p = 0.933; 62% of sites down; sites p<0.05: 2; B = 8591
+  Manawatū-Whanganui   K 11  rho 0.64  random   +31.5 (-17.0 to +108.5), p = 0.178; 64% of sites up; sites p<0.05: 3; B = 18560
+  Northland            K  8  rho 0.21  random   +29.3 (+2.5 to +63.0), p = 0.028; 62% of sites up; sites p<0.05: 2; B = 1244
+  Taranaki             K  8  rho 0.29  random   -10.8 (-31.1 to +15.6), p = 0.355; 62% of sites down; sites p<0.05: 0; B = 2008
+  Waikato              K 11  rho 0.28  random   +19.6 (-10.9 to +60.6), p = 0.196; 64% of sites up; sites p<0.05: 3; B = 20856
+  Wellington           K  5  rho 0.31  random   +24.8 (-18.9 to +92.2), p = 0.241; 60% of sites down; sites p<0.05: 0; B = 1390
 
 ## NO3
-  Auckland             K  8  rho 0.40  random   -28.2 (-48.7 to +0.5), p = 0.055; 75% of sites down; sites p<0.05: 0
-  Hawke's Bay          K  8  rho 0.35  random   -11.3 (-30.6 to +13.4), p = 0.395; 62% of sites down; sites p<0.05: 0
-  Manawatū-Whanganui   K 21  rho 0.47  random   -11.5 (-39.2 to +28.9), p = 0.405; 71% of sites down; sites p<0.05: 2
-  Northland            K 10  rho 0.24  random    -5.8 (-18.5 to +8.9), p = 0.435; 50% of sites down; sites p<0.05: 0
-  Taranaki             K  8  rho 0.33  random    -4.4 (-17.1 to +10.1), p = 0.475; 62% of sites down; sites p<0.05: 0
-  Waikato              K 20  rho 0.26  random    -0.1 (-14.1 to +16.1), p = 0.995; 55% of sites up; sites p<0.05: 4
-  Wellington           K  9  rho 0.34  random   -11.9 (-28.4 to +8.3), p = 0.175; 67% of sites up; sites p<0.05: 1
+  Auckland             K  8  rho 0.40  random   -26.0 (-45.9 to +1.2), p = 0.058; 75% of sites down; sites p<0.05: 1; B = 1030
+  Hawke's Bay          K  8  rho 0.35  random   -11.6 (-33.3 to +17.1), p = 0.362; 62% of sites down; sites p<0.05: 1; B = 2885
+  Manawatū-Whanganui   K 21  rho 0.47  random    -9.8 (-36.7 to +28.4), p = 0.526; 71% of sites down; sites p<0.05: 2; B = 13886
+  Northland            K 10  rho 0.24  random    -6.0 (-18.5 to +8.3), p = 0.377; 50% of sites down; sites p<0.05: 0; B = 2590
+  Taranaki             K  8  rho 0.33  random    -4.8 (-16.5 to +8.5), p = 0.434; 62% of sites down; sites p<0.05: 0; B = 2757
+  Waikato              K 20  rho 0.26  random    +0.0 (-13.9 to +16.2), p = 0.999; 55% of sites up; sites p<0.05: 4; B = 27084
+  Wellington           K  9  rho 0.34  random   -10.4 (-29.3 to +13.5), p = 0.314; 67% of sites up; sites p<0.05: 1; B = 5100
 
 ## TN
-  Auckland             K  9  rho 0.41  random    -7.2 (-18.2 to +5.2), p = 0.160; 78% of sites down; sites p<0.05: 0
-  Hawke's Bay          K  7  rho 0.43  random   -10.8 (-22.2 to +2.3), p = 0.105; 100% of sites down; sites p<0.05: 0
-  Manawatū-Whanganui   K 20  rho 0.36  random   -14.8 (-24.2 to -4.3), p = 0.015; 80% of sites down; sites p<0.05: 2
-  Northland            K 10  rho 0.51  random    +3.7 (-5.5 to +13.8), p = 0.430; 80% of sites up; sites p<0.05: 0
-  Taranaki             K  8  rho 0.33  random    -8.2 (-18.8 to +3.7), p = 0.130; 75% of sites down; sites p<0.05: 0
-  Waikato              K 19  rho 0.40  random    -0.5 (-12.5 to +13.2), p = 0.945; 53% of sites up; sites p<0.05: 2
-  Wellington           K  8  rho 0.32  random   -10.7 (-16.6 to -4.3), p = 0.005; 100% of sites down; sites p<0.05: 2
+  Auckland             K  9  rho 0.41  random    -7.2 (-17.8 to +4.7), p = 0.163; 78% of sites down; sites p<0.05: 0; B = 1987
+  Hawke's Bay          K  7  rho 0.43  random    -9.9 (-21.7 to +3.7), p = 0.120; 100% of sites down; sites p<0.05: 0; B = 881
+  Manawatū-Whanganui   K 20  rho 0.36  random   -14.5 (-23.9 to -3.8), p = 0.012; 80% of sites down; sites p<0.05: 2; B = 8016
+  Northland            K 10  rho 0.51  random    +4.5 (-4.4 to +14.2), p = 0.305; 80% of sites up; sites p<0.05: 0; B = 2292
+  Taranaki             K  8  rho 0.33  random    -8.5 (-19.3 to +3.9), p = 0.140; 75% of sites down; sites p<0.05: 0; B = 1084
+  Waikato              K 19  rho 0.40  random    -0.3 (-13.0 to +14.3), p = 0.964; 53% of sites up; sites p<0.05: 2; B = 21991
+  Wellington           K  8  rho 0.32  random   -10.7 (-16.7 to -4.3), p = 0.008; 100% of sites down; sites p<0.05: 3; B = 1221
 
 ## TP
-  Auckland             K  8  rho 0.38  random   -23.2 (-40.5 to -1.0), p = 0.050; 100% of sites down; sites p<0.05: 3
-  Hawke's Bay          K  8  rho 0.21  random   -14.5 (-29.4 to +3.5), p = 0.065; 100% of sites down; sites p<0.05: 0
-  Manawatū-Whanganui   K 20  rho 0.57  random    +7.3 (-8.8 to +26.2), p = 0.410; 50% of sites down; sites p<0.05: 3
-  Northland            K 10  rho 0.48  random    -6.5 (-19.0 to +8.0), p = 0.390; 90% of sites down; sites p<0.05: 0
-  Taranaki             K  8  rho 0.60  random    -4.7 (-28.9 to +27.7), p = 0.665; 75% of sites down; sites p<0.05: 0
-  Waikato              K 19  rho 0.41  random    +1.1 (-6.7 to +9.6), p = 0.735; 84% of sites down; sites p<0.05: 1
-  Wellington           K  9  rho 0.29  random   -17.9 (-26.0 to -9.0), p = 0.005; 89% of sites down; sites p<0.05: 1
+  Auckland             K  8  rho 0.38  random   -23.0 (-38.2 to -4.2), p = 0.025; 100% of sites down; sites p<0.05: 4; B = 5696
+  Hawke's Bay          K  8  rho 0.21  random   -14.3 (-28.0 to +2.1), p = 0.072; 100% of sites down; sites p<0.05: 0; B = 499
+  Manawatū-Whanganui   K 20  rho 0.57  random    +6.1 (-10.4 to +25.6), p = 0.482; 50% of sites down; sites p<0.05: 4; B = 11366
+  Northland            K 10  rho 0.48  random    -5.9 (-19.4 to +10.0), p = 0.411; 90% of sites down; sites p<0.05: 1; B = 2642
+  Taranaki             K  8  rho 0.60  random    -4.8 (-32.3 to +33.7), p = 0.709; 75% of sites down; sites p<0.05: 0; B = 2710
+  Waikato              K 19  rho 0.41  random    +0.1 (-8.9 to +10.1), p = 0.980; 84% of sites down; sites p<0.05: 1; B = 6793
+  Wellington           K  9  rho 0.29  random   -16.9 (-26.2 to -6.5), p = 0.003; 89% of sites down; sites p<0.05: 2; B = 2604
 
 ## TURB
-  Auckland             K  8  rho 0.21  random   -23.7 (-38.4 to -5.4), p = 0.015; 100% of sites down; sites p<0.05: 2
-  Gisborne             K  8  rho 0.17  random    +7.2 (-13.6 to +33.1), p = 0.470; 62% of sites up; sites p<0.05: 0
-  Hawke's Bay          K  5  rho 0.29  random    +5.7 (-24.9 to +48.8), p = 0.840; 80% of sites up; sites p<0.05: 0
-  Manawatū-Whanganui   K 19  rho 0.19  random    +7.6 (-7.7 to +25.5), p = 0.385; 53% of sites down; sites p<0.05: 1
-  Northland            K 10  rho 0.35  random   +11.6 (-14.6 to +45.9), p = 0.405; 60% of sites up; sites p<0.05: 1
-  Taranaki             K  8  rho 0.54  random    -7.3 (-29.7 to +22.2), p = 0.565; 62% of sites down; sites p<0.05: 0
-  Waikato              K 20  rho 0.32  random   +11.5 (-9.5 to +37.3), p = 0.275; 50% of sites down; sites p<0.05: 4
-  Wellington           K  9  rho 0.10  random   -17.2 (-34.4 to +4.6), p = 0.080; 78% of sites down; sites p<0.05: 2
+  Auckland             K  8  rho 0.21  random   -22.7 (-35.7 to -7.1), p = 0.011; 100% of sites down; sites p<0.05: 1; B = 3031
+  Gisborne             K  8  rho 0.17  random    +8.3 (-14.8 to +37.5), p = 0.491; 62% of sites up; sites p<0.05: 0; B = 2394
+  Hawke's Bay          K  5  rho 0.29  random    +6.3 (-30.4 to +62.3), p = 0.742; 80% of sites up; sites p<0.05: 0; B = 499
+  Manawatū-Whanganui   K 19  rho 0.19  random    +5.9 (-9.1 to +23.4), p = 0.456; 53% of sites down; sites p<0.05: 1; B = 5707
+  Northland            K 10  rho 0.35  random   +14.3 (-9.9 to +45.1), p = 0.237; 60% of sites up; sites p<0.05: 1; B = 3306
+  Taranaki             K  8  rho 0.54  random    -7.1 (-31.6 to +26.1), p = 0.591; 62% of sites down; sites p<0.05: 0; B = 551
+  Waikato              K 20  rho 0.32  random    +8.6 (-11.8 to +33.7), p = 0.410; 50% of sites down; sites p<0.05: 4; B = 15817
+  Wellington           K  9  rho 0.10  random   -17.6 (-34.5 to +3.6), p = 0.093; 78% of sites down; sites p<0.05: 2; B = 4385
