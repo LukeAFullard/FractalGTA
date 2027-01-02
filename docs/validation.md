@@ -714,7 +714,7 @@ SD of the estimate over 10 seeds, in standard errors, in 20 simulated trend-free
 | Random-effects estimate moved by, root mean square (largest), in SE | 0.09 (0.35) | 0.13 (0.31) |
 | Common p ≤ 0.05: before, now | 7, 7 (the same tests) | 15, 16 (one left, two came in) |
 | Random-effects p ≤ 0.05: before, now | 4, 4 (the same tests) | 9, 11 (two came in) |
-| SD between two seeds now, in SE: common (limit 0.05), random effects (limit 0.10) | 0.045, 0.039 (21 of the tests; three are running) | 0.038, 0.035 |
+| SD between two seeds now, in SE: common (limit 0.05), random effects (limit 0.10) | 0.045, 0.037 | 0.038, 0.035 |
 
 - **499 draws were enough in only 3 of the 82 groups.** Real sites have different trends, which raises Q, so they need more draws than the
   trend-free simulations above.
