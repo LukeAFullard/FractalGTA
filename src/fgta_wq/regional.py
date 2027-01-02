@@ -46,6 +46,7 @@ correlation of beta errors across sites, measured from the same joint draws.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.special import logsumexp
@@ -419,6 +420,15 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
                   p-values account for rho being estimated (default; ignored when rho is given as a number or matrix).
     engines optional {name: FractalEngine} already built for these data (saves the per-beta eigendecompositions).
     """
+    return _regional_pool(_regional_draws(
+        sites, B=B, rng=rng, rho=rho, bias_correct=bias_correct, pilot=pilot, propagate_rho=propagate_rho,
+        rho_resid=rho_resid, null_beta=null_beta, min_per_year=min_per_year, min_years=min_years, engines=engines,
+        M=M, **engine_kw))
+
+
+def _regional_draws(sites, B, rng, rho, bias_correct, pilot, propagate_rho, rho_resid, null_beta, min_per_year,
+                    min_years, engines, M, **engine_kw):
+    """The first half of regional_test: each site's fit, the noise model of the joint null, and the refitted draws."""
     if engine_kw.get("noise", "powerlaw") != "powerlaw" or engine_kw.get("extra_shapes"):
         raise ValueError("regional_test supports the power-law noise family only")
     rng = np.random.default_rng(rng)
@@ -528,6 +538,18 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     # ---- joint null draws, refitted site by site
     E = simulate_joint_noise(T, betas_fit, scale, sdn, R_draws, B, rng, M)
     star = np.stack([engs[i].refit_tstats(engs[i].U0.T @ E[i]) for i in range(K)], axis=1)   # (B, K, 4)
+    return SimpleNamespace(names=names, K=K, B=B, M=M, T=T, X0s=X0s, X1s=X1s, engs=engs, fits=fits, est=est, bis=bis,
+                           eis=eis, betas_fit=betas_fit, scale=scale, sdn=sdn, R=R, r_hat=r_hat, rho_raw=rho_raw,
+                           star=star, rng=rng, bmu=bmu, bci=bci, btau=btau, bmed=bmed, b05=b05, b95=b95,
+                           bdetail=bdetail)
+
+
+def _regional_pool(st, Rt=None):
+    """The second half of regional_test: the pooled estimates and tests from the draws of _regional_draws.
+    Rt: the K x K correlation of the sites' t statistics used for the weights; None estimates it from the draws."""
+    names, K, B, T, est, fits, rng, star = st.names, st.K, st.B, st.T, st.est, st.fits, st.rng, st.star
+    R, r_hat, rho_raw = st.R, st.r_hat, st.rho_raw
+    bmu, bci, btau, bmed, b05, b95, bdetail = st.bmu, st.bci, st.btau, st.bmed, st.b05, st.b95, st.bdetail
     th_star, t_star, b_star = star[..., 0], star[..., 2], star[..., 3]
     theta = est[:, 0]
     p_site = (1 + np.sum(np.abs(t_star) >= np.abs(est[:, 2])[None, :], 0)) / (B + 1)
@@ -537,7 +559,8 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     # (14% at nominal 5% with independent sites). Each site's (estimate, se) pair is studentised exactly as in
     # signal_test, and the pooled statistics below are built from them draw by draw, so they inherit that pivot.
     se_obs = est[:, 1]
-    Rt = np.corrcoef(t_star.T)                                    # cross-site correlation of the site t statistics
+    if Rt is None:
+        Rt = np.corrcoef(t_star.T)                                # cross-site correlation of the site t statistics
     Ri = np.linalg.inv(Rt)
     Sigma = Rt * np.outer(se_obs, se_obs)                         # covariance of the site estimates
     one = np.ones(K)

@@ -164,4 +164,13 @@ outputs.
 
 ## Amendments
 
-None yet.
+**Details, decided on 2 January 2027 before any result:**
+
+1. `regional_test` is split inside the package into the draws and the pooling, so that several weights can use the same draws. Its results are
+   bit-identical to those before (checked in three simulated regions).
+2. The weights aᵢ and the exact correlation use the noise parameters with which the null is simulated: each river's pooled β, with its nugget and scale.
+3. S2 uses a normal interval for the mean paired difference. Regions are drawn with seeds from 50 million upwards; the draws of `regional_test` have a seed of
+   their own. S1 divides the SD over the 10 seeds by the mean standard error over those seeds.
+4. W is the same code with the correlation set to zero in the weights, tested against the same draws.
+5. Stage 2: records are filtered first, and then the one with most samples is kept for each gauge. That gives 92 groups (1,348 records), not 89: the first count kept one
+   record per site before filtering. Sample days without a positive daily flow are left out; a record must keep 100.
