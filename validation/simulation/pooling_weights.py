@@ -39,6 +39,8 @@ SEED0 = 50_000_000                           # new regions: section 8 used seeds
 N_SEED_REGIONS, N_SEEDS = 20, 10
 GATE = dict(regions=10, K=8, B1=5000, B2=2000, pairs=0.93, z=2.0, zmax=5.0, bias=0.03, est=0.1, share=0.9)
 S1 = {"common": 0.05, "random": 0.10}        # largest accepted SD over seeds, in standard errors
+X_FALLBACK, FALLBACK_K = 0.05, (8,)         # F: accepted SD of the estimate (sets its draws); sizes it is run for
+RATIO = (0.8, 1.25)                          # accepted observed / predicted SD (amendment 10)
 S1_SHARE, S2_MARGIN, S3_RATIO = 0.90, 0.01, 1.02
 ARMS = ("draws", "exact", "iv")
 DEFAULTS = dict(rho="exchangeable", bias_correct=True, pilot=PILOT, propagate_rho=True, rho_resid="h1",
@@ -120,15 +122,39 @@ def sim_region(a):
                    true=float(slopes.mean()))
 
 
+def pool_separate(st, n):
+    """F: the first n draws form the null, the others give the correlation for the weights."""
+    st = copy.copy(st)
+    extra, st.star, st.B = st.star[n:], st.star[:n], n
+    return _regional_pool(st, np.corrcoef(extra[..., 2].T))
+
+
+def predicted_sd(r, model, n):
+    """Theory: SD of the pooled estimate from n draws, sqrt(Q / n) standard errors."""
+    e = getattr(r, model)
+    V = r.sigma_theta + (e.tau ** 2 * np.eye(len(r.sites)) if model == "random" else 0.0)
+    d = np.array([s.estimate for s in r.sites]) - e.estimate
+    return e.se * np.sqrt(d @ np.linalg.solve(V, d) / n)
+
+
 def seed_region(a):
+    """Present weights for every K; F (separate draws for the weights) where FALLBACK_K says so."""
     K, i = a
+    extra = int(np.ceil((K - 1) / X_FALLBACK ** 2)) if K in FALLBACK_K else 0
     s = region_seed("coh05", 0, K, 80_000 + i)
     sites, _, _ = rp.gen("coh05", 0, s, K)
     engs, out = None, []
     for k in range(N_SEEDS):
-        st = _regional_draws(sites, B=B, rng=[s, 10 + k], **{**DEFAULTS, "engines": engs})
+        st = _regional_draws(sites, B=B + extra, rng=[s, 10 + k], **{**DEFAULTS, "engines": engs})
         engs = dict(zip(st.names, st.engs))
-        out += rows_of(pool_arms(st), K=K, i=i, seed=k)
+        now = copy.copy(st)
+        now.star, now.B = st.star[:B], B
+        res = {"draws": _regional_pool(now)}
+        if extra:
+            res["separate"] = pool_separate(st, B)
+        for a_, r in res.items():
+            out += [dict(d, sd_theory=predicted_sd(r, d["model"], B if a_ == "draws" else extra))
+                    for d in rows_of({a_: r}, K=K, i=i, seed=k)]
     return out
 
 
@@ -176,18 +202,28 @@ def score_gates(out):
     return g1, g2
 
 
+def score_seeds(out):
+    Q = pd.read_csv(out / "pool_seed_rows.csv")
+    g = Q.groupby(["model", "K", "arm", "i"]).agg(sd=("est", "std"), se=("se", "mean"), th=("sd_theory", lambda v: np.sqrt(np.mean(v ** 2))))
+    g["r"] = g.sd / g.se
+    print(f"\nS1  SD of the estimate over {N_SEEDS} seeds, in standard errors")
+    for (m, K, a), h in g.groupby(level=[0, 1, 2]):
+        print(f"    {m:6s} K {K:2d} {a:8s} median {h.r.median():.3f}, largest {h.r.max():.3f}; at or below {S1[m]:g} in {(h.r <= S1[m]).mean():.0%} of {len(h)} regions"
+              + ("" if a == "draws" else f": {'PASS' if (h.r <= S1[m]).mean() >= S1_SHARE else 'FAIL'}"))
+    print("\nError formula: root mean square over regions of the SD over seeds, in standard errors, observed and sqrt(Q / B)")
+    for (m, K, a), h in g.groupby(level=[0, 1, 2]):
+        ob, th = np.sqrt(np.mean(h.r ** 2)), np.sqrt(np.mean((h.th / h.se) ** 2))
+        ok = RATIO[0] <= ob / th <= RATIO[1]
+        print(f"    {m:6s} K {K:2d} {a:8s} observed {ob:.3f}, formula {th:.3f}, ratio {ob / th:.2f}" + (f": {'PASS' if ok else 'FAIL'}" if a == "draws" else ""))
+
+
 def score(out):
     print(__doc__.split("Usage")[0].rstrip() + "\n")
     score_gates(out)
-    Q = pd.read_csv(out / "pool_seed_rows.csv")
-    print(f"\nS1  SD of the estimate over {N_SEEDS} seeds, in standard errors: median (share of regions at or below the limit)")
-    for m in S1:
-        for K in NULLS:
-            g = Q[(Q.model == m) & (Q.K == K)].groupby(["arm", "i"]).agg(sd=("est", "std"), se=("se", "mean"))
-            r = (g.sd / g.se).unstack(0)
-            ok = (r.exact <= S1[m]).mean() >= S1_SHARE
-            print(f"    {m:6s} K {K:2d}  " + "  ".join(f"{a} {r[a].median():.3f} ({(r[a] <= S1[m]).mean():.0%})" for a in ARMS)
-                  + f"   limit {S1[m]:g}: {'PASS' if ok else 'FAIL'}   [{len(r)} regions]")
+    score_seeds(out)
+    if not (out / "pool_sim_rows.csv").exists():
+        print("\nS2, S3 not run (amendment 9)")
+        return
     D = pd.read_csv(out / "pool_sim_rows.csv")
     D["rej"] = (D.p <= ALPHA).astype(float)
     D["cov"] = ((D.lo <= D.true) & (D.true <= D.hi)).astype(float)

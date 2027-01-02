@@ -174,3 +174,22 @@ outputs.
 4. W is the same code with the correlation set to zero in the weights, tested against the same draws.
 5. Stage 2: records are filtered first, and then the one with most samples is kept for each gauge. That gives 92 groups (1,337 records), not 89: the first count kept one
    record per site before filtering. Sample days without a positive daily flow are left out; a record must keep 100.
+
+**After the gates (2 January 2027):**
+
+6. **G1 passed, G2 failed.** The formula matches simulation for fixed weights (95.2% of 560 pairs within 2 standard errors). The refitted t-values are less
+   correlated than the formula says, by 0.056 on average (limit 0.03), and the common estimates agreed within 0.1 standard errors in 85% of 20 regions (limit 90%).
+   **The theory above was wrong on one point:** the exact correlation is not the limit of the present one. In four of the gate regions, looked at afterwards, the mean correlation
+   was 0.59 by the formula, 0.57 for the refitted estimates and 0.51 for the refitted t-values. The package uses t-values, and their standard errors vary from draw to
+   draw, which lowers the correlation. E is therefore another weighting, not an exact version of the present one. By the decision table it is not adopted here.
+7. **The second part of G2 was too strict.** With 2,000 draws the √(Q/B) noise alone puts about 9% of regions outside 0.1 standard errors. The first part fails
+   regardless, so the decision stands.
+8. **F cannot pass S1 as written.** x = 0.05 sets the *average* SD to 0.05, while S1 asks that 90% of regions stay below 0.05. In the best case about 60% do, and S1 passes with a chance of
+   0.5%. Half of x would pass, but needs 11,200 draws for 8 sites and 30,400 for 20, about an hour of computing for one region of 20. That is not usable, so x is not
+   changed. F is still run on S1 for 8 rivers, and one failed criterion decides.
+9. **Stage 1 (S2, S3) and stage 2 are not run.** Their purpose was to decide on a change, and no candidate is left. The real-river groups stay unused, so a later
+   protocol can test on them.
+10. **Check of the error formula, decided before its run.** The decision table says that the printed result states the error from the draws. In the S1 regions (present weights, 8 and 20 rivers,
+    B = 199, 10 seeds) the observed SD over seeds is compared with √(Q/B) × SE. For the random-effects estimate Q uses the covariance with the between-river variance added.
+    The formula is printed for an estimate only if the ratio of root mean squares, observed over predicted, lies between 0.8 and 1.25 for both numbers of rivers.
+
