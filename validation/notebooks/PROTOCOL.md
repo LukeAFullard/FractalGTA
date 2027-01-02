@@ -178,6 +178,9 @@ Known before the full runs, and reported by the comparison notebooks rather than
   estimator on its own fits"). They are not regenerated, and the comparison shows them as missing lines.
 - **Corrections made since the documented runs:** the direction confidence (`p_increase`, C) is larger by
   0.5/(B + 1) (docs/validation.md, "Corrections made after some of these results").
+- **Tasman's council server was down** in both N04 runs of 1–2 January 2027. N04 may take Tasman's answers from a copy saved
+  on 20 December 2026, with a recorded checksum, and then says so in the notebook and the frozen inputs. `inventory.csv`
+  holds no Tasman candidate, so this can change only the counts of sites that were looked at.
 - **R01's first Colab run used half the placebos.** The documented command left out the number of placebos per β, so
   the notebook ran the script's default of 2 (462 tests) instead of the documented 4 (924). Found on 2 January 2027 by
   comparing that run with the committed output. The command now gives `4 199`, and R01 is run again. The first run's rate

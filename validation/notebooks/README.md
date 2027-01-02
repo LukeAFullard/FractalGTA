@@ -88,7 +88,9 @@ they share one notebook, because splitting them would mean changing the script.
 `sources/lawa_workbooks/` (the three "LAWA River Water Quality Monitoring Data_North Island" workbooks of
 28 October 2026, lawa.org.nz), `sources/lawa_trends/` (LAWA's river state and trend results workbook of
 27 October 2026) and `sources/mcdowell_2025/` (the two high-frequency workbooks published with McDowell et al. 2025).
-Everything else is downloaded by the notebooks from its public source.
+Everything else is downloaded by the notebooks from its public source. If Tasman's council server is down, N04 can use
+`sources/tasman_copy_2026-12-20.zip`, a copy of its answers saved on 20 December 2026 (checked by its SHA-256; not in
+the repository, because the councils' terms apply). No Tasman record is used by any study.
 
 **Order.** Data notebooks first (R01, R14, N01, N04; and W04's and W04C's for C01 and C04), then W01 before W02 and
 W03, and C01 before C04.

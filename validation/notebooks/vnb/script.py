@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 from . import core
@@ -48,6 +49,26 @@ def _subst(x, ctx):
 
 # ---------------------------------------------------------------- data notebooks
 
+def _restore_copy(c, data):
+    """A saved copy of a source whose server may be down: an optional zip anywhere under sources/ of the shared folder.
+    Used only if its SHA-256 is the recorded one; the scripts then find these files and do not ask the server. The use
+    is printed (kept in the executed notebook) and written to the frozen inputs (c["note"])."""
+    zips = sorted((core.root() / "sources").rglob(c["pattern"]))
+    if not zips:
+        print(f"no saved copy of {c['what']} in sources/: it is downloaded from its server", flush=True)
+        return
+    good = [z for z in zips if hashlib.sha256(z.read_bytes()).hexdigest() == c["sha256"]]
+    if not good:
+        raise ValueError(f"{zips[0]} is not the recorded copy of {c['what']} (SHA-256 differs): upload it again")
+    dest = data / c["dest"]
+    with zipfile.ZipFile(good[0]) as z:
+        names = [n for n in z.namelist() if not n.endswith("/")]
+        z.extractall(dest)
+    text = f"{c['what']}: {len(names)} files from the saved copy {good[0].name} (downloaded {c['date']}, SHA-256 {c['sha256']}), not from the server"
+    (data / c["note"]).write_text(text + "\n")
+    print(text, flush=True)
+
+
 def build_inputs(study, smoke=False, workers=None):
     """Run the data source's fetch commands and freeze the files they wrote (pack_files tables)."""
     spec = [d for d in DATA.values() if d["study"] == study][0]          # the data source this study owns
@@ -68,6 +89,8 @@ def build_inputs(study, smoke=False, workers=None):
                 g = data / name / f.relative_to(src)
                 g.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, g)
+    for c in spec.get("saved_copies", []):
+        _restore_copy(c, data)
     ctx = dict(V=str(V), data=str(data), workers=str(workers or os.cpu_count() or 1), out=str(data),
                results=str(core.tree(smoke) / "results"))
     for i, c in enumerate(spec["commands"]):

@@ -540,7 +540,14 @@ DATA.update({
                "**Before running:** put the three \"LAWA River Water Quality Monitoring Data_North Island\" "
                "workbooks (LAWA download files of 28 October 2026, lawa.org.nz) in "
                "`<shared folder>/sources/lawa_workbooks/`, and LAWA's river state and trend results workbook "
-               "(published 27 October 2026, sheet \"Trend Results\") in `<shared folder>/sources/lawa_trends/`."),
+               "(published 27 October 2026, sheet \"Trend Results\") in `<shared folder>/sources/lawa_trends/`.\n\n"
+               "**If Tasman's server is down** (envdata.tasman.govt.nz; the other five councils answer), put "
+               "`tasman_copy_2026-12-20.zip` in `<shared folder>/sources/`. It holds the same requests' answers, saved on "
+               "20 December 2026, and is used only if its checksum is the recorded one. No Tasman record passes the "
+               "selection rules, so no study's numbers depend on it."),
+        saved_copies=[dict(what="Tasman District Council's Hilltop answers", pattern="tasman_copy*.zip", dest="nz",
+                           date="20 December 2026", note="nz/saved_copies.txt",
+                           sha256="be7f3cad1c942944fee919e7319873cd810f3200dc9451a02e2c1d0566909b74")],
         from_drive={"lawa_workbooks": "sources/lawa_workbooks", "lawa_trends": "sources/lawa_trends"},
         from_drive_help=("put the LAWA workbooks in sources/lawa_workbooks/ and the LAWA trend results workbook in "
                          "sources/lawa_trends/ of the shared folder (see the notebook's introduction)"),
@@ -550,7 +557,7 @@ DATA.update({
                   dict(code=PICK_ONE, args=["{data}/lawa_trends", "{data}/nz/lawa_trends.xlsx"]),
                   dict(args=["nz/fixcheck_check.py", "south", "{data}/nz", "{workers}"], smoke="import")],
         freeze={"nz": ["nz/camels_nz/*.csv", "nz/nz_sites/*", "nz/nz_mlists/*", "nz/nz_wq/*", "nz/lawa/*",
-                       "nz/lawa_trends.xlsx", "nz/fixcheck/*.csv", "nz/fixcheck/samples/*"]}),
+                       "nz/lawa_trends.xlsx", "nz/saved_copies.txt", "nz/fixcheck/*.csv", "nz/fixcheck/samples/*"]}),
     "mcdowell": dict(
         study="N01", notebook="01_data/N01_sensor_records.ipynb",
         title="N01 inputs: the McDowell et al. (2025) sensor records",
