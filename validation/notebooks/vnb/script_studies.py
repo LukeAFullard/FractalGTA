@@ -344,8 +344,9 @@ STUDIES.update({
                 notes="Regional Kendall and the multisite Mann-Kendall test are added under NEW_METHODS_PROTOCOL.md.",
                 methods={
         "fgta_wq": _r("10_fgta_wq/R05_regional.ipynb", "fgta_wq: regional pooling on the 9 Chesapeake rivers",
-                      "`regional.py`: `fgta_wq.regional_test` per constituent over the 9 Chesapeake sites, B = 499.",
-                      [dict(args=[US + "regional.py", "{data}/cache", "499"],
+                      "`regional.py`: `fgta_wq.regional_test` per constituent over the 9 Chesapeake sites, B = 499 or "
+                      "more, for a seed error of 0.05 standard errors.",
+                      [dict(args=[US + "regional.py", "{data}/cache", "499", "0.05"],
                             smoke_args=[US + "regional.py", "{data}/cache", "19"], stdout="regional_output.txt")],
                       {"regional_output.txt": US + "regional_output.txt"},
                       files=[US + "regional_rows.csv", US + "regional_sites.csv"])}),
@@ -777,7 +778,7 @@ STUDIES.update({
                              env={"FGTA_SITES": "lawa"}, smoke="import"),
                         dict(args=[US + "trend_designs.py", "score", "{out}/td"], env={"FGTA_SITES": "lawa"},
                              smoke="import", stdout="placebo_output.txt"),
-                        dict(args=[NZ + "lawa_regions.py", "pool", "{data}/nz", "199", "{workers}"], smoke="import",
+                        dict(args=[NZ + "lawa_regions.py", "pool", "{data}/nz", "499", "{workers}", "0.05"], smoke="import",
                              stdout="regional_output.txt")],
                        {k: LW + k for k in ("inventory_output.txt", "describe_output.txt", "test_output.txt",
                                             "constituents_output.txt", "placebo_output.txt", "regional_output.txt")},

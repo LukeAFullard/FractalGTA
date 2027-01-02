@@ -266,7 +266,7 @@ cd validation/usgs && FGTA_SITES=lawa python trend_designs.py score WORK > ../nz
 ```
 
 ```bash
-python validation/nz/lawa_regions.py pool CACHE 199 4 > validation/nz/lawa/regional_output.txt
+python validation/nz/lawa_regions.py pool CACHE 499 4 0.05 > validation/nz/lawa/regional_output.txt
 ```
 
 ### Can monitoring detect a 30% fall? (`nz/monitoring_power.py`)
