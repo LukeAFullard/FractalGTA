@@ -133,8 +133,8 @@ def seed_region(a):
 
 
 def execute(fn, jobs, keys, f, workers):
-    """Run the jobs not in f yet; append each job's rows when it is done."""
-    if f.exists():
+    """Run the jobs not in f yet (matched on keys, if any); append each job's rows when it is done."""
+    if keys and f.exists():
         d = pd.read_csv(f, keep_default_na=False, na_values=["", "nan", "NaN"])
         done = set(map(tuple, d[keys].astype(str).drop_duplicates().to_numpy()))
         jobs = [j for j in jobs if tuple(map(str, j)) not in done]
