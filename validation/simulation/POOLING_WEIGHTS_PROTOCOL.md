@@ -172,5 +172,5 @@ outputs.
 3. S2 uses a normal interval for the mean paired difference. Regions are drawn with seeds from 50 million upwards; the draws of `regional_test` have a seed of
    their own. S1 divides the SD over the 10 seeds by the mean standard error over those seeds.
 4. W is the same code with the correlation set to zero in the weights, tested against the same draws.
-5. Stage 2: records are filtered first, and then the one with most samples is kept for each gauge. That gives 92 groups (1,348 records), not 89: the first count kept one
+5. Stage 2: records are filtered first, and then the one with most samples is kept for each gauge. That gives 92 groups (1,337 records), not 89: the first count kept one
    record per site before filtering. Sample days without a positive daily flow are left out; a record must keep 100.
