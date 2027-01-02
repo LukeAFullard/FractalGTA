@@ -680,6 +680,30 @@ about 11% per decade in the flow-adjusted model, short of significance (p = 0.06
 also have reported regional declines in NH4 and SRP (p = 0.0001–0.03 in both models), and a rise in SSC
 (p = 0.001–0.009), that the bootstrap test does not support (p = 0.06–0.55).
 
+### How much the pooled estimate depends on the random draws
+
+Each site's weight comes from the correlation of the sites' trend errors, which is estimated from the B bootstrap draws. Another seed
+gives other draws, other weights and another estimate. This was found when a rerun of the Chesapeake nitrate trend gave −4.1% per
+decade instead of −6.2%. ([protocol](../validation/simulation/POOLING_WEIGHTS_PROTOCOL.md),
+[results](../validation/simulation/POOLING_WEIGHTS_RESULTS.md); `pooling_weights.py`)
+
+SD of the estimate over 10 seeds, in standard errors, in 20 simulated trend-free regions of each size (coherence 0.5, B = 199):
+
+| Sites | Common: median region (largest) | Random effects: median region (largest) |
+| :---: | :---: | :---: |
+| 8 | 0.12 (0.24) | 0.11 (0.20) |
+| 20 | 0.24 (0.39) | 0.19 (0.37) |
+
+- **The size is predictable for the common estimate:** √(Q/B) standard errors, with Q the heterogeneity statistic of the sites. Observed over
+  predicted was 0.87 with 8 sites and 0.96 with 20. `regional_test` prints this error and the B that makes it small.
+  For the random-effects estimate the formula is too large (0.78 with 8 sites, outside the margin fixed in advance), so it is not printed.
+- **A p-value near 0.05 can change sides.** With 20 sites and B = 199 this happened between seeds in 4 of the 20 regions (common) and 3 of 20 (random effects).
+- **Two other ways to set the weights were tested, and neither was adopted.** Weights computed from the noise model do not reproduce the present ones,
+  because the draws' t-values are less correlated than the formula says. Separate draws for the weights passed with 8 sites but missed
+  the criterion with 20.
+- **The pooled results above and in §20 were made with one seed.** With B = 499 and 9 sites (Chesapeake) the error is about 0.1 standard errors.
+  With B = 199 and up to 21 sites (North Island regions, §20) it is 0.1–0.4.
+
 ### Confidence that most sites change in one direction
 
 `aggregate_direction.py` (9 sites, 25 years each; 200 regions per row, B = 199). Snelder, Fraser and Whitehead

@@ -132,6 +132,9 @@ model, records with at most 40% non-detects). Random-effects pooled trend, % per
   consistent: falling phosphorus (Auckland, Waikato, Wellington) and nitrogen (Manawatū-Whanganui, Wellington).
 - **The rises are in E. coli** (Hawke's Bay, with a wide interval; Northland, Waikato, Wellington and Taranaki
   lean upward but are not significant) and Northland ammoniacal nitrogen.
+- **The estimates carry an error from the random draws.** With 199 draws it is about 0.1 standard errors with 8 sites and 0.2–0.4
+  with 20, and a p-value near 0.05 can change sides with another seed (validation §8, found in January 2027).
+  Auckland TP and Northland NH4 are the closest to that.
 - **These are flow- and storage-adjusted trends over 2004–2024, with persistence and cross-site correlation
   allowed for.** They are not LAWA's published trends, which are not flow-adjusted and use other periods.
 - The three Auckland results (DRP, TP and turbidity) should be read with the Auckland placebo result above in

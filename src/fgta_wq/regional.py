@@ -196,6 +196,7 @@ class PooledEstimate:
     weights: np.ndarray = field(repr=False, default=None)
     tau: float = 0.0
     t_null: np.ndarray | None = field(repr=False, default=None)   # bootstrap null statistics (None for "naive")
+    seed_sd: float = float("nan")        # "common" only: SD of the estimate over random seeds, se * sqrt(Q / B)
 
     def ci(self, level: float = 0.95) -> tuple:
         """Interval at any level: the test inverted, as SignalTest.ci (so it excludes 0 exactly when p <= 1 - level).
@@ -336,7 +337,16 @@ class RegionalResult:
             raise ValueError("level must be between 0 and 1")
         return np.array([[np.interp(a, c, d["edges"]), np.interp(1.0 - a, c, d["edges"])] for c in d["cdf"]])
 
-    def table(self, units: str = "per yr", level: float = 0.95) -> str:
+    def draws_needed(self, seed_error: float = 0.05) -> int:
+        """Draws B for which the common estimate varies between random seeds with an SD of seed_error standard errors:
+        Q / seed_error^2, Q the heterogeneity statistic of the sites (validation/simulation/POOLING_WEIGHTS_PROTOCOL.md)."""
+        if not seed_error > 0:
+            raise ValueError("seed_error must be positive")
+        return int(np.ceil(self.B * (self.common.seed_sd / self.common.se / seed_error) ** 2))
+
+    def table(self, units: str = "per yr", level: float = 0.95, seed_error: float = 0.05) -> str:
+        """The result as text, with intervals at `level`. The last line on the common estimate gives its SD over random
+        seeds and the draws B that bring it down to seed_error standard errors."""
         L = [f"{'site':16s} {'n':>5s} {'estimate':>10s} {'se':>8s} {'p_boot':>7s} {'shrunken':>10s} "
              f"{'beta':>5s} {'beta_pool':>9s} {'nug':>5s} {'w_common':>8s}"]
         for s in self.sites:
@@ -354,6 +364,10 @@ class RegionalResult:
             L.append(f"{e.name:7s} pooled {e.estimate:+.4g} {units} ({pc} CI {lo:+.4g} to {hi:+.4g}), "
                      f"p = {e.p:.4f}{extra}" + ("" if e.name == "naive" else f", {e.category} "
                      f"{'increase' if e.p_increase >= 0.5 else 'decrease'}"))
+        sd, need = self.common.seed_sd, self.draws_needed(seed_error)
+        L.append(f"random draws: with another seed the common estimate would differ by about {sd:.2g} {units} "
+                 f"({sd / self.common.se:.2f} standard errors, 1 SD, B = {self.B})"
+                 + (f"; B = {need} would bring this to {seed_error:g}" if need > self.B else ""))
         if self.direction is not None:
             L.append("across sites: " + self.direction.text())
         return "\n".join(L)
@@ -418,6 +432,8 @@ def regional_test(sites: dict, B: int = 499, rng=None, rho="exchangeable", bias_
     bias_correct  correct the annual-mean correlation for attenuation by simulation (pilot draws).
     propagate_rho give each null draw its own coherence, spread like the estimator's simulated error, so the
                   p-values account for rho being estimated (default; ignored when rho is given as a number or matrix).
+    B       draws. They set the null distribution and the weights of the sites, so the pooled estimates vary a little with
+            the seed, more with many sites: common.seed_sd gives the SD, draws_needed() the B for a smaller one.
     engines optional {name: FractalEngine} already built for these data (saves the per-beta eigendecompositions).
     """
     return _regional_pool(_regional_draws(
@@ -587,6 +603,10 @@ def _regional_pool(st, Rt=None):
     w_c = Si @ one / (one @ Si @ one)
     T_c_null, _ = pooled_t(t_star, 1.0 / star[..., 1])
     common = summarise("common", T_c * se_c, se_c, T_c, T_c_null, w_c)
+    # the weights come from a correlation estimated from B draws, so the estimate varies with the seed: SD about
+    # se * sqrt(Q / B), Q the heterogeneity statistic (checked for this estimate only; POOLING_WEIGHTS_PROTOCOL.md)
+    dev = theta - common.estimate
+    common.seed_sd = float(se_c * np.sqrt(dev @ Si @ dev / B))
 
     tau2s = _tau2_grid(Sigma)
     mu, se_mu, tau2, LL = _re_fit(theta[None, :], Sigma[None], tau2s)

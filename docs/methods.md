@@ -341,6 +341,10 @@ N ≈ 260.
 - The pooled statistic combines **studentised** site estimates (each divided by its own SE); each site is simulated
   at its pooled β; each draw gets its own coherence, spread like the estimator's error; and the between-site SD
   τ is drawn from its likelihood for the random-effects null.
+- The weights use the correlation of the sites' t-values over the same B draws, so the pooled estimates vary with the
+  seed. For the common estimate the SD is about √(Q/B) standard errors, Q being the heterogeneity statistic of the
+  sites. This is the error from inverting an estimated covariance matrix (Dodelson and Schneider 2013). It is printed
+  with the result and falls with B (validation §8).
 - Three pooled estimates: `random` (random-effects mean, the headline), `common` (fixed-effect GLS, a test of "no
   change anywhere") and `naive` (independent meta-analysis, for comparison). Per-site shrunken estimates are the
   random-effects BLUPs; per-site β uses an empirical-Bayes normal prior across sites.
@@ -567,6 +571,8 @@ the 1/f model. Validation §2, §13 and §15 compare them on the same records.
   1.1). U.S. Geological Survey data release, https://doi.org/10.5066/F7KW5D4H.
 - DeCicco, L. A., Diebel, M. W., Podzorski, H. L., Murphy, J. C. and Hirsch, R. M. (2024). *WRTDSplus: extensions
   to the WRTDS method* (version 1.0.0). U.S. Geological Survey software release, https://doi.org/10.5066/P14PE5AN.
+- Dodelson, S. and Schneider, M. D. (2013). The effect of covariance estimator error on cosmological parameter
+  constraints. *Physical Review D* 88, 063537. https://doi.org/10.1103/PhysRevD.88.063537.
 - Douglas, E. M., Vogel, R. M. and Kroll, C. N. (2000). Trends in floods and low flows in the United States:
   impact of spatial correlation. *Journal of Hydrology* 240, 90–105.
 - Dumont, M., Kittridge, M. and McDowell, R. (2026). Gw-detect-power: a Python package to predict the detectability of

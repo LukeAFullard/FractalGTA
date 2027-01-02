@@ -136,6 +136,12 @@ def test_regional_test_runs_and_pools():
     d = r.direction
     assert d.direction in (-1, 0, 1) and 0 <= d.share <= 1 and 0 <= d.C_T <= 1
     assert "across sites" in r.table() and "C_T" not in r.table()
+    # the error from the draws: se * sqrt(Q / B), and the B that brings it to any chosen size
+    d_ = np.array([s.estimate for s in r.sites]) - r.common.estimate
+    Q = d_ @ np.linalg.solve(r.sigma_theta, d_)
+    assert abs(r.common.seed_sd - r.common.se * np.sqrt(Q / 49)) < 1e-12 and np.isnan(r.random.seed_sd)
+    assert r.draws_needed(0.1) == int(np.ceil(Q / 0.1 ** 2)) and r.draws_needed(0.05) >= r.draws_needed(0.1)
+    assert "random draws" in r.table() and f"B = {r.draws_needed(0.01)}" in r.table(seed_error=0.01)
 
 
 def test_aggregate_direction_matches_snelder_formula():

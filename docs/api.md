@@ -280,7 +280,8 @@ that their noise is simulated on one calendar.
 | `naive` | the uncalibrated meta-analysis, for reference |
 
 Each `PooledEstimate` has `estimate`, `se`, `p`, `ci95` and `ci(level)` for any other level (the test inverted, as
-`SignalTest.ci`; normal-theory for `naive`). `beta_mu_ci(level)` and `beta_pooled_ci(level)` give the regional β
+`SignalTest.ci`; normal-theory for `naive`). `common.seed_sd` is the SD of the common estimate over random seeds,
+and `draws_needed(seed_error=0.05)` gives the B that brings it to `seed_error` standard errors. `beta_mu_ci(level)` and `beta_pooled_ci(level)` give the regional β
 interval and each site's pooled-β interval at any level (`beta_mu_ci95` and `SiteRow.beta_pooled_ci90` are the
 0.95 and 0.90 ones).
 | `sites` | per-site results |
@@ -288,7 +289,8 @@ interval and each site's pooled-β interval at any level (`beta_mu_ci95` and `Si
 | `beta_mu`, `beta_tau` | pooled β and its spread across sites |
 | `direction` | `AggregateDirection`: the modal direction of the site estimates and the share of sites in it; also Snelder et al.'s C_T (joint-draw, independent and Douglas-corrected versions), which is **not calibrated when sites share noise** and is not printed (validation §8) |
 
-`table(units, level=0.95)` formats the result at the chosen level. `simulate_joint_noise(...)` draws correlated noise for simulation checks.
+`table(units, level=0.95, seed_error=0.05)` formats the result at the chosen level, with the error from the random
+draws and the B that `draws_needed(seed_error)` gives. `simulate_joint_noise(...)` draws correlated noise for simulation checks.
 
 `aggregate_direction(p_increase, rho=None) -> (direction, T_hat, C_T)` is Snelder, Fraser and Whitehead's (2022)
 formula for the confidence that most sites change in the modal direction, from site confidences that the change

@@ -49,6 +49,7 @@ stopped.
 | `change_tests.py` | concentration–flow slope changes: drift and dated step | §6 |
 | `step_scan.py` | unknown-date step scan: false positives, power, date and size intervals | §7 |
 | `regional_pooling.py` | pooled regional tests under correlated noise | §8 |
+| `pooling_weights.py` | how much the pooled estimate depends on the random draws, and two other ways to set the weights ([protocol](simulation/POOLING_WEIGHTS_PROTOCOL.md), [results](simulation/POOLING_WEIGHTS_RESULTS.md)) | §8 |
 | `aggregate_direction.py` | confidence that most sites change in one direction (Snelder et al. C_T) | §8 |
 | `decomposition_recovery.py` | recovery of the flow, storage, trend and slow components | §9 |
 | `uncertainty_bands.py` | coverage of the daily component and load bands | §10 |
@@ -70,6 +71,14 @@ Run with the defaults used in the documentation, for example:
 
 ```bash
 python validation/simulation/trend_calibration.py > validation/simulation/trend_calibration_output.txt
+```
+
+```bash
+python validation/simulation/pooling_weights.py gates WORK 4      # then seeds and seeds20 (about 6 hours in all), each resumable
+```
+
+```bash
+python validation/simulation/pooling_weights.py score validation/simulation/pooling_weights > validation/simulation/pooling_weights/output.txt
 ```
 
 ```bash

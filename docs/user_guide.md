@@ -505,6 +505,17 @@ print(r.table())     # per-site rows, three pooled estimates, pooled beta
 | `common` | Is there a change at any site, with power aimed at a shared direction? | a test of "no change anywhere"; read its estimate only when sites agree |
 | `naive` | the textbook independent meta-analysis | for comparison only: not calibrated |
 
+**Use enough draws.** The sites' weights come from the bootstrap draws, so the pooled estimates change a little with the seed, and more
+with many sites. The table prints this error for the common estimate and the B that would make it small:
+
+```python
+r.common.seed_sd               # SD of the common estimate over seeds, in the units of the estimate
+r.draws_needed(0.05)           # B for an SD of 0.05 standard errors; then run regional_test again with that B
+```
+
+In simulation an SD of 0.05 standard errors needed about 1,400 draws with 8 sites and 5,200 with 20 ([validation §8](validation.md#8-regional-pooling)).
+Do not choose between seeds: set `rng` once, and report B.
+
 The pooled tests run at 2.5–9.5% false positives in simulation; treat a pooled p between 0.01 and 0.05 as moderate
 evidence. Each site also gets a shrunken (partially pooled) estimate and a pooled β.
 
