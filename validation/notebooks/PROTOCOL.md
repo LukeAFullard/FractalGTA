@@ -167,6 +167,13 @@ Known before the full runs, and reported by the comparison notebooks rather than
   whether a few replicates fall above or below the observed statistic. On the W04 smoke records, 68% of p-values
   were identical and the largest difference was 0.028 (B = 499); no verdict at α = 0.05 changed. In one
   environment a rerun is exact. The same holds in principle for any resampling method run on other hardware.
+- **N04's bootstrap p-values (cause not found).** The Colab run of 2 January 2027 gives the documented estimates and plug-in
+  p-values (to 2e-8), but 51% of its 4,656 placebo bootstrap p-values differ from the committed rows, by up to 0.125
+  (SD 0.015, B = 199), which is more than in the W04 smoke test above. Seventeen verdicts at 5% change, and no
+  design's false-positive rate moves by more than 0.2 points. Rerunning four of the 97 series locally gives Colab's
+  numbers exactly (192 of 192), not the committed ones. For one of these series the same holds with the package as it was
+  on the day of the documented run, with older NumPy and SciPy versions, and with other thread counts and processor
+  settings. The Colab numbers are therefore the reproducible ones, and the comparison stage will use them.
 - **Monte Carlo methods without a seed in the original scripts.** EGRET's `WRTDSKalman` defaults to an unseeded
   run. The documented arena C WRTDS-K loads (study W04C) came from that default, so they cannot be reproduced
   exactly; the notebooks pass a fixed seed per run. W02's `egret_flux.R` has no seed argument; it is run unchanged,
