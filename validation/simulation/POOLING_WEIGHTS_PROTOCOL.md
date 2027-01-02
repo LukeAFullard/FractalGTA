@@ -203,4 +203,6 @@ outputs.
     draws for each method in two regions the mean correlations differ by 0.005 (SE 0.009) and 0.004 (SE 0.008). F for 20 rivers uses the same regions and seeds as the present weights.
 13. **Error formula (amendment 10):** the ratio was 0.87 and 0.96 for the common estimate (passes), and 0.78 and 0.86 for the random-effects estimate (fails at 8 rivers, where the formula is too
     large). If the formula is needed, it is printed for the common estimate only.
-
+14. **The run for 20 rivers stopped after 160 of its 200 fits**, at a region whose coherence draws include negative values, which the faster draws of amendment 12 could not make. Such draws now come
+    from the package's own sampler. The 160 finished fits are unaffected and were committed before scoring. They already decide S1: three of the 16 complete regions are above the limit, and
+    at most two of 20 may be. The other 40 fits are run to complete the record.

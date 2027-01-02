@@ -133,8 +133,8 @@ def pool_separate(st, n):
 
 def fast_draws(st, n, rng, chunk=500):
     """t statistics of n further null draws, from the same distribution as _regional_draws but drawn at the sample
-    dates only, with the covariance that gate G1 checks. One coherence rho >= 0 a draw: shared part sqrt(rho), own part
-    sqrt(1 - rho). Returns (n, K)."""
+    dates only, with the covariance that gate G1 checks. One coherence rho a draw: shared part sqrt(rho), own part
+    sqrt(1 - rho); draws with rho < 0 use the package's sampler. Returns (n, K)."""
     tt = [np.rint(t).astype(np.int64) for t in st.T]
     at = np.concatenate([[0], np.cumsum([t.size for t in tt])])
     C = np.empty((at[-1], at[-1]))
@@ -148,10 +148,14 @@ def fast_draws(st, n, rng, chunk=500):
         own.append(np.linalg.cholesky(D + JITTER * np.trace(D) / len(D) * np.eye(len(D))))
     L = np.linalg.cholesky(C + JITTER * np.trace(C) / len(C) * np.eye(len(C)))
     rho = rng.choice(st.rho_spread, n)
-    if rho.min() < 0:
-        raise ValueError("fast_draws needs rho >= 0")
-    out = []
-    for c0 in range(0, n, chunk):
+    out, neg = [], rho[rho < 0]
+    if neg.size:                                             # no shared part exists: the package's own sampler
+        R = np.repeat(neg[:, None, None], st.K, 1).repeat(st.K, 2)
+        R[:, np.arange(st.K), np.arange(st.K)] = 1.0
+        E = fw.simulate_joint_noise(st.T, st.betas_fit, st.scale, st.sdn, R, neg.size, rng, st.M)
+        out.append(np.column_stack([e.refit_tstats(e.U0.T @ x)[:, 2] for e, x in zip(st.engs, E)]))
+        rho = rho[rho >= 0]
+    for c0 in range(0, rho.size, chunk):
         r = rho[c0:c0 + chunk]
         g = L @ rng.standard_normal((len(C), r.size))
         out.append(np.column_stack([e.refit_tstats(e.U0.T @ (
