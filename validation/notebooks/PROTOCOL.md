@@ -178,6 +178,11 @@ Known before the full runs, and reported by the comparison notebooks rather than
   estimator on its own fits"). They are not regenerated, and the comparison shows them as missing lines.
 - **Corrections made since the documented runs:** the direction confidence (`p_increase`, C) is larger by
   0.5/(B + 1) (docs/validation.md, "Corrections made after some of these results").
+- **R01's first Colab run used half the placebos.** The documented command left out the number of placebos per β, so
+  the notebook ran the script's default of 2 (462 tests) instead of the documented 4 (924). Found on 2 January 2027 by
+  comparing that run with the committed output. The command now gives `4 199`, and R01 is run again. The first run's rate
+  for `fgta_wq` was 4.3% [2.6, 6.3]; the documented rate is 5.3% [3.8, 6.9]. No other study's command relies on a default
+  that differs from its documented run (all commands checked).
 - **Revised source data.** USGS and council data are revised from time to time; each data notebook reports where
   its download differs from the documented inputs.
 

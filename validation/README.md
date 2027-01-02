@@ -102,7 +102,7 @@ CSV in the directory you give (a few MB).
 | `sensor_catalogue_lengths.py` | how long USGS sensor records are (catalogue metadata only) | §19 |
 
 ```bash
-python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR > validation/usgs/placebo_calibration_output.txt
+python validation/usgs/placebo_calibration.py WORK_DIR CACHE_DIR 4 199 > validation/usgs/placebo_calibration_output.txt
 ```
 
 ```bash

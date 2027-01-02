@@ -1,8 +1,8 @@
 """Study R01, new methods (NEW_METHODS_PROTOCOL.md): the real-river placebo test of docs/validation.md §13.
 
 The records and placebos are those of validation/usgs/placebo_calibration.py, rebuilt from R01's frozen download
-(run the R01 data notebook first): each of the 77 real USGS records with each of 6 synthetic 1/f^b placebo series
-(b = 0.5, 1, 1.5; 2 draws), drawn from the script's own seed before anything else, so the pairs are identical to
+(run the R01 data notebook first): each of the 77 real USGS records with each of 12 synthetic 1/f^b placebo series
+(b = 0.5, 1, 1.5; 4 draws), drawn from the script's own seed before anything else, so the pairs are identical to
 the documented 924. A placebo has no relation to the river, so every rejection is a false positive. fgta_wq, OLS,
 the block bootstrap and GLS CAR(1) are the R01 script notebook's rows; they are not run again here.
 
@@ -29,7 +29,7 @@ for _p in (core.REPO / "validation", core.REPO / "validation" / "usgs"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 PLACEBO_BETAS = (0.5, 1.0, 1.5)
-K = 2                                   # draws per placebo beta, the documented run's default
+K = 4                                   # draws per placebo beta, as in the documented run (924 pairs)
 KENDALL_TYPE = ["yue_wang", "prewhitening_pw", "prewhitening_bcpw", "tfpw_yue", "tfpw_ws", "vctfpw", "three_pw",
                 "block_bootstrap_mk", "sieve_t", "sieve_mk", "partial_mk", "hlt", "tfpwcu"]
 REGRESSION = ["arma_errors", "fixed_b"]

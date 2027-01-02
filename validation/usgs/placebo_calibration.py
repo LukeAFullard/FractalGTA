@@ -17,7 +17,7 @@ Tests compared on identical (series, placebo) pairs:
   wbt           OLS with moving-block bootstrap SE (~200-day blocks), WRTDS-bootstrap-like
   car1          REML GLS with continuous-time AR(1) + nugget, plug-in t-test (GAM/gamm-style errors)
 
-Usage: python placebo_calibration.py OUTDIR CACHE [K_per_beta] [B]
+Usage: python placebo_calibration.py OUTDIR CACHE [K_per_beta] [B]      (the documented run: 4 199)
 Writes OUTDIR/placebo_rows.csv and prints the summary (save it as placebo_calibration_output.txt).
 """
 from __future__ import annotations

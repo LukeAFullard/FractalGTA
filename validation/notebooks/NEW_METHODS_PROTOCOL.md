@@ -460,3 +460,7 @@ one follows from how the published software works, not from a choice made here.
       standardised difference +0.97 for ours above theirs; the other columns −0.13 to −0.42). The reasons cannot
       be checked from the paper (it gives no code, seeds or Mann–Kendall implementation). The rule was set before
       the run and is applied as written; this is recorded so that a reader can weigh it.
+19. **R01: four placebos per β, not two (2 January 2027, before any run of a new method on R01).** The rules above give
+    R01's new methods the 924 (record, placebo) pairs of the documented run. `vnb/r01.py` drew 2 placebos per β, the
+    script's default, which makes 462 pairs. The documented run used 4. The code now uses 4. For one record (Patuxent
+    NH4) the rebuilt placebos were checked against the committed rows: OLS and GLS AR(1) p-values agree within 1e-8.

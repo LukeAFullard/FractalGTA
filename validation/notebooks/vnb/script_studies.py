@@ -299,7 +299,7 @@ STUDIES.update({
                       "signal_test` (bootstrap, B = 199, and plug-in), OLS, OLS with a moving-block bootstrap, REML "
                       "GLS with CAR(1) errors and a nugget. The comparison tests run inside the script on the same "
                       "pairs, so they share this notebook.",
-                      [dict(args=[US + "placebo_calibration.py", "{out}/placebo", "{data}/cache"],
+                      [dict(args=[US + "placebo_calibration.py", "{out}/placebo", "{data}/cache", "4", "199"],
                             smoke_args=[US + "placebo_calibration.py", "{out}/placebo", "{data}/cache", "1", "19"],
                             stdout="placebo_calibration_output.txt")],
                       {"placebo_calibration_output.txt": US + "placebo_calibration_output.txt",

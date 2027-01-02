@@ -463,7 +463,7 @@ S02_METHODS = [
 ]
 
 R01_ABOUT = ("Study R01 (docs/validation.md §13): the real-river placebo test. Each of the 77 real USGS records "
-             "of the development set is tested against 6 synthetic 1/f^b placebo series (b = 0.5, 1, 1.5; 2 draws) "
+             "of the development set is tested against 12 synthetic 1/f^b placebo series (b = 0.5, 1, 1.5; 4 draws) "
              "sampled on its own dates: 924 pairs, rebuilt with `placebo_calibration.py`'s own code and seeds from "
              "R01's frozen download (run the R01 data notebook first). A placebo has no relation to the river, so "
              "every rejection is a false positive.")
